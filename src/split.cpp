@@ -46,7 +46,8 @@ static void LogStack(void* top) {            // return addresses on the stack th
     }
     Log("   stack:%s", b);
 }
-static int g_viewPics; static bool g_saved;      // this picture already shows the finished screen
+static int g_viewPics, g_plain, g_compare;      // compare=1: after every picture four ordinary one-view frames, the last one saved as 'plain'
+static bool g_saved;      // this picture already shows the finished screen
 static void SaveSurf(IDirect3DSurface9* f, const char* tag) {
     typedef HRESULT(WINAPI* Save)(LPCSTR, int, IDirect3DSurface9*, const void*, const RECT*);
     HMODULE x = GetModuleHandleA("d3dx9_27.dll"); Save save = x ? (Save)GetProcAddress(x, "D3DXSaveSurfaceToFileA") : 0; if (!save || !f) return;
@@ -492,6 +493,20 @@ static void EnterView(int side) {
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
 static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(1); }
+// In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
+// (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
+// was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
+static u8 g_bend[MAXP + 1][0x3C]; static bool g_bendInit;
+static void Bend(int i, int v) {
+    int& set = *(int*)(g_bend[i] + 0x38); if (set == -1 || set == v) return; u8*& slot0 = *(u8**)(GameData() + 0xA20); u8* was = slot0; slot0 = P[i].geom;
+    memcpy((void*)0x8EAE18, g_bend[i], 0x3C); ((void(__cdecl*)(int))0x46E0B0)(v); memcpy(g_bend[i], (void*)0x8EAE18, 0x3C); slot0 = was; *(int*)0x8EAE50 = -1;
+}
+static void __cdecl hBend(int v) { if (g_n < 2) { ((void(__cdecl*)(int))0x46E0B0)(v); return; } int who = g_side ? g_side : g_player; for (int i = 1; i <= g_n; i++) Bend(i, i == who ? v : 0); }
+static void __cdecl AnimDone(u8* geom) {
+    if (!g_bendInit || g_n < 2) { for (auto& b : g_bend) *(int*)(b + 0x38) = -1; g_bendInit = true; } if (g_n < 2) { ((void(__cdecl*)())0x46EEB0)(); return; }
+    int i = IndexOf(geom); if (!i) return; *(int*)(g_bend[i] + 0x38) = -1; if (g_side ? g_body[i].bones : geom[0x104C]) { *(int*)(g_bend[i] + 0x38) = 1; Bend(i, 0); }
+}
+static __declspec(naked) void hAnimDone() { __asm { push esi } __asm { call AnimDone } __asm { add esp, 4 } __asm { ret } }      // esi = the body that has just been animated
 static int MinViews() { static int n = Ini("views", 0); return n; }
 static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
@@ -510,7 +525,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
         last = nw; was = on;
     }
     if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused(); g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; if (g_two) EnterView(1); oDrawFrame(t, e, rend); if (g_two) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; if (g_two) EnterView(1); oDrawFrame(t, e, rend); if (g_two) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
@@ -532,6 +547,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
             if (g_views == 3) { RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height }; d->ColorFill(rt, &rest, 0); }
             if (g_shot || FAILED(hr)) Log("several views: %lx", hr); twice++;
         }
+        if (g_plain && --g_plain == 0) { g_shotNo--; SaveSurf(rt, "plain"); g_shotNo++; } else if (g_shot && g_two && g_compare) g_plain = 4;
         if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !Ini("spawn", 0))) { SaveSurf(rt, "target"); g_saved = true; static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
         if (bb) bb->Release(); rt->Release();
     }
@@ -554,7 +570,8 @@ static void Install() {
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");
-    g_viewPics = Ini("viewpics", 0); g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
+    if (!PatchCall(0x470677, 0x46E0B0, hBend) || !PatchCall(0x4B13FF, 0x46E0B0, hBend) || !PatchCall(0x475983, 0x46EEB0, hAnimDone)) Log("first person bone calls not found: function differs");
+    g_compare = Ini("compare", 0); g_viewPics = Ini("viewpics", g_compare); g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
     { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
