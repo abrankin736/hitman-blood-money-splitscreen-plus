@@ -239,6 +239,13 @@ static void Owners(u8* a, u8* b, bool fix) {
     Log("the copy's helpers naming player 1: %d%s", found, found && fix ? ", corrected" : "");
 }
 static void* __fastcall NoTie(void*, void*, void*, const char*, int) { return 0; }
+// test (at=distance): puts a new player next to the person in the level whose distance from player 1 is closest to that (guide: ZGameData::actor_vec, +0x008): a spot where people can stand
+static void NearSomebody(int want, float* gp) {
+    u8* g = GameData(); float me[3], w[3], best[3] = {}, off = 1e9f; WorldPos(P[1].geom, me); int n = 0; static u8* seen[600];
+    for (u32 o = 8; o < 0xA18; o += 4) { u8* a = *(u8**)(g + o); if ((u32)a < 0x10000 || ((u32)a & 3) || !Readable(a, 0x100) || !Readable(*(void**)a, 4) || !strstr(ClassName(a), "Actor")) continue; bool twice = false; for (int k = 0; k < n; k++) twice |= seen[k] == a; if (twice || n >= 600) continue; seen[n++] = a;
+        WorldPos(a, w); float x = w[0] - me[0], z = w[2] - me[2], d = sqrtf(x * x + z * z); if (fabsf(d - want) < off) { off = fabsf(d - want); memcpy(best, w, 12); } }
+    if (!n) { Log("test: no people found"); return; } gp[0] += best[0] + 60 - me[0]; gp[1] += best[1] - me[1]; gp[2] += best[2] - me[2]; Log("test: %d people, wanted %d away, placed at %.0f %.0f %.0f", n, want, best[0], best[1], best[2]);
+}
 static bool Spawn(int who) {
     Log("---- player %d", who); ScanGameData("before", 0); u8* g_p1 = P[1].geom; if (!g_p1) { Log("no 47 found"); return false; } g_links = P[who].links; char hero[16]; sprintf_s(hero, "Hero%d", who);
     static const int PLACE[MAXP + 1][2] = { { 0, 0 }, { 0, 0 }, { 1, 0 }, { 0, -1 }, { 1, -1 } };      // where he appears: times dx, dz
@@ -277,6 +284,7 @@ static bool Spawn(int who) {
     Log("handlers made: highest %d, %p %p %p", *(int*)(c + 0x658), *(void**)(c + 0x5D4), *(void**)(c + 0x5D8), *(void**)(c + 0x5EC));
     MatchEvents(g_p1, c);
     float gp[3]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp); gp[0] += PLACE[who][0] * Ini("dx", 100); gp[2] += PLACE[who][1] * Ini("dz", 100); ((GetXf_t)0x4E5E40)(top, 0, m, gp);
+    if (int at = Ini("at", 0)) NearSomebody(at * (who - 1), gp);
     (*(SetXf_t**)grp)[37](grp, 0, m, gp); bool ok = (*(Init_t**)grp)[16](grp, 0);
     WorldPos(c, w); Log("setup returned %d, 47 stage %d, camera %p, at %.0f %.0f %.0f", ok, c[0xE], *(void**)(c + 0xB50), w[0], w[1], w[2]); ScanGameData("after setup", 0); if (!ok) return false;
     // Borrowed camera until he has his own. After setup, not before: setup points the linked camera at its new owner.
