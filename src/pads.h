@@ -76,6 +76,10 @@ static void ReadPad(Pad& p, int player) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
+        // bot=6: inventory. One player after the other (six seconds each) holds the holster button, goes one or two items on and lets go; then all once more.
+        if (g_bot == 6) { float mine = t - 5 - (player - 1) * 6; if (mine > 6 * g_want) mine -= 6 * g_want; static bool said[5]; bool in = mine >= 0 && mine < 3; if (in) { b = XINPUT_GAMEPAD_X; static int rights = Ini("rights", 0); for (int k = 0; k < (rights ? rights : player); k++) if (mine > 1 + k * .4f && mine < 1.1f + k * .4f) b |= XINPUT_GAMEPAD_DPAD_RIGHT; } if (in != said[player]) { said[player] = in; Log("bot p%d: %s", player, in ? "holds the inventory button" : "lets go"); }
+            // then the last player opens the pause menu, goes down twice and closes it
+            if (player == g_want) { float m = t - 5 - 12 * g_want; b = m > 1 && m < 1.1f || m > 5 && m < 5.1f ? XINPUT_GAMEPAD_START : m > 2 && m < 2.1f || m > 3 && m < 3.1f ? XINPUT_GAMEPAD_DPAD_DOWN : b; static bool did; if (m > 1 && !did) { did = true; Log("bot p%d: opens the pause menu", player); } } }
         // bot=5: weapons and menus. Everybody does the same list, each a second after the one before him, so a button that reaches the wrong player shows.
         if (g_bot == 5) { static const struct { float at, len; u32 b; const char* name; float ly; } L[] = { { 5, .1f, XINPUT_GAMEPAD_X, "draw" }, { 9, .1f, XINPUT_GAMEPAD_X, "holster" }, { 13, .1f, XINPUT_GAMEPAD_X, "draw again" }, { 17, .1f, XINPUT_GAMEPAD_Y, "drop" }, { 21, .1f, XINPUT_GAMEPAD_B, "pick up" },
                 { 25, .1f, XINPUT_GAMEPAD_Y, "drop again" }, { 29, 3, XINPUT_GAMEPAD_B, "pick-up list" }, { 34, .1f, XINPUT_GAMEPAD_X, "holster" }, { 38, .1f, XINPUT_GAMEPAD_A, "action" } };
@@ -91,7 +95,7 @@ static void ReadPad(Pad& p, int player) {
 static Pad& PadOf(int player) { static LONG at[5] = { -1, -1, -1, -1, -1 }; Pad& p = g_pad[player]; if (at[player] != g_frame) { at[player] = g_frame; ReadPad(p, player); } return p; }
 static bool PadAxis(Pad& p, const char* n, float* v) {
     static LONG at = -1; static float dt = 1; static LARGE_INTEGER last; if (at != g_frame) { at = g_frame; LARGE_INTEGER q, f; QueryPerformanceCounter(&q); QueryPerformanceFrequency(&f); dt = (float)((q.QuadPart - last.QuadPart) * 60.0 / f.QuadPart); last = q; if (dt > 3) dt = 3; }
-    if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx;
+    if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx; else if (!strcmp(n, "Analog_Horizontal")) *v = p.lx; else if (!strcmp(n, "Analog_Vertical")) *v = -p.ly;
     else if (!strcmp(n, "TurnHor")) *v = p.rx * fabsf(p.rx) * 14 * g_turnSpeed * dt; else if (!strcmp(n, "TurnVer")) *v = -p.ry * fabsf(p.ry) * 9 * g_turnSpeed * dt; else return false; return true;      // these two are mouse steps per frame
 }
 enum Kind { HOLD, TAP, FAST, LONGPRESS, RELEASE };
@@ -103,9 +107,11 @@ static const struct { const char* name; u32 b; Kind k; } MAP[] = {
     { "FireWeapon", B_RT, HOLD }, { "FireWeapon2", P_LEFT | P_RIGHT, HOLD }, { "ReloadWeapon", P_RB, TAP }, { "CrouchSneak", B_LT, HOLD }, { "CancelExit", P_Y, TAP }, { "UseAction", P_A, FAST }, { "PickupItem", P_B, FAST },
     { "DropItem", P_Y, TAP }, { "DropBody", P_Y, TAP }, { "ThrowItem", P_LS, LONGPRESS }, { "ToggleCamera", P_RS, TAP }, { "CameraZoomIn", P_UP, TAP }, { "CameraZoomOut", P_DOWN, TAP },
     // read by the menus and the HUD, which only ask on player 1's behalf for now
-    { "Holster", P_X, FAST }, { "InventoryMenuOpen", P_X, LONGPRESS }, { "InventoryMenuClose", P_X, RELEASE }, { "PickupFast", P_B, FAST }, { "PickupMenuOpen", P_B, LONGPRESS }, { "PickupMenuClose", P_B, RELEASE },
+    { "Holster", P_X, FAST }, { "InventoryMenuOpen", P_X, LONGPRESS }, { "InventoryMenuClose", P_X, RELEASE }, { "ScopeHolster", P_X, TAP }, { "PickupFast", P_B, FAST }, { "PickupMenuOpen", P_B, LONGPRESS }, { "PickupMenuClose", P_B, RELEASE },
     { "ActionMenuFast", P_A, FAST }, { "ActionMenuOpen", P_A, LONGPRESS }, { "ActionMenuClose", P_A, RELEASE }, { "ContainerMenuClose", P_A, RELEASE }, { "IngameMenu", XINPUT_GAMEPAD_START, TAP }, { "Briefing", XINPUT_GAMEPAD_BACK, TAP }, { "Map", P_LB, TAP },
-    { "MenuRight", P_RIGHT, TAP }, { "MenuLeft", P_LEFT, TAP }, { "MenuUp", P_UP, TAP }, { "MenuDown", P_DOWN, TAP }, { "Accept", P_A, TAP }, { "Enter", P_A, TAP }, { "Back", P_Y, FAST } };
+    { "MenuRight", P_RIGHT, TAP }, { "MenuLeft", P_LEFT, TAP }, { "MenuUp", P_UP, TAP }, { "MenuDown", P_DOWN, TAP }, { "Accept", P_A, TAP }, { "Enter", P_A, TAP }, { "Back", P_Y, FAST },
+    // the game's windows: main menu, pause menu, briefing, inventory (guide: wininput.cpp)
+    { "ZW_UP", P_UP, HOLD }, { "ZW_DOWN", P_DOWN, HOLD }, { "ZW_LEFT", P_LEFT, HOLD }, { "ZW_RIGHT", P_RIGHT, HOLD }, { "ZW_SELECT", P_A, HOLD }, { "ZW_CANCEL", P_B | P_Y, HOLD }, { "ZW_START", XINPUT_GAMEPAD_START, TAP }, { "ZW_L1", P_LB, TAP }, { "ZW_R1", P_RB, TAP } };
 static bool PadButton(Pad& p, const char* n) {
     if (g_bot == 2 && g_player == 1 && !strcmp(n, "IngameMenu")) { static int fired, when = Ini("menu", 0); int t = (GetTickCount() - g_botStart) / 1000; if (when && t >= when && t < when + 3 && fired == 0) { fired = 1; Log("bot opens the menu"); return true; } }
     if (!strcmp(n, "Run")) return p.run; for (auto& m : MAP) if (!strcmp(n, m.name)) switch (m.k) { case HOLD: return (p.now & m.b) != 0; case TAP: return (p.tap & m.b) != 0; case FAST: return (p.fast & m.b) != 0; case LONGPRESS: return (p.held & m.b) != 0; case RELEASE: return (p.rel & m.b) != 0; }
