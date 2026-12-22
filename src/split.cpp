@@ -108,6 +108,7 @@ struct Player { u8 *geom, *grp; u32 ref;          // his 47, the group that is m
     Link links[8]; int nLinks; u32 seen[2]; int updates, huds; };
 static Player P[MAXP + 1]; static int g_n, g_want;      // [1..g_n] are in the level; g_want: how many there should be
 static int g_side;                                // whose view is being drawn (0 = none)
+static int g_views = 1, g_pass;      // how many views this frame shows, and which one is being drawn now (0 = none)
 static int IndexOf(void* geom) { for (int i = 1; i <= g_n; i++) if (P[i].geom == geom) return i; return 0; }
 struct Cam { u8* geom; u8* entry; };
 static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views -> cameras that are switched on -> their draw record
@@ -125,13 +126,18 @@ static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views 
 }
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
 typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
+static bool CamerasReady(u8* draw) {      // the game's own walk, which crashes (0x4B0267) on a camera that is on but has no draw record yet
+    u32 n = *(u32*)(draw + 0x88); for (u32 i = 0; i < n && i < 32; i++) { u8* v = *(u8**)(draw + 0x8C + i * 4); u32 g = *(u32*)(v + 0x60);
+        for (u32 j = 0; j < g && j < 16; j++) { u8* geom = *(u8**)(v + 0x64 + j * 4); typedef bool(__fastcall* On)(void*, void*); if (!(*(On**)geom)[0x220 / 4](geom, 0)) continue; u32 id = *(unsigned short*)(*(u8**)(geom + 4) + 0x58); if (!id || !*(u8**)(draw + 0x7F70 + id * 4)) return false; } }
+    return true;
+}
 static void __fastcall hGetXf(void* geom, void* e, float* m, float* pos) { ((GetXf_t)0x4335B0)(*(void**)((u8*)geom + 4), 0, m, pos); if (geom == g_turn) { if (P[g_side].own) { memcpy(m, P[g_side].xf, 36); memcpy(pos, P[g_side].xf + 9, 12); } else Turn(m); } }
 static bool HookGetXf() {
     static const u8 want[] = { 0x8B, 0x49, 0x04, 0xE9 }; u8* f = (u8*)0x4E5E70; if (memcmp(f, want, 4)) return false;
     DWORD o; VirtualProtect(f, 8, PAGE_EXECUTE_READWRITE, &o); f[0] = 0xE9; *(u32*)(f + 1) = (u32)hGetXf - (u32)f - 5; VirtualProtect(f, 8, o, &o); FlushInstructionCache(GetCurrentProcess(), f, 8); return true;
 }
 // ---- the other players: clones of 47 ----
-static const u32 VT_HITMAN = 0x78FE8C; static DWORD g_botStart; static u8 *g_new, *g_draw; static int g_camFrames, g_spawnAt;
+static const u32 VT_HITMAN = 0x78FE8C; static DWORD g_botStart; static u8 *g_new, *g_draw; static int g_alive, g_spawnAt;      // g_alive: frames in a row that 47 has been updated with the camera near him (not in an opening scene)
 static void WorldPos(u8* geom, float* pos) { float m[9]; ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, m, pos); }
 static u8* GameData() { return *(u8**)0x81F83C; }
 // "The current 47" is kept twice: a pointer (+0xA40) and his object id (+0xA44, m_rHitman in the guide). Both are written when a 47 is set up (0x5F995D, 0x5F9964).
@@ -283,7 +289,7 @@ typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRen
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders();
 static void __fastcall hRenderFrame(void* t, void* e) {
-    if (g_spawnAt && g_camFrames >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); } }
+    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); } }
     TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); }
     oRenderFrame(t, e);
@@ -309,7 +315,8 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
     u32 c = x->ExceptionRecord->ExceptionCode, a = x->ContextRecord->Eip; static u32 seen[64]; static int ns; bool game = a >= 0x401000 && a < 0x750000;
     if (c == EXCEPTION_BREAKPOINT && game) { int i = 0; while (i < ns && seen[i] != a) i++; if (i == ns && ns < 64) { seen[ns++] = a; Log("engine check failed at %lx", a); LogStack((void*)x->ContextRecord->Esp);
         u32* o = (u32*)x->ContextRecord->Ecx; if (Readable(o, 64)) { const char* n = Readable((void*)o[0], 4) ? ClassName(o) : 0; if (a == 0x473530) DrawnPart((u32*)x->ContextRecord->Esp, (u8*)o); Log("   ecx %p %s: %x %x %x %x  %x %x %x %x  %x %x %x %x", o, n ? n : "-", o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], o[10], o[11]); for (int k = 0; k < 12; k++) if (o[k] > 0x10000 && !(o[k] & 3) && Readable((void*)o[k], 8) && Readable(*(void**)o[k], 4)) { n = ClassName((void*)o[k]); if (n) Log("     +%x -> %s", k * 4, n); } } } x->ContextRecord->Eip++; return EXCEPTION_CONTINUE_EXECUTION; }
-    static int left = 6; if ((c == EXCEPTION_ACCESS_VIOLATION || c == EXCEPTION_ILLEGAL_INSTRUCTION || c == EXCEPTION_STACK_OVERFLOW) && left > 0) { left--; Log("exception %lx at %lx, address %lx, ecx %lx esi %lx", c, a, x->ExceptionRecord->NumberParameters > 1 ? (u32)x->ExceptionRecord->ExceptionInformation[1] : 0, x->ContextRecord->Ecx, x->ContextRecord->Esi); if (g_new) Log("  during setup of player %d, stage %d", g_n + 1, g_new[0xE]);
+    static int left = 6; if ((c == EXCEPTION_ACCESS_VIOLATION || c == EXCEPTION_ILLEGAL_INSTRUCTION || c == EXCEPTION_STACK_OVERFLOW) && left > 0) { left--; Log("exception %lx at %lx, address %lx, ecx %lx esi %lx", c, a, x->ExceptionRecord->NumberParameters > 1 ? (u32)x->ExceptionRecord->ExceptionInformation[1] : 0, x->ContextRecord->Ecx, x->ContextRecord->Esi); if (a == 0x4B0267) { u8* bs = (u8*)x->ContextRecord->Esi; u8* g = *(u8**)(bs + 0x60); Log("  view %d: camera %p %s '%s' (47's own: %p) has draw id %x, flags %lx", g_side, g, g ? ClassName(g) : "-", g ? GeomName(g) : "-", P[1].geom && *(u8**)(P[1].geom + 0xB50) ? *(u8**)(*(u8**)(P[1].geom + 0xB50) + 0x24) : 0, *(unsigned short*)(bs + 0x58), *(u32*)(bs + 0x3C)); }
+        if (g_new) Log("  during setup of player %d, stage %d", g_n + 1, g_new[0xE]);
         if (c != EXCEPTION_STACK_OVERFLOW) { LogStack((void*)x->ContextRecord->Esp); if (a >= 0x527520 && a < 0x527800) LogStack((void*)(x->ContextRecord->Esp + 0x10000)); } }
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -325,7 +332,7 @@ static float __fastcall hAxis(void* h, void* e) {
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
 static bool __fastcall hButton(void* h, void* e) {
-    if (g_n < 2) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); if (skip && Readable(c, 16) && !strncmp(c, "DropCutSequence", 15)) return true; return oButton(h, e); }
+    if (g_n < 2) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return true; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !strcmp(n, "IngameMenu")) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
 }
@@ -358,14 +365,14 @@ static void __fastcall hCamUpdate(void* t, void* e) {
     for (int i = 2; i <= g_n; i++) if (P[i].own) { SwitchTo(i); oCamUpdate(t, e); SwitchTo(1); }
 }
 static void __fastcall hUpdate(void* t, void* e) {
-    int i = IndexOf(t); if (i) P[i].updates++; if (i == 1) g_lastUpd = g_frame; if (i < 2) { oUpdate(t, e); return; }
+    int i = IndexOf(t); if (g_spawnAt && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; } if (i) P[i].updates++; if (i == 1) g_lastUpd = g_frame; if (i < 2) { oUpdate(t, e); return; }
     static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); oUpdate(t, e); SwitchTo(was);
 }
 // ---- the level ends: let go of every 47 before the game deletes them ----
 static bool g_two;      // this frame shows several views
 static void LetGo(const char* why) {
     Log("%s: letting go of %d players", why, g_n); if (g_player != 1) SwitchTo(1);
-    memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_camFrames = 0; g_spawnAt = Ini("spawn", 0);
+    memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
@@ -381,7 +388,6 @@ static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
 // It is laid out for the whole screen. Side by side each player sees only the middle half of his picture, so it is moved inwards while it is drawn; in the 2x2 grid nothing
 // is cut off. Each player gets his own health and compass.
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*); static Hud_t oHud;      // ZOSD slot 0xE0 (DrawBufferViewUpdate)
-static int g_views = 1;      // how many views this frame shows
 static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     u8* o = (u8*)t; P[g_side].huds++; static bool wide = true; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, crop = two && g_views == 2;
     if (wide == crop) { wide = !crop; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, crop ? W / 2 - 96 : W - 48); } }      // subtitles
@@ -426,7 +432,7 @@ static void MashPos(int player, float* pos) { WorldPos(P[player].geom, pos); } s
 static void PlayerLines() {      // once a second: where everybody and his camera is, and whether they belong together
     char l[600]; int k = 0; float pos[MAXP + 1][3]; DWORD fp = 0; GetWindowThreadProcessId(GetForegroundWindow(), &fp); auto dist = [](float* p, float* q) { float x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; return sqrtf(x * x + y * y + z * z); };
     for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, pos[i]);
-    for (int i = 1; i <= g_n; i++) { float* x = CamXf(i); float d = dist(x + 9, pos[i]); bool bad = P[i].own && d > 600; for (int j = 1; j < i; j++) bad |= P[i].own && dist(pos[i], pos[j]) > 100 && dist(x + 9, CamXf(j) + 9) < 20;
+    for (int i = 1; i <= g_n; i++) { float* x = CamXf(i); float d = dist(x + 9, pos[i]); if (!g_cam) d = 0; bool bad = P[i].own && d > 600; for (int j = 1; j < i; j++) bad |= P[i].own && dist(pos[i], pos[j]) > 100 && dist(x + 9, CamXf(j) + 9) < 20;
         k += sprintf_s(l + k, sizeof l - k, "%sp%d %.0f %.0f %.0f state %d cam %.0f away mode %d upd %d%s", i > 1 ? " | " : "", i, pos[i][0], pos[i][1], pos[i][2], State(P[i].geom), d, !g_cam ? -1 : i == g_camOf ? *(int*)(g_cam + 0xD0) : *(int*)(P[i].cam + 0xD0 - CAM_FROM), P[i].updates, bad ? " WRONG TARGET" : ""); P[i].updates = 0; }
     Log("%s%s", l, fp == GetCurrentProcessId() ? "" : " | NOT IN FOCUS"); if (Current().ptr != P[1].geom || Current().ref != P[1].ref) Log("WRONG TARGET: current 47 is %p with id %lx, player 1 is %p %lx", Current().ptr, Current().ref, P[1].geom, P[1].ref);
 }
@@ -438,6 +444,21 @@ static void BotMeasure() {
         if (last[p] >= 0) { float* m = cam[p]; float d[3] = { now[0] - at[p][0], now[1] - at[p][1], now[2] - at[p][2] }; auto dot = [](float* a, float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
             Log("bot p%d %-12s went right %.0f forward %.0f, camera turned right %.0f up %.0f", p, BOT[last[p]].name, dot(d, m + 6), dot(d, m), 57.3f * asinf(max(-1.0f, min(1.0f, dot(c, m + 6)))), 57.3f * (asinf(c[1]) - asinf(m[1]))); }
         last[p] = s; memcpy(at[p], now, 12); memcpy(cam[p], c, 48); }
+}
+// ---- one frame, several views ----
+// After drawing a view the game deletes every draw record (camera, body, light ...) that was not used "this frame" and wipes the used-marks of the others (0x475DA0; guide:
+// ZOldDrawBase::EndFrame -> Cleanup, by frame number). With several views per frame each view would delete what only the others need, the shared camera included. So the marks of
+// all views are collected and the clean-up runs once, after the last view. Record: flags +0x30 (1 = used), detail levels that exist / are used +0x28 / +0x29.
+struct Used { u8* rec; u8 lod; }; static Used g_used[8192]; static int g_usedN;
+static Used* FindUsed(u8* r, bool add) { u32 h = ((u32)r >> 3) * 2654435761u >> 19; for (int k = 0; k < 8192; k++, h = (h + 1) & 8191) { if (g_used[h].rec == r) return &g_used[h]; if (!g_used[h].rec) { if (!add || g_usedN > 7000) return 0; g_usedN++; g_used[h].rec = r; return &g_used[h]; } } return 0; }
+static Void1_t oCleanup;
+static void __fastcall hCleanup(void* t, void* e) {
+    if (!g_pass || g_views < 2) { oCleanup(t, e); return; }
+    u8* draw = (u8*)t; u32 n = *(u32*)(draw + 0x27F84); bool last = g_pass == g_views; if (g_pass == 1) { memset(g_used, 0, sizeof g_used); g_usedN = 0; }
+    for (u32 i = 0; i < n; i++) { u8* r = *(u8**)(draw + 0x27F88 + i * 4); unsigned short& f = *(unsigned short*)(r + 0x30); Used* u = FindUsed(r, f & 1); if (!u) continue;
+        if (last) { f |= 1; r[0x29] |= u->lod; continue; } if (!(f & 1)) continue; Void1_t reset = (*(Void1_t**)r)[0x1C / 4];
+        if ((u32)reset != 0x476AD0) { reset(r, 0); continue; } u->lod |= r[0x29]; f &= 0xFE8E; *(u32*)(r + 0x78) = 0; r[0x28] |= r[0x29]; r[0x29] = 0; }      // what 0x476AD0 does, without deleting detail levels
+    if (last) oCleanup(t, e);
 }
 static double Ms() { static LARGE_INTEGER f; LARGE_INTEGER n; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&n); return n.QuadPart * 1000.0 / f.QuadPart; }
 
@@ -452,7 +473,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     IDirect3DDevice9* d = Device(); if (d) HookDevice(d);
     if (!n++) LogStack(_AddressOfReturnAddress());
     if (g_verbose) { Log("---- DrawFrame"); __try { DumpDraw((u8*)t, (u8*)rend); } __except (1) { Log(" dump failed"); } }
-    u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); if (cam.geom) g_camFrames++; static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
+    u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
     static double last, sum, worst; static int cnt, win; static bool was;
     if (g_ab) {                                   // A/B timing: whole frames, only while the mission camera draws
         double nw = Ms(); bool on = cam.geom && g_frame > 60 && !g_shot;
@@ -461,20 +482,22 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
         last = nw; was = on;
     }
     if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused(); g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); oDrawFrame(t, e, rend); double b = Ms(); cost[0] += b - a;
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused(); g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; oDrawFrame(t, e, rend); g_pass = 0; double b = Ms(); cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
         if (g_shot) { Log("target %p %ux%u fmt %d ms %d, backbuffer %p, camera %s", rt, s.Width, s.Height, s.Format, s.MultiSampleType, bb, cam.geom ? "yes" : "no"); }
         if (g_two && MakeViews(d, s, g_views)) {
-            HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE); float* rec = (float*)(cam.entry + 0x48); float keep[12]; memcpy(keep, rec, sizeof keep); g_verbose = false; b = Ms();
+            HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE); float keep[12]; bool have = false; g_verbose = false; b = Ms();
             for (int v = 1; v < g_views; v++) {
+                Cam c2 = MainCamera(draw, false); if (c2.geom != cam.geom || !CamerasReady(draw)) { static int no; if (no++ < 20) Log("view %d: camera %p not ready (was %p), old picture stays", v + 1, c2.geom, cam.geom); continue; }
+                float* rec = (float*)(c2.entry + 0x48); if (c2.entry != cam.entry) { static int nw; if (nw++ < 20) Log("view %d: new camera record %p (was %p)", v + 1, c2.entry, cam.entry); cam.entry = c2.entry; have = false; } if (!have) { memcpy(keep, rec, sizeof keep); have = true; }
                 g_side = v % g_n + 1; if (P[g_side].own) memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep); else { memcpy(rec, keep, sizeof keep); Turn(rec); } g_turn = g_side == 1 ? 0 : cam.geom;      // more views than players (views= in the ini) only to measure speed
-                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; if (m2 == m) for (u32 i = 0; i < m; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); if (f != fl[i]) { cleared++; f = fl[i]; } }
+                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); if (f != fl[i]) { cleared++; f = fl[i]; } }
                 if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d", v + 1, m, m2, cleared);
-                oDrawFrame(t, e, rend); hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+                g_pass = v + 1; oDrawFrame(t, e, rend); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
-            g_side = 0; g_turn = 0; cost[1] += Ms() - b; memcpy(rec, keep, sizeof keep);
+            g_side = 0; g_turn = 0; cost[1] += Ms() - b; if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
             if (g_shot) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
             LONG w = s.Width / 2, hh = s.Height / 2; RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height };
             for (int v = 0; v < g_views; v++) { RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh }; if (g_views == 2) { to.bottom = s.Height; hr |= d->StretchRect(g_view[v], &mid, rt, &to, D3DTEXF_NONE); } else hr |= d->StretchRect(g_view[v], 0, rt, &to, D3DTEXF_LINEAR); }
@@ -505,7 +528,7 @@ static void Install() {
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");
     g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
-    oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
+    { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
 extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE h, DWORD v, REFIID r, void** o, IUnknown* u) {
     typedef HRESULT(WINAPI* F)(HINSTANCE, DWORD, REFIID, void**, IUnknown*); static F f;
