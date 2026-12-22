@@ -11,7 +11,7 @@
 #include <initializer_list>
 typedef unsigned char u8; typedef DWORD u32;
 
-static HMODULE g_self; static char g_dir[MAX_PATH]; static FILE* g_log; static DWORD g_t0;
+static volatile bool g_loading; static HMODULE g_self; static char g_dir[MAX_PATH]; static FILE* g_log; static DWORD g_t0;
 static int g_mode, g_shotMs, g_logFrames; static volatile LONG g_frame; static DWORD g_lastShot; static int g_shotNo;
 static void Log(const char* f, ...) {
     if (!g_log) { char p[MAX_PATH]; sprintf_s(p, "%s\\splitscreen.log", g_dir); g_log = _fsopen(p, "w", _SH_DENYNO); if (!g_log) return; }
@@ -392,7 +392,7 @@ static void LetGo(const char* why) {
     g_p1 = g_p2 = g_new = g_cam = g_grp1 = g_grp2 = 0; g_camReady = g_own = g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_depth = 0; g_player = 1; g_camFrames = 0; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
-static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
+static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
 // ---- everything that happens to player 2 from outside (hits, bites, orders) must find him, not player 1, as the current 47 ----
 typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand;      // ZHitman3 slot 0x164 (ClassCommand)
 static float Health(u8* p) { float m = *(float*)(p + 0xFA8); return m > 0 ? *(float*)(p + 0xFA4) * 100 / m : 0; }
@@ -507,11 +507,19 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     if (g_shot && !oScPresent) { g_shot = false; g_shotNo++; } g_verbose = false; InterlockedIncrement(&g_frame);
 }
 
+// ini sample=ms: where the main thread is, every so many ms until the first level loads (or for sample2 ms afterwards)
+static DWORD g_mainThread;
+static DWORD WINAPI Sampler(void*) {
+    HANDLE t = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, g_mainThread); int ms = Ini("sample", 0); static u32 st[3000]; char b[400];
+    while (!g_loading) { Sleep(ms); CONTEXT c = {}; c.ContextFlags = CONTEXT_CONTROL; if (SuspendThread(t) == (DWORD)-1) break; GetThreadContext(t, &c); int n = 0; __try { for (; n < 3000; n++) st[n] = ((u32*)c.Esp)[n]; } __except (1) {} ResumeThread(t);
+        int k = sprintf_s(b, "at %lx, called from", c.Eip); for (int i = 0, f = 0; i < n && f < 14; i++) { u32 v = st[i]; if (v < 0x401010 || v >= 0x750000) continue; u8* p = (u8*)v; if (p[-5] == 0xE8 || (p[-2] == 0xFF && (p[-1] & 0xF8) == 0xD0) || (p[-3] == 0xFF && (p[-2] & 0xF8) == 0x50) || (p[-6] == 0xFF && (p[-5] == 0x15 || (p[-5] & 0xF8) == 0x90))) { k += sprintf_s(b + k, sizeof b - k, " %lx", v); f++; } } Log("sample: %s", b); }
+    return 0;
+}
 static void Install() {
     static bool done; if (done) return; done = true; g_t0 = GetTickCount();
     if (!Readable(BUILD, 32) || strncmp(BUILD, "blood-build3-20060601-26089", 27)) { Log("unknown game build, standing down"); return; }
     if ((u32)*VT_DrawFrame != 0x4B0030 || (u32)*VT_SetViewport != 0x488B00) { Log("unexpected function tables %p %p, standing down", *VT_DrawFrame, *VT_SetViewport); return; }
-    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d", g_mode);
+    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d", g_mode); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");

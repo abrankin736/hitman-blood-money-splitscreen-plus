@@ -3,10 +3,10 @@ usage: python -I run_test.py <run name> <seconds> [scene=...] [key=value for spl
 import sys, os, time, glob, shutil, subprocess, ctypes as C
 from ctypes import wintypes as W
 R = r'C:\Users\Aidan\Documents\Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen'; game = R + r'\game'; STEAM = r'C:\Program Files (x86)\Steam'
-name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768'); intro = kv.pop('intro', '1') != '0'
+name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768'); intro = kv.pop('intro', '1') != '0'; extra = [k for k in ('DisableAudio', 'EnableCheats') if kv.pop(k, '0') == '1']      # lines for the game's own ini
 out = os.path.join(R, 'out', 'runs', name); os.makedirs(out, exist_ok=True)
 for f in glob.glob(game + r'\shot_*.png') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): os.remove(f)
-open(game + r'\HitmanBloodMoney.ini', 'w', newline='').write('Window\r\nResolution %s\r\nStartUpperPos 0,0\r\nDefaultScene=%s\r\n' % (res, scene))
+open(game + r'\HitmanBloodMoney.ini', 'w', newline='').write('Window\r\nResolution %s\r\nStartUpperPos 0,0\r\nDefaultScene=%s\r\n' % (res, scene) + ''.join(k + '\r\n' for k in extra))
 open(game + r'\splitscreen.ini', 'w').write('[test]\n' + ''.join('%s=%s\n' % i for i in kv.items()))
 film = game + r'\Movies\Intro_bi.bik'          # intro=0: the logo video is set aside while the test copy runs (saves about 20 s), and put back at the end
 if os.path.exists(film + '.off') and not os.path.exists(film): os.rename(film + '.off', film)
