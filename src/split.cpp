@@ -8,6 +8,7 @@
 #include <share.h>
 #include <stdarg.h>
 #include <math.h>
+#include <initializer_list>
 typedef unsigned char u8; typedef DWORD u32;
 
 static HMODULE g_self; static char g_dir[MAX_PATH]; static FILE* g_log; static DWORD g_t0;
@@ -97,6 +98,7 @@ static bool MakeViews(IDirect3DDevice9* d, const D3DSURFACE_DESC& s) {
 static int g_ab; static float g_yaw; static void* g_turn;      // g_turn: the ZCAMERA whose transform is changed during the second pass
 static void Turn(float* m) { float k[9]; memcpy(k, m, sizeof k); float c = cosf(g_yaw), q = sinf(g_yaw); for (int i = 0; i < 3; i++) { m[i] = c * k[i] + q * k[6 + i]; m[6 + i] = c * k[6 + i] - q * k[i]; } }   // about world Y (up)
 static float g_shift[3];                     // second pass: camera is moved from player 1 to player 2
+static float g_xf2[12]; static bool g_own;   // player 2's own camera: 3x3 matrix and position; g_own: it is in use
 struct Cam { u8* geom; u8* entry; };
 static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views -> cameras that are switched on -> their draw record
     Cam best = { 0, 0 }; u32 n = *(u32*)(draw + 0x88);
@@ -113,7 +115,7 @@ static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views 
 }
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
 typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
-static void __fastcall hGetXf(void* geom, void* e, float* m, float* pos) { ((GetXf_t)0x4335B0)(*(void**)((u8*)geom + 4), 0, m, pos); if (geom == g_turn) { Turn(m); for (int i = 0; i < 3; i++) pos[i] += g_shift[i]; } }
+static void __fastcall hGetXf(void* geom, void* e, float* m, float* pos) { ((GetXf_t)0x4335B0)(*(void**)((u8*)geom + 4), 0, m, pos); if (geom == g_turn) { if (g_own) { memcpy(m, g_xf2, 36); memcpy(pos, g_xf2 + 9, 12); return; } Turn(m); for (int i = 0; i < 3; i++) pos[i] += g_shift[i]; } }
 static bool HookGetXf() {
     static const u8 want[] = { 0x8B, 0x49, 0x04, 0xE9 }; u8* f = (u8*)0x4E5E70; if (memcmp(f, want, 4)) return false;
     DWORD o; VirtualProtect(f, 8, PAGE_EXECUTE_READWRITE, &o); f[0] = 0xE9; *(u32*)(f + 1) = (u32)hGetXf - (u32)f - 5; VirtualProtect(f, 8, o, &o); FlushInstructionCache(GetCurrentProcess(), f, 8); return true;
@@ -171,6 +173,59 @@ static void Attachments(u8* p1, u8* p2, u8* g1, u8* g2) {       // every frame: 
             if (!mine || !Ini("attach", 1)) { i++; continue; } if (to) { *id = to; i++; } else { --*cnt; memmove(e + i * step, e + *cnt * step, step); } }
         seen[list] = *cnt; }
 }
+static u8* TieIn(u8* grp) { u8* t[64]; int n = Tree(grp, t, 64); for (int i = 0; i < n; i++) { u8* o = *(u8**)(t[i] + 0x60); if (o && *(u32*)o == 0x7818CC) return o; } return 0; }
+static void Hex(const char* what, u8* p, int from, int to) { for (int i = from; i < to; i += 32) { char l[200]; int k = sprintf_s(l, "%s +%03x:", what, i); for (int j = i; j < i + 32 && j < to; j += 4) k += sprintf_s(l + k, sizeof l - k, " %8lx", *(u32*)(p + j)); Log("%s", l); } }
+static void TieDump(const char* who, u8* tie, u8* body) {
+    if (!tie) { Log("%s: no tie", who); return; } Log("%s tie %p stage %d prim %lx", who, tie, tie[0xE], *(u32*)(*(u8**)(tie + 4) + 0x68)); Hex("tie", tie, 0, 0xB4); Hex("tie base", *(u8**)(tie + 4), 0, 0x74);
+    u8* d = *(u8**)(tie + 0xAC); if (d) { Hex("block", d, 0, 0x40); u8* e = *(u8**)(tie + 0x58); if (e) { Log("positions table %p = block +%lx", e, (u32)(e - d)); Hex("positions", e, 0, 16 * min(4, *(int*)(tie + 0x18))); } }
+    u8* a = *(u8**)(body + 0x84); if (a) { Hex("attach", a, 0, 0x60); Hex("attach", a, 0x300, 0x3A0); }
+}
+// ---- player 2's tie ----
+// Field names follow the Open Blood Money sources (cloth.h, physicslinkage.h); in the PC game the cloth fields sit 4 bytes later.
+// A cloth keeps its state in a data block with room for one wearer, and hangs on the body through ZPhysicsLinkage events whose copy comes out empty.
+static u8* Mirror(u8* base, u8** t0, u8** t1, int n) { for (int i = 0; i < n; i++) if (t0[i] == base) return t1[i]; return 0; }
+static u8* Linkage(u8* geom) { u8* ev[64]; int n = Events(geom, ev, 64); for (int i = 0; i < n; i++) if (*(u32*)ev[i] == 0x78143C) return ev[i]; return 0; }
+static struct { u8 *a, *geom; } g_links[8]; static int g_nLinks;      // player 1's linkage event, player 2's part that needs one
+static bool GiveTie(u8* pg, u8* grp, u8* p1, u8* p2) {       // after the group is copied, before it is set up
+    u8 *t0[64], *t1[64]; int n = Tree(pg, t0, 64), n1 = Tree(grp, t1, 64); u8 *a = TieIn(pg), *b = TieIn(grp);
+    if (!a || !b || n != n1) { Log("tie: %p %p, parts %d %d, left out", a, b, n, n1); return false; }
+    for (int i = 1; i < n; i++) if (strcmp(GeomName(*(u8**)(t0[i] + 0x60)), GeomName(*(u8**)(t1[i] + 0x60)))) { Log("tie: part %d differs, left out", i); return false; }
+    g_nLinks = 0; for (int i = 0; i < n && g_nLinks < 8; i++) { u8* ea = Linkage(*(u8**)(t0[i] + 0x60)); if (!ea) continue; g_links[g_nLinks].a = ea; g_links[g_nLinks++].geom = *(u8**)(t1[i] + 0x60); }
+    if (!g_nLinks) { Log("tie: player 1's hangs on nothing, left out"); return false; }
+    u8* block = *(u8**)(a + 0xAC); u32 parts = *(u32*)(a + 0x40), slots = *(u32*)(a + 0x18), boxes = *(u32*)(a + 0x74), planes = *(u32*)(a + 0x8C);
+    if (!block || slots != 1 || parts > 500 || boxes > 16 || planes > 32) { Log("tie: unexpected data, left out"); return false; }
+    u8* pos = *(u8**)(*(u8**)(a + 0x58)); u32 size = (u32)(pos + parts * 24 - block); if (size > 0x10000) { Log("tie: block of %lu bytes, left out", size); return false; }
+    typedef void*(__cdecl* New_t)(u32, const char*, int); New_t make = (New_t)0x446620;
+    memcpy(b + 0x14, a + 0x14, 0xB2 - 0x14); u8* own = (u8*)make(size + 16, "splitscreen", 1); memcpy(own, block, size); int d = (int)(own - block);
+    for (int o : { 0x48, 0x4C, 0x54, 0x58, 0x60, 0x64, 0x68, 0x70, 0x84, 0xAC }) { u8* v = *(u8**)(b + o); if (v < block || v > block + size) { if (v) Log("tie: +%x points outside the block", o); continue; } *(u8**)(b + o) = v + d; }
+    u8* slot = *(u8**)(b + 0x58); *(u8**)slot += d; *(u32*)(slot + 8) = 0; *(u32*)(slot + 12) = 0; *(float*)(own + 4) = 0; *(u32*)(b + 0x5C) = 0; *(u32*)(b + 0x98) = 0;
+    *(float*)(b + 0x30) = 1 - *(float*)(a + 0x30);           // setup turns this value round, and player 1's has already been through it
+    u8 **bx = (u8**)make(boxes * 4 + 4, "splitscreen", 2), **pl = (u8**)make(planes * 4 + 4, "splitscreen", 3); bool ok = true;
+    for (u32 i = 0; i < boxes; i++) { u8* m = Mirror(*(u8**)((*(u8***)(a + 0x78))[i] + 4), t0, t1, n); bx[i] = m ? *(u8**)(m + 0x60) : 0; ok &= m != 0; }
+    for (u32 i = 0; i < planes; i++) { pl[i] = Mirror((*(u8***)(a + 0x94))[i], t0, t1, n); ok &= pl[i] != 0; }
+    *(u8***)(b + 0x78) = bx; *(u8***)(b + 0x94) = pl; if (!ok) { *(u32*)(b + 0x74) = 0; *(u32*)(b + 0x8C) = *(u32*)(b + 0x90) = 0; Log("tie: anchor or collision part not found"); }
+    Log("tie: %lu points, own block of %lu bytes, %d linkages", parts, size, g_nLinks); return true;
+}
+static void TieStarted(u8* grp, u8* p2) {       // after setup and start: the wearer is player 2, hung exactly as on player 1
+    u8* b = TieIn(grp); if (!b) return; *(u32*)(b + 0x7C) = IdOf(*(u8**)(p2 + 4)); *(u8**)(b + 0x80) = grp;
+    typedef void*(__cdecl* Mgr_t)(); typedef u8*(__fastcall* Find_t)(void*, void*, const char*); typedef u8*(__cdecl* Create_t)(u8*); typedef void(__fastcall* Put_t)(void*, void*, u8*); typedef void(__cdecl* Begin_t)(u8*); typedef void(__fastcall* Void_t)(void*, void*);
+    for (int i = 0; i < g_nLinks; i++) {                 // the game's own "add event" (0x4E8030), with the owner filled in before the event starts
+        u8 *a = g_links[i].a, *geom = g_links[i].geom, *kind = ((Find_t)0x4613F0)(((Mgr_t)0x4E0B00)(), 0, "ZGEOM_PhysicsLinkage"), *e = kind ? (*(Create_t*)(kind + 0x38))(kind) : 0; if (!e) { Log("  no linkage event made"); continue; }
+        (*(Put_t**)geom)[0x10C / 4](geom, 0, e); *(u32*)(e + 0x6C) = IdOf(*(u8**)(p2 + 4)); *(u32*)(e + 0x70) = *(u32*)(a + 0x70); ((Begin_t)0x4E08D0)(e); int st = e[0x68]; if (!(st & 0x10)) (*(Void_t**)e)[0x44 / 4](e, 0);
+        Log("  linkage on '%s': player 1 bone %d status %x, player 2 bone %d status %x then %x", GeomName(geom), *(short*)(a + 0x30), a[0x68], *(short*)(e + 0x30), st, e[0x68]); memcpy(e + 0x34, a + 0x34, 0x30); *(u32*)(e + 0x70) = 0; }
+    TieDump("player 2", b, p2);
+}
+// 47's helpers look up "the current 47" once, when they are made, and keep it (m_pHitman in the Open Blood Money sources). Player 2's are
+// partly made while player 1 is current. Find them by comparing both bodies: same field, same class, both naming player 1.
+static void Owners(u8* a, u8* b, bool fix) {
+    int found = 0; for (int o = 0x10; o < 0x1400; o += 4) {
+        if (!Readable(a + o, 4) || !Readable(b + o, 4)) break; u8 *x = *(u8**)(a + o), *y = *(u8**)(b + o);
+        if (y == a && x == a) { Log("  +%x itself names player 1", o); found++; if (fix) *(u8**)(b + o) = b; continue; }
+        if (!x || !y || x == y || x == a || y == b || ((u32)x & 3) || ((u32)y & 3) || !Readable(x, 0x40) || !Readable(y, 0x40)) continue;
+        bool same = *(u32*)x == *(u32*)y && *(u32*)x > 0x750000 && *(u32*)x < 0x7F0000; const char* cn = same ? ClassName(y) : 0;
+        for (int k = 0; k < 0x100; k += 4) { if (!Readable(x + k, 4) || !Readable(y + k, 4)) break; if (*(u8**)(x + k) == a && *(u8**)(y + k) == a) { Log("  +%x %s (%lx) +%x names player 1", o, cn ? cn : "-", *(u32*)y, k); found++; if (fix) *(u8**)(y + k) = b; } } }
+    Log("player 2's helpers naming player 1: %d%s", found, found && fix ? ", corrected" : "");
+}
 static void* __fastcall NoTie(void*, void*, void*, const char*, int) { return 0; }
 static void Spawn() {
     ScanGameData("before", 0); if (!g_p1) { Log("no 47 found"); return; }
@@ -185,7 +240,7 @@ static void Spawn() {
     typedef void(__fastcall* SetXf_t)(void*, void*, float*, float*); typedef void(__fastcall* Start_t)(void*, void*);
     // 47 is moved by moving the group he sits in ("Hero"), so copy the whole group: that brings a 47, his tie and his collision planes.
     // Leave out the tie (a cloth simulation): its data only comes from the mission file, and copying it breaks player 1's own tie (crash at 0x473530).
-    void** tieCreate = (void**)(0x7818CC + 100 * 4); bool noTie = Ini("notie", 1) && *tieCreate == (void*)0x4E5B30; if (noTie) PatchSlot(tieCreate, NoTie);
+    void** tieCreate = (void**)(0x7818CC + 100 * 4); bool noTie = Ini("notie", 0) && *tieCreate == (void*)0x4E5B30; if (noTie) PatchSlot(tieCreate, NoTie);
     u8* grp = (*(Create_t**)pg)[100](pg, 0, top, "Hero2", 1); if (noTie) PatchSlot(tieCreate, (void*)0x4E5B30);
     if (!grp) { Log("no group"); return; }
     ListGroup("player 2's group", grp); u8* c = 0;
@@ -197,8 +252,8 @@ static void Spawn() {
             if ((*(u32*)(i0 + 0x3C) & 0x1000) && !(*(u32*)(i1 + 0x3C) & 0x1000)) { ((Flags_t)0x434030)(i1, 0, 0x1000, 0); n++; } (*(Next_t**)pg)[0x80 / 4](pg, 0, &i0); (*(Next_t**)grp)[0x80 / 4](grp, 0, &i1); }
         Log("flag 0x1000 restored on %d parts", n);
     }
-    // The tie is a cloth simulation whose data only comes from the mission file: mark it as already set up so the copy's tie stays inactive.
-    for (u8* it = *(u8**)(grp + 4); it; (*(Next_t**)grp)[0x80 / 4](grp, 0, &it)) { u8* o = *(u8**)(it + 0x60); const char* n = o ? ClassName(o) : 0; if (!n) continue;
+    // Without its data the copied tie must stay inactive: mark it as already set up.
+    bool tied = !noTie && GiveTie(pg, grp, g_p1, c); if (!tied) for (u8* it = *(u8**)(grp + 4); it; (*(Next_t**)grp)[0x80 / 4](grp, 0, &it)) { u8* o = *(u8**)(it + 0x60); const char* n = o ? ClassName(o) : 0; if (!n) continue;
         bool tie = strstr(n, "ZTie@") != 0; if (tie) o[0xE] = 5;
         if ((tie || !strncmp(GeomName(o), "Tie", 3)) && Ini("hidetie", 1)) { typedef void(__fastcall* Flags_t)(void*, void*, u32, u32); ((Flags_t)0x434030)(it, 0, 0x1000, 0); Log("%s hidden", GeomName(o)); } }
     *(int*)(c + 0x408) = 1; g_new = c;
@@ -210,20 +265,21 @@ static void Spawn() {
     float gp[3]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp); gp[0] += Ini("dx", 100); gp[2] += Ini("dz", 0); ((GetXf_t)0x4E5E40)(top, 0, m, gp);
     (*(SetXf_t**)grp)[37](grp, 0, m, gp); bool ok = (*(Init_t**)grp)[16](grp, 0);
     WorldPos(c, w); Log("setup returned %d, 47 stage %d, camera %p, at %.0f %.0f %.0f", ok, c[0xE], *(void**)(c + 0xB50), w[0], w[1], w[2]); ScanGameData("after setup", 0); if (!ok) return;
-    g_grp1 = pg; g_grp2 = grp;
+    g_grp1 = pg; g_grp2 = grp; if (Ini("tiedump", 0)) { TieDump("player 1", TieIn(pg), g_p1); TieDump("player 2", TieIn(grp), c); if (Ini("tiedump", 0) == 2) Log("DONE"); }
     // Borrowed camera until he has his own. After setup, not before: setup points the linked camera at its new owner.
     if (!*(void**)(c + 0xB50)) *(void**)(c + 0xB50) = *(void**)(g_p1 + 0xB50);
-    (*(Start_t**)grp)[23](grp, 0); (*(Start_t**)c)[23](c, 0); Log("started"); ListGroup("player 1 now", pg); ListGroup("player 2 now", grp);
+    (*(Start_t**)grp)[23](grp, 0); (*(Start_t**)c)[23](c, 0); Log("started"); if (tied) TieStarted(grp, c); Owners(g_p1, c, Ini("owners", 1) != 0); ListGroup("player 1 now", pg); ListGroup("player 2 now", grp);
     int fixed = 0; for (u32 i = 0; i < 0x1A80; i++) if (((u32*)g)[i] == (u32)c && snap[i] == (u32)g_p1) { ((u32*)g)[i] = snap[i]; Log("  game data +%lx given back to player 1", i * 4); fixed++; }
-    WorldPos(c, w); Log("player 2 at %.0f %.0f %.0f, %d pointers given back", w[0], w[1], w[2], fixed); g_p2 = c; g_botStart = GetTickCount(); Log("may be controlled (+0x779): player 1 %d, player 2 %d", g_p1[0x779], c[0x779]);
+    WorldPos(c, w); Log("player 2 at %.0f %.0f %.0f, %d pointers given back", w[0], w[1], w[2], fixed); g_p2 = c; g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("may be controlled (+0x779): player 1 %d, player 2 %d", g_p1[0x779], c[0x779]);
 }
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static void TrySpawn() { __try { Spawn(); } __except (1) { Log("spawn failed with an exception"); } }
+static void PlayerLine(float* a, float* b, bool focus);
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_camFrames >= g_spawnAt) { g_spawnAt = 0; TrySpawn(); }
     if (g_p2) Attachments(g_p1, g_p2, g_grp1, g_grp2);
     if (g_p2) { static DWORD lt; if (GetTickCount() - lt > 1000) { lt = GetTickCount(); float a[3], b[3]; WorldPos(g_p1, a); WorldPos(g_p2, b); DWORD fp = 0; GetWindowThreadProcessId(GetForegroundWindow(), &fp);
-        Log("p1 %.0f %.0f %.0f | p2 %.0f %.0f %.0f | t%d ctl %d %d%s", a[0], a[1], a[2], b[0], b[1], b[2], (int)((GetTickCount() - g_botStart) / 1000 % 8), g_p1[0x779], g_p2[0x779], fp == GetCurrentProcessId() ? "" : " NOT IN FOCUS"); } }
+        PlayerLine(a, b, fp == GetCurrentProcessId()); } }
     oRenderFrame(t, e);
 }
 // ---- crash recorder; the engine's asserts are bare int3 instructions, which are logged once and stepped over ----
@@ -253,23 +309,82 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
 }
 // ---- input per player ----
 // 47's movement code works on "the current 47" (game data +0xA40), so player 2 is made current while his own update runs, and stick reads made during it are his.
-static int g_player = 1, g_bot;
+static int g_player = 1, g_bot; static volatile LONG g_lastUpd; static int g_updates[3];
+#include "pads.h"
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
+typedef bool(__fastcall* Button_t)(void*, void*); static Button_t oButton; // 0x44B020: is a named action happening
 static float __fastcall hAxis(void* h, void* e) {
-    if (!g_p2) return oAxis(h, e); const char* n = *(const char**)h; bool ver = !strcmp(n, "MoveVer") || !strcmp(n, "Stick1v"), hor = !strcmp(n, "MoveHor") || !strcmp(n, "Stick1h");
-    if (g_bot) { int t = (GetTickCount() - g_botStart) / 1000 % 8; int who = t < 3 ? 2 : t < 6 ? 1 : 0; if (ver || hor) return ver && who == g_player ? (n[0] == 'S' ? -1.0f : 1.0f) : 0.0f; return 0.0f; }
-    return g_player == 1 ? oAxis(h, e) : 0.0f;
+    if (!g_p2) return oAxis(h, e); const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
+    if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
+    float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
-typedef void(__fastcall* Update_t)(void*, void*); static Update_t oUpdate;    // ZHitman3 slot 0x15C, every frame
+static bool __fastcall hButton(void* h, void* e) {
+    if (!g_p2) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); if (skip && Readable(c, 16) && !strncmp(c, "DropCutSequence", 15)) return true; return oButton(h, e); }
+    const char* n = *(const char**)h; Pad& p = PadOf(g_player);
+    bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !strcmp(n, "IngameMenu")) { Pad& q = PadOf(2); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
+}
+// ---- player 2's own camera ----
+// 47's camera is one event object (47+0xB50) with eight camera modes of fixed size hanging off it. Player 2 gets a second set of
+// their contents, put in place only while his camera or his 47 is being updated, with him as the current 47.
+static const struct { u32 at, size; } MODES[] = { { 0x9C, 0x84 }, { 0xA0, 0x24 }, { 0xA4, 0x1D0 }, { 0xA8, 0x64 }, { 0xAC, 0x38 }, { 0xB0, 0x1D0 }, { 0xB4, 0xD4 }, { 0xB8, 0x80 } };
+static const u32 CAM_FROM = 0x28, CAM_SIZE = 0x14C; static u8 g_camState[2][0x1000]; static bool g_camReady; static u8* g_cam;
+static u32 CamCopy(u8* buf, bool save) {
+    u32 n = 0; auto move = [&](u8* at, u32 size) { if (save) memcpy(buf + n, at, size); else memcpy(at, buf + n, size); n += size; };
+    if (!save) { move(g_cam + CAM_FROM, CAM_SIZE - CAM_FROM); } else move(g_cam + CAM_FROM, CAM_SIZE - CAM_FROM);
+    for (auto& m : MODES) { u8* o = *(u8**)(g_cam + m.at); if (o) move(o, m.size); } return n;
+}
+static void SetXf(u8* geom, float* x) { typedef void(__fastcall* F)(void*, void*, float*, float*); (*(F**)geom)[0x9C / 4](geom, 0, x, x + 9); }
+static int g_depth; static float g_xf1[12]; static u8* g_wasCur;
+static void EnterP2() {
+    if (g_depth++) return; u8** cur = (u8**)(GameData() + 0xA40); g_wasCur = *cur; *cur = g_p2; g_player = 2; if (!g_camReady) return;
+    u8* geom = *(u8**)(g_cam + 0x24); ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, g_xf1, g_xf1 + 9); CamCopy(g_camState[0], true); CamCopy(g_camState[1], false); SetXf(geom, g_xf2);
+}
+static void LeaveP2() {
+    if (--g_depth) return; u8** cur = (u8**)(GameData() + 0xA40); if (*cur == g_p2) *cur = g_wasCur; g_player = 1; if (!g_camReady) return;
+    u8* geom = *(u8**)(g_cam + 0x24); ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, g_xf2, g_xf2 + 9); CamCopy(g_camState[1], true); CamCopy(g_camState[0], false); SetXf(geom, g_xf1);
+}
+static void StartCam2() {      // player 2 starts with a copy of player 1's camera, moved to him
+    g_cam = *(u8**)(g_p1 + 0xB50); if (!g_cam || *(u32*)g_cam != 0x78C99C) { Log("camera object is not the expected kind, player 2 shares player 1's"); return; }
+    u8* geom = *(u8**)(g_cam + 0x24); if (!geom) return; ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, g_xf2, g_xf2 + 9);
+    float a[3], b[3]; WorldPos(g_p1, a); WorldPos(g_p2, b); for (int i = 0; i < 3; i++) g_xf2[9 + i] += b[i] - a[i];
+    u32 n = CamCopy(g_camState[1], true); u32 me = IdOf(*(u8**)(g_p1 + 4)), him = IdOf(*(u8**)(g_p2 + 4)); int set = 0;
+    for (u32 o = 0x34; o <= 0x3C; o += 4) { u32* f = (u32*)(g_camState[1] + o - CAM_FROM); if (*f == me) { *f = him; set++; Log("camera follows (+%lx) %lx, player 2's now follows %lx", o, me, him); } }      // m_rFollowGeom
+    if (!set) Log("camera names nobody to follow (%lx %lx %lx), it uses the current 47", *(u32*)(g_cam + 0x34), *(u32*)(g_cam + 0x38), *(u32*)(g_cam + 0x3C)); g_camReady = g_own = true; Log("player 2 has his own camera: %lu bytes of state, mode %d", n, *(int*)(g_cam + 0xD0));
+}
+// ---- which of player 2's functions does the game call while player 1 is current? (outside=1) ----
+// Player 2 gets a private copy of the function table whose entries count such calls and then run the original.
+static const int SLOTS = 0x6A0 / 4; static u32 g_outCount[SLOTS], g_outFrom[SLOTS]; static u32 g_vtCopy[SLOTS + 1];
+static void WatchOutside(u8* c) {
+    u32* vt = *(u32**)c; u8* code = (u8*)VirtualAlloc(0, SLOTS * 48, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); g_vtCopy[0] = vt[-1];
+    for (int i = 0; i < SLOTS; i++) {
+        g_vtCopy[i + 1] = vt[i]; if (vt[i] < 0x401000 || vt[i] >= 0x751000) continue; u8* p = code + i * 48; int n = 0;
+        auto b = [&](std::initializer_list<int> l) { for (int x : l) p[n++] = (u8)x; }; auto d = [&](u32 v) { *(u32*)(p + n) = v; n += 4; };
+        b({ 0x83, 0x3D }); d((u32)&g_player); b({ 2, 0x74, 15 });                                  // cmp [g_player],2 ; je original
+        b({ 0x8B, 0x04, 0x24, 0xA3 }); d((u32)&g_outFrom[i]); b({ 0xFF, 0x05 }); d((u32)&g_outCount[i]); b({ 0x90 });   // eax = caller ; store ; count
+        b({ 0xE9 }); d(vt[i] - (u32)(p + n + 4)); }
+    for (int i = 0; i < SLOTS; i++) if (vt[i] >= 0x401000 && vt[i] < 0x751000) g_vtCopy[i + 1] = (u32)(code + i * 48);
+    FlushInstructionCache(GetCurrentProcess(), code, SLOTS * 48); *(u32**)c = g_vtCopy + 1; Log("watching player 2's functions");
+}
+static void OutsideReport() { static DWORD at; if (GetTickCount() - at < 5000) return; at = GetTickCount(); u32* vt = (u32*)VT_HITMAN; for (int i = 0; i < SLOTS; i++) if (g_outCount[i]) { Log("  outside: slot %x (%lx) %lu times, last from %lx", i * 4, vt[i], g_outCount[i], g_outFrom[i]); g_outCount[i] = 0; } }
+typedef void(__fastcall* Update_t)(void*, void*); static Update_t oUpdate, oCamUpdate;    // ZHitman3 slot 0x15C; ZHM3Camera slot 0x6C; both every frame
+static void __fastcall hCamUpdate(void* t, void* e) {
+    oCamUpdate(t, e); if (!g_camReady || t != g_cam || g_depth) return;
+    g_updates[0]++; EnterP2(); oCamUpdate(t, e); LeaveP2();
+}
 static void __fastcall hUpdate(void* t, void* e) {
+    if (t == g_p1) { g_lastUpd = g_frame; g_updates[1]++; }
     if (!g_p2 || t != g_p2) { oUpdate(t, e); return; }
-    u8** cur = (u8**)(GameData() + 0xA40); u8* was = *cur; *cur = g_p2; g_player = 2; oUpdate(t, e); g_player = 1; if (*cur == g_p2) *cur = was;
+    if (!g_cam && Ini("owncam", 1)) { StartCam2(); if (Ini("outside", 0)) WatchOutside(g_p2); } if (*(u32**)g_p2 == g_vtCopy + 1) OutsideReport(); g_updates[2]++; EnterP2(); oUpdate(t, e); LeaveP2();
+}
+static bool Detour(u32 at, const u8* want, int n, void* to, void** old) {      // whole instructions without relative jumps only
+    u8* f = (u8*)at; if (memcmp(f, want, n)) return false; u8* tr = (u8*)VirtualAlloc(0, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); memcpy(tr, f, n); tr[n] = 0xE9; *(u32*)(tr + n + 1) = (u32)f + n - (u32)(tr + n + 5); *old = tr;
+    DWORD o; VirtualProtect(f, n, PAGE_EXECUTE_READWRITE, &o); f[0] = 0xE9; *(u32*)(f + 1) = (u32)to - at - 5; memset(f + 5, 0x90, n - 5); VirtualProtect(f, n, o, &o); FlushInstructionCache(GetCurrentProcess(), f, n); return true;
 }
 static bool HookInput() {
-    static const u8 want[] = { 0x51, 0x56, 0x57, 0x8B, 0xF9 }; u8* f = (u8*)0x44B0D0; void** slot = (void**)(VT_HITMAN + 0x15C); if (memcmp(f, want, 5) || (u32)*slot != 0x6044B0) return false;
-    u8* tr = (u8*)VirtualAlloc(0, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE); memcpy(tr, f, 5); tr[5] = 0xE9; *(u32*)(tr + 6) = (u32)f + 5 - (u32)(tr + 10); oAxis = (Axis_t)tr;
-    DWORD o; VirtualProtect(f, 5, PAGE_EXECUTE_READWRITE, &o); f[0] = 0xE9; *(u32*)(f + 1) = (u32)hAxis - (u32)f - 5; VirtualProtect(f, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), f, 5);
-    oUpdate = (Update_t)PatchSlot(slot, hUpdate); return true;
+    static const u8 ax[] = { 0x51, 0x56, 0x57, 0x8B, 0xF9 }, bt[] = { 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x0D, 0xC4, 0xBA, 0x8A, 0x00 }; void **slot = (void**)(VT_HITMAN + 0x15C), **cam = (void**)(0x78C99C + 0x6C);
+    if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
+    if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
+    oUpdate = (Update_t)PatchSlot(slot, hUpdate); oCamUpdate = (Update_t)PatchSlot(cam, hCamUpdate); return true;
 }
 // Shadow passes (0x4B4110) draw a body's attached parts once per shadow on the body, trusting that the parts already hold the same shadow list.
 // With a second 47 that list can be a frame behind, so refresh it here, with the game's own copy function (0x473A40).
@@ -282,8 +397,20 @@ static void SyncShadows(int* list) {
 }
 static void __stdcall hPasses(void* a, u32 n, int* list, void* d, void* e, void* f, int g, void* h) { if (n && g_draw) SyncShadows(list); ((Passes_t)0x4B4110)(a, n, list, d, e, f, g, h); }
 static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] != 0xE8 || *(int*)(c + 1) + at + 5 != want) return false; DWORD o; VirtualProtect(c, 5, PAGE_EXECUTE_READWRITE, &o); *(int*)(c + 1) = (int)to - (int)(at + 5); VirtualProtect(c, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 5); return true; }
+static int State(u8* p) { typedef int(__fastcall* F)(void*, void*); return (*(F**)p)[0x5A4 / 4](p, 0); }      // what the movement code says he is doing
+static void MashPos(int player, float* pos) { WorldPos(player == 1 ? g_p1 : g_p2, pos); } static int MashState(int player) { return State(player == 1 ? g_p1 : g_p2); }
+static float Heading(float* x) { return atan2f(x[6], x[8]) * 57.29578f; }
+static void PlayerLine(float* a, float* b, bool focus) {
+    float c[12] = { 0 }; if (g_cam) ((GetXf_t)0x4335B0)(*(void**)(*(u8**)(g_cam + 0x24) + 4), 0, c, c + 9);
+    auto far_ = [](float* p, float* q) { float x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; return sqrtf(x * x + y * y + z * z); };
+    float d11 = far_(c + 9, a), d22 = far_(g_xf2 + 9, b); if (g_camReady) Log("cameras: 1 is %.0f from p1, 2 is %.0f from p2, %.0f apart%s", d11, d22, far_(c + 9, g_xf2 + 9), d11 > 600 || d22 > 600 || (far_(a, b) > 100 && far_(c + 9, g_xf2 + 9) < 20) ? "  WRONG TARGET" : "");
+    Log("p1 %.0f %.0f %.0f state %d view %.0f mode %d | p2 %.0f %.0f %.0f state %d view %.0f mode %d | %s | updates cam %d p1 %d p2 %d%s", a[0], a[1], a[2], State(g_p1), Heading(c), g_cam ? *(int*)(g_cam + 0xD0) : -1,
+        b[0], b[1], b[2], State(g_p2), Heading(g_xf2), *(int*)(g_camState[1] + 0xD0 - CAM_FROM), BotStep(), g_updates[0], g_updates[1], g_updates[2], focus ? "" : " NOT IN FOCUS"); memset(g_updates, 0, sizeof g_updates);
+}
 static double Ms() { static LARGE_INTEGER f; LARGE_INTEGER n; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&n); return n.QuadPart * 1000.0 / f.QuadPart; }
 
+// While a menu is open the game stops updating 47: show one full view then, so the menu appears once.
+static bool Paused() { static bool was; bool p = g_p2 && g_frame - g_lastUpd > 3; if (p != was) { was = p; Log(p ? "paused: one view" : "running: two views"); } return p; }
 static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
     if (now - ft > 5000) { Log("fps %.1f, frames with two views %d, cpu ms per pass %.2f / %.2f", fn * 1000.0 / (now - ft), twice, cost[0] / fn, twice ? cost[1] / twice : 0.0); ft = now; fn = twice = 0; cost[0] = cost[1] = 0; }
@@ -305,10 +432,10 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
         if (g_shot) { Log("target %p %ux%u fmt %d ms %d, backbuffer %p, camera %s", rt, s.Width, s.Height, s.Format, s.MultiSampleType, bb, cam.geom ? "yes" : "no"); }
-        if (g_mode == 1 && cam.geom && MakeViews(d, s)) {
+        if (g_mode == 1 && cam.geom && !Paused() && MakeViews(d, s)) {
             HRESULT h0 = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE);
-            float* rec = (float*)(cam.entry + 0x48); float keep[12]; memcpy(keep, rec, sizeof keep); Turn(rec);
-            if (g_p2) { float a1[3], b1[3]; WorldPos(g_p1, a1); WorldPos(g_p2, b1); for (int i = 0; i < 3; i++) { g_shift[i] = b1[i] - a1[i]; rec[9 + i] += g_shift[i]; } } g_turn = cam.geom;
+            float* rec = (float*)(cam.entry + 0x48); float keep[12]; memcpy(keep, rec, sizeof keep); if (g_own) memcpy(rec, g_xf2, sizeof keep); else Turn(rec);
+            if (g_p2 && !g_own) { float a1[3], b1[3]; WorldPos(g_p1, a1); WorldPos(g_p2, b1); for (int i = 0; i < 3; i++) { g_shift[i] = b1[i] - a1[i]; rec[9 + i] += g_shift[i]; } } g_turn = cam.geom;
             u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; if (m2 == m) for (u32 i = 0; i < m; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); if (f != fl[i]) { cleared++; f = fl[i]; } }
             if (g_shot) Log("entries %lu -> %lu, flags restored %d", m, m2, cleared);
             b = Ms(); g_verbose = false; oDrawFrame(t, e, rend); cost[1] += Ms() - b; memcpy(rec, keep, sizeof keep); g_turn = 0;
