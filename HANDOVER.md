@@ -1,6 +1,6 @@
 # Handover: Hitman Blood Money split screen
 
-State of 2026-12-22, 20:10. Read this first, then `NOTES.md` (history, run results, dead ends).
+State of 2026-12-22, 21:40. Read this first, then `NOTES.md` (history, run results, dead ends).
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that;
 **plan** = not written yet; **unknown** = nobody has checked.
@@ -12,7 +12,7 @@ Labels: **observed** = seen in a run or read directly in the program or guide; *
 - **Use Open Blood Money as the guide first, instead of guessing.** The owner has said this several times. It is a
   byte-matched decompilation of the PS2 version: names and logic carry over, offsets have to be checked in the PC game.
 - Up to 4 controllers; player 1 may use keyboard and mouse.
-- A solid 2-player version first, then 3-4 players and all missions.
+- Goal: 4 players, the number is a setting (`players=1..4`). The mission fails when anyone dies. All missions.
 
 ## 2. Rules
 
@@ -35,7 +35,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 | What | Where |
 |---|---|
 | The mod | `P\src\split.cpp`, `P\src\pads.h` (controllers, bot) |
-| Older versions | `P\local\*_stage*.cpp/.h`; `*_stage3b` = the current source |
+| Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen, tags `stage*` |
 | Launcher for the owner | `P\play_two_view_test.bat` |
 | Test copy of the game | `W\game` (log and ini there while running) |
 | Run results | `W\out\runs\<run>` |
@@ -49,91 +49,69 @@ Commands (Git Bash, from `P/tools`):
 
 - Build, run, show the log: `TAIL=80 bash br.sh <run> <seconds> scene='M01\M01_main.gms' res=1280x720 mode=1 yaw=0 spawn=60 dx=120 bot=2 shotMs=5000 shots=12`
   The intro takes about 22 s and loading varies (once 67 s), so allow about 95 s.
+- Usual short test: `bash tools/t.sh <run> <players> [seconds] [settings]` (no intro or sound, may stay in the background), then `check.py` runs by itself.
+- **The game cannot start while the PC is locked** ("Unable to create device", crash at 48f874 in frame 0). Not a fault of the mod.
 - Decompile: `bash ghidra/gh.sh dec out.c 5fff90 63e850` - addresses **without** `0x`; with it the script fails and leaves an empty file.
 - `hbm.py`: `Img(path)` gives `dis`, `vt`, `u`, `names`, `starts`. `names47.py` names 47's virtual functions.
 - Do not build while the game is open (it locks the dll). The game stops drawing when its window is not in front.
-- Other ini settings: `bot=3` random buttons, `kill=s`, `restart=s`, `pad1/pad2=0/1`, `turn=%`.
+- Other ini settings: `bot=3` random buttons (also with one player, as a reference), `seed=n`, `kill=s victim=n`, `restart=s`, `pad1..pad4=0/1`, `turn=%`,
+  `fp=bits` who goes to first person, `at=distance` others start next to a real person that far away, `viewpics=1` a picture per view, `who=1` hides bodies in turn,
+  `looksbad=player from=s` he looks like an attacker, `guards=0`, `rooms=0`, `askall=1` the old faults back, to test the checks.
 
 ## 4. What works
 
-Two views, a second 47 with his own camera, tie and controller, one pause menu, health bar and compass per player,
-level restart, player 2 being hurt or killed. The owner's last session (over 8 minutes, two restarts, left through the menu)
-ended without a crash, and the saves still match the backup (observed).
+Observed in runs on M01, with the bot. Nothing here has been played by the owner yet.
 
-**Changed after that session, built, NOT run yet** (`pads.h`):
-- `MoveHor` was mirrored: now `+p.lx`.
-- Switch 2 pad: right stick left/right = U, up/down = R (they were swapped).
+- 1-4 players, each with his own 47, camera, controller, health and compass. Two side by side, three or four in a 2x2 grid. One pause menu.
+- Restart brings all four back. Four players at 1920x1080: 58 fps standing together. Spread over the level at 1280x720: 36 on average, lowest 23.
+- First person (was 5.2): see below, 0 stretched bodies with 1 or all 4 players in first person and random buttons.
+- Nobody missing from his own view with four players 2500 to 7500 apart, indoors and outdoors (was 5.3).
+- Button prompts are visible, for player 1 only (was 5.1). Not checked: how readable the display is in the 2x2 grid.
 
-Both come from measurements in the owner's session. Still to do: bot steps with `lx` and `ry` to confirm walking and looking directions.
+How it works, for whoever changes it:
+- **Draw records** live for a frame, but the game cleans up after every pass. `hCleanup` waits until the last view, or the camera's own record is gone in view 3.
+- **`0x475F90` animates only the first 47 it finds.** `hAnimate` does all of them.
+- **"Is he in first person?" `0x5F1030` (table entry 0x540)** reads the camera, which all 47s share. In a first person view every other 47 had his head and shoulders put
+  to that camera: long shreds of somebody far away. `hFirst` answers per player; `Viewer()` says whose view is being drawn (a single full view is player 1's).
+- `check.py` fails on `STRETCHED` (a bone more than 300 from the body) and `GONE` (own 47 not drawn). `STRETCHED` was seen to fire with the old fault switched on (`askall=1`); `GONE` with a player outside the level (`dx=3000`), not yet with the owner's original fault.
+- Tried and **not** the cause of the vanishing: the camera's room (`rooms=0` is just as good). What did cause it is not proven; the first two points above are the likely reasons.
 
-## 5. The owner's open reports
+## 5. Open
 
-`split.cpp` has no fix for any of these yet. Suggested order:
-
-### 5.1 Button prompts missing
-- Observed: prompts draw at their menu's own position (about x 50-90 at 1280x720), which the split cuts off. `hHud` only moves the other parts.
-- Plan: hook the shared Draw `0x54E6B0` (used by text, pictures and characters; args buffer, camera, matrix, position `float*`; `ret 0x10`;
-  the first 10 bytes `8B 01 33 D2 8A 91 83 00 00 00` are safe for `Detour`). Only while `hHud` draws with two views, pass a copy of the
-  position: x < W/4 gets +W/4, x > 3W/4 gets -W/4. Parts already moved fall outside those ranges.
-
-### 5.2 First person drawn wrong in both views
-- Observed in guide and PC code: `47+0x104B` = m_bVisibleToCameraUpdate, `47+0x104C` = m_bFirstPersonModeBones.
-  `0x5FFF90` = OnFirstPersonModeEnter, `0x5FFFE0` = OnFirstPersonModeLeave; they set/clear bit `0x1000000` at camera geom `+0x2C` (CAMERA_FIRST_PERSON).
-  WantViewPrimHide (`0x5EAB30`) picks the body parts from `+0x104B/+0x104C` and a "first person camera" argument.
-- Derived: both views share one camera geom, so when player 2 enters first person, view 1 also draws him as legs and an arm.
-- Plan, for each pass with its viewer: set the camera bit from the viewer's `+0x104C`; for the other 47 set `+0x104C` = 0 and `+0x104B` = 1;
-  set byte `+0x2D` of the draw records (`EntryOf`) to 0x10 for a first-person viewer, else 0, also for attached items; restore everything afterwards.
-- The camera geom also holds Pers +0x3C, FOV +0x40, FOVFirstPerson +0x44, target length +0x48, Near +0x4C, Far +0x50 (guide offsets; only
-  CameraType +0x1C and the flags +0x2C are confirmed on PC). Keep a copy per player: swap in `EnterP2/LeaveP2` and for pass 2.
-- Unknown: why player 2's own view sat inside his body. The shared Near/FOV or a late head position are candidates. Compare with player 1 in first person.
-
-### 5.3 Player 2 vanishes far from player 1; sliding or missing animations
-- Observed: "in the draw list" is bit `0x1000` at base geom `+0x3C`, set when a draw record is made (`0x478690`) and cleared when it is removed (`0x4774E0`).
-  The guide skips foot placement, on-screen movement and other work when it is off, so the owner's level-of-detail idea is plausible.
-  47 himself always uses full detail (`0x600650` returns 0xFF), so his model is not being swapped for a simpler one.
-- Suspect for vanishing: the shared camera geom's current room (guide `+0x15C`, hint `+0x180`; PC offsets unchecked) is player 1's, so pass 2 may start
-  looking from the wrong room. During pass 2 the geom is not moved either; only the transform read is redirected (`hGetXf`).
-- Next: log bit 0x1000 and the record of both 47s before pass 1, after pass 1 and after pass 2; run with `dx=3000`, look at both pictures. Unknown: in whose view
-  he vanishes. Then try really moving the camera geom (`SetXf`) and swapping its room for pass 2, and keep the bit set if either view needs it.
-
-### 5.4 Player 2's weapon box
+### 5.4 Weapon box of players 2-4
 - Observed: ZOSD functions, all called with `this` = OSD: ActionGetItem(type) `0x660470`, ActionPutItem `0x660500`, ActionDropItem(item) `0x6618E0`,
   ActionPickupItem `0x661960` (derived), UpdateWeaponBullets(a, b) `0x6605A0`, ShowWeaponDisplay(bool) `0x6605C0`. Fields: `+0x1A` draw box, `+0x14` crosshair,
   `+0x90` symbol y, `+0x9C` ZWeaponDisplay, `+0xA0` item picked up, `+0xA4` symbol number.
 - ZWeaponDisplay: SetCurrentItem(type, large) `0x66FB80`, UpdateWeaponBullets `0x66EED0`, ClearWeapon `0x66E090`. Its text objects are shared.
-- Plan: while it is player 2's turn (`g_player == 2`) record type and bullets for him instead of calling through. For pass 2 set his item and bullets,
-  draw, then set player 1's back. Call `0x66FB80` directly for this: `0x660470` also clears the pick-up menu's last choice.
+- Plan: record type and bullets during each player's turn; in his view set his item and bullets, draw, then set player 1's back. Call `0x66FB80` directly:
+  `0x660470` also clears the pick-up menu's last choice.
 
-### 5.5 Guards ignore player 2, and player 1 is blamed for him
-- Observed: a guard's message handler is ZHM3Actor::ClassCommand `0x63E850`. Messages 0x808 (ObjectVisible), 0x922 (ObjectVisibleUpdate) and
-  0x809 (ObjectNotVisible) carry `{ REF seen, flags, extra flags }`, so the guard is told **which** 47 he sees.
-- Observed in the guide: afterwards guard code and scripts use GetHitman() (GameData+0xA40) and one script global,
-  `Alllevels_Perceptionconverter_savedHitman`, which holds player 1's REF. That explains both reports (derived).
-- The scripts are per-level DLLs: `W\game\Scriptcs\_gamerelease\M01.dll` and so on. Find the global by scanning the loaded DLL's
-  writable data for player 1's REF (`IdOf(*(u8**)(g_p1 + 4))`) after the spawn. Log the hits before changing any.
-- Plan: remember per guard which player he is after, and run his code with that player as the current one (`+0xA40` and the script global(s)), then restore:
-  - `0x63E850` ClassCommand(msg, data): use the seen player for the three messages; also for hits that name an attacker.
-  - `0x63DA70` ZHM3Actor::ClassFrameUpdate.
-  - ZScriptC (table `0x77B22C`): SchedUpdate `0x549A30`, Command(msg, data) `0x549E50`; owner geom expected at event `+0x24` (check).
-  - All four start with whole instructions totalling 6 bytes, fine for `Detour`.
-- Choosing the player: keep the current one while seen in the last 3 s; change if the other does something worse. Flags: Attacking 0x1000000,
-  DraggingBody 0x4000000, HumanShield 0x80000, Lockpicking 0x100000, VisiblyArmed 0x800, WeaponsNotAllowed 0x2000000, InUnallowedZone 0x8000000.
-- The suspicion bar is in the OSD at about `+0x160..+0x198`, updated by `0x65FB30`, `0x65F8D0`, `0x65FA60`. Keep a second copy for player 2, swapped together with the current player.
-- Test: player 2 armed near a guard, player 1 far away. A bot scene for this does not exist yet.
+### 5.5 Guards (code written, only half tested)
+- Cause, read in the guide: `VerifyPlayerVisible` (slot 0x62C, `0x632350`) measures the distance to the current 47 = player 1, so others were not noticed; and the scripts act on
+  one saved name (`Alllevels_Perceptionconverter_savedHitman`, `..Actor`, `Alllevels_Baseboid_savedHitman`) = player 1, so he was blamed.
+- Now: every guard has one player he deals with (`Guard`), who is the current 47 and the saved name (`About`) while the guard's code and scripts run. Hooks: `0x52DA30`
+  UpdateVisible, SendCommand and ClassFrameUpdate in the actors' table `0x795334`, script SchedUpdate `0x549A30`. He changes over when the old one was out of sight for 3 s or another does worse.
+- Observed (run g7): player 2 far from player 1 is noticed by 14 people and dealt with by up to 25; before, 0. No errors.
+- **Not tested: whom they shoot.** Run `bash tools/t.sh l1 2 26 bot=4 attacker=0 looksbad=2 at=2500 dx=0 dz=0 viewpics=1`, the same with `guards=0`, then `looksbad=1`.
+  Expected: player 2's health drops, player 1's does not.
+- Not done: a suspicion bar per player (OSD about `+0x160..+0x198`, `0x65FB30`, `0x65F8D0`, `0x65FA60`).
 
-### 5.6 Player 2's menus and actions (inventory, pick-up, action list)
-- The interface update ZGui slot 0x15C = `0x670FC0` serves only the current 47. Plan: run it a second time inside `EnterP2/LeaveP2`, player 2 first, and only while
-  no menu is open or player 2 owns the open one. Do this last. Until then player 2's half would show player 1's prompts, so hide them there.
+### 5.6 Menus and actions of players 2-4 (inventory, drawing a weapon, pick-up, action list)
+- The interface update ZGui slot 0x15C = `0x670FC0` serves only the current 47. Plan: run it once per extra player with him as the current one, only while no menu is open or
+  he owns it. Riskiest, so last; behind an ini setting if it is unstable.
+
+### 5.7 The mission must fail when anyone dies
+- Not started. Guide: `ZHM3LevelControl::m_fHitmanDiedAt` (+0x30), a 7 second timer; find it on PC first. Level control: game data `+0xA48`.
 
 ## 6. Still unknown
 
-Whether the mission fails when player 2 dies; real bullets on player 2; subtitles and map in split view; missions other than M01; saving with a second 47;
-speed at 1920x1080 (34-59 fps seen); 3-4 players.
+Real bullets on players 2-4; subtitles and map in split view; missions other than M01; saving with several 47s; doors and other code that always asks for player slot 0;
+whether two players can stand inside each other; a real controller for players 3 and 4.
 
 ## 7. Before telling the owner it is fixed
 
 1. Bot run without `exception`, `engine check failed` (other than known ones) or `WRONG TARGET` in the log.
 2. Look at the pictures of both halves.
 3. `diff -rq` the live saves against the backup's `Documents/Profiles`.
-4. Update `NOTES.md` and this file, copy the source to `P\local\*_stageN`.
+4. Update `NOTES.md` and this file, commit, tag, push.
 5. Then start `play_two_view_test.bat` for the owner and say in plain words what changed and what is still open.

@@ -74,6 +74,8 @@ static void ReadPad(Pad& p, int player) {
     u32 b = 0; p.lx = p.ly = p.rx = p.ry = 0;
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
+        // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
+        if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
     } else {
         ClaimPads(); int i = g_dev[player]; p.on = false; if (i >= 0) { Raw r = RawOf(i); if (r.ok) { p.on = true; p.lx = r.lx; p.ly = r.ly; p.rx = r.rx; p.ry = r.ry; b = r.b; } }
         static bool said[5]; if (p.on != said[player]) { said[player] = p.on; Log("player %d's controller %s", player, p.on ? "connected" : "gone"); }

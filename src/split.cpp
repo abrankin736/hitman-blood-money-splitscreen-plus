@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define DIRECTINPUT_VERSION 0x0800
 #include <windows.h>
+#include <psapi.h>
 #include <d3d9.h>
 #include <intrin.h>
 #include <stdio.h>
@@ -298,11 +299,11 @@ static bool Spawn(int who) {
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders();
-static void AnimLine();
+static void AnimLine(); static void FindSaved(); static void GuardLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
-    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); } }
+    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); FindSaved(); } }
     TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
-    if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); }
+    if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); }
     oRenderFrame(t, e);
 }
 // ---- crash recorder; the engine's asserts are bare int3 instructions, which are logged once and stepped over ----
@@ -333,9 +334,10 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
 }
 // ---- input per player ----
 // 47's movement code works on "the current 47" (game data +0xA40), so every player is made current while his own update runs, and stick reads made during it are his.
+static bool g_inTurn;      // a player's own update is running
 static int g_player = 1; int g_bot; static volatile LONG g_lastUpd;
 #include "pads.h"
-static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot == 3); }      // one player: the game reads its own input, except when the random bot plays (a reference to compare with)
+static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot >= 3); }      // one player: the game reads its own input, except when the random bot plays (a reference to compare with)
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
 typedef bool(__fastcall* Button_t)(void*, void*); static Button_t oButton; // 0x44B020: is a named action happening
 static float __fastcall hAxis(void* h, void* e) {
@@ -379,9 +381,11 @@ static void __fastcall hCamUpdate(void* t, void* e) {
     oCamUpdate(t, e); if (!g_cam || t != g_cam || g_player != 1) return;
     for (int i = 2; i <= g_n; i++) if (P[i].own) { SwitchTo(i); oCamUpdate(t, e); SwitchTo(1); }
 }
+// test (looksbad=player, from=seconds): he looks as if he were attacking (0x1000000, visibly armed 0x800), told to everybody who sees him with the game's own message (0x5EB150)
+static void LooksBad(int i) { static int who = Ini("looksbad", 0), from = Ini("from", 5); if (i != who || g_n < i || (int)(GetTickCount() - g_botStart) < from * 1000) return; *(u32*)(P[i].geom + 0xB7C) |= 0x1000800; static DWORD last; if (GetTickCount() - last < 500) return; last = GetTickCount(); ((void(__fastcall*)(void*, void*))0x5EB150)(P[i].geom, 0); }
 static void __fastcall hUpdate(void* t, void* e) {
     int i = IndexOf(t); if (g_spawnAt && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; } if (i) P[i].updates++; if (i == 1) g_lastUpd = g_frame; if (i < 2) { oUpdate(t, e); return; }
-    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); oUpdate(t, e); SwitchTo(was);
+    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); g_inTurn = true; oUpdate(t, e); LooksBad(i); g_inTurn = false; SwitchTo(was);
 }
 // ---- the level ends: let go of every 47 before the game deletes them ----
 static bool g_two;      // this frame shows several views
@@ -392,7 +396,54 @@ static void LetGo(const char* why) {
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
 // ---- everything that happens to a player from outside (hits, bites, orders) must find him as the current 47 ----
-typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand;      // ZHitman3 slot 0x164 (ClassCommand)
+typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand; static float Health(u8* p);      // ZHitman3 slot 0x164 (ClassCommand)
+// ---- guards ----
+// The engine tells a guard which 47 he sees, but his code then works with "the current 47" and his scripts with one saved name (Alllevels_Perceptionconverter_savedHitman, ..Actor and
+// Alllevels_Baseboid_savedHitman): always player 1. So others were ignored (the distance was measured to player 1: guide ZHM3Actor::VerifyPlayerVisible) and player 1 was blamed.
+// Here every guard has one player he deals with, and that player is "the current 47" and the saved name while the guard's code and scripts run.
+struct Guard { u8* geom; int who, sees; DWORD last[MAXP + 1]; }; static Guard g_guard[1024]; static int g_guards, g_guardFix; static u32* g_names47[16]; static int g_nNames47; 
+static Guard* GuardOf(u8* geom) { u32 h = ((u32)geom >> 4) * 2654435761u >> 22; for (int k = 0; k < 1024; k++, h = (h + 1) & 1023) { if (g_guard[h].geom == geom) return &g_guard[h]; if (!g_guard[h].geom) { if (g_guards > 900) return 0; g_guards++; g_guard[h].geom = geom; g_guard[h].who = 1; return &g_guard[h]; } } return 0; }
+static int ByRef(u32 ref) { for (int i = 1; i <= g_n; i++) if (P[i].ref == ref) return i; return 0; }
+struct About {      // while this exists, everything is about player i
+    Cur was; u32 saved[16]; bool on; About(int i) { on = i >= 1 && i <= g_n && Current().ptr != P[i].geom; if (!on) return; was = Current(); Current().ptr = P[i].geom; Current().ref = P[i].ref; for (int k = 0; k < g_nNames47; k++) { saved[k] = *g_names47[k]; *g_names47[k] = P[i].ref; } }
+    ~About() { if (!on) return; Current() = was; for (int k = 0; k < g_nNames47; k++) *g_names47[k] = saved[k]; } };
+static void FindSaved() {      // the saved names in the level's script file: export "Scripts" -> scripts from number 1 (name +0, table of saved values +0x20: 8 bytes each, address at +4)
+    g_nNames47 = 0; g_guards = 0; memset(g_guard, 0, sizeof g_guard); HMODULE m[400]; DWORD need = 0; if (!EnumProcessModules(GetCurrentProcess(), m, sizeof m, &need)) return;
+    for (u32 k = 0; k < need / sizeof *m && k < 400; k++) { u32* list = (u32*)GetProcAddress(m[k], "Scripts"); if (!list) continue; char name[MAX_PATH]; GetModuleFileNameA(m[k], name, MAX_PATH); int found = 0;
+        for (int j = 1; j < 0x3B4 && Readable(list + j, 4); j++) { u8* sc = (u8*)list[j]; if (!sc || !Readable(sc, 0x24)) break; const char* n = *(const char**)sc; if (!Readable(n, 32)) break; int from, to; if (!strcmp(n, "Alllevels_Perceptionconverter")) from = 4, to = 5; else if (!strcmp(n, "Alllevels_Baseboid")) from = to = 0; else continue;
+            u32* t = *(u32**)(sc + 0x20); for (int q = from; q <= to; q++) { if (!Readable(t + q * 2, 8)) break; u32* v = (u32*)t[q * 2 + 1]; if (Readable(v, 4) && *v == P[1].ref && g_nNames47 < 16) { g_names47[g_nNames47++] = v; found++; } else Log("guards: %s value %d at %p is not player 1 (%lx)", n, q, v, Readable(v, 4) ? *v : 0); } }
+        Log("guards: %d saved names in %s", found, strrchr(name, '\\') + 1); }
+}
+static u32 Doing(int i) { return *(u32*)(P[i].geom + 0xB7C); }      // m_iObjectVisibleFlags[0]
+static int Bad(int i) { u32 f = Doing(i); return f & 0x1000000 ? 4 : f & 0x4080000 ? 3 : f & 0x2100800 ? 2 : f & 0x8000000 ? 1 : 0; }      // attacking, body or human shield, picking a lock or armed, where he may not be
+typedef int(__fastcall* Send_t)(void*, void*, u32, void*, void*); static Send_t oSend;      // ZGEOM::SendCommand in the table of ZHM3Actor
+static void Turn2(Guard* g, int to, void* sender) {      // the guard changes over to another player
+    int from = g->who; Log("guard %p: from player %d (seen %d, bad %d) to player %d (bad %d)", g->geom, from, g->sees >> from & 1, Bad(from), to, Bad(to)); if (g->sees >> from & 1) { About a(from); u32 d[3] = { P[from].ref, 0, 0 }; oSend(g->geom, 0, 0x809, d, sender); } g->who = to;
+}
+static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
+    Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) return oSend(t, e, msg, data, sender); int i = 0; DWORD now = GetTickCount();
+    if ((msg == 0x808 || msg == 0x922 || msg == 0x809) && data && (i = ByRef(data[0])) != 0) {
+        if (msg == 0x809) { g->sees &= ~(1 << i); g->last[i] = now; if (i != g->who) return 0; About a(i); return oSend(t, e, msg, data, sender); }
+        if (msg == 0x808) g->sees |= 1 << i; else if (!(g->sees >> i & 1)) return 0; g->last[i] = now;
+        if (i != g->who) { bool busy = (g->sees >> g->who & 1) || (g->last[g->who] && now - g->last[g->who] < 3000); if (busy && Bad(i) <= Bad(g->who)) return 0; Turn2(g, i, sender); About a(i); u32 d[3] = { data[0], data[1], data[2] }; return oSend(t, e, 0x808, d, sender); }
+        About a(i); return oSend(t, e, msg, data, sender);
+    }
+    if (g_inTurn) { if (g->who != g_player && (Doing(g_player) & 0x1000000)) Turn2(g, g_player, sender); About a(g_player); return oSend(t, e, msg, data, sender); }      // sent during a player's turn: it is his doing
+    About a(g->who); return oSend(t, e, msg, data, sender);
+}
+static Update_t oGuardUpdate; static int __fastcall hGuardUpdate(void* t, void* e) {
+    Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) return ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e);
+    if (!(g->sees >> g->who & 1) && g->sees && GetTickCount() - g->last[g->who] > 3000) for (int i = 1; i <= g_n; i++) if (g->sees >> i & 1) { Turn2(g, i, 0); About a(i); u32 d[3] = { P[i].ref, 0, 0 }; oSend(t, 0, 0x808, d, 0); break; }      // lost him, but somebody else is still in sight
+    About a(g->who); return ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e);
+}
+static int WhoseScript(void* ev) { u8* o = *(u8**)((u8*)ev + 0x24); if (!o) return 0; if (*(u32*)o != 0x795334) { if (!Readable(o + 0x60, 4)) return 0; o = *(u8**)(o + 0x60); if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return 0; } Guard* g = GuardOf(o); return g ? g->who : 0; }
+typedef int(__fastcall* Sched_t)(void*, void*); static Sched_t oSched; 
+static int __fastcall hSched(void* t, void* e) { About a(g_n > 1 && g_guardFix ? WhoseScript(t) : 0); return oSched(t, e); }
+typedef void(__fastcall* Visible_t)(void*, void*, u32, u32, u32, u32); static Visible_t oVisible;      // ZCheckVisible::UpdateVisible(seer, seen, visible, force)
+static u8* g_vision; static int g_looks[MAXP + 1], g_yes[MAXP + 1];      // how often guards were asked about each player, and how often he was in sight
+static void __fastcall hVisible(u8* t, void* e, u32 seer, u32 seen, u32 vis, u32 force) { int i = 0; g_vision = t; if (int q = IndexOf(*(u8**)(t + 0x127C0 + (seen & 0xFF) * 24))) { g_looks[q]++; if (vis & 0xFF) g_yes[q]++; } if (g_n > 1 && g_guardFix) i = IndexOf(*(u8**)(t + 0x127C0 + (seen & 0xFF) * 24)); About a(i); oVisible(t, e, seer, seen, vis, force); }
+static void GuardLine() { char b[600]; int n[MAXP + 1] = {}, s[MAXP + 1] = {}; for (auto& g : g_guard) if (g.geom) for (int i = 1; i <= g_n; i++) { if (g.who == i) n[i]++; if (g.sees >> i & 1) s[i]++; } int k = 0; for (int i = 1; i <= g_n; i++) k += sprintf_s(b + k, sizeof b - k, " p%d: asked %d, in sight %d, seen by %d, dealt with by %d, doing %lx, health %.0f |", i, g_looks[i], g_yes[i], s[i], n[i], Doing(i), Health(P[i].geom)), g_looks[i] = g_yes[i] = 0; Log("guards:%s", b);
+    static int once; if (g_vision && once++ < 3) for (int k = 0; k < 200; k++) { u8* q = g_vision + 0x127C0 + k * 24; if (int i = IndexOf(*(u8**)q)) Log("  seeable %d: p%d type %d at %.0f %.0f %.0f", k, i, *(unsigned short*)(q + 0x14), *(float*)(q + 8), *(float*)(q + 12), *(float*)(q + 16)); } }
 static float Health(u8* p) { float m = *(float*)(p + 0xFA8); return m > 0 ? *(float*)(p + 0xFA4) * 100 / m : 0; }
 static int State(u8* p) { typedef int(__fastcall* F)(void*, void*); return (*(F**)p)[0x5A4 / 4](p, 0); }      // what the movement code says he is doing
 static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
@@ -434,12 +485,17 @@ static bool Detour(u32 at, const u8* want, int n, void* to, void** old) {      /
     DWORD o; VirtualProtect(f, n, PAGE_EXECUTE_READWRITE, &o); f[0] = 0xE9; *(u32*)(f + 1) = (u32)to - at - 5; memset(f + 5, 0x90, n - 5); VirtualProtect(f, n, o, &o); FlushInstructionCache(GetCurrentProcess(), f, n); return true;
 }
 static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] != 0xE8 || *(int*)(c + 1) + at + 5 != want) return false; DWORD o; VirtualProtect(c, 5, PAGE_EXECUTE_READWRITE, &o); *(int*)(c + 1) = (int)to - (int)(at + 5); VirtualProtect(c, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 5); return true; }
+static void GuardHooks() {
+    static const u8 vis[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x0C }; void **send = (void**)(0x795334 + 0x120), **upd = (void**)(0x795334 + 0x15C), **sch = (void**)0x77B2B0; g_guardFix = Ini("guards", 1);
+    if ((u32)*send != 0x4E6C50 || (u32)*upd != 0x63DA70 || (u32)*sch != 0x549A30 || !Detour(0x52DA30, vis, 7, hVisible, (void**)&oVisible)) { g_guardFix = 0; Log("guard code differs, guards left alone"); return; }
+    oSend = (Send_t)PatchSlot(send, hSend); oGuardUpdate = (Update_t)PatchSlot(upd, hGuardUpdate); oSched = (Sched_t)PatchSlot(sch, hSched);
+}
 static bool HookInput() {
     static const u8 ax[] = { 0x51, 0x56, 0x57, 0x8B, 0xF9 }, bt[] = { 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x0D, 0xC4, 0xBA, 0x8A, 0x00 }; void **slot = (void**)(VT_HITMAN + 0x15C), **cam = (void**)(0x78C99C + 0x6C);
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     if (!PatchCall(0x661ED7, 0x66A850, hMenu<0x66A850>) || !PatchCall(0x661EF0, 0x66A850, hMenu<0x66A850>) || !PatchCall(0x661F09, 0x668D30, hMenu<0x668D30>) || !PatchCall(0x662074, 0x66AF60, hMenu<0x66AF60>)) Log("menu draw calls not found: function differs");
     oUpdate = (Update_t)PatchSlot(slot, hUpdate); oCamUpdate = (Update_t)PatchSlot(cam, hCamUpdate); return true;

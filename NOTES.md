@@ -100,3 +100,13 @@ Owner's session: no controller seen, no on-screen display in either half, crash 
 ## After the owner's second session (2026-12-22, log local/session3.log)
 Current state, open reports and plans: see HANDOVER.md. Ended without a crash after two restarts and leaving through the menu; saves identical to the backup.
 - **Sticks (observed)**: stick right walked left; on the Switch 2 pad R is the right stick's up/down and U its left/right. Both corrected in `pads.h`, built, not run yet.
+
+## Three and four players, first person, vanishing (2026-12-22, evening)
+- c3/c4: view 3 was black, then crashed: the camera's draw record is deleted by the clean-up after every pass. Waiting until the last view fixed it.
+- First person, wrong turns: (1) the camera's room; (2) a bent upper body per player (`Bend`; committed as the fix, it was not); (3) hidden body parts. My first measure looked for bright sky and
+  reported 0 faults in 66 pictures while the shreds were plainly visible. What settled it was hiding one body at a time (run w1): the shreds were player 2's, who stood 600-1900 away.
+- With the old fault switched on (x0) his bones reach about 940 from his body, 303 times in 5 s; without it (x1) about 100, never more. Four players: x4 found one more case (menu open), x5 and x15 none.
+- dx=3000 puts players outside the level (empty sky): useless as a test. `at=` uses real people's places (guide: ZGameData::actor_vec, +0x008; 71 in M01).
+- n1/n0/n4: nobody missing from his own view, with or without his own camera room.
+- g0-g7: guards. My first version did nothing because of a flag that never goes back to false (`g_loading`).
+- g2-g4, l0, l1: crash in frame 0 because the PC was locked, not because of the guard code (l0 had it switched off).
