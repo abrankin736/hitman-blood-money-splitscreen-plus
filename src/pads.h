@@ -76,6 +76,10 @@ static void ReadPad(Pad& p, int player) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
+        // bot=5: weapons and menus. Everybody does the same list, each a second after the one before him, so a button that reaches the wrong player shows.
+        if (g_bot == 5) { static const struct { float at, len; u32 b; const char* name; float ly; } L[] = { { 5, .1f, XINPUT_GAMEPAD_X, "draw" }, { 9, .1f, XINPUT_GAMEPAD_X, "holster" }, { 13, .1f, XINPUT_GAMEPAD_X, "draw again" }, { 17, .1f, XINPUT_GAMEPAD_Y, "drop" }, { 21, .1f, XINPUT_GAMEPAD_B, "pick up" },
+                { 25, .1f, XINPUT_GAMEPAD_Y, "drop again" }, { 29, 3, XINPUT_GAMEPAD_B, "pick-up list" }, { 34, .1f, XINPUT_GAMEPAD_X, "holster" }, { 38, .1f, XINPUT_GAMEPAD_A, "action" } };
+            static int said[5]; float mine = t - (player - 1); for (int k = 0; k < sizeof L / sizeof *L; k++) if (mine >= L[k].at && mine < L[k].at + L[k].len) { b = L[k].b; p.ly = L[k].ly; if (said[player] != k + 1) { said[player] = k + 1; Log("bot p%d: %s", player, L[k].name); } } }
     } else {
         ClaimPads(); int i = g_dev[player]; p.on = false; if (i >= 0) { Raw r = RawOf(i); if (r.ok) { p.on = true; p.lx = r.lx; p.ly = r.ly; p.rx = r.rx; p.ry = r.ry; b = r.b; } }
         static bool said[5]; if (p.on != said[player]) { said[player] = p.on; Log("player %d's controller %s", player, p.on ? "connected" : "gone"); }

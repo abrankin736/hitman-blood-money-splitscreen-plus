@@ -109,7 +109,7 @@ struct Link { u8 *a, *geom; };
 struct Player { u8 *geom, *grp; u32 ref;          // his 47, the group that is moved when he walks, his object id
     bool own; float xf[12]; u8 cam[0x1000];       // own: he has his own camera. Its matrix (forwards, up, right), position and contents while it is not in use
     Link links[8]; int nLinks; u32 seen[2]; int updates, huds; bool first;
-    u8 box[80]; };                                // his weapon box and crosshair while it is not his turn (BoxCopy)
+    u8 box[84]; };                                // his weapon box and crosshair while it is not his turn (BoxCopy)
 static Player P[MAXP + 1]; static int g_n, g_want;      // [1..g_n] are in the level; g_want: how many there should be
 static int g_side;                                // whose view is being drawn (0 = none)
 static int g_views = 1, g_pass;      // how many views this frame shows, and which one is being drawn now (0 = none)
@@ -304,11 +304,11 @@ static bool Spawn(int who) {
 }
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
-static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders(), TestArm();
+static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders(), TestArm(), TestGive();
 static void AnimLine(); static void FindSaved(); static void GuardLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (int far_ = Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); FindSaved(); } }
-    TestArm(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    TestArm(); TestGive(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); }
     oRenderFrame(t, e);
 }
@@ -355,7 +355,8 @@ static bool __fastcall hButton(void* h, void* e) {
     if (Alone()) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     static int fp = Ini("fp", 0), fps = Ini("fpat", 2); if (fp & (1 << (g_player - 1)) && !strcmp(n, "ToggleCamera") && (int)(GetTickCount() - g_botStart) > fps * 1000) { fp &= ~(1 << (g_player - 1)); Log("test: player %d presses the camera button", g_player); return true; }
-    bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !strcmp(n, "IngameMenu")) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
+    bool common = !strcmp(n, "IngameMenu") || !strcmp(n, "Briefing") || !strcmp(n, "Map"); if (g_player != 1 && (common || !strcmp(n, "InventoryMenuOpen"))) return false;      // opened through player 1
+    bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && (common || (g_frame - g_lastUpd > 3 && (!strncmp(n, "Menu", 4) || !strcmp(n, "Accept") || !strcmp(n, "Enter") || !strcmp(n, "Back"))))) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
 }
 // ---- a camera per player ----
 // 47's camera is one event object (47+0xB50) with eight camera modes of fixed size hanging off it. The game object always holds the contents of the
@@ -377,9 +378,10 @@ static int g_boxType[MAXP + 1];      // kind of item named in his box
 static u8* Osd() { u8* g = GameData(); return g ? *(u8**)(g + 0xA4C) : 0; }
 static void BoxCopy(u8* b, bool save) {
     static const struct { short at, n; bool wd; } F[] = { { 0x14, 1, 0 }, { 0x1A, 1, 0 }, { 0x1F, 1, 0 }, { 0xA0, 1, 0 }, { 0x90, 4, 0 }, { 0xA4, 4, 0 }, { 0x654, 32, 0 }, { 0x6C, 20, 1 }, { 0x98, 16, 1 } };      // draw crosshair, draw box, hide crosshair, carries something else, symbol height, symbol; crosshair picture; name fading; bullets, spare, shown, bullets shown
-    u8* o = Osd(); u8* wd = o ? *(u8**)(o + 0x9C) : 0; if (!wd) return; for (auto& f : F) { u8* q = (f.wd ? wd : o) + f.at; if (save) memcpy(b, q, f.n); else memcpy(q, b, f.n); b += f.n; }
+    u8* o = Osd(); u8* wd = o ? *(u8**)(o + 0x9C) : 0; if (!wd) return; u8* gui = *(u8**)(GameData() + 0xA50); u8* inv = gui ? *(u8**)(gui + 0x5C) : 0; if (inv) { if (save) memcpy(b + 80, inv + 0x194, 4); else memcpy(inv + 0x194, b + 80, 4); }      // inventory menu: what "draw" takes out next
+    for (auto& f : F) { u8* q = (f.wd ? wd : o) + f.at; if (save) memcpy(b, q, f.n); else memcpy(q, b, f.n); b += f.n; }
 }
-static void EmptyBox(u8* b) { BoxCopy(b, true); b[0] = b[2] = b[3] = 0; b[1] = 1; *(int*)(b + 8) = 18; memset(b + 44, 0, 20); *(int*)(b + 64) = *(int*)(b + 68) = -1; memset(b + 72, 0, 8); }
+static void EmptyBox(u8* b) { BoxCopy(b, true); b[0] = b[2] = b[3] = 0; b[1] = 1; *(int*)(b + 8) = 18; memset(b + 44, 0, 20); *(int*)(b + 64) = *(int*)(b + 68) = -1; memset(b + 72, 0, 8); *(int*)(b + 80) = 0x26; }      // 0x26: the fibre wire, as the game does it
 static int SwitchTo(int who) {          // returns whose turn it was
     int was = g_player; if (who == was) return was; if (was >= 1 && was <= g_n && who >= 1 && who <= g_n) { BoxCopy(P[was].box, true); BoxCopy(P[who].box, false); } g_player = who; Current() = { P[who].geom, P[who].ref };
     if (P[who].own && g_camOf != who) { u8* geom = CamGeom(); GetXf(geom, P[g_camOf].xf); CamCopy(P[g_camOf].cam, true); CamCopy(P[who].cam, false); SetXf(geom, P[who].xf); g_camOf = who; } return was;
@@ -395,17 +397,36 @@ static void __fastcall hCamUpdate(void* t, void* e) {
     oCamUpdate(t, e); if (!g_cam || t != g_cam || g_player != 1) return;
     for (int i = 2; i <= g_n; i++) if (P[i].own) { SwitchTo(i); oCamUpdate(t, e); SwitchTo(1); }
 }
+// ---- who is near an item, door or switch ----
+// Every action (guide: ZAction) is checked against up to four 47s, but notes only two of them as near (+0x5C) and has one mark "out of range" (+0x48, bit 1) for everybody: the 47 who was checked last decides.
+// So every player gets marks of his own in the unused top bits of +0x48: near = 1 << (23 + player), out of range = 1 << (27 + player). The shared ones are his while he is checked and while it is his turn.
+static u32& Marks(u8* action) { return *(u32*)(action + 0x48); }
+static void MarkFor(u8* action, int i) { u32& m = Marks(action); m = (m & ~2u) | (m >> (27 + i) & 1) << 1; }
+typedef void(__fastcall* Range_t)(u8*, void*, void*); static Range_t oRange;      // 0x52BDA0 ZAction::FrameUpdate(who)
+static void __fastcall hRange(u8* a, void* e, void* who) {
+    int i = g_n > 1 ? IndexOf(who) : 0; if (!i || !a[0x4C]) { oRange(a, e, who); return; }      // [0x4C]: the item's first action, which holds the list of all of them (+0x70: number, then pointers)
+    u32* near_ = (u32*)(a + 0x5C); u32 n = *(u32*)(a + 0x70), *list = (u32*)(a + 0x74); if (n > 32) n = 32; for (u32 k = 0; k < n; k++) if (list[k]) MarkFor((u8*)list[k], i);
+    near_[0] = Marks(a) >> (23 + i) & 1; near_[1] = P[i].ref; oRange(a, e, who); bool in = false; for (u32 k = 0; k < near_[0] && k < 2; k++) in |= near_[1 + k] == P[i].ref;
+    n = *(u32*)(a + 0x70); for (u32 k = 0; k < n && k < 32; k++) if (u8* x = (u8*)list[k]) Marks(x) = (Marks(x) & ~(1u << (27 + i))) | (Marks(x) >> 1 & 1) << (27 + i);
+    Marks(a) = (Marks(a) & ~(1u << (23 + i))) | (u32)in << (23 + i); near_[0] = 0; for (int p = 1; p <= g_n && near_[0] < 2; p++) if (Marks(a) >> (23 + p) & 1) near_[1 + near_[0]++] = P[p].ref;      // the game tells these two when the action goes away
+    for (u32 k = 0; k < n && k < 32; k++) if (list[k]) MarkFor((u8*)list[k], g_player); static bool told[MAXP + 1]; if (!told[i]) { told[i] = true; Log("items are checked against player %d", i); }
+}
+static void MarksFor(int i) {      // the start of a player's turn: the shared marks of everything near him are his
+    if (g_n < 2 || !oRange) return; u8* g = P[i].geom; void* tab = ((void*(__fastcall*)(void*, void*))(*(u32**)g)[0x4EC / 4])(g, 0); if (!tab) return; u32* vt = *(u32**)tab; u32 run[8] = {}; typedef u32(__fastcall* Run_t)(void*, void*, void*); ((Run_t)vt[0x50 / 4])(tab, 0, run); u32 ref = ((Run_t)vt[0x60 / 4])(tab, 0, run);
+    for (int k = 0; run[0] && k < 200; k++, ref = ((Run_t)vt[0x60 / 4])(tab, 0, run)) { u8* o = ((u8*(__cdecl*)(u32))0x4E5110)(ref); if (!o) continue; u32* acts = 0; ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)o)[0x120 / 4])(o, 0, *(unsigned short*)0x99B7A8, &acts, g); if (acts) for (u32 a = 0; a < acts[0] && a < 32; a++) if (acts[1 + a]) MarkFor((u8*)acts[1 + a], i); }
+}
 // test (looksbad=player, from=seconds): he looks as if he were attacking (0x1000000, visibly armed 0x800), told to everybody who sees him with the game's own message (0x5EB150)
 static void LooksBad(int i) { static int who = Ini("looksbad", 0), from = Ini("from", 5); if (i != who || g_n < i || (int)(GetTickCount() - g_botStart) < from * 1000) return; *(u32*)(P[i].geom + 0xB7C) |= 0x1000800; static DWORD last; if (GetTickCount() - last < 500) return; last = GetTickCount(); ((void(__fastcall*)(void*, void*))0x5EB150)(P[i].geom, 0); }
 static void __fastcall hUpdate(void* t, void* e) {
     int i = IndexOf(t); if (g_spawnAt && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; } if (i) P[i].updates++; if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); if (g_inTurn) LooksBad(1); g_inTurn = false; return; }
-    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); g_inTurn = true; oUpdate(t, e); LooksBad(i); g_inTurn = false; SwitchTo(was);
+    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); MarksFor(i); g_inTurn = true; oUpdate(t, e); LooksBad(i); g_inTurn = false; SwitchTo(was); if (was != i) MarksFor(was);
 }
 // ---- the level ends: let go of every 47 before the game deletes them ----
+static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player: who has his own copy, and whose is in the game's objects now
 static bool g_two;      // this frame shows several views
 static void LetGo(const char* why) {
     Log("%s: letting go of %d players", why, g_n); if (g_player != 1) SwitchTo(1);
-    memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; g_spawnAt = Ini("spawn", 0);
+    memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
@@ -483,10 +504,50 @@ static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
     int i = g_n > 1 ? IndexOf(t) : 0; if (!i) return oCommand(t, e, msg, data);
     float h = Health((u8*)t); int was = SwitchTo(i), r = oCommand(t, e, msg, data); SwitchTo(was); if (P[i].geom && Health(P[i].geom) != h) Log("player %d was hurt: health %.0f -> %.0f, state %d", i, h, Health(P[i].geom), State(P[i].geom)), HitBy(i, (u32*)data); return r;
 }
+// ---- pick-up, actions, weapons ----
+// ZGui (guide: gui.cpp, ClassFrameUpdate) holsters, picks up, opens doors and the small menus for "the current 47" only. It runs here once per player, each time with that player's own state in place:
+// buttons and open menus of ZGui, the lists of the pick-up, action and container menu (guide: ZActionMenuBase, ZContainerMenu). Pause, briefing and map stay common: anybody opens them, through player 1.
+static u8* Gui() { return *(u8**)(GameData() + 0xA50); }
+static constexpr struct { char obj; short at, n; } UI[] = { { 0, 0x10, 0x24 }, { 0, 0x50, 2 }, { 0, 0x60, 0x1C }, { 1, 0x17, 1 }, { 1, 0x1D, 2 }, { 2, 0x49, 1 }, { 2, 0x58, 0x74C }, { 2, 0x7D4, 0x30 }, { 3, 0x49, 1 }, { 3, 0x58, 0x74C }, { 3, 0x7D4, 0x30 }, { 3, 0x808, 8 },
+    { 4, 0x30, 0x5EC }, { 4, 0x620, 8 }, { 4, 0x62C, 8 }, { 5, 0, 8 } };      // of: ZGui, display, pick-up, action, container menu, the menus' common fading
+static constexpr int UiSize() { int n = 0; for (auto& p : UI) n += p.n; return n; }
+static u8 g_ui[MAXP + 1][UiSize()];
+static bool UiObjs(u8** o) { o[0] = Gui(); o[1] = Osd(); if (!o[0] || !o[1]) return false; o[2] = *(u8**)(o[1] + 0x1C0); o[3] = *(u8**)(o[1] + 0x1E8); o[4] = *(u8**)(o[1] + 0x1FC); o[5] = (u8*)0x9B1AE0; return o[2] && o[3] && o[4] && *(int*)(o[2] + 0x60) >= 1 && *(int*)(o[3] + 0x60) >= 1 && *(int*)(o[4] + 0x30) >= 1; }
+static void UiCopy(u8* b, bool save) { u8* o[6]; if (!UiObjs(o)) return; for (auto& p : UI) { u8* q = o[p.obj] + p.at; if (save) memcpy(b, q, p.n); else memcpy(q, b, p.n); b += p.n; } }
+static void UiSwap(int who) { if (who == g_uiOf || !g_uiMade[who]) return; UiCopy(g_ui[g_uiOf], true); UiCopy(g_ui[who], false); g_uiOf = who; }
+static bool UiMake(int who) {      // he starts with closed menus that hold only their last entry ("cancel")
+    u8* o[6]; if (g_uiMade[who]) return true; if (g_uiOf != 1 || !UiObjs(o)) return false; UiCopy(g_ui[1], true); Log("menus of player %d: %p %p %p, tables %lx %lx %lx, entries %d %d %d", who, o[2], o[3], o[4], *(u32*)o[2], *(u32*)o[3], *(u32*)o[4], *(int*)(o[2] + 0x60), *(int*)(o[3] + 0x60), *(int*)(o[4] + 0x30));
+    *(unsigned short*)(o[0] + 0x50) = 0; *(float*)(o[0] + 0x60) = *(float*)(o[0] + 0x78) = 0; o[0][0x64] = o[0][0x6C] = 0; o[1][0x17] = o[1][0x1D] = o[1][0x1E] = 0;
+    for (int k = 2; k < 4; k++) { u8* m = o[k]; int n = *(int*)(m + 0x60) - 1; if (n > 0) { memcpy(m + 0x64, m + 0x64 + n * 40, 40); *(float*)(m + 0x6F4) = *(float*)(m + 0x6F4 + n * 4); } *(int*)(m + 0x60) = 1; m[0x49] = 0; *(float*)(m + 0x58) = 1; *(int*)(m + 0x7D4) = 0; memset(m + 0x7DC, 0, 40); } memset(o[3] + 0x808, 0, 8);
+    { u8* m = o[4]; int n = *(int*)(m + 0x30) - 1; if (n > 0) { memcpy(m + 0x34, m + 0x34 + n * 32, 32); *(float*)(m + 0x574) = *(float*)(m + 0x574 + n * 4); } *(int*)(m + 0x30) = 1; m[0x620] = 0; } UiCopy(g_ui[who], true); UiCopy(g_ui[1], false); return g_uiMade[who] = true;
+}
+typedef void(__fastcall* Frame_t)(void*, void*); static Void1_t oGui; static int g_uiOn = 1;
+static void* InHand(int i) { typedef void*(__fastcall* F)(void*, void*); return (*(F**)P[i].geom)[0x4C4 / 4](P[i].geom, 0); }      // GetRHandItem
+static void Lists(int i) { static int was[MAXP + 1]; u8* o[6]; if (!UiObjs(o)) return; int a = *(int*)(o[2] + 0x60) - 1, b = *(int*)(o[3] + 0x60) - 1, now = 1 + a * 100 + b; if (now != was[i]) { was[i] = now; Log("player %d can pick up %d, do %d", i, a, b); } }
+static bool IsItem(void* g) { __try { return *(u8**)((u8*)g + 4) && **(u32**)g > 0x400000; } __except (1) { return false; } }
+static void ItemPos(void* g, float* v) { typedef void(__fastcall* F)(void*, void*, float*); ((F)0x4E5340)(g, 0, v); ((F)0x4E5DC0)(g, 0, v); }
+static void DropLine(void** last) {      // test: once a second, where the item somebody had in his hand last is lying
+    static int give = Ini("give", 0); if (!give) return; static DWORD gone[MAXP + 1];
+    for (int i = 1; i <= g_n; i++) if (InHand(i) || !last[i]) gone[i] = GetTickCount(); else if (gone[i] && GetTickCount() - gone[i] > 1200 && IsItem(last[i]) && !(*(u32*)(*(u8**)((u8*)last[i] + 4) + 0x3C) & 0x800)) {      // a dropped gun can bounce metres away, in a plain game too: put it back at his feet
+        gone[i] = 0; float w[3], a[3], x[12]; ItemPos(last[i], w); WorldPos(P[i].geom, a); GetXf((u8*)last[i], x); for (int k = 0; k < 3; k++) x[9 + k] += a[k] - w[k]; x[10] += 8; SetXf((u8*)last[i], x); ItemPos(last[i], x); Log("test: gun of player %d was %.0f away, now %.0f", i, sqrtf((w[0]-a[0])*(w[0]-a[0]) + (w[2]-a[2])*(w[2]-a[2])), sqrtf((x[0]-a[0])*(x[0]-a[0]) + (x[2]-a[2])*(x[2]-a[2]))); }
+    static DWORD at; if (GetTickCount() - at < 5000) return; at = GetTickCount(); for (int i = 1; i <= g_n; i++) if (last[i] && !InHand(i) && IsItem(last[i])) { float w[3], a[3]; ItemPos(last[i], w); char b[200] = ""; for (int k = 1; k <= g_n; k++) { ItemPos(P[k].geom, a); char c[60]; sprintf_s(c, "  p%d %.0f/%.0f/%.0f", k, w[0] - a[0], w[1] - a[1], w[2] - a[2]); strcat_s(b, c); }
+        Log("  item of player %d (flags %lx) lies from%s", i, *(u32*)(*(u8**)((u8*)last[i] + 4) + 0x3C), b); }
+}
+static void __fastcall hGui(u8* t, void* e) {
+    u8* o[6]; bool busy = g_n < 2 || !g_uiOn || !UiObjs(o) || o[0] != t || (*(unsigned short*)(t + 0x50) & 0x13D) || t[0x4C] || *(float*)(t + 0x48) != 0 || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC);      // a big menu is open, being faded, or the game is paused
+    if (!busy) for (int i = 2; i <= g_n; i++) if (UiMake(i)) {
+        int was = SwitchTo(i); UiSwap(i); MarksFor(i); g_inTurn = true; for (int k = 2; k < 5; k++) (*(Frame_t**)o[k])[0x6C / 4](o[k], 0); oGui(t, e); Lists(i); g_inTurn = false; UiSwap(1); SwitchTo(was); MarksFor(was); }
+    if (!busy) MarksFor(1); oGui(t, e); Lists(1); static void *held[MAXP + 1], *last[MAXP + 1]; for (int i = 1; i <= g_n; i++) { void* h = InHand(i); if (h) last[i] = h; if (h == held[i]) continue; held[i] = h; Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing"); } DropLine(last);
+}
+static void UiDraw(u8* o) {      // before a view is drawn: the symbols and the drop hint are shared, so set them for this player
+    static u32 frame; static int pass; if (frame == g_frame && pass == g_pass) return; frame = g_frame; pass = g_pass; typedef void(__fastcall* Alpha_t)(void*, void*, int);
+    for (int k : { 0x1C0, 0x1E8 }) { u8* m = *(u8**)(o + k); int a = *(int*)(m + 0x60) > 1 ? 254 : 140; for (int q : { 0x38, 0x3C, 0x40, 0x44 }) if (u8* x = *(u8**)(m + q)) if (q > 0x3C || !m[0x48]) (*(Alpha_t**)x)[0x214 / 4](x, 0, a); }
+    if (u8* d = *(u8**)(o + 0x1D4)) if (!d[0x4B]) { int& fade = *(int*)0x9B1AE4; int keep = fade; fade = 0; *(u32*)(d + 0xC4) = *(u32*)(d + 0xC8) = 0; (*(Frame_t**)d)[0x6C / 4](d, 0); fade = keep; }
+}
 // ---- on-screen display ----
-// Menus of the display (guide: ZOSD::DrawBufferViewUpdate draws pick-up, action, drop, container). They know only player 1, so nobody else sees them for now.
+// Menus of the display (guide: ZOSD::DrawBufferViewUpdate draws pick-up, action, drop, container). Everybody sees his own (UiSwap); without that they are player 1's.
 typedef void(__fastcall* Menu_t)(void*, void*, void*, void*, void*, void*);
-template<u32 F> static void __fastcall hMenu(void* t, void* e, void* a, void* b, void* c, void* d) { if (g_side < 2) ((Menu_t)F)(t, e, a, b, c, d); }
+template<u32 F> static void __fastcall hMenu(void* t, void* e, void* a, void* b, void* c, void* d) { if (g_side < 2 || g_uiOf == g_side) ((Menu_t)F)(t, e, a, b, c, d); }
 // Everything on the display ends in this one Draw(buffer, camera, matrix, position). Side by side only the middle half of the picture is kept, so what lies outside is moved in.
 static Menu_t oDraw; static bool g_inHud; static int g_drawDepth;
 static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float* pos) {
@@ -514,11 +575,19 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     ((void(__fastcall*)(void*, void*, int))0x661860)(o, 0, (int)max(0.0f, Health(P[g_side].geom))); if (g_guardFix) ShowBar(o, g_side);
     static const int LEFT[] = { 0x40, 0x394, 0x3A0, 0x42C, 0x1B0, 0x1C4, 0x1D8, 0x1EC }, RIGHT[] = { 0x80, 0x8C, 0x10C, 0x118, 0x124, 0x130, 0x144, 0x150 }; float keep[16]; int n = 0, by = crop ? W / 4 : 0;
     for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
-    g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
+    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; UiSwap(1); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
 }
 // ---- test orders (ini: kill=seconds after the others appear, victim=player, restart=seconds) ----
 static void TestArm() { static bool done; if (done || !Ini("arm", 0) || g_n < 2 || GetTickCount() - g_botStart < 2000) return; done = true; static const int T[] = { 0, 2, 5, 0, 7 };      // every player but the third gets something else in his box (display only)
     for (int i = 1; i <= g_n; i++) if (T[i]) { int was = SwitchTo(i); u8* o = Osd(); ((void(__fastcall*)(void*, void*, int))0x660470)(o, 0, T[i]); ((void(__fastcall*)(void*, void*, int, int))0x6605A0)(o, 0, i * 3, i * 11); SwitchTo(was); } Log("test: weapon boxes filled"); }
+// give=1: say what every player carries, then give each a different gun that this level has, as the item his holster button takes out (guide: CInventory::GiveItem)
+static void* Carried(int i, int type) { return ((void*(__fastcall*)(void*, void*, int))0x6177A0)(P[i].geom + 0xB40, 0, type); }
+static void TestGive() {
+    static bool done; if (done || !Ini("give", 0) || g_n < 1 || GetTickCount() - g_botStart < 2000) return; done = true; static const int GUNS[] = { 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36, 19, 13, 2 }; bool used[99] = {}; typedef const char*(__cdecl* Name_t)(int); Name_t Name = (Name_t)0x648CA0;
+    for (int i = 1; i <= g_n; i++) { int was = SwitchTo(i); char b[400] = ""; for (int t = 1; t < 100; t++) if (Carried(i, t)) { strcat_s(b, " "); strcat_s(b, Name(t)); } Log("player %d carries:%s", i, b);
+        void* inv = ((void*(__fastcall*)(void*, void*, void*))(*(u32**)P[i].geom)[0x100 / 4])(P[i].geom, 0, (void*)0x78945C); int got = 0; if (inv) for (int t : GUNS) if (!used[t]) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, Name(t)); if (Carried(i, t)) { got = t; break; } }
+        u8* menu = *(u8**)(Gui() + 0x5C); if (got && menu) *(int*)(menu + 0x194) = got; Log("test: player %d gets %s", i, got ? Name(got) : "nothing"); SwitchTo(was); }
+}
 static void TestOrders() {
     static int kill = Ini("kill", 0), victim = Ini("victim", 2), restart = Ini("restart", 0), times = Ini("restarts", 1); if (g_n < 2 || (!kill && !restart)) return; int s = (int)(GetTickCount() - g_botStart) / 1000;
     if (kill && s >= kill && victim <= g_n) { kill = 0; u8* v = P[victim].geom; Log("test: player %d is told to die", victim); (*(Command_t**)v)[0x164 / 4](v, 0, *(unsigned short*)(v + 0xF80), 0); }
@@ -542,6 +611,8 @@ static bool HookInput() {
     if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
+    static const u8 rng[] = { 0x83, 0xEC, 0x08, 0x8B, 0x44, 0x24, 0x0C }; if (Ini("near", 1) && !Detour(0x52BDA0, rng, 7, hRange, (void**)&oRange)) Log("range check differs");
+    void** gui = (void**)0x7A0BB0; if ((u32)*gui == 0x670FC0) { g_uiMade[1] = true; g_uiOn = Ini("menus", 1); oGui = (Void1_t)PatchSlot(gui, hGui); } else Log("interface update differs");
     if (!PatchCall(0x661474, 0x65F8D0, hBar)) Log("suspicion bar call differs");
     if (!PatchCall(0x661ED7, 0x66A850, hMenu<0x66A850>) || !PatchCall(0x661EF0, 0x66A850, hMenu<0x66A850>) || !PatchCall(0x661F09, 0x668D30, hMenu<0x668D30>) || !PatchCall(0x662074, 0x66AF60, hMenu<0x66AF60>)) Log("menu draw calls not found: function differs");
     oUpdate = (Update_t)PatchSlot(slot, hUpdate); oCamUpdate = (Update_t)PatchSlot(cam, hCamUpdate); return true;
