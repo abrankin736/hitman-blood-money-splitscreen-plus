@@ -332,7 +332,7 @@ static float __fastcall hAxis(void* h, void* e) {
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
 static bool __fastcall hButton(void* h, void* e) {
-    if (g_n < 2) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return true; return oButton(h, e); }
+    if (g_n < 2) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !strcmp(n, "IngameMenu")) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
 }

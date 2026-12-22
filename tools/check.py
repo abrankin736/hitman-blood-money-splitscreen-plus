@@ -8,7 +8,11 @@ for what in ('exception', 'engine check failed', 'WRONG TARGET', 'STUCK', 'WRONG
     if h: bad += 1; print('FAIL %-20s %d times, first: %s' % (what, len(h), h[0][:170]))
 t = [int(m.group(1)) for l in L for m in [re.match(r'\[ *(\d+) f', l)] if m]; s = [int(re.match(r'\[ *(\d+)', l).group(1)) for l in L if '] started' in l]
 fps = [float(m.group(1)) for l in L for m in [re.search(r'fps ([\d.]+), frames with \w+ views ([1-9]\d+)', l)] if m]
-if not s: bad += 1; print('FAIL the extra players never appeared')
+one = any(' 1 players wanted' in l for l in L); gone = [i for i, l in enumerate(L) if re.search(r'letting go of [2-4] players', l)]; back_ = [i for i, l in enumerate(L) if re.search(r'(\d) of \1 players in the level', l)]
+if gone and (not back_ or back_[-1] < gone[-1]): bad += 1; print('FAIL the players did not come back after the last level change')
+elif gone: print('all players came back after %d level change(s)' % len(gone))
+if one: print('one player only; fps average %s' % re.findall(r'fps ([\d.]+)', '\n'.join(L))[-1:])
+elif not s: bad += 1; print('FAIL the extra players never appeared')
 else: print('extra players after %.0f s, then %.0f s of play; fps lowest %s, average %s' % (s[0] / 1000, (t[-1] - s[-1]) / 1000, min(fps, default='-'), '%.0f' % (sum(fps) / len(fps)) if fps else '-'))
 for l in L:
     if '] bot p' in l or '] mash p' in l: print('  ', l.split('] ', 1)[1][:150])
