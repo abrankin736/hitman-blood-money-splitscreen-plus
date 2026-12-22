@@ -109,6 +109,7 @@ struct Link { u8 *a, *geom; };
 struct Player { u8 *geom, *grp; u32 ref;          // his 47, the group that is moved when he walks, his object id
     bool own; float xf[12]; u8 cam[0x1000];       // own: he has his own camera. Its matrix (forwards, up, right), position and contents while it is not in use
     Link links[8]; int nLinks; u32 seen[2]; int updates, huds; bool first;
+    u8 scope[0x2C]; u32 scopeOn; float scopeXf[12];      // the enlarged picture in the middle of some scopes (ScopeCopy)
     float lens[2]; u8 mask[0x70];                 // viewing angle and near distance of his camera, and his scope / binocular / keyhole mask (MaskCopy)
     u8 box[92]; };                                // his weapon box and crosshair while it is not his turn (BoxCopy)
 static Player P[MAXP + 1]; static int g_n, g_want;      // [1..g_n] are in the level; g_want: how many there should be
@@ -425,15 +426,33 @@ static bool MaskView(int side) {      // side 0: after the view
     f |= 0x20; void* win = *(void**)(*(u8**)0x81F820 + 0x97C); ((void(__fastcall*)(void*, void*, void*, u32, float))(*(u32**)win)[0x90 / 4])(win, 0, m, 0, 1200.0f);      // AddCamera: nothing happens if it is there already
     void* group = *(void**)(m + 0x190); ((void(__fastcall*)(void*, void*, u32))(*(u32**)m)[0x244 / 4])(m, 0, ((u32(__fastcall*)(void*, void*))0x4E50F0)(group, 0)); Digits(m, true); oMaskUpdate(m, 0); return true;
 }
+// Some rifles show the enlarged picture through a second camera in the middle (guide: ZHM3CameraScope, "USECENTER"; camera+0xC0), and blur what is around it (the inventory's filter set, mode object+0x7C).
+// Camera, zoom, place in the picture and blur go with the player; the blur is worked out again before each view, but only while somebody aims like that.
+static u8* ScopeCam() { return g_cam ? *(u8**)(g_cam + 0xC0) : 0; }
+static void ScopeCopy(Player& p, bool save) {
+    u8* c = ScopeCam(); if (!c) return; u32& f = *(u32*)(c + 0x2C); u8* b = p.scope; auto move = [&](int at, int n) { if (save) memcpy(b, c + at, n); else memcpy(c + at, b, n); b += n; };
+    move(0x3C, 0x18); move(0x164, 0x14); if (save) { p.scopeOn = f & 0x20; if (p.scopeOn) GetXf(c, p.scopeXf); } else { f = (f & ~0x20u) | p.scopeOn | 2; if (p.scopeOn) SetXf(c, p.scopeXf); }
+}
+static u8* g_blur;      // the filter set, from whoever aims like that in this level (a player who never did has none)
+static void Blur(bool on, bool always) {      // always: work it out even if the strength is already right (the game itself just set it to 0)
+    u8* set = g_blur; if (!set || !*(u32*)(set + 0x60)) return; float v = on ? 1.0f : 0.0f; if (!always && *(float*)(set + 0x34) == v) return;      // +0x34: how strong it is now
+    ((void(__fastcall*)(void*, void*, float*))0x535340)(set, 0, &v); u8* geom = ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)(set + 0x60)); u32 id = *(unsigned short*)0x99EDAC;      // message "ForceUpdatePostFilter"
+    if (geom && id) ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)geom)[0x120 / 4])(geom, 0, id, 0, 0);
+}
+static void ScopeView(int side) {      // side 0: after the views
+    u8* c = ScopeCam(); if (!c) return; bool mine = (*(u32*)(c + 0x2C) & 0x20) != 0, any = mine; for (int i = 1; i <= g_n; i++) if (i != g_camOf && P[i].scopeOn) any = true;
+    if (mine) { u8* m = *(u8**)(g_cam + 0x9C); if (m && *(u8**)(m + 0x7C)) g_blur = *(u8**)(m + 0x7C); }
+    static bool was; if (!any && !was) return; was = any; Blur(side ? mine : any, !any);
+}
 static int SwitchTo(int who) {          // returns whose turn it was
     int was = g_player; if (who == was) return was; if (was >= 1 && was <= g_n && who >= 1 && who <= g_n) { BoxCopy(P[was].box, true); BoxCopy(P[who].box, false); } g_player = who; Current() = { P[who].geom, P[who].ref };
-    if (P[who].own && g_camOf != who) { u8* geom = CamGeom(); GetXf(geom, P[g_camOf].xf); MaskCopy(P[g_camOf], true); CamCopy(P[g_camOf].cam, true); CamCopy(P[who].cam, false); MaskCopy(P[who], false); SetXf(geom, P[who].xf); g_camOf = who; } return was;
+    if (P[who].own && g_camOf != who) { u8* geom = CamGeom(); GetXf(geom, P[g_camOf].xf); MaskCopy(P[g_camOf], true); ScopeCopy(P[g_camOf], true); CamCopy(P[g_camOf].cam, true); CamCopy(P[who].cam, false); MaskCopy(P[who], false); ScopeCopy(P[who], false); SetXf(geom, P[who].xf); g_camOf = who; } return was;
 }
 static void StartCam(int who) {      // he starts with a copy of player 1's camera, moved to him
     g_cam = *(u8**)(P[1].geom + 0xB50); Player& p = P[who]; if (!g_cam || *(u32*)g_cam != 0x78C99C || !CamGeom()) { Log("camera object is not the expected kind, not shared out"); g_cam = 0; return; }
     P[1].own = true; memcpy(p.xf, CamXf(1), sizeof p.xf); float a[3], b[3]; WorldPos(P[1].geom, a); WorldPos(p.geom, b); for (int i = 0; i < 3; i++) p.xf[9 + i] += b[i] - a[i];
     u32 n = CamCopy(p.cam, true); int set = 0; for (u32 o = 0x34; o <= 0x3C; o += 4) { u32* f = (u32*)(p.cam + o - CAM_FROM); if (*f == P[1].ref) { *f = p.ref; set++; } }      // m_rFollowGeom
-    MaskCopy(p, true); memset(p.mask, 0, 0x14); memset(p.mask + 0x14, 0, 0x10);      // not looking through anything
+    g_blur = 0; ScopeCopy(p, true); p.scopeOn = 0; memcpy(p.scopeXf, p.xf, sizeof p.xf); MaskCopy(p, true); memset(p.mask, 0, 0x14); memset(p.mask + 0x14, 0, 0x10);      // not looking through anything
     p.own = true; Log("player %d has his own camera: %lu bytes, mode %d, follows him in %d fields", who, n, *(int*)(g_cam + 0xD0), set);
 }
 typedef void(__fastcall* Update_t)(void*, void*); static Update_t oUpdate, oCamUpdate;    // ZHitman3 slot 0x15C; ZHM3Camera slot 0x6C; both every frame
@@ -656,12 +675,12 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
 // ---- test orders (ini: kill=seconds after the others appear, victim=player, restart=seconds) ----
 static void TestArm() { static bool done; if (done || !Ini("arm", 0) || g_n < 2 || GetTickCount() - g_botStart < 2000) return; done = true; static const int T[] = { 0, 2, 5, 0, 7 };      // every player but the third gets something else in his box (display only)
     for (int i = 1; i <= g_n; i++) if (T[i]) { int was = SwitchTo(i); u8* o = Osd(); ((void(__fastcall*)(void*, void*, int))0x660470)(o, 0, T[i]); ((void(__fastcall*)(void*, void*, int, int))0x6605A0)(o, 0, i * 3, i * 11); SwitchTo(was); } Log("test: weapon boxes filled"); }
-// give=1: say what every player carries, then give each a different gun that this level has, as the item his holster button takes out (guide: CInventory::GiveItem)
+// give=1 (2: sniper rifles): say what every player carries, then give each a different gun that this level has, as the item his holster button takes out (guide: CInventory::GiveItem)
 static void* Carried(int i, int type) { return ((void*(__fastcall*)(void*, void*, int))0x6177A0)(P[i].geom + 0xB40, 0, type); }
 static void TestGive() {
-    static bool done; if (done || !Ini("give", 0) || g_n < 1 || GetTickCount() - g_botStart < 2000) return; done = true; static const int GUNS[] = { 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36, 19, 13, 2 }; bool used[99] = {}; typedef const char*(__cdecl* Name_t)(int); Name_t Name = (Name_t)0x648CA0;
+    static bool done; if (done || !Ini("give", 0) || g_n < 1 || GetTickCount() - g_botStart < 2000) return; done = true; static const int GUNS[] = { 29, 30, 31, 4, 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36, 19, 13, 2 }; bool used[99] = {}; typedef const char*(__cdecl* Name_t)(int); Name_t Name = (Name_t)0x648CA0;
     for (int i = 1; i <= g_n; i++) { int was = SwitchTo(i); char b[400] = ""; for (int t = 1; t < 100; t++) if (Carried(i, t)) { strcat_s(b, " "); strcat_s(b, Name(t)); } Log("player %d carries:%s", i, b);
-        void* inv = ((void*(__fastcall*)(void*, void*, void*))(*(u32**)P[i].geom)[0x100 / 4])(P[i].geom, 0, (void*)0x78945C); int got = 0; if (inv) for (int t : GUNS) if (!used[t]) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, Name(t)); if (Carried(i, t)) { got = t; break; } }
+        void* inv = ((void*(__fastcall*)(void*, void*, void*))(*(u32**)P[i].geom)[0x100 / 4])(P[i].geom, 0, (void*)0x78945C); int got = 0; if (inv) for (int t : GUNS) if (!used[t] && (Ini("give", 0) == 2 || (t != 4 && (t < 29 || t > 31)))) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, Name(t)); if (Carried(i, t)) { got = t; break; } }
         u8* menu = *(u8**)(Gui() + 0x5C); if (got && menu) *(int*)(menu + 0x194) = got; Log("test: player %d gets %s", i, got ? Name(got) : "nothing"); SwitchTo(was); }
 }
 static void TestOrders() {
@@ -763,11 +782,11 @@ static void WhoTest() {
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
-    MapView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
+    ScopeView(side); MapView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
     if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
-static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(g_base); MaskView(0); MapView(0); }
+static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(g_base); MaskView(0); ScopeView(0); MapView(0); }
 // In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
