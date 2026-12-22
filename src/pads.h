@@ -60,15 +60,19 @@ static int BotIndex(int player) { float t = (GetTickCount() - g_botStart) / 1000
 static const char* BotStep() { return g_bot != 2 || g_n < 2 ? "-" : BOT[BotIndex(1)].name; }
 // Random masher (bot=3): 2.5 s of a random button and direction, then 2.5 s of plain walking that must move him; three failures in a row = stuck.
 static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, { XINPUT_GAMEPAD_DPAD_LEFT, "attack 2" }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, "reload" }, { XINPUT_GAMEPAD_A, "use" }, { XINPUT_GAMEPAD_Y, "drop" }, { XINPUT_GAMEPAD_B, "pick up" },
-    { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" } };
+    { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" },
+    { XINPUT_GAMEPAD_X, "inventory" }, { XINPUT_GAMEPAD_LEFT_SHOULDER, "map" }, { XINPUT_GAMEPAD_START, "pause menu" }, { XINPUT_GAMEPAD_BACK, "briefing" } };
 static struct { int phase, pick, fails, stuck, tries; float hold, dx, dy, from[3]; } g_mash[5];
-static void MashPos(int player, float* pos); static int MashState(int player);
+static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player);
 static void Mash(Pad& p, int player, float t, u32& b) {
     auto& m = g_mash[player]; static u32 seed = Ini("seed", 1) * 7919 + 1; auto rnd = [&]() { seed = seed * 1103515245 + 12345; return (seed >> 16) & 0x7FFF; }; int phase = (int)(t / 2.5f); float in = t - phase * 2.5f;
     if (phase != m.phase) { bool was = m.phase & 1; m.phase = phase; float now[3]; MashPos(player, now);
         if (was) { float d = sqrtf((now[0] - m.from[0]) * (now[0] - m.from[0]) + (now[2] - m.from[2]) * (now[2] - m.from[2])); m.tries++; m.fails = d < 20 ? m.fails + 1 : 0; Log("mash p%d %-10s %.1fs then walked %.0f, state %d%s", player, MASH[m.pick].name, m.hold, d, MashState(player), m.fails >= 3 ? " STUCK" : ""); if (m.fails == 3) m.stuck++; }
         if (phase & 1) memcpy(m.from, now, 12); else { m.pick = rnd() % (sizeof MASH / sizeof *MASH); m.hold = 0.1f + rnd() % 15 * 0.1f; m.dx = rnd() % 3 - 1.0f; m.dy = rnd() % 3 - 1.0f; } }
-    if (phase & 1) { p.rx = in < 0.5f ? 0.8f : 0; p.ly = in < 0.5f ? 0 : 0.6f; } else { p.lx = m.dx; p.ly = m.dy; if (in > 0.3f && in < 0.3f + m.hold) b = MASH[m.pick].b; }
+    if ((phase & 1) && in > 0.2f && in < 0.3f && MapMine(player)) b = XINPUT_GAMEPAD_B;      // still reading the map: put it away
+    if (phase & 1) { p.rx = in < 0.5f ? 0.8f : 0; p.ly = in < 0.5f ? 0 : 0.6f; } else { p.lx = m.dx; p.ly = m.dy; if (in > 0.3f && in < 0.3f + m.hold) b = MASH[m.pick].b;
+        const char* w = MASH[m.pick].name; if (!strcmp(w, "inventory")) { b = in > 0.3f && in < 1.9f ? XINPUT_GAMEPAD_X : 0; int k = (int)(m.hold * 10) % 6; for (int j = 0; j < k; j++) if (in > 0.8f + j * .2f && in < 0.88f + j * .2f) b |= XINPUT_GAMEPAD_DPAD_RIGHT; }      // some items further on, then taken
+        if (MASH[m.pick].b & (XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK)) b = (in > 0.3f && in < 0.4f) || (in > 1.6f && in < 1.7f) ? MASH[m.pick].b : 0; }      // opened and closed again
 }
 static void ReadPad(Pad& p, int player) {
     u32 b = 0; p.lx = p.ly = p.rx = p.ry = 0;
@@ -80,6 +84,9 @@ static void ReadPad(Pad& p, int player) {
         if (g_bot == 6) { float mine = t - 5 - (player - 1) * 6; if (mine > 6 * g_want) mine -= 6 * g_want; static bool said[5]; bool in = mine >= 0 && mine < 3; if (in) { b = XINPUT_GAMEPAD_X; static int rights = Ini("rights", 0); for (int k = 0; k < (rights ? rights : player); k++) if (mine > 1 + k * .4f && mine < 1.1f + k * .4f) b |= XINPUT_GAMEPAD_DPAD_RIGHT; } if (in != said[player]) { said[player] = in; Log("bot p%d: %s", player, in ? "holds the inventory button" : "lets go"); }
             // then the last player opens the pause menu, goes down twice and closes it
             if (player == g_want) { float m = t - 5 - 12 * g_want; b = m > 1 && m < 1.1f || m > 5 && m < 5.1f ? XINPUT_GAMEPAD_START : m > 2 && m < 2.1f || m > 3 && m < 3.1f ? XINPUT_GAMEPAD_DPAD_DOWN : b; static bool did; if (m > 1 && !did) { did = true; Log("bot p%d: opens the pause menu", player); } } }
+        // bot=8: restart with a pad: player 2 opens the pause menu, goes down to "Restart" and presses A until the level changes; afterwards everybody walks.
+        if (g_bot == 8) { static const struct { float at; u32 b; } L[] = { { 5, XINPUT_GAMEPAD_START }, { 6, XINPUT_GAMEPAD_DPAD_DOWN }, { 6.6f, XINPUT_GAMEPAD_DPAD_DOWN }, { 7.6f, XINPUT_GAMEPAD_A }, { 9, XINPUT_GAMEPAD_DPAD_LEFT }, { 10, XINPUT_GAMEPAD_A } };
+            for (int k = 0; k < sizeof L / sizeof *L; k++) if (player == (g_want > 1 ? 2 : 1) && t >= L[k].at && t < L[k].at + .1f) { b = L[k].b; static int said; if (said != k + 1) { said = k + 1; Log("bot p%d: step %d of the restart", player, k + 1); } } if (t > 25) { p.ly = .7f; p.rx = .1f * player; } }
         // bot=7: the big menus. One player after the other (nine seconds each): pause menu, down, down, closed with the same button; map, closed; briefing, closed.
         if (g_bot == 7) { static const struct { float at; u32 b; const char* name; } L[] = { { 0, XINPUT_GAMEPAD_START, "pause menu" }, { 1, XINPUT_GAMEPAD_DPAD_DOWN, "down" }, { 1.6f, XINPUT_GAMEPAD_DPAD_DOWN, "down" }, { 2.6f, XINPUT_GAMEPAD_START, "closes it" }, { 4, XINPUT_GAMEPAD_LEFT_SHOULDER, "map" },
                 { 5.4f, XINPUT_GAMEPAD_LEFT_SHOULDER, "closes it" }, { 6.6f, XINPUT_GAMEPAD_BACK, "briefing" }, { 7.8f, XINPUT_GAMEPAD_BACK, "closes it" } };
@@ -117,7 +124,7 @@ static const struct { const char* name; u32 b; Kind k; } MAP[] = {
     // the game's windows: main menu, pause menu, briefing, inventory (guide: wininput.cpp)
     { "ZW_UP", P_UP, HOLD }, { "ZW_DOWN", P_DOWN, HOLD }, { "ZW_LEFT", P_LEFT, HOLD }, { "ZW_RIGHT", P_RIGHT, HOLD }, { "ZW_SELECT", P_A, HOLD }, { "ZW_CANCEL", P_B | P_Y, HOLD }, { "ZW_START", XINPUT_GAMEPAD_START, TAP }, { "ZW_L1", P_LB, TAP }, { "ZW_R1", P_RB, TAP },
     // the map (guide: CIngameMap): B or the left bumper closes it, D-pad = floors, A = list of maps, Y = legend; moving and zooming with the sticks (PadAxis)
-    { "Menu", P_B, TAP }, { "MapPrev", P_LEFT | P_UP, TAP }, { "MapNext", P_RIGHT | P_DOWN, TAP }, { "MapSelect", P_A, TAP }, { "MapLegend", P_Y, TAP } };
+    { "Menu", P_B | XINPUT_GAMEPAD_START, TAP }, { "MapPrev", P_LEFT | P_UP, TAP }, { "MapNext", P_RIGHT | P_DOWN, TAP }, { "MapSelect", P_A, TAP }, { "MapLegend", P_Y, TAP } };
 static bool PadButton(Pad& p, const char* n) {
     if (g_bot == 2 && g_player == 1 && !strcmp(n, "IngameMenu")) { static int fired, when = Ini("menu", 0); int t = (GetTickCount() - g_botStart) / 1000; if (when && t >= when && t < when + 3 && fired == 0) { fired = 1; Log("bot opens the menu"); return true; } }
     if (!strcmp(n, "Run")) return p.run; for (auto& m : MAP) if (!strcmp(n, m.name)) switch (m.k) { case HOLD: return (p.now & m.b) != 0; case TAP: return (p.tap & m.b) != 0; case FAST: return (p.fast & m.b) != 0; case LONGPRESS: return (p.held & m.b) != 0; case RELEASE: return (p.rel & m.b) != 0; }

@@ -345,14 +345,18 @@ static bool g_inTurn;      // a player's own update is running. g_base: whose tu
 static int g_player = 1, g_base = 1; static bool g_invOpen; int g_bot; static volatile LONG g_lastUpd;
 #include "pads.h"
 static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot >= 3); }      // one player: the game reads its own input, except when the random bot plays (a reference to compare with)
-static int g_mapOf, g_mapWant; static u8* g_map;      // who has the map open (only one at a time), who has just asked for it, the map object
+static int g_mapOf, g_mapWant; static bool g_mapAway; static u8* g_map;      // who has the map open (only one at a time), who has just asked for it, the map object
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
 typedef bool(__fastcall* Button_t)(void*, void*); static Button_t oButton; // 0x44B020: is a named action happening
 // The game's windows (names "ZW_.." and "Analog_..") ask whenever they are open: the inventory belongs to the player who opened it, all others listen to every pad.
 template<class F> static bool AnyPad(F ask) { for (int i = 1; i <= g_want; i++) if (!g_invOpen || i == g_base) { Pad& q = PadOf(i); if (q.on && ask(q)) return true; } return false; }
 static bool WindowName(const char* n) { return !strncmp(n, "ZW_", 3) || !strncmp(n, "Analog_", 7); }
 static u32 UiState() { u8* g = GameData(); u8* gui = g_n && g ? *(u8**)(g + 0xA50) : 0; return gui ? *(unsigned short*)(gui + 0x50) : 0; }      // which menus are open (guide: ZGui::m_sUIState): 1 inventory, 2 pick-up, 4 pause menu, 8 map, 0x20 briefing, 0x40 action
-static bool WindowsUp() { return g_n < 2 ? !g_bot : g_invOpen || g_frame - g_lastUpd > 3; }
+static u32 g_stale[MAXP + 1];      // buttons that were already down when the window came up: they were meant for the game, not for the menu
+static bool WindowsUp() {
+    bool up = g_n < 2 ? !g_bot : g_invOpen || g_frame - g_lastUpd > 3; static bool was; static LONG at; if (up && at != g_frame) { at = g_frame; for (int i = 1; i <= g_want; i++) { Pad& q = PadOf(i); g_stale[i] = was ? g_stale[i] & q.now : q.now; } } was = up; return up;
+}
+static bool WindowButton(Pad& q, const char* w) { Pad fresh = q; u32 old = g_stale[&q - g_pad]; fresh.now &= ~old; fresh.tap &= ~old; return PadButton(fresh, w) || (!strcmp(w, "ZW_CANCEL") && (UiState() & 4) && (fresh.tap & XINPUT_GAMEPAD_START)); }      // Start also closes the pause menu (with the keyboard Esc does both)
 static float __fastcall hAxis(void* h, void* e) {
     const char* w = *(const char**)h; if (g_want > 1 && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
     if (Alone()) return oAxis(h, e); const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
@@ -360,12 +364,14 @@ static float __fastcall hAxis(void* h, void* e) {
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
 static bool __fastcall hButton(void* h, void* e) {
-    const char* w = *(const char**)h; if (g_want > 1 && Readable((void*)w, 8) && WindowName(w)) return (WindowsUp() && AnyPad([&](Pad& q) { return PadButton(q, w) || (!strcmp(w, "ZW_CANCEL") && (UiState() & 4) && (q.tap & XINPUT_GAMEPAD_START)); })) || oButton(h, e);      // Start also closes the pause menu (with the keyboard Esc does both)
+    const char* w = *(const char**)h; if (g_want > 1 && Readable((void*)w, 8) && WindowName(w)) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
     if (Alone()) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     static int fp = Ini("fp", 0), fps = Ini("fpat", 2); if (fp & (1 << (g_player - 1)) && !strcmp(n, "ToggleCamera") && (int)(GetTickCount() - g_botStart) > fps * 1000) { fp &= ~(1 << (g_player - 1)); Log("test: player %d presses the camera button", g_player); return true; }
     bool common = !strcmp(n, "IngameMenu") || !strcmp(n, "Briefing"); if (g_player != 1 && common) return false; if (!strcmp(n, "Map") && g_mapOf && g_mapOf != g_player) return false;      // opened through player 1
-    bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !g_invOpen && (common || (g_frame - g_lastUpd > 3 && (!strncmp(n, "Menu", 4) || !strcmp(n, "Accept") || !strcmp(n, "Enter") || !strcmp(n, "Back"))))) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
+    bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !g_invOpen && (common || (g_frame - g_lastUpd > 3 && (!strncmp(n, "Menu", 4) || !strcmp(n, "Accept") || !strcmp(n, "Enter") || !strcmp(n, "Back"))))) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } v = v || (p.on && PadButton(p, n));
+    if (common) { static const char* later; static LONG at; if (v && (g_mapOf || g_mapWant)) { v = false; if (g_mapOf != 1) { later = n; at = g_frame; g_mapAway = true; } } else if (later == n && !g_mapOf) { v = g_frame - at < 30; later = 0; } }      // somebody reads the map: it is put away first, the menu opens a moment later
+    return v;
 }
 // ---- a camera per player ----
 // 47's camera is one event object (47+0xB50) with eight camera modes of fixed size hanging off it. The game object always holds the contents of the
@@ -540,7 +546,8 @@ static void HitBy(int i, u32* data) {      // for the log: who hurt player i, an
 }
 static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
     int i = g_n > 1 ? IndexOf(t) : 0; if (!i) return oCommand(t, e, msg, data);
-    float h = Health((u8*)t); int was = SwitchTo(i), r = oCommand(t, e, msg, data); SwitchTo(was); if (P[i].geom && Health(P[i].geom) != h) Log("player %d was hurt: health %.0f -> %.0f, state %d", i, h, Health(P[i].geom), State(P[i].geom)), HitBy(i, (u32*)data); return r;
+    float h = Health((u8*)t); int was = SwitchTo(i), ui = g_uiOf; if (g_mapOf) UiSwap(i); int r = oCommand(t, e, msg, data); if (g_mapOf || g_uiOf != ui) UiSwap(ui); SwitchTo(was);      // a hit closes the map: his own, not somebody else's (guide: TakeDamage)
+    if (P[i].geom && Health(P[i].geom) != h) Log("player %d was hurt: health %.0f -> %.0f, state %d", i, h, Health(P[i].geom), State(P[i].geom)), HitBy(i, (u32*)data); return r;
 }
 // ---- pick-up, actions, weapons ----
 // ZGui (guide: gui.cpp, ClassFrameUpdate) holsters, picks up, opens doors and the small menus for "the current 47" only. It runs here once per player, each time with that player's own state in place:
@@ -592,7 +599,7 @@ static void __fastcall hGui(u8* t, void* e) {
     u8* o[6]; bool busy = g_n < 2 || !g_uiOn || !UiObjs(o) || o[0] != t || (*(unsigned short*)(t + 0x50) & 0x135) || t[0x4C] || *(float*)(t + 0x48) != 0 || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC);      // a big menu is open, being faded, or the game is paused
     if (g_base != 1) {      // he stays the current 47 until his inventory is closed and the game runs again
         static int idle; oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; if (g_invOpen || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC)) idle = 0; else if (++idle > 5) { idle = 0; Log("player %d closed the inventory", g_base); g_base = 1; UiSwap(1); SwitchTo(1); MarksFor(1); } return; }
-    if (busy && g_mapOf > 1 && g_n > 1) MapClose(); u8* osd = Osd(); auto asked = [&](int i, u8 was) { if (g_n > 1 && osd && osd[0x18] && !was && !g_mapOf) g_mapWant = i; }; u8 mapWas;
+    if (g_mapAway || (busy && g_mapOf > 1 && g_n > 1)) { g_mapAway = false; MapClose(); } u8* osd = Osd(); auto asked = [&](int i, u8 was) { if (g_n > 1 && osd && osd[0x18] && !was && !g_mapOf) g_mapWant = i; }; u8 mapWas;
     if (!busy) for (int i = 2; i <= g_n; i++) if (UiMake(i)) { mapWas = osd[0x18];
         int was = SwitchTo(i); UiSwap(i); MarksFor(i); g_inTurn = true; for (int k = 2; k < 5; k++) (*(Frame_t**)o[k])[0x6C / 4](o[k], 0); oGui(t, e); asked(i, mapWas); Lists(i); g_inTurn = false; if (*(unsigned short*)(t + 0x50) & 1) { g_base = i; g_invOpen = true; Log("player %d opens the inventory", i); return; } UiSwap(1); SwitchTo(was); MarksFor(was); }
     if (!busy) MarksFor(1); mapWas = osd ? osd[0x18] : 0; oGui(t, e); asked(1, mapWas); g_invOpen = *(unsigned short*)(t + 0x50) & 1; Lists(1); static void *held[MAXP + 1], *last[MAXP + 1]; for (int i = 1; i <= g_n; i++) { void* h = InHand(i); if (h) last[i] = h; if (h == held[i]) continue; held[i] = h; Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing"); } DropLine(last);
@@ -688,7 +695,8 @@ static void SyncShadows(int* list) {
             if (part && *(int*)(part + 0x14) < *(int*)(e + 0x14)) { if (g_synced++ < 5) Log("shadow list refreshed on an attached part: %d -> %d", *(int*)(part + 0x14), *(int*)(e + 0x14)); ((void(__fastcall*)(void*, void*, void*))0x473A40)(part, 0, e); } } }
 }
 static void __stdcall hPasses(void* a, u32 n, int* list, void* d, void* e, void* f, int g, void* h) { if (n && g_draw) SyncShadows(list); ((Passes_t)0x4B4110)(a, n, list, d, e, f, g, h); }
-static void MashPos(int player, float* pos) { WorldPos(P[player].geom, pos); } static int MashState(int player) { return State(P[player].geom); }
+static void MashPos(int player, float* pos) { WorldPos(P[player].geom, pos); } static bool MapMine(int player) { return g_mapOf == player; }
+static int MashState(int player) { return State(P[player].geom); }
 static void PlayerLines() {      // once a second: where everybody and his camera is, and whether they belong together
     char l[600]; int k = 0; float pos[MAXP + 1][3]; DWORD fp = 0; GetWindowThreadProcessId(GetForegroundWindow(), &fp); auto dist = [](float* p, float* q) { float x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; return sqrtf(x * x + y * y + z * z); };
     for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, pos[i]);
