@@ -1,14 +1,56 @@
 // Controllers. The game asks for its controls by name ("Run", "FireWeapon"), so a pad is just an answer to those names, one per player.
 #include <xinput.h>
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
 struct Pad { bool on, run; float lx, ly, rx, ry; u32 now, was; DWORD since[18]; u32 fast, held, rel, tap; };
 enum { B_LT = 0x10000, B_RT = 0x20000 };
-static Pad g_pad[5]; static int g_padOf[5] = { 0, -1, 0, 1, 2 };      // [player] = controller number, -1 = keyboard and mouse only
-typedef DWORD(WINAPI* XGet_t)(DWORD, XINPUT_STATE*); static XGet_t XGet; static float g_turnSpeed;
-static void PadsInit() {
-    HMODULE m = LoadLibraryA("xinput1_3.dll"); if (m) XGet = (XGet_t)GetProcAddress(m, "XInputGetState");
-    g_padOf[1] = Ini("pad1", 0) - 1; g_padOf[2] = Ini("pad2", 1) - 1; g_turnSpeed = Ini("turn", 100) / 100.0f; Log("controllers %s: player 1 %d, player 2 %d (-1 = none)", XGet ? "ready" : "not available", g_padOf[1], g_padOf[2]);
+static Pad g_pad[5]; static bool g_wants[5]; static float g_turnSpeed;      // [player]: may he use a pad? (pad1, pad2 in the ini; 0 = keyboard and mouse only)
+// Every pad the PC shows: 0-3 are Xbox-type pads (XInput), 4-11 anything else Windows lists as a joystick and whose layout is known here.
+// A player gets a pad by pressing a button on it. All pads are read on a thread of their own, because asking for an absent one can take long.
+struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 12; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS];
+typedef DWORD(WINAPI* XGet_t)(DWORD, XINPUT_STATE*); static XGet_t XGet;
+static float Dead(float f) { float a = fabsf(f); return a < 0.24f ? 0 : (f < 0 ? -1 : 1) * (a > 1 ? 1 : (a - 0.24f) / 0.76f); }
+enum Layout { L_NONE, L_SWITCH2, L_SONY };
+static Layout LayoutOf(WORD vid, WORD pid) { if (vid == 0x057E && pid == 0x2069) return L_SWITCH2; if (vid == 0x054C && (pid == 0x0CE6 || pid == 0x0DF2 || pid == 0x05C4 || pid == 0x09CC)) return L_SONY; return L_NONE; }
+// Button numbers -> the Xbox button in the same place on the pad.
+static const u32 BTN_SWITCH2[21] = { XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y, XINPUT_GAMEPAD_RIGHT_SHOULDER, B_RT, XINPUT_GAMEPAD_START, XINPUT_GAMEPAD_RIGHT_THUMB,      // B A Y X R ZR + right stick
+    XINPUT_GAMEPAD_DPAD_DOWN, XINPUT_GAMEPAD_DPAD_RIGHT, XINPUT_GAMEPAD_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_LEFT_SHOULDER, B_LT, XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_LEFT_THUMB, 0, 0, 0, 0, 0 };   // ... L ZL - left stick, home, capture, GR, GL, C
+static const u32 BTN_SONY[12] = { XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_Y, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, B_LT, B_RT, XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_START, XINPUT_GAMEPAD_LEFT_THUMB, XINPUT_GAMEPAD_RIGHT_THUMB };
+static DWORD WINAPI PadThread(void*) {
+    static DWORD retry[DEVS]; static Layout lay[DEVS]; static float reach[DEVS][4]; static int fails[DEVS]; DWORD rescan = GetTickCount() + 3000;
+    for (;; Sleep(4)) {
+        DWORD t = GetTickCount(); bool any = false; for (int i = 4; i < DEVS; i++) any |= lay[i] != L_NONE; if ((int)(t - rescan) >= 0) { rescan = t + 5000; if (!any) joyConfigChanged(0); }
+        for (int i = 0; i < DEVS; i++) {
+            if ((int)(t - retry[i]) < 0) continue; Raw r = {};
+            if (i < 4) { XINPUT_STATE s; if (!XGet || XGet(i, &s)) retry[i] = t + 2000; else { r.ok = true; r.lx = Dead(s.Gamepad.sThumbLX / 32767.0f); r.ly = Dead(s.Gamepad.sThumbLY / 32767.0f); r.rx = Dead(s.Gamepad.sThumbRX / 32767.0f); r.ry = Dead(s.Gamepad.sThumbRY / 32767.0f);
+                r.raw = s.Gamepad.wButtons; r.b = s.Gamepad.wButtons | (s.Gamepad.bLeftTrigger > 60 ? B_LT : 0) | (s.Gamepad.bRightTrigger > 60 ? B_RT : 0); } }
+            else {
+                int j = i - 4; if (!lay[i]) { JOYCAPSA c; if (joyGetDevCapsA(j, &c, sizeof c) || !(lay[i] = LayoutOf(c.wMid, c.wPid))) { retry[i] = t + 3000; continue; } for (float& f : reach[i]) f = 0.62f; fails[i] = 0; Log("controller %d: %s", i, lay[i] == L_SWITCH2 ? "Nintendo Switch 2 Pro" : "PlayStation type"); }
+                JOYINFOEX q = { sizeof q, JOY_RETURNALL }; if (joyGetPosEx(j, &q)) { retry[i] = t + 500; if (++fails[i] > 4) lay[i] = L_NONE; } else {
+                    r.ok = true; fails[i] = 0; r.raw = q.dwButtons; bool sw = lay[i] == L_SWITCH2; const u32* map = sw ? BTN_SWITCH2 : BTN_SONY; for (int k = 0; k < (sw ? 21 : 12); k++) if (q.dwButtons & (1u << k)) r.b |= map[k];
+                    if (!sw && q.dwPOV != JOY_POVCENTERED) { DWORD a = q.dwPOV; if (a >= 31500 || a <= 4500) r.b |= XINPUT_GAMEPAD_DPAD_UP; if (a >= 4500 && a <= 13500) r.b |= XINPUT_GAMEPAD_DPAD_RIGHT; if (a >= 13500 && a <= 22500) r.b |= XINPUT_GAMEPAD_DPAD_DOWN; if (a >= 22500 && a <= 31500) r.b |= XINPUT_GAMEPAD_DPAD_LEFT; }
+                    DWORD ax[4] = { q.dwXpos, q.dwYpos, sw ? q.dwUpos : q.dwZpos, q.dwRpos }; float v[4]; for (int k = 0; k < 4; k++) { v[k] = ((float)ax[k] - 32767.0f) / 32767.0f; if (sw) { float m = fabsf(v[k]); if (m > reach[i][k]) reach[i][k] = m; v[k] /= reach[i][k]; } v[k] = Dead(v[k]); }      // a Nintendo stick does not use the whole range
+                    r.lx = v[0]; r.ly = sw ? v[1] : -v[1]; r.rx = v[2]; r.ry = sw ? v[3] : -v[3]; }
+            }
+            EnterCriticalSection(&g_rawLock); g_raw[i] = r; LeaveCriticalSection(&g_rawLock);
+        }
+    }
 }
-static float Dead(SHORT v) { float f = v / 32767.0f, a = fabsf(f); return a < 0.24f ? 0 : (f < 0 ? -1 : 1) * (a > 1 ? 1 : (a - 0.24f) / 0.76f); }
+static void PadsInit() {
+    HMODULE m = LoadLibraryA("xinput1_3.dll"); if (m) XGet = (XGet_t)GetProcAddress(m, "XInputGetState"); InitializeCriticalSection(&g_rawLock); for (int& t : g_twin) t = -1;
+    g_wants[1] = Ini("pad1", 0) != 0; g_wants[2] = Ini("pad2", 1) != 0; g_turnSpeed = Ini("turn", 100) / 100.0f; Log("controllers: Xbox type %s; player 1 %s, player 2 %s", XGet ? "ready" : "not available", g_wants[1] ? "may take one" : "keyboard and mouse", g_wants[2] ? "may take one" : "none");
+    if (!Ini("bot", 0)) CloseHandle(CreateThread(0, 0, PadThread, 0, 0, 0));
+}
+static Raw RawOf(int i) { EnterCriticalSection(&g_rawLock); Raw r = g_raw[i]; LeaveCriticalSection(&g_rawLock); return r; }
+static void ClaimPads() {      // once a frame: a button pressed on a free pad gives it to the first player who may have one and has none
+    static LONG at = -1; if (at == g_frame) return; at = g_frame; DWORD t = GetTickCount(); static u32 seen[DEVS];
+    for (int i = 0; i < DEVS; i++) {
+        Raw r = RawOf(i); u32 fresh = r.raw & ~seen[i]; if (fresh) { seen[i] |= fresh; Log("controller %d: buttons seen so far %lx (now %lx = %lx here), sticks %.2f %.2f / %.2f %.2f", i, seen[i], r.raw, r.b, r.lx, r.ly, r.rx, r.ry); }
+        if (!r.ok || !r.b || g_twin[i] >= 0) continue; bool used = false; for (int p = 1; p < 5; p++) used |= g_dev[p] == i; if (used) continue;
+        // one real pad can show up twice (itself and a converter's copy): a press that arrives together with another pad's is not a second pad
+        int twin = -1; for (int k = 0; k < DEVS; k++) if (k != i && g_claimed[k] && t - g_claimed[k] < 250) twin = k; if (twin >= 0) { g_twin[i] = twin; Log("controller %d is controller %d again, ignored", i, twin); continue; }
+        for (int p = 1; p < 5; p++) if (g_wants[p] && g_dev[p] < 0) { g_dev[p] = i; g_claimed[i] = t; Log("player %d takes controller %d", p, i); break; } }
+}
 // Test driver (bot=2): both players are driven through pretend controllers, so the same mapping is tested.
 static const struct { int from, to, who; float lx, ly, rx; u32 b; const char* name; } BOT[] = {
     { 0, 3, 2, 0, 0, 0.5f, 0, "p2 turns" }, { 3, 6, 2, 0, .5f, 0, 0, "p2 walks" }, { 6, 9, 1, 0, 0, 0.5f, 0, "p1 turns" }, { 9, 12, 1, 0, .5f, 0, 0, "p1 walks" },
@@ -32,9 +74,7 @@ static void ReadPad(Pad& p, int player) {
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) for (auto& s : BOT) if (s.who == player && t >= s.from && t < s.to) { p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
     } else {
-        int i = g_padOf[player]; static DWORD retry[4]; p.on = false; XINPUT_STATE s; DWORD t = GetTickCount();
-        if (XGet && i >= 0 && i < 4 && (int)(t - retry[i]) >= 0) { if (XGet(i, &s)) retry[i] = t + 2000; else { p.on = true; p.lx = Dead(s.Gamepad.sThumbLX); p.ly = Dead(s.Gamepad.sThumbLY); p.rx = Dead(s.Gamepad.sThumbRX); p.ry = Dead(s.Gamepad.sThumbRY);
-            b = s.Gamepad.wButtons | (s.Gamepad.bLeftTrigger > 60 ? B_LT : 0) | (s.Gamepad.bRightTrigger > 60 ? B_RT : 0); } }
+        ClaimPads(); int i = g_dev[player]; p.on = false; if (i >= 0) { Raw r = RawOf(i); if (r.ok) { p.on = true; p.lx = r.lx; p.ly = r.ly; p.rx = r.rx; p.ry = r.ry; b = r.b; } }
         static bool said[5]; if (p.on != said[player]) { said[player] = p.on; Log("player %d's controller %s", player, p.on ? "connected" : "gone"); }
     }
     float push = sqrtf(p.lx * p.lx + p.ly * p.ly); p.run = push > 0.85f; if (push > 0) { p.lx /= push; p.ly /= push; }      // direction from the stick, walk or run from how far
@@ -44,7 +84,7 @@ static void ReadPad(Pad& p, int player) {
 static Pad& PadOf(int player) { static LONG at[5] = { -1, -1, -1, -1, -1 }; Pad& p = g_pad[player]; if (at[player] != g_frame) { at[player] = g_frame; ReadPad(p, player); } return p; }
 static bool PadAxis(Pad& p, const char* n, float* v) {
     static LONG at = -1; static float dt = 1; static LARGE_INTEGER last; if (at != g_frame) { at = g_frame; LARGE_INTEGER q, f; QueryPerformanceCounter(&q); QueryPerformanceFrequency(&f); dt = (float)((q.QuadPart - last.QuadPart) * 60.0 / f.QuadPart); last = q; if (dt > 3) dt = 3; }
-    if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = -p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx;
+    if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx;
     else if (!strcmp(n, "TurnHor")) *v = p.rx * fabsf(p.rx) * 14 * g_turnSpeed * dt; else if (!strcmp(n, "TurnVer")) *v = -p.ry * fabsf(p.ry) * 9 * g_turnSpeed * dt; else return false; return true;      // these two are mouse steps per frame
 }
 enum Kind { HOLD, TAP, FAST, LONGPRESS, RELEASE };

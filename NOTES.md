@@ -1,0 +1,102 @@
+# Hitman: Blood Money - local split screen (2-4 players, one game process, no networking)
+
+Goal set by the owner 2026-12-22: 2-4 players, one PC, one running copy, no multiplayer/networking.
+Playbook: cranebeaker/coop-anything AGENTS.md (commit 0d47b39), "split screen inside one copy".
+
+## Game identity
+- Steam app 6860, build id 251797. HitmanBloodMoney.exe SHA-256 b45bf59665f98b6547152218f33a0fe006836290f004960a49c37918f22d2713
+- Engine Glacier 1, 32-bit, D3D9 + DirectInput 8, image base 0x400000, no relocation seen. Packed on disk (PECompact 2).
+- Build string: blood-build3-20060601-26089 at 0x7552C0.
+
+## Observed
+- The start-up wrapper loads Steam's own steam.dll by search path. Started directly: "Failed to find Steam". With the Steam folder
+  first on PATH (tools/launch_trace.py) the copy boots; Steam's own ownership check still runs. SteamAppId alone does not help.
+- Unpacked image: out/dump/image_running.bin (offset + 0x400000 = address). 1344 RTTI type names.
+- vtables: ZHitman3 0x78FE8C (written at 0x600546, 0x602CAA), ZPlayer 0x7760E4, ZHM3GameData 0x7A7B4C, ZSysInputWintel 0x75E75C,
+  ZRenderWintelD3D 0x7628EC, ZRenderEntryCameraD3D 0x76509C, ZCAMERA 0x768A44, ZHM3CameraClass 0x78CF5C,
+  ZHM3CameraEventCameraClass 0x78DD24, ZHitman3ControlConsole 0x795038, ZHitman3ControlMouse 0x794FAC.
+- ViewPortPos/ViewPortSize belong to a UI element that also reads UpgradeSelector/UpgradeInfoOffset, NOT to gameplay cameras.
+- MainCamera2..4 are property names in all 13 main missions' PRP files, but the names do not occur in the exe.
+
+## Derived / guesses (to verify)
+- ReHitman says GameData+0xA40 and +0xA20 hold the hitman. About 617 and 22 instructions use those offsets; not all need be GameData.
+- MainCamera2..4 are probably unused leftovers.
+- ZHitman3ControlConsole is probably the gamepad control scheme.
+
+## Contradictions with sources
+- ReHitman targets blood-build3-20060616-26123. Its addresses do NOT apply here; use it for structure hints only. It has no licence.
+
+## Dead ends
+- Dumping right after the first memory change gives a half-unpacked image with wrong addresses. Wait until code stops changing.
+
+## Stage 1: two views (2026-12-22) - works
+Observed, test copy only, mission M01, src/split.cpp as stand-in dinput8.dll (exe not modified):
+- DefaultScene=M01\M01_main.gms in HitmanBloodMoney.ini starts a mission without the main menu.
+- Frame: ZRenderWintelD3D[44] 0x468AC0 calls ZRenderDrawD3D (renderer+0x2FC) slots 17 begin, 16 draw 0x4B0030(renderer), 18 end.
+  Slot 16 can be called twice per frame. It plays a command list; command 0 = set camera (3x4 view, 4x4 projection), 1 = viewport.
+- Main camera is ZHM3CameraClass, view 0.0 in the draw object's view list (+0x88 count, +0x8C views; view +0x60 count, +0x64 cameras).
+  Overlay/HUD is a separate ZCAMERA (view 2.0). Both are drawn in every pass.
+- Camera transform is read through 0x4E5E70 (rot[9], pos[3]). Changing its result in pass 2 moves the view; culling follows. Y is up.
+- The game draws into its own surface, not the back buffer, and presents through the swap chain.
+- Timing, 1920x1080, same scene, 4 s windows, frame cap 60: two views 59.2 / 60.0 / 59.7 fps, one view 60.0 / 60.0 / 60.0.
+  CPU about 3-6 ms per pass. Headroom above 60 not measured. Three and four views not measured.
+Limits: each half is the middle crop of a full-size view, so HUD parts near the edges are cut off; pass 2 is only player 1's camera
+turned 40 degrees; one mission tried; device reset (alt-tab in full screen, resolution change) not tested.
+Mistake to avoid: turning only the camera record (+0x48) does nothing visible; the transform helper is what counts.
+
+## Stage 2: a second 47 (2026-12-22) - he exists and moves on his own
+Observed in the test copy, mission M01 only:
+- Two ZHitman3 objects run side by side; the engine has four player slots (game data +0xA20..+0xA2C, chosen by the player number at 47+0x408). +0xA40 is "the current 47".
+- Recipe (`Spawn()` in split.cpp): copy the whole "Hero" group (ZGROUP slot 100) under its parent, set player number 1, call slots 0x3BC(0) and 0x614 (movement handlers; the scene loader does this in slot 0xC, copies miss it), share the PostFilterAnim tables, group setup (slot 16), start (slot 23), restore +0xA40, link the camera (47+0xB50) AFTER setup.
+- Flags: 0x434030(base, set, clear). Copies lose 0x1000 (hidden) and need it back.
+- 47 is moved by moving his group. Two 47s in one group fall through the map together.
+- Setting the camera link before setup makes the camera follow player 2 (useful for a camera per player).
+- Input: 0x44B0D0 reads axes by name (MoveVer, MoveHor, TurnHor, TurnVer, Stick1h/v, Stick2h/v), 0x44B020 reads buttons, 0x44B000 only makes handles. 47's movement code writes to the current 47, so +0xA40 is swapped to player 2 during his update (slot 0x15C = 0x6044B0).
+- Run bot1: simulated input moved only player 2, then only player 1, in alternation; 47 s after the spawn without engine errors.
+Crash at 0x473530 (fixed as far as tested): shadow passes (0x4B4110) draw a body's attached parts once per shadow on the body; player 1's tie held 1 shadow while the body had 2. `SyncShadows` refreshes the parts first.
+- Dead ends for that crash: flag 0x1000, hiding or omitting the copied tie, attachment ids in the copy (its lists are empty), two views (it also happens with one view). A clean run of 10-60 s does not prove a fix: some crashing versions had them.
+- Control without a second 47: 72 s, no crash. WHY the tie lags only with two 47s is not known.
+- Runs after the fix, no engine errors: syncC (two views, 65 s, standing still), bot1 (two views, 47 s, both walking), botpics (two views with screenshots, 52 s), botsingle (one view, 52 s, 60 fps).
+- Unexplained: syncD (one view) stopped logging at 73 s with frames at 218 ms, process still open at 112 s, no engine error. Not seen again in botsingle. Focus was not logged then, so lost focus versus a real freeze is unknown.
+Limits: player 2 has no tie; both views use player 1's camera angle; buttons, HUD, guards' reactions, damage and items for player 2 are untested; saving/loading and leaving a mission with a second 47 are untested.
+Test note: the intro cutscene takes about 22 s, so runs need about 95 s to be useful.
+
+## Unknown
+- Can a second ZHitman3 exist without the engine asserting? (stage 2)
+
+## Stage 2b: own camera, controllers, tie, single menu (2026-12-22)
+
+Guide: Open Blood Money (github.com/RobiasTheTieper/open-blood-money, commit 502fcd8, MIT), read only, copy in the output folder under `out/guide`.
+It is a PS2-based decompilation. Names carry over; offsets must be checked against the PC game (cloth fields sit 4 bytes later).
+`tools/pcnames.py` collects the PC addresses its notes name (152; 44 of the 46 that can be checked sit in a table of the class they name: observed),
+`tools/names47.py` names 47's virtual functions from its headers (slots can be 4 bytes off: derived, check before use).
+
+- **Input.** Everything is read by name: axes 0x44B0D0, buttons 0x44B020. Both hooked; answered per player (`src/pads.h`, XInput). Layout is the original
+  console one with bumpers and triggers changed over. Sticks named Stick* are blocked for player 1 on the keyboard, or any pad would drive him.
+- **Camera.** 47+0xB50 = ZHM3Camera (0x14C bytes) with eight modes of fixed size at +0x9C..+0xB8. Player 2 has a second copy of their contents, swapped in
+  (with +0xA40) around slot 0x6C (0x5DE990) and around his 47's update (slot 0x15C). +0x3C = m_rFollowGeom must name player 2: missed at first, both
+  cameras followed player 1. The owner saw it; the test log only had angles. It now logs each camera's distance to its own 47.
+- **Menu.** While a menu is open 47's update stops; after 3 frames without one, a single full view is drawn.
+- **Tie.** A cloth keeps its state in a data block with room for one wearer (m_iMaxNrVisible = 1), and hangs on bone 4 through ZPhysicsLinkage events on
+  'ColiPlanes' and 'Tie_LOD1', which copies lack. Player 2 gets his own block, mapped anchor box and planes, and new linkage events (0x4613F0, slot 0x10C,
+  0x4E08D0) with owner and bone name filled in before they start; the neck offset is copied from player 1. Limit: both ties share one drawn mesh (prim 542B).
+- **Stuck animations** (reported by the owner, not reproduced). Before this stage both 47s reacted to player 1's buttons: likely cause, not proven.
+  Disproved: helpers of player 2 naming player 1 (0 found). Functions called on player 2 outside his turn are nearly all drawing (`outside=1`).
+
+Runs (M01, 1280x720, simulated controllers): cam1 separate turning and walking, one menu; tie4 tie visible on both; mash1 18 random button presses, nobody stuck
+(one "walked 0" while the window was in the background); cam2 cameras 340-358 from their own 47 throughout, up to 1238 apart. No engine errors in these.
+tie3 crashed: my half-built tie after a failed check, fixed. The game stops drawing while its window is not in front (tie1: frozen at frame 1): affects timings.
+Not tested: a real controller, other missions, combat, player 2's inventory/pick-up/action menus (the HUD only serves the current 47 = player 1).
+
+## Stage 3a: after the owner's play session (2026-12-22)
+Owner's session: no controller seen, no on-screen display in either half, crash after leaving through a menu, "animations not playing properly", owner shot player 2 dead on purpose.
+- **Observed**: state 19 = HM3MC_DEAD, 20 = HM3MC_KILLTARGETLINEUP (guide enum). Player 2 was dead but on his feet for 24 s.
+- **Crash (derived)**: the mod kept calling functions of both 47s after the level was unloaded. Now `hSceneChange` (engine slot 0x98, 0x45E320) lets go of everything before the unload and spawns player 2 again in the next level. Tested by asking for a restart (run life1): no crash, player 2 back with his own camera. The owner's exact menu path is not re-tested.
+- **Player 2 hurt or killed**: hits, bites and orders reach a 47 through ClassCommand (slot 0x164, 0x600760), which ran with player 1 as the current 47. `hCommand` switches to player 2 first. Tested with the "die" order (run death1): he falls, his own death camera (mode 7) runs, player 1 unaffected. Not tested: real bullets; whether "mission failed" follows (not seen within about 20 s).
+- **Display**: it is laid out for the full width and sat in the corners that the split cuts off. `hHud` (ZOSD slot 0xE0, 0x661BB0) moves it in while drawing; health per player (47+0xFA4 of +0xFA8, setter 0x661860), compass per player (0x661140). ZOSD fields = guide + 4. The weapon box is player 1's only; subtitles, menus, map in split view not looked at yet.
+- **Controllers**: XInput plus any joystick Windows lists whose layout is known (Switch 2 Pro 057E:2069, PlayStation 054C). Read on a thread; a player takes a pad by pressing a button; a converter's copy of the same pad is ignored. Switch 2 button order: from the Linux hid-switch2 driver as reported by a web search; its up/down direction and right-stick axes are guesses. Not tested with a real press.
+- Test settings: `kill=s`, `restart=s`, `restarts=n`.
+
+## After the owner's second session (2026-12-22, log local/session3.log)
+Current state, open reports and plans: see HANDOVER.md. Ended without a crash after two restarts and leaving through the menu; saves identical to the backup.
+- **Sticks (observed)**: stick right walked left; on the Switch 2 pad R is the right stick's up/down and U its left/right. Both corrected in `pads.h`, built, not run yet.

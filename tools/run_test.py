@@ -1,0 +1,40 @@
+"""Run the TEST COPY with the mod for a fixed time, collect log + screenshots into a run folder, stop only our process.
+usage: python -I run_test.py <run name> <seconds> [scene=...] [key=value for splitscreen.ini ...]"""
+import sys, os, time, glob, shutil, subprocess, ctypes as C
+from ctypes import wintypes as W
+R = r'C:\Users\Aidan\Documents\Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen'; game = R + r'\game'; STEAM = r'C:\Program Files (x86)\Steam'
+name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768')
+out = os.path.join(R, 'out', 'runs', name); os.makedirs(out, exist_ok=True)
+for f in glob.glob(game + r'\shot_*.png') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): os.remove(f)
+open(game + r'\HitmanBloodMoney.ini', 'w', newline='').write('Window\r\nResolution %s\r\nStartUpperPos 0,0\r\nDefaultScene=%s\r\n' % (res, scene))
+open(game + r'\splitscreen.ini', 'w').write('[test]\n' + ''.join('%s=%s\n' % i for i in kv.items()))
+u = C.WinDLL('user32'); env = dict(os.environ, SteamAppId='6860', SteamGameId='6860'); env['PATH'] = STEAM + ';' + env['PATH']
+p = subprocess.Popen([game + r'\HitmanBloodMoney.exe'], cwd=game, env=env); t0 = time.time(); seen = None; front = None
+def wins():
+    r = []
+    @C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+    def cb(w, _):
+        q = W.DWORD(); u.GetWindowThreadProcessId(w, C.byref(q))
+        if q.value == p.pid and u.IsWindowVisible(w):
+            t = C.create_unicode_buffer(200); u.GetWindowTextW(w, t, 200); c = C.create_unicode_buffer(80); u.GetClassNameW(w, c, 80); x = C.create_unicode_buffer(500)
+            s = u.FindWindowExW(w, None, 'Static', None); s2 = u.FindWindowExW(w, s, 'Static', None) if s else None
+            if s2 or s: u.GetWindowTextW(s2 or s, x, 500)
+            r.append((c.value, t.value, x.value))
+        return True
+    u.EnumWindows(cb, 0); return r
+try:
+    while p.poll() is None and time.time() - t0 < secs:
+        w = wins()
+        q = W.DWORD(); u.GetWindowThreadProcessId(u.GetForegroundWindow(), C.byref(q)); fr = q.value == p.pid
+        if fr != front: print('%.1fs game window %s' % (time.time() - t0, 'in front' if fr else 'NOT in front')); front = fr
+        if w != seen: print('%.1fs' % (time.time() - t0), w); seen = w
+        if any(x[0] == '#32770' for x in w): print('dialog, stopping'); break
+        try:
+            if 'DONE' in open(game + r'\splitscreen.log', errors='replace').read(): time.sleep(.5); print('got all shots at %.1fs' % (time.time() - t0)); break
+        except OSError: pass
+        time.sleep(.2)
+    print('exit code', p.poll(), 'after %.1fs' % (time.time() - t0))
+finally:
+    if p.poll() is None: p.terminate(); p.wait(10)
+for f in glob.glob(game + r'\shot_*.png') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): shutil.move(f, os.path.join(out, os.path.basename(f)))
+print(sorted(os.listdir(out))[:40])

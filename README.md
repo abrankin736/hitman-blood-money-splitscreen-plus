@@ -1,0 +1,29 @@
+# Hitman: Blood Money - local split screen
+
+A mod for up to 4 players on one PC, in one running copy of the game. Every player is a 47 with his own view, camera and
+controller. No networking.
+
+It is a stand-in `dinput8.dll` that changes the running game in memory. The game's own files are not modified, and Steam's
+ownership check stays as it is.
+
+**State:** in development. `HANDOVER.md` says what works and what is open, `NOTES.md` holds the history and dead ends.
+
+## Which game
+
+Only the Steam version, app 6860, build string `blood-build3-20060601-26089`. On any other build the mod does nothing.
+
+## Building and testing
+
+- Visual Studio 2022 Build Tools (32-bit C++), Python 3 with `capstone` for the analysis scripts.
+- `tools/build.bat` builds the DLL and copies it into a separate test copy of the game, never into the Steam folder.
+- `tools/br.sh <run> <seconds> [settings]` builds, runs the test copy and collects the log and pictures.
+- The folder paths at the top of these scripts are fixed to one PC and need changing elsewhere.
+
+## Not in this repository
+
+Game files, unpacked or decompiled game code, saves and play logs. You need your own copy of the game.
+
+## Credit
+
+Structure and names come from [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT), a
+decompilation of the PS2 version. Addresses for the PC version were checked separately.
