@@ -290,10 +290,11 @@ static bool Spawn(int who) {
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders();
+static void AnimLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); } }
     TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
-    if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); }
+    if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); }
     oRenderFrame(t, e);
 }
 // ---- crash recorder; the engine's asserts are bare int3 instructions, which are logged once and stepped over ----
@@ -326,15 +327,16 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
 // 47's movement code works on "the current 47" (game data +0xA40), so every player is made current while his own update runs, and stick reads made during it are his.
 static int g_player = 1; int g_bot; static volatile LONG g_lastUpd;
 #include "pads.h"
+static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot == 3); }      // one player: the game reads its own input, except when the random bot plays (a reference to compare with)
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
 typedef bool(__fastcall* Button_t)(void*, void*); static Button_t oButton; // 0x44B020: is a named action happening
 static float __fastcall hAxis(void* h, void* e) {
-    if (g_n < 2) return oAxis(h, e); const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
+    if (Alone()) return oAxis(h, e); const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
 static bool __fastcall hButton(void* h, void* e) {
-    if (g_n < 2) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
+    if (Alone()) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     static int fp = Ini("fp", 0), fps = Ini("fpat", 2); if (fp & (1 << (g_player - 1)) && !strcmp(n, "ToggleCamera") && (int)(GetTickCount() - g_botStart) > fps * 1000) { fp &= ~(1 << (g_player - 1)); Log("test: player %d presses the camera button", g_player); return true; }
     bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !strcmp(n, "IngameMenu")) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } return v || (p.on && PadButton(p, n));
@@ -467,8 +469,9 @@ static void BotMeasure() {
 // all views are collected and the clean-up runs once, after the last view. Record: flags +0x30 (1 = used), detail levels that exist / are used +0x28 / +0x29.
 struct Used { u8* rec; u8 lod; }; static Used g_used[8192]; static int g_usedN;
 static Used* FindUsed(u8* r, bool add) { u32 h = ((u32)r >> 3) * 2654435761u >> 19; for (int k = 0; k < 8192; k++, h = (h + 1) & 8191) { if (g_used[h].rec == r) return &g_used[h]; if (!g_used[h].rec) { if (!add || g_usedN > 7000) return 0; g_usedN++; g_used[h].rec = r; return &g_used[h]; } } return 0; }
-static Void1_t oCleanup;
+static Void1_t oCleanup; static void Seen();
 static void __fastcall hCleanup(void* t, void* e) {
+    if (g_pass && g_n > 1) Seen();
     if (!g_pass || g_views < 2) { oCleanup(t, e); return; }
     u8* draw = (u8*)t; u32 n = *(u32*)(draw + 0x27F84); bool last = g_pass == g_views; if (g_pass == 1) { memset(g_used, 0, sizeof g_used); g_usedN = 0; }
     for (u32 i = 0; i < n; i++) { u8* r = *(u8**)(draw + 0x27F88 + i * 4); unsigned short& f = *(unsigned short*)(r + 0x30); Used* u = FindUsed(r, f & 1); if (!u) continue;
@@ -476,6 +479,8 @@ static void __fastcall hCleanup(void* t, void* e) {
         if ((u32)reset != 0x476AD0) { reset(r, 0); continue; } u->lod |= r[0x29]; f &= 0xFE8E; *(u32*)(r + 0x78) = 0; r[0x28] |= r[0x29]; r[0x29] = 0; }      // what 0x476AD0 does, without deleting detail levels
     if (last) oCleanup(t, e);
 }
+// Check: at the end of every view, was the player's own 47 drawn (mark 1 in his record)? g_gone counts views in third person without him, per player.
+static int g_views2[MAXP + 1], g_gone[MAXP + 1];
 static double Ms() { static LARGE_INTEGER f; LARGE_INTEGER n; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&n); return n.QuadPart * 1000.0 / f.QuadPart; }
 
 // While a menu is open the game stops updating 47: show one full view then, so the menu appears once.
@@ -487,26 +492,61 @@ static void Layer(u8* geom, u8 v) {
     u8* e = EntryOf(geom); if (!e) return; e[0x2D] = v; struct { u32 n; struct { u8* base; u32 x; } it[40]; } out; out.n = 0; typedef void(__fastcall* Enum_t)(void*, void*, void*); (*(Enum_t**)e)[0x40 / 4](e, 0, &out);
     for (u32 k = 0; k < out.n && k < 32; k++) { u32 id = *(unsigned short*)(out.it[k].base + 0x58); u8* part = id ? *(u8**)(g_draw + 0x7F70 + id * 4) : 0; if (part) part[0x2D] = v; }
 }
+// test (who=1): whose body is it? Pictures in threes: 0 = as usual, 1 = player 1 hidden in his own view, 2 = the others hidden in his view. Also lists the parts of every 47's body.
+static int g_who;
+static void WhoTest() {
+    int m = g_shotNo % 3; for (int i = 1; i <= g_n; i++) if (m == 1 ? i == 1 : m == 2 ? i != 1 : false) P[i].geom[0x104B] = 0;
+    for (int i = 1; i <= g_n; i++) { u8* e = EntryOf(P[i].geom); char b[400]; int k = 0; b[0] = 0; if (e && *(u8**)(e + 0x44)) for (int j = 0; j < *(unsigned short*)(e + 0x32) && k < 360; j++) { u8* part = (*(u8***)(e + 0x44))[j]; k += sprintf_s(b + k, sizeof b - k, " %x", part ? part[0xC] : 0); }
+        float* c = CamXf(1); float w[3]; WorldPos(P[i].geom, w); Log("  who %d: p%d bones %p state %p, %.0f from the camera, override %x, detail bits of the parts:%s", m, i, *(u8**)(*(u8**)(P[i].geom + 0x6C) + 0x294), *(u8**)(*(u8**)(P[i].geom + 0x6C) + 0x298), sqrtf((w[0] - c[9]) * (w[0] - c[9]) + (w[1] - c[10]) * (w[1] - c[10]) + (w[2] - c[11]) * (w[2] - c[11])), e ? *(u32*)(e + 0x80) : 0, b); }
+}
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
+    if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
 static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(1); }
 // In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
+static int Viewer() { return g_side ? g_side : g_pass ? 1 : 0; }      // whose view is being drawn (0 = none; one full view, as while a menu is open, is player 1's)
 static u8 g_bend[MAXP + 1][0x3C]; static bool g_bendInit;
 static void Bend(int i, int v) {
-    int& set = *(int*)(g_bend[i] + 0x38); if (set == -1 || set == v) return; u8*& slot0 = *(u8**)(GameData() + 0xA20); u8* was = slot0; slot0 = P[i].geom;
+    int& set = *(int*)(g_bend[i] + 0x38); if (g_shot && (set != -1 || g_body[i].bones)) Log("  bend p%d: %d -> %d (in view %d)", i, set, v, g_side); if (set == -1 || set == v) return; u8*& slot0 = *(u8**)(GameData() + 0xA20); u8* was = slot0; slot0 = P[i].geom;
     memcpy((void*)0x8EAE18, g_bend[i], 0x3C); ((void(__cdecl*)(int))0x46E0B0)(v); memcpy(g_bend[i], (void*)0x8EAE18, 0x3C); slot0 = was; *(int*)0x8EAE50 = -1;
 }
-static void __cdecl hBend(int v) { if (g_n < 2) { ((void(__cdecl*)(int))0x46E0B0)(v); return; } int who = g_side ? g_side : g_player; for (int i = 1; i <= g_n; i++) Bend(i, i == who ? v : 0); }
+static void __cdecl hBend(int v) { if (g_n < 2) { ((void(__cdecl*)(int))0x46E0B0)(v); return; } int who = Viewer() ? Viewer() : g_player; for (int i = 1; i <= g_n; i++) Bend(i, i == who ? v : 0); }
+// "Is he in first person?" (0x5F1030, table entry 0x540; guide: ZHitman3::IsFirstPersonCamera) is answered from the camera, which all 47s share. In a first person view every 47 in sight
+// therefore had his head and shoulders put to that camera: long shreds of somebody standing far away. Only the player whose view or turn it is asks the camera; others in a view look
+// ordinary, and outside the views each one's own flag (+0x104C) answers.
+typedef bool(__fastcall* First_t)(void*, void*); static First_t oFirst;
+static bool g_askAll;      // test (askall=1): the old fault back, to see that the check below notices it
+static bool __fastcall hFirst(u8* geom, void* e) { int i = g_n < 2 || g_askAll ? 0 : IndexOf(geom); if (!i || i == (Viewer() ? Viewer() : g_player)) return oFirst(geom, e); return Viewer() ? false : geom[0x104C] != 0; }
+// Check: how far the furthest bone of a freshly animated 47 is from his middle (bones: 0x30 bytes each, place at +0x24, relative to him). More than 300 = stretched.
+static float g_reach[MAXP + 1]; static int g_stretched[MAXP + 1];
+static void Reach(u8* geom, int i) {
+    u8* model = *(u8**)(geom + 0x6C); float* b = *(float**)(model + 0x294); int n = *(int*)(model + 0x1FC); if (!b || n < 2 || n > 256) return; float far2 = 0;
+    for (int k = 2; k < n; k++) { float x = b[k * 12 + 9] - b[12 + 9], y = b[k * 12 + 10] - b[12 + 10], z = b[k * 12 + 11] - b[12 + 11], d = x * x + y * y + z * z; if (!(d <= far2)) far2 = d; }
+    float r = sqrtf(far2); if (!(r <= g_reach[i])) g_reach[i] = r; if (!(r <= 300)) { g_stretched[i]++; static int said; if (said++ < 10) Log("STRETCHED p%d in view %d: a bone %.0f from his middle", i, g_side, r); }
+}
+static int g_anim[MAXP + 1][MAXP + 1], g_animFirst[MAXP + 1];      // how often each body was animated, per view (0 = outside the views)
 static void __cdecl AnimDone(u8* geom) {
     if (!g_bendInit || g_n < 2) { for (auto& b : g_bend) *(int*)(b + 0x38) = -1; g_bendInit = true; } if (g_n < 2) { ((void(__cdecl*)())0x46EEB0)(); return; }
-    int i = IndexOf(geom); if (!i) return; *(int*)(g_bend[i] + 0x38) = -1; if (g_side ? g_body[i].bones : geom[0x104C]) { *(int*)(g_bend[i] + 0x38) = 1; Bend(i, 0); }
+    int i = IndexOf(geom); if (i) Reach(geom, i); g_anim[i][g_side]++; g_animFirst[i] = Viewer() ? g_body[i].bones : geom[0x104C]; if (!i) return; *(int*)(g_bend[i] + 0x38) = -1; if (Viewer() ? i == Viewer() && g_body[i].bones : geom[0x104C]) { *(int*)(g_bend[i] + 0x38) = 1; Bend(i, 0); }
 }
 static __declspec(naked) void hAnimDone() { __asm { push esi } __asm { call AnimDone } __asm { add esp, 4 } __asm { ret } }      // esi = the body that has just been animated
+static void Seen() {
+    int i = Viewer(); if (!i || !g_cam || *(int*)(g_cam + 0xD0) != 1 || g_body[i].bones) return; u8* e = EntryOf(P[i].geom); g_views2[i]++; if (e && (*(unsigned short*)(e + 0x30) & 1)) return;
+    g_gone[i]++; static int said; if (said++ < 12) { float* c = CamXf(i); float w[3]; WorldPos(P[i].geom, w); float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }; Log("GONE p%d is not in his own view: record %p flags %x, base flags %lx, %.0f in front, %.0f right, %.0f up of the camera, camera room %lx", i, e, e ? *(unsigned short*)(e + 0x30) : 0, *(u32*)(*(u8**)(P[i].geom + 4) + 0x3C), d[0] * c[0] + d[1] * c[1] + d[2] * c[2], d[0] * c[3] + d[1] * c[4] + d[2] * c[5], d[0] * c[6] + d[1] * c[7] + d[2] * c[8], *(u32*)(CamGeom() + 0x15C)); }
+}
+static void AnimLine() { char b[800]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(b + k, sizeof b - k, " p%d: %d/%d/%d/%d/%d first %d bones flag %d switch %d reach %.0f stretched %d gone %d of %d |", i, g_anim[i][0], g_anim[i][1], g_anim[i][2], g_anim[i][3], g_anim[i][4], g_animFirst[i], P[i].geom[0x104C], *(int*)(g_bend[i] + 0x38), g_reach[i], g_stretched[i], g_gone[i], g_views2[i]); g_reach[i] = 0; memset(g_anim[i], 0, sizeof g_anim[i]); } Log("animated outside/in view 1/2/3/4:%s", b); }
+// Bodies in view are animated by 0x475F90: it looks for the first 47 in the list, animates him and stops looking; then come all the others that are no 47. A second 47 in the same
+// view was never animated: he slid along or stood with his arms out. Here every 47 gets his turn. (0x99B354/58: type number and mask of the class.)
+static void __fastcall hAnimate(void* t, void* e, u32* list) {
+    typedef void(__fastcall* One_t)(void*, void*, u32***); typedef u32(__fastcall* Type_t)(void*, void*); typedef u8*(__fastcall* Base_t)(void*, void*);
+    for (int pass = 0; pass < 2; pass++) for (u32 i = 1; i <= list[0]; i++) { u32** at = (u32**)(list + i); u8* base = (*(Base_t**)*at)[0x28 / 4](*at, 0); u8* geom = *(u8**)(base + 0x60);
+        bool is47 = ((*(Type_t**)geom)[0x34 / 4](geom, 0) & *(u32*)0x99B358) == *(u32*)0x99B354; if (is47 == !pass) ((One_t)0x4752B0)(t, 0, &at); }
+}
 static int MinViews() { static int n = Ini("views", 0); return n; }
 static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
@@ -525,7 +565,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
         last = nw; was = on;
     }
     if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; if (g_two) EnterView(1); oDrawFrame(t, e, rend); if (g_two) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(1); oDrawFrame(t, e, rend); if (mine) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
@@ -570,9 +610,10 @@ static void Install() {
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");
-    if (!PatchCall(0x470677, 0x46E0B0, hBend) || !PatchCall(0x4B13FF, 0x46E0B0, hBend) || !PatchCall(0x475983, 0x46EEB0, hAnimDone)) Log("first person bone calls not found: function differs");
-    g_compare = Ini("compare", 0); g_viewPics = Ini("viewpics", g_compare); g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
+    if (!PatchCall(0x470677, 0x46E0B0, hBend) || !PatchCall(0x4B13FF, 0x46E0B0, hBend) || !PatchCall(0x475983, 0x46EEB0, hAnimDone) || !PatchCall(0x4761FE, 0x475F90, hAnimate)) Log("first person bone calls not found: function differs");
+    g_compare = Ini("compare", 0); g_who = Ini("who", 0); g_askAll = Ini("askall", 0) != 0; g_viewPics = Ini("viewpics", g_compare); g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
+    { void** f = (void**)(VT_HITMAN + 0x540); if ((u32)*f == 0x5F1030) oFirst = (First_t)PatchSlot(f, hFirst); else Log("first person question differs"); }
     { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
 extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE h, DWORD v, REFIID r, void** o, IUnknown* u) {

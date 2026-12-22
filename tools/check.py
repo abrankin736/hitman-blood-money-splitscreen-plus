@@ -3,7 +3,7 @@ import sys, os, re, filecmp
 HERE = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.expanduser('~') + r'\Documents'
 log = os.path.join(DOC, r'Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen\out\runs', sys.argv[1], 'splitscreen.log'); bad = 0
 L = open(log, errors='replace').read().splitlines()
-for what in ('exception', 'engine check failed', 'WRONG TARGET', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
+for what in ('exception', 'engine check failed', 'WRONG TARGET', 'STRETCHED', 'GONE', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
     h = [l for l in L if what in l and not (what == 'WRONG' and 'WRONG TARGET' in l)]
     if h: bad += 1; print('FAIL %-20s %d times, first: %s' % (what, len(h), h[0][:170]))
 t = [int(m.group(1)) for l in L for m in [re.match(r'\[ *(\d+) f', l)] if m]; s = [int(re.match(r'\[ *(\d+)', l).group(1)) for l in L if '] started' in l]
