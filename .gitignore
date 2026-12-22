@@ -1,0 +1,25 @@
+# private: saves, play logs, old stage copies
+local/
+# generated
+__pycache__/
+*.pyc
+*.obj
+*.lib
+*.exp
+*.log
+*.png
+*.jpg
+# never upload game files, or anything unpacked or decompiled from them
+*.exe
+*.dll
+*.bin
+*.prp
+*.gms
+*.str
+*.zip
+*.sav
+*.pro
+*.dat
+*.reg
+*.vdf
+*.index.json
