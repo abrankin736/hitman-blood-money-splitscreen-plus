@@ -1,0 +1,20 @@
+"""usage: check.py <run name> : what went wrong in a run, what the bot did, and whether the owner's saves are untouched. Exit code 1 if a check fails."""
+import sys, os, re, filecmp
+HERE = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.expanduser('~') + r'\Documents'
+log = os.path.join(DOC, r'Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen\out\runs', sys.argv[1], 'splitscreen.log'); bad = 0
+L = open(log, errors='replace').read().splitlines()
+for what in ('exception', 'engine check failed', 'WRONG TARGET', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
+    h = [l for l in L if what in l and not (what == 'WRONG' and 'WRONG TARGET' in l)]
+    if h: bad += 1; print('FAIL %-20s %d times, first: %s' % (what, len(h), h[0][:170]))
+t = [int(m.group(1)) for l in L for m in [re.match(r'\[ *(\d+) f', l)] if m]; s = [int(re.match(r'\[ *(\d+)', l).group(1)) for l in L if '] started' in l]
+fps = [float(m.group(1)) for l in L for m in [re.search(r'fps ([\d.]+), frames with \w+ views ([1-9]\d+)', l)] if m]
+if not s: bad += 1; print('FAIL the extra players never appeared')
+else: print('extra players after %.0f s, then %.0f s of play; fps lowest %s, average %s' % (s[0] / 1000, (t[-1] - s[-1]) / 1000, min(fps, default='-'), '%.0f' % (sum(fps) / len(fps)) if fps else '-'))
+for l in L:
+    if '] bot p' in l or '] mash p' in l: print('  ', l.split('] ', 1)[1][:150])
+live, back = DOC + r'\Hitman Blood Money\Profiles', os.path.join(HERE, r'..\local\save-backup-2026-12-22\Documents\Profiles')
+def files(r): return {os.path.relpath(os.path.join(d, f), r) for d, _, n in os.walk(r) for f in n}
+a, b = files(live), files(back); dif = sorted((a ^ b) | {f for f in a & b if not filecmp.cmp(os.path.join(live, f), os.path.join(back, f), False)})
+if dif: bad += 1; print('FAIL saves differ from the backup:', dif[:6])
+else: print('saves: same as the backup (%d files)' % len(b))
+print('RESULT', 'FAILED (%d)' % bad if bad else 'ok'); sys.exit(bad > 0)

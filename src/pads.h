@@ -51,12 +51,13 @@ static void ClaimPads() {      // once a frame: a button pressed on a free pad g
         int twin = -1; for (int k = 0; k < DEVS; k++) if (k != i && g_claimed[k] && t - g_claimed[k] < 250) twin = k; if (twin >= 0) { g_twin[i] = twin; Log("controller %d is controller %d again, ignored", i, twin); continue; }
         for (int p = 1; p < 5; p++) if (g_wants[p] && g_dev[p] < 0) { g_dev[p] = i; g_claimed[i] = t; Log("player %d takes controller %d", p, i); break; } }
 }
-// Test driver (bot=2): both players are driven through pretend controllers, so the same mapping is tested.
-static const struct { int from, to, who; float lx, ly, rx; u32 b; const char* name; } BOT[] = {
-    { 0, 3, 2, 0, 0, 0.5f, 0, "p2 turns" }, { 3, 6, 2, 0, .5f, 0, 0, "p2 walks" }, { 6, 9, 1, 0, 0, 0.5f, 0, "p1 turns" }, { 9, 12, 1, 0, .5f, 0, 0, "p1 walks" },
-    { 12, 15, 2, 0, 1, 0, 0, "p2 runs" }, { 15, 18, 2, 0, .5f, 0, B_LT, "p2 sneaks" }, { 18, 21, 1, 0, 1, 0, 0, "p1 runs" }, { 21, 24, 1, 0, .5f, 0, B_LT, "p1 sneaks" },
-    { 25, 26, 2, 0, 0, 0, B_RT, "p2 attack" }, { 28, 29, 1, 0, 0, 0, B_RT, "p1 attack" }, { 31, 32, 2, 0, 0, 0, XINPUT_GAMEPAD_RIGHT_SHOULDER, "p2 reload" }, { 34, 36, 1, 0, -.5f, 0, 0, "p1 walks back" }, { 36, 38, 2, 0, -.5f, 0, 0, "p2 walks back" } };
-static const char* BotStep() { if (g_bot != 2 || !g_p2) return "-"; int t = (GetTickCount() - g_botStart) / 1000; for (auto& s : BOT) if (t >= s.from && t < s.to) return s.name; return "nobody"; }
+// Test driver (bot=2): every player is driven through a pretend controller, all at the same time but each at a different step, so mixed-up controls show at once.
+static const struct { float lx, ly, rx, ry; u32 b; const char* name; } BOT[] = {
+    { 0, 0, 0.6f, 0, 0, "turn right" }, { 0, .6f, 0, 0, 0, "walk" }, { .6f, 0, 0, 0, 0, "step right" }, { 0, 0, 0, 0.6f, 0, "look up" }, { 0, 1, 0, 0, 0, "run" }, { 0, 0, 0, -0.6f, 0, "look down" },
+    { 0, .6f, 0, 0, B_LT, "sneak" }, { 0, 0, 0, 0, B_RT, "attack" }, { 0, -.6f, 0, 0, 0, "walk back" }, { 0, 0, 0, 0, XINPUT_GAMEPAD_RIGHT_SHOULDER, "reload" }, { 0, 0, 0, 0, 0, "nothing" } };
+static const int BOTN = sizeof BOT / sizeof *BOT; static const float BOTSTEP = 2;
+static int BotIndex(int player) { float t = (GetTickCount() - g_botStart) / 1000.0f; int s = (int)(t / BOTSTEP) - 3 * (player - 1); return s < 0 ? BOTN - 1 : s < 2 * BOTN ? s % BOTN : BOTN - 1; }      // twice through the list, player n three steps behind player n-1
+static const char* BotStep() { return g_bot != 2 || !g_p2 ? "-" : BOT[BotIndex(1)].name; }
 // Random masher (bot=3): 2.5 s of a random button and direction, then 2.5 s of plain walking that must move him; three failures in a row = stuck.
 static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, { XINPUT_GAMEPAD_DPAD_LEFT, "attack 2" }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, "reload" }, { XINPUT_GAMEPAD_A, "use" }, { XINPUT_GAMEPAD_Y, "drop" }, { XINPUT_GAMEPAD_B, "pick up" },
     { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" } };
@@ -72,7 +73,7 @@ static void Mash(Pad& p, int player, float t, u32& b) {
 static void ReadPad(Pad& p, int player) {
     u32 b = 0; p.lx = p.ly = p.rx = p.ry = 0;
     if (g_bot) {
-        p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) for (auto& s : BOT) if (s.who == player && t >= s.from && t < s.to) { p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
+        p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
     } else {
         ClaimPads(); int i = g_dev[player]; p.on = false; if (i >= 0) { Raw r = RawOf(i); if (r.ok) { p.on = true; p.lx = r.lx; p.ly = r.ly; p.rx = r.rx; p.ry = r.ry; b = r.b; } }
         static bool said[5]; if (p.on != said[player]) { said[player] = p.on; Log("player %d's controller %s", player, p.on ? "connected" : "gone"); }
@@ -100,7 +101,7 @@ static const struct { const char* name; u32 b; Kind k; } MAP[] = {
     { "ActionMenuFast", P_A, FAST }, { "ActionMenuOpen", P_A, LONGPRESS }, { "ActionMenuClose", P_A, RELEASE }, { "ContainerMenuClose", P_A, RELEASE }, { "IngameMenu", XINPUT_GAMEPAD_START, TAP }, { "Briefing", XINPUT_GAMEPAD_BACK, TAP }, { "Map", P_LB, TAP },
     { "MenuRight", P_RIGHT, TAP }, { "MenuLeft", P_LEFT, TAP }, { "MenuUp", P_UP, TAP }, { "MenuDown", P_DOWN, TAP }, { "Accept", P_A, TAP }, { "Enter", P_A, TAP }, { "Back", P_Y, FAST } };
 static bool PadButton(Pad& p, const char* n) {
-    if (g_bot == 2 && g_player == 1 && !strcmp(n, "IngameMenu")) { static int fired; int t = (GetTickCount() - g_botStart) / 1000; if (t >= 40 && t < 43 && fired == 0) { fired = 1; Log("bot opens the menu"); return true; } }
+    if (g_bot == 2 && g_player == 1 && !strcmp(n, "IngameMenu")) { static int fired, when = Ini("menu", 0); int t = (GetTickCount() - g_botStart) / 1000; if (when && t >= when && t < when + 3 && fired == 0) { fired = 1; Log("bot opens the menu"); return true; } }
     if (!strcmp(n, "Run")) return p.run; for (auto& m : MAP) if (!strcmp(n, m.name)) switch (m.k) { case HOLD: return (p.now & m.b) != 0; case TAP: return (p.tap & m.b) != 0; case FAST: return (p.fast & m.b) != 0; case LONGPRESS: return (p.held & m.b) != 0; case RELEASE: return (p.rel & m.b) != 0; }
     return false;
 }

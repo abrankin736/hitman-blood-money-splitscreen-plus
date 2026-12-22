@@ -83,8 +83,12 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
     return oScPresent(c, a, b, w, r, f);
 }
 static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) { Log("device reset"); DropViews(); return oReset(d, p); }
+// Test runs only (ini background=1): the game stops drawing when its window loses the focus, so it is not told.
+static WNDPROC oWnd; static HWND g_wnd;
+static LRESULT CALLBACK hWnd(HWND w, UINT m, WPARAM a, LPARAM b) { if ((m == WM_ACTIVATE && LOWORD(a) == WA_INACTIVE) || (m == WM_ACTIVATEAPP && !a) || m == WM_KILLFOCUS) { Log("focus lost, game not told (%x)", m); return 0; } return CallWindowProcA(oWnd, w, m, a, b); }
 static void HookDevice(IDirect3DDevice9* d) {
     void** vt = *(void***)d; if (vt[17] == hPresent) return;
+    D3DDEVICE_CREATION_PARAMETERS cp; if (Ini("background", 0) && SUCCEEDED(d->GetCreationParameters(&cp)) && cp.hFocusWindow && cp.hFocusWindow != g_wnd) { g_wnd = cp.hFocusWindow; oWnd = (WNDPROC)SetWindowLongA(g_wnd, GWL_WNDPROC, (LONG)hWnd); Log("window %p keeps running in the background", g_wnd); }
     oPresent = (Present_t)PatchSlot(&vt[17], hPresent); oReset = (Reset_t)PatchSlot(&vt[16], hReset); Log("hooked device %p", d);
     IDirect3DSwapChain9* c = 0; if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) { void** cv = *(void***)c; if (cv[3] != hScPresent) { oScPresent = (ScPresent_t)PatchSlot(&cv[3], hScPresent); Log("hooked swap chain %p", c); } c->Release(); }
 }
@@ -124,6 +128,8 @@ static bool HookGetXf() {
 static const u32 VT_HITMAN = 0x78FE8C; static DWORD g_botStart; static u8 *g_p1, *g_p2, *g_new, *g_draw; static int g_camFrames, g_spawnAt;
 static void WorldPos(u8* geom, float* pos) { float m[9]; ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, m, pos); }
 static u8* GameData() { return *(u8**)0x81F83C; }
+// "The current 47" is kept twice: a pointer (+0xA40) and his object id (+0xA44, m_rHitman in the guide). Both are written when a 47 is set up (0x5F995D, 0x5F9964).
+struct Cur { u8* ptr; u32 ref; }; static Cur& Current() { return *(Cur*)(GameData() + 0xA40); }
 static int ScanGameData(const char* when, u8* want) {      // every place the game-data block points at a 47
     u8* g = GameData(); int n = 0; if (!g) return 0;
     for (u32 o = 0; o < 0x6A00; o += 4) { if (!Readable(g + o, 4)) break; u8* v = *(u8**)(g + o); if ((u32)v < 0x10000 || ((u32)v & 3) || !Readable(v, 4) || *(u32*)v != VT_HITMAN) continue; if (!want || v == want) { Log("  %s: game data +%lx -> 47 %p", when, o, v); n++; if (!g_p1) g_p1 = v; } }
@@ -232,6 +238,7 @@ static void Spawn() {
     u8* g = GameData(); static u32 snap[0x1A80]; memcpy(snap, g, sizeof snap);
     typedef void*(__fastcall* Parent_t)(void*, void*); void* parent = ((Parent_t)0x4326B0)(*(void**)(g_p1 + 4), 0);
     float m[9], pos[3], w[3]; ((GetXf_t)0x4E5370)(g_p1, 0, m, pos); WorldPos(g_p1, w);
+    Cur was = Current(); Log("current 47 %p, id %lx", was.ptr, was.ref);
     Log("47 %p parent %p %s local %.0f %.0f %.0f world %.0f %.0f %.0f", g_p1, parent, parent ? ClassName(parent) : "-", pos[0], pos[1], pos[2], w[0], w[1], w[2]);
     // The engine has four player slots (game data +0xA20); a 47 registers himself in the one named by his player number (+0x408).
     if (!parent) return; u8* pg = (u8*)parent; void* top = ((Parent_t)0x4326B0)(*(void**)(pg + 4), 0); void* under = parent;
@@ -270,14 +277,16 @@ static void Spawn() {
     if (!*(void**)(c + 0xB50)) *(void**)(c + 0xB50) = *(void**)(g_p1 + 0xB50);
     (*(Start_t**)grp)[23](grp, 0); (*(Start_t**)c)[23](c, 0); Log("started"); if (tied) TieStarted(grp, c); Owners(g_p1, c, Ini("owners", 1) != 0); ListGroup("player 1 now", pg); ListGroup("player 2 now", grp);
     int fixed = 0; for (u32 i = 0; i < 0x1A80; i++) if (((u32*)g)[i] == (u32)c && snap[i] == (u32)g_p1) { ((u32*)g)[i] = snap[i]; Log("  game data +%lx given back to player 1", i * 4); fixed++; }
+    if (Current().ref != was.ref) { Log("  current id %lx given back: %lx", Current().ref, was.ref); Current() = was; }
     WorldPos(c, w); Log("player 2 at %.0f %.0f %.0f, %d pointers given back", w[0], w[1], w[2], fixed); g_p2 = c; g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("may be controlled (+0x779): player 1 %d, player 2 %d", g_p1[0x779], c[0x779]);
 }
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static void TrySpawn() { __try { Spawn(); } __except (1) { Log("spawn failed with an exception"); } }
-static void PlayerLine(float* a, float* b, bool focus); static void TestOrders();
+static void PlayerLine(float* a, float* b, bool focus); static void BotMeasure(); extern int g_bot; static void TestOrders();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_camFrames >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; g_p1 = now; TrySpawn(); } } TestOrders();
     if (g_p2) Attachments(g_p1, g_p2, g_grp1, g_grp2);
+    if (g_p2 && g_bot == 2) BotMeasure();
     if (g_p2) { static DWORD lt; if (GetTickCount() - lt > 1000) { lt = GetTickCount(); float a[3], b[3]; WorldPos(g_p1, a); WorldPos(g_p2, b); DWORD fp = 0; GetWindowThreadProcessId(GetForegroundWindow(), &fp);
         PlayerLine(a, b, fp == GetCurrentProcessId()); } }
     oRenderFrame(t, e);
@@ -309,7 +318,7 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
 }
 // ---- input per player ----
 // 47's movement code works on "the current 47" (game data +0xA40), so player 2 is made current while his own update runs, and stick reads made during it are his.
-static int g_player = 1, g_bot; static volatile LONG g_lastUpd; static int g_updates[3];
+static int g_player = 1; int g_bot; static volatile LONG g_lastUpd; static int g_updates[3];
 #include "pads.h"
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
 typedef bool(__fastcall* Button_t)(void*, void*); static Button_t oButton; // 0x44B020: is a named action happening
@@ -334,13 +343,13 @@ static u32 CamCopy(u8* buf, bool save) {
     for (auto& m : MODES) { u8* o = *(u8**)(g_cam + m.at); if (o) move(o, m.size); } return n;
 }
 static void SetXf(u8* geom, float* x) { typedef void(__fastcall* F)(void*, void*, float*, float*); (*(F**)geom)[0x9C / 4](geom, 0, x, x + 9); }
-static int g_depth; static float g_xf1[12]; static u8* g_wasCur;
+static int g_depth; static float g_xf1[12]; static Cur g_wasCur;
 static void EnterP2() {
-    if (g_depth++) return; u8** cur = (u8**)(GameData() + 0xA40); g_wasCur = *cur; *cur = g_p2; g_player = 2; if (!g_camReady) return;
+    if (g_depth++) return; Cur& cur = Current(); g_wasCur = cur; cur.ptr = g_p2; cur.ref = IdOf(*(u8**)(g_p2 + 4)); g_player = 2; if (!g_camReady) return;
     u8* geom = *(u8**)(g_cam + 0x24); ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, g_xf1, g_xf1 + 9); CamCopy(g_camState[0], true); CamCopy(g_camState[1], false); SetXf(geom, g_xf2);
 }
 static void LeaveP2() {
-    if (--g_depth) return; u8** cur = (u8**)(GameData() + 0xA40); if (*cur == g_p2) *cur = g_wasCur; g_player = 1; if (!g_camReady) return;
+    if (--g_depth) return; Cur& cur = Current(); if (cur.ptr == g_p2) cur = g_wasCur; g_player = 1; if (!g_camReady) return;
     u8* geom = *(u8**)(g_cam + 0x24); ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, g_xf2, g_xf2 + 9); CamCopy(g_camState[1], true); CamCopy(g_camState[0], false); SetXf(geom, g_xf1);
 }
 static void StartCam2() {      // player 2 starts with a copy of player 1's camera, moved to him
@@ -441,8 +450,18 @@ static void PlayerLine(float* a, float* b, bool focus) {
     float c[12] = { 0 }; if (g_cam) ((GetXf_t)0x4335B0)(*(void**)(*(u8**)(g_cam + 0x24) + 4), 0, c, c + 9);
     auto far_ = [](float* p, float* q) { float x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; return sqrtf(x * x + y * y + z * z); };
     float d11 = far_(c + 9, a), d22 = far_(g_xf2 + 9, b); if (g_camReady) Log("cameras: 1 is %.0f from p1, 2 is %.0f from p2, %.0f apart%s", d11, d22, far_(c + 9, g_xf2 + 9), d11 > 600 || d22 > 600 || (far_(a, b) > 100 && far_(c + 9, g_xf2 + 9) < 20) ? "  WRONG TARGET" : "");
+    if (Current().ref != IdOf(*(u8**)(Current().ptr + 4))) Log("WRONG TARGET: current 47 %p is not id %lx", Current().ptr, Current().ref);
     Log("p1 %.0f %.0f %.0f state %d view %.0f mode %d | p2 %.0f %.0f %.0f state %d view %.0f mode %d | %s | updates cam %d p1 %d p2 %d%s", a[0], a[1], a[2], State(g_p1), Heading(c), g_cam ? *(int*)(g_cam + 0xD0) : -1,
         b[0], b[1], b[2], State(g_p2), Heading(g_xf2), *(int*)(g_camState[1] + 0xD0 - CAM_FROM), BotStep(), g_updates[0], g_updates[1], g_updates[2], focus ? "" : " NOT IN FOCUS"); memset(g_updates, 0, sizeof g_updates);
+}
+// Bot steps, measured: how far he went to the right / forwards on his own screen, and how his camera turned (right, up). Camera matrix rows: forwards, up, right.
+static void BotMeasure() {
+    if (!g_cam) return;
+    static int last[3] = { -1, -1, -1 }; static float at[3][3], cam[3][12];
+    for (int p = 1; p <= 2; p++) { int s = BotIndex(p); if (s == last[p]) continue; float now[3], c[12]; WorldPos(p == 1 ? g_p1 : g_p2, now); if (p == 2) memcpy(c, g_xf2, 48); else { if (!g_cam) return; ((GetXf_t)0x4335B0)(*(void**)(*(u8**)(g_cam + 0x24) + 4), 0, c, c + 9); }
+        if (last[p] >= 0) { float* m = cam[p]; float d[3] = { now[0] - at[p][0], now[1] - at[p][1], now[2] - at[p][2] }; auto dot = [](float* a, float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+            Log("bot p%d %-12s went right %.0f forward %.0f, camera turned right %.0f up %.0f", p, BOT[last[p]].name, dot(d, m + 6), dot(d, m), 57.3f * asinf(max(-1.0f, min(1.0f, dot(c, m + 6)))), 57.3f * (asinf(c[1]) - asinf(m[1]))); }
+        last[p] = s; memcpy(at[p], now, 12); memcpy(cam[p], c, 48); }
 }
 static double Ms() { static LARGE_INTEGER f; LARGE_INTEGER n; if (!f.QuadPart) QueryPerformanceFrequency(&f); QueryPerformanceCounter(&n); return n.QuadPart * 1000.0 / f.QuadPart; }
 
