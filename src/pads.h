@@ -63,12 +63,15 @@ static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, 
     { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" },
     { XINPUT_GAMEPAD_X, "inventory" }, { XINPUT_GAMEPAD_LEFT_SHOULDER, "map" }, { XINPUT_GAMEPAD_START, "pause menu" }, { XINPUT_GAMEPAD_BACK, "briefing" } };
 static struct { int phase, pick, fails, stuck, tries; float hold, dx, dy, from[3]; } g_mash[5];
-static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player);
+static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what);
 static void Mash(Pad& p, int player, float t, u32& b) {
     auto& m = g_mash[player]; static u32 seed = Ini("seed", 1) * 7919 + 1; auto rnd = [&]() { seed = seed * 1103515245 + 12345; return (seed >> 16) & 0x7FFF; }; int phase = (int)(t / 2.5f); float in = t - phase * 2.5f;
     if (phase != m.phase) { bool was = m.phase & 1; m.phase = phase; float now[3]; MashPos(player, now);
         if (was) { float d = sqrtf((now[0] - m.from[0]) * (now[0] - m.from[0]) + (now[2] - m.from[2]) * (now[2] - m.from[2])); m.tries++; m.fails = d < 20 ? m.fails + 1 : 0; Log("mash p%d %-10s %.1fs then walked %.0f, state %d%s", player, MASH[m.pick].name, m.hold, d, MashState(player), m.fails >= 3 ? " STUCK" : ""); if (m.fails == 3) m.stuck++; }
         if (phase & 1) memcpy(m.from, now, 12); else { m.pick = rnd() % (sizeof MASH / sizeof *MASH); m.hold = 0.1f + rnd() % 15 * 0.1f; m.dx = rnd() % 3 - 1.0f; m.dy = rnd() % 3 - 1.0f; } }
+    // grab=1: whatever he can do he does at once ("use"), at most every five seconds
+    static int grab = Ini("grab", 0); static struct { float at; bool told; char what[120]; } g[5]; auto& q = g[player]; if (grab) { char w[120]; if (t - q.at > 5 && Offered(player, w)) { q.at = t; q.told = false; strcpy_s(q.what, w); Log("grab p%d: %s", player, w); }
+        if (q.at && t - q.at < 1.6f) { p.lx = p.ly = p.rx = 0; b = t - q.at < 0.1f ? XINPUT_GAMEPAD_A : 0; if (t - q.at > 1.5f && !q.told) { q.told = true; if (!Offered(player, w)) strcpy_s(w, "nothing"); Log("grab p%d: after %s: state %d, now %s", player, q.what, MashState(player), w); } return; } }
     if ((phase & 1) && in > 0.2f && in < 0.3f && MapMine(player)) b = XINPUT_GAMEPAD_B;      // still reading the map: put it away
     if (phase & 1) { p.rx = in < 0.5f ? 0.8f : 0; p.ly = in < 0.5f ? 0 : 0.6f; } else { p.lx = m.dx; p.ly = m.dy; if (in > 0.3f && in < 0.3f + m.hold) b = MASH[m.pick].b;
         const char* w = MASH[m.pick].name; if (!strcmp(w, "inventory")) { b = in > 0.3f && in < 1.9f ? XINPUT_GAMEPAD_X : 0; int k = (int)(m.hold * 10) % 6; for (int j = 0; j < k; j++) if (in > 0.8f + j * .2f && in < 0.88f + j * .2f) b |= XINPUT_GAMEPAD_DPAD_RIGHT; }      // some items further on, then taken
@@ -91,6 +94,7 @@ static void ReadPad(Pad& p, int player) {
         if (g_bot == 7) { static const struct { float at; u32 b; const char* name; } L[] = { { 0, XINPUT_GAMEPAD_START, "pause menu" }, { 1, XINPUT_GAMEPAD_DPAD_DOWN, "down" }, { 1.6f, XINPUT_GAMEPAD_DPAD_DOWN, "down" }, { 2.6f, XINPUT_GAMEPAD_START, "closes it" }, { 4, XINPUT_GAMEPAD_LEFT_SHOULDER, "map" },
                 { 5.4f, XINPUT_GAMEPAD_LEFT_SHOULDER, "closes it" }, { 6.6f, XINPUT_GAMEPAD_BACK, "briefing" }, { 7.8f, XINPUT_GAMEPAD_BACK, "closes it" } };
             static int said[5]; float mine = t - 5 - (player - 1) * 9; if (mine > 4.5f && mine < 5) { p.lx = .8f; p.ry = .8f; } for (int k = 0; k < sizeof L / sizeof *L; k++) if (mine >= L[k].at && mine < L[k].at + .1f) { b = L[k].b; if (said[player] != k + 1) { said[player] = k + 1; Log("bot p%d: %s", player, L[k].name); } } }
+        if (g_bot == 7) { float z = t - 5 - 9 * g_want; if (z >= 0 && z < .1f) b = player == g_want ? XINPUT_GAMEPAD_LEFT_SHOULDER : player == 1 ? XINPUT_GAMEPAD_START : 0; if (z >= 2 && z < 2.1f && player == 1) b = XINPUT_GAMEPAD_START; }      // map and pause menu in the same instant
         // bot=5: weapons and menus. Everybody does the same list, each a second after the one before him, so a button that reaches the wrong player shows.
         if (g_bot == 5) { static const struct { float at, len; u32 b; const char* name; float ly; } L[] = { { 5, .1f, XINPUT_GAMEPAD_X, "draw" }, { 9, .1f, XINPUT_GAMEPAD_X, "holster" }, { 13, .1f, XINPUT_GAMEPAD_X, "draw again" }, { 17, .1f, XINPUT_GAMEPAD_Y, "drop" }, { 21, .1f, XINPUT_GAMEPAD_B, "pick up" },
                 { 25, .1f, XINPUT_GAMEPAD_Y, "drop again" }, { 29, 3, XINPUT_GAMEPAD_B, "pick-up list" }, { 34, .1f, XINPUT_GAMEPAD_X, "holster" }, { 38, .1f, XINPUT_GAMEPAD_A, "action" } };
