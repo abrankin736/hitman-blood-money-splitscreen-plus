@@ -4,7 +4,7 @@
 #pragma comment(lib, "winmm.lib")
 struct Pad { bool on, run; float lx, ly, rx, ry; u32 now, was; DWORD since[18]; u32 fast, held, rel, tap; };
 enum { B_LT = 0x10000, B_RT = 0x20000 };
-static Pad g_pad[5]; static bool g_wants[5]; static float g_turnSpeed;      // [player]: may he use a pad? (pad1, pad2 in the ini; 0 = keyboard and mouse only)
+static Pad g_pad[5]; static bool g_wants[5]; static float g_turnSpeed;      // [player]: may he use a pad? (pad1..pad4 in the ini; 0 = none)
 // Every pad the PC shows: 0-3 are Xbox-type pads (XInput), 4-11 anything else Windows lists as a joystick and whose layout is known here.
 // A player gets a pad by pressing a button on it. All pads are read on a thread of their own, because asking for an absent one can take long.
 struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 12; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS];
@@ -38,7 +38,7 @@ static DWORD WINAPI PadThread(void*) {
 }
 static void PadsInit() {
     HMODULE m = LoadLibraryA("xinput1_3.dll"); if (m) XGet = (XGet_t)GetProcAddress(m, "XInputGetState"); InitializeCriticalSection(&g_rawLock); for (int& t : g_twin) t = -1;
-    g_wants[1] = Ini("pad1", 0) != 0; g_wants[2] = Ini("pad2", 1) != 0; g_turnSpeed = Ini("turn", 100) / 100.0f; Log("controllers: Xbox type %s; player 1 %s, player 2 %s", XGet ? "ready" : "not available", g_wants[1] ? "may take one" : "keyboard and mouse", g_wants[2] ? "may take one" : "none");
+    for (int p = 1; p <= g_want; p++) { char k[8]; sprintf_s(k, "pad%d", p); g_wants[p] = Ini(k, p > 1) != 0; Log("player %d: %s", p, g_wants[p] ? "may take a controller" : p == 1 ? "keyboard and mouse" : "no controller"); } g_turnSpeed = Ini("turn", 100) / 100.0f; Log("controllers: Xbox type %s", XGet ? "ready" : "not available");
     if (!Ini("bot", 0)) CloseHandle(CreateThread(0, 0, PadThread, 0, 0, 0));
 }
 static Raw RawOf(int i) { EnterCriticalSection(&g_rawLock); Raw r = g_raw[i]; LeaveCriticalSection(&g_rawLock); return r; }
@@ -56,8 +56,8 @@ static const struct { float lx, ly, rx, ry; u32 b; const char* name; } BOT[] = {
     { 0, 0, 0.6f, 0, 0, "turn right" }, { 0, .6f, 0, 0, 0, "walk" }, { .6f, 0, 0, 0, 0, "step right" }, { 0, 0, 0, 0.6f, 0, "look up" }, { 0, 1, 0, 0, 0, "run" }, { 0, 0, 0, -0.6f, 0, "look down" },
     { 0, .6f, 0, 0, B_LT, "sneak" }, { 0, 0, 0, 0, B_RT, "attack" }, { 0, -.6f, 0, 0, 0, "walk back" }, { 0, 0, 0, 0, XINPUT_GAMEPAD_RIGHT_SHOULDER, "reload" }, { 0, 0, 0, 0, 0, "nothing" } };
 static const int BOTN = sizeof BOT / sizeof *BOT; static const float BOTSTEP = 2;
-static int BotIndex(int player) { float t = (GetTickCount() - g_botStart) / 1000.0f; int s = (int)(t / BOTSTEP) - 3 * (player - 1); return s < 0 ? BOTN - 1 : s < 2 * BOTN ? s % BOTN : BOTN - 1; }      // twice through the list, player n three steps behind player n-1
-static const char* BotStep() { return g_bot != 2 || !g_p2 ? "-" : BOT[BotIndex(1)].name; }
+static int BotIndex(int player) { float t = (GetTickCount() - g_botStart) / 1000.0f; int s = (int)(t / BOTSTEP); return s < 2 * BOTN ? (s + 3 * (player - 1)) % BOTN : BOTN - 1; }      // twice through the list, everybody starting at a different step
+static const char* BotStep() { return g_bot != 2 || g_n < 2 ? "-" : BOT[BotIndex(1)].name; }
 // Random masher (bot=3): 2.5 s of a random button and direction, then 2.5 s of plain walking that must move him; three failures in a row = stuck.
 static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, { XINPUT_GAMEPAD_DPAD_LEFT, "attack 2" }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, "reload" }, { XINPUT_GAMEPAD_A, "use" }, { XINPUT_GAMEPAD_Y, "drop" }, { XINPUT_GAMEPAD_B, "pick up" },
     { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" } };
