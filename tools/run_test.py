@@ -6,7 +6,7 @@ R = r'C:\Users\Aidan\Documents\Productivity\Games Etc\Mods\Hitman Blood Money Sp
 name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768'); intro = kv.pop('intro', '1') != '0'; extra = [k for k in ('DisableAudio', 'EnableCheats') if kv.pop(k, '0') == '1']      # lines for the game's own ini
 out = os.path.join(R, 'out', 'runs', name); os.makedirs(out, exist_ok=True)
 for f in glob.glob(out + r'\shot_*.png') + glob.glob(out + r'\sheet.jpg'): os.remove(f)      # a repeated run starts clean
-for f in glob.glob(game + r'\shot_*.png') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): os.remove(f)
+for f in glob.glob(game + r'\shot_*.*') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): os.remove(f)
 open(game + r'\HitmanBloodMoney.ini', 'w', newline='').write('Window\r\nResolution %s\r\nStartUpperPos 0,0\r\nDefaultScene=%s\r\n' % (res, scene) + ''.join(k + '\r\n' for k in extra))
 open(game + r'\splitscreen.ini', 'w').write('[test]\n' + ''.join('%s=%s\n' % i for i in kv.items()))
 film = game + r'\Movies\Intro_bi.bik'          # intro=0: the logo video is set aside while the test copy runs (saves about 20 s), and put back at the end
@@ -41,5 +41,12 @@ try:
 finally:
     if p.poll() is None: p.terminate(); p.wait(10)
     if not intro: os.rename(film + '.off', film)
-for f in glob.glob(game + r'\shot_*.png') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): shutil.move(f, os.path.join(out, os.path.basename(f)))
+def png(f):      # the mod saves bmp because that is quick; they are kept as png
+    try:
+        im = Image.open(f); im.load(); im.convert('RGB').save(os.path.join(out, os.path.basename(f)[:-3] + 'png'), compress_level=1)
+    except Exception as e: print('unfinished picture', os.path.basename(f), e)
+    os.remove(f)
+from PIL import Image; from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(4) as ex: list(ex.map(png, glob.glob(game + r'\shot_*.bmp')))
+for f in glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): shutil.move(f, os.path.join(out, os.path.basename(f)))
 print(sorted(os.listdir(out))[:40])

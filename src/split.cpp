@@ -46,10 +46,11 @@ static void LogStack(void* top) {            // return addresses on the stack th
     }
     Log("   stack:%s", b);
 }
+static int g_viewPics; static bool g_saved;      // this picture already shows the finished screen
 static void SaveSurf(IDirect3DSurface9* f, const char* tag) {
     typedef HRESULT(WINAPI* Save)(LPCSTR, int, IDirect3DSurface9*, const void*, const RECT*);
     HMODULE x = GetModuleHandleA("d3dx9_27.dll"); Save save = x ? (Save)GetProcAddress(x, "D3DXSaveSurfaceToFileA") : 0; if (!save || !f) return;
-    char p[MAX_PATH]; sprintf_s(p, "%s\\shot_%02d_%s.png", g_dir, g_shotNo, tag); HRESULT h = save(p, 3, f, 0, 0); if (FAILED(h)) Log("save %s failed %lx", tag, h);
+    char p[MAX_PATH]; sprintf_s(p, "%s\\shot_%02d_%s.bmp", g_dir, g_shotNo, tag); HRESULT h = save(p, 0, f, 0, 0); if (FAILED(h)) Log("save %s failed %lx", tag, h);
 }
 static bool g_verbose;
 typedef void(__fastcall* SetViewport_t)(void*, void*, float, float, float, float); static SetViewport_t oSetViewport;
@@ -73,13 +74,13 @@ typedef HRESULT(STDMETHODCALLTYPE* Reset_t)(IDirect3DDevice9*, D3DPRESENT_PARAME
 static Present_t oPresent; static Reset_t oReset; static bool g_shot; static const int MAXP = 4; static IDirect3DSurface9* g_view[MAXP]; static int g_viewN; static IDirect3DDevice9* g_viewDev;      // the game has four player slots, so four is the most
 static void DropViews() { for (auto& v : g_view) if (v) { v->Release(); v = 0; } g_viewDev = 0; }
 static HRESULT STDMETHODCALLTYPE hPresent(IDirect3DDevice9* d, const RECT* a, const RECT* b, HWND w, const RGNDATA* r) {
-    if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb))) { SaveSurf(bb, "present"); bb->Release(); } g_shot = false; g_shotNo++; }
+    if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb))) { if (!g_saved) SaveSurf(bb, "present"); bb->Release(); } g_saved = g_shot = false; g_shotNo++; }
     return oPresent(d, a, b, w, r);
 }
 typedef HRESULT(STDMETHODCALLTYPE* ScPresent_t)(IDirect3DSwapChain9*, const RECT*, const RECT*, HWND, const RGNDATA*, DWORD); static ScPresent_t oScPresent;
 static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* a, const RECT* b, HWND w, const RGNDATA* r, DWORD f) {
     static bool once; if (!once) { once = true; Log("first swap chain present"); }
-    if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(c->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &bb))) { SaveSurf(bb, "present"); bb->Release(); } g_shot = false; g_shotNo++; }
+    if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(c->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &bb))) { if (!g_saved) SaveSurf(bb, "present"); bb->Release(); } g_saved = g_shot = false; g_shotNo++; }
     return oScPresent(c, a, b, w, r, f);
 }
 static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) { Log("device reset"); DropViews(); return oReset(d, p); }
@@ -525,13 +526,13 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                 g_pass = v + 1; EnterView(g_side); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
             g_side = 0; g_turn = 0; cost[1] += Ms() - b; if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
-            if (g_shot) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
+            if (g_shot && g_viewPics) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
             LONG w = s.Width / 2, hh = s.Height / 2; RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height };
             for (int v = 0; v < g_views; v++) { RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh }; if (g_views == 2) { to.bottom = s.Height; hr |= d->StretchRect(g_view[v], &mid, rt, &to, D3DTEXF_NONE); } else hr |= d->StretchRect(g_view[v], 0, rt, &to, D3DTEXF_LINEAR); }
             if (g_views == 3) { RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height }; d->ColorFill(rt, &rest, 0); }
             if (g_shot || FAILED(hr)) Log("several views: %lx", hr); twice++;
         }
-        if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !Ini("spawn", 0))) { SaveSurf(rt, "target"); static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
+        if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !Ini("spawn", 0))) { SaveSurf(rt, "target"); g_saved = true; static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
         if (bb) bb->Release(); rt->Release();
     }
     if (g_shot && !oScPresent) { g_shot = false; g_shotNo++; } g_verbose = false; InterlockedIncrement(&g_frame);
@@ -553,7 +554,7 @@ static void Install() {
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");
-    g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
+    g_viewPics = Ini("viewpics", 0); g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
     { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
