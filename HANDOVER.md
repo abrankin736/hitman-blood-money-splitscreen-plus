@@ -1,6 +1,6 @@
 # Handover: Hitman Blood Money split screen
 
-State of 2026-12-22, 21:40. Read this first, then `NOTES.md` (history, run results, dead ends).
+State of the end of 2026-12-22. Read this first, then `NOTES.md` (history, run results, dead ends).
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that;
 **plan** = not written yet; **unknown** = nobody has checked.
@@ -54,59 +54,63 @@ Commands (Git Bash, from `P/tools`):
 - Decompile: `bash ghidra/gh.sh dec out.c 5fff90 63e850` - addresses **without** `0x`; with it the script fails and leaves an empty file.
 - `hbm.py`: `Img(path)` gives `dis`, `vt`, `u`, `names`, `starts`. `names47.py` names 47's virtual functions.
 - Do not build while the game is open (it locks the dll). The game stops drawing when its window is not in front.
-- Other ini settings: `bot=3` random buttons (also with one player, as a reference), `seed=n`, `kill=s victim=n`, `restart=s`, `pad1..pad4=0/1`, `turn=%`,
+- Bots: `bot=2` walk and look, `bot=3` random buttons incl. inventory, map, pause and briefing (`grab=1`: also uses every action the game offers), `bot=4` one player hits out (`attacker=`),
+  `bot=5` weapons and pick-up, `bot=6` inventory (`rights=n` items to the right), `bot=7` pause menu, map and briefing, `bot=8` restart by controller, `bot=9` sniper rifles (needs `give=2`).
+- `give=1` a different gun for each player, `give=2` a different sniper rifle for each player.
+- Other ini settings: `seed=n`, `kill=s victim=n`, `restart=s`, `pad1..pad4=0/1`, `turn=%`,
   `fp=bits` who goes to first person, `at=distance` others start next to a real person that far away, `viewpics=1` a picture per view, `who=1` hides bodies in turn,
   `looksbad=player from=s` he looks like an attacker, `guards=0`, `rooms=0`, `askall=1` the old faults back, to test the checks.
 
 ## 4. What works
 
-Observed in runs on M01, with the bot. Nothing here has been played by the owner yet.
+Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owner has not played any of this yet.** Runs are named in brackets; see `NOTES.md`.
 
-- 1-4 players, each with his own 47, camera, controller, health and compass. Two side by side, three or four in a 2x2 grid. One pause menu.
-- Restart brings all four back. Four players at 1920x1080: 58 fps standing together. Spread over the level at 1280x720: 36 on average, lowest 23.
-- First person (was 5.2): see below, 0 stretched bodies with 1 or all 4 players in first person and random buttons.
-- Nobody missing from his own view with four players 2500 to 7500 apart, indoors and outdoors (was 5.3).
-- Button prompts are visible, for player 1 only (was 5.1). Not checked: how readable the display is in the 2x2 grid.
+- 1-4 players, each with his own 47, camera, controller, health, compass, suspicion bar, weapon box and crosshair. Two side by side, three or four in a 2x2 grid.
+- Speed: 58 fps at 1920x1080 standing together (d4hd). Spread over the level at 1280x720: 36 on average, lowest 23.
+- First person: no stretched bodies, whoever is in first person. Nobody missing from his own view, 2500 to 7500 apart.
+- Guards deal with the player they really see. Whichever player looks bad is the one they shoot; others are hit by stray bullets only.
+- The game itself fails the mission when any player dies ("Agent 47 died", restart / load / quit).
+- Weapons, pick-up list, action list: per player, each with a different gun. Inventory from every controller (it fills the screen while open).
+- Binoculars, scopes, zoom and blur only in the view of the player who uses them (bino3, snip4).
+- Map per player, in his own view, the others play on; one map at a time (map2, coll1). Pause menu, briefing and restart from every controller (pm2, rs2).
+- Doors: used by all four, also two at the same door (grab3, grab6; player 4 in long1).
+- Five minutes of random buttons, menus and doors with 4 players: no errors, nobody stuck, nobody missing, 55-60 fps (long1).
+- The launcher asks for the number of players; a wrong number and just Enter (= 4) were both tried.
+- M03 and M06 load and run with 4 players, 75 s of random buttons (lv_M03, lv_M06).
 
 How it works, for whoever changes it:
+- **Swapping.** One `Player` record each. While something runs "for" a player, he is the current 47 (`+0xA40` and `+0xA44`), and camera, menu state and display state are his.
+  `SwitchTo` = camera, `UiSwap` = menus and display, `EnterView`/`LeaveView` = around each drawn view, `g_base` = who is current outside of that.
 - **Draw records** live for a frame, but the game cleans up after every pass. `hCleanup` waits until the last view, or the camera's own record is gone in view 3.
 - **`0x475F90` animates only the first 47 it finds.** `hAnimate` does all of them.
-- **"Is he in first person?" `0x5F1030` (table entry 0x540)** reads the camera, which all 47s share. In a first person view every other 47 had his head and shoulders put
-  to that camera: long shreds of somebody far away. `hFirst` answers per player; `Viewer()` says whose view is being drawn (a single full view is player 1's).
-- `check.py` fails on `STRETCHED` (a bone more than 300 from the body) and `GONE` (own 47 not drawn). `STRETCHED` was seen to fire with the old fault switched on (`askall=1`); `GONE` with a player outside the level (`dx=3000`), not yet with the owner's original fault.
-- Tried and **not** the cause of the vanishing: the camera's room (`rooms=0` is just as good). What did cause it is not proven; the first two points above are the likely reasons.
+- **"Is he in first person?" `0x5F1030` (table entry 0x540)** reads the camera, which all 47s share. `hFirst` answers per player.
+- **Guards**: each has one player he deals with (`Guard`), who is the current 47 and the scripts' saved name (`About`) while his code and scripts run. He changes over when the
+  old one was out of sight for 3 s or another does worse.
+- **Items, doors, switches** remember only two people each. Their near / out-of-range marks are kept per player.
+- **Things that exist once and are switched per view**: mask camera of scopes and binoculars (`MaskView`), second camera and blur of some rifles (`ScopeView`), map cameras (`MapView`).
+  The mask camera must stay in the window's list with 2 or more players: taking it out and back within a frame crashed at `0x4B0267` (bino2).
+- **Windows** (pause, briefing, inventory) listen to every controller; buttons already down when a window opens do not count (`g_stale`).
+- `check.py` fails on `STRETCHED` (a bone more than 300 from the body), `GONE` (own 47 not drawn for more than 30 frames) and `STUCK` (random bot does not move). `STUCK` also fires after a
+  failed mission and when somebody walks against a wall: look at the pictures before believing it.
 
 ## 5. Open
 
-### 5.4 Weapon box of players 2-4
-- Observed: ZOSD functions, all called with `this` = OSD: ActionGetItem(type) `0x660470`, ActionPutItem `0x660500`, ActionDropItem(item) `0x6618E0`,
-  ActionPickupItem `0x661960` (derived), UpdateWeaponBullets(a, b) `0x6605A0`, ShowWeaponDisplay(bool) `0x6605C0`. Fields: `+0x1A` draw box, `+0x14` crosshair,
-  `+0x90` symbol y, `+0x9C` ZWeaponDisplay, `+0xA0` item picked up, `+0xA4` symbol number.
-- ZWeaponDisplay: SetCurrentItem(type, large) `0x66FB80`, UpdateWeaponBullets `0x66EED0`, ClearWeapon `0x66E090`. Its text objects are shared.
-- Plan: record type and bullets during each player's turn; in his view set his item and bullets, draw, then set player 1's back. Call `0x66FB80` directly:
-  `0x660470` also clears the pick-up menu's last choice.
+Not proven, or known to be missing. Nothing here is known to crash.
 
-### 5.5 Guards (code written, only half tested)
-- Cause, read in the guide: `VerifyPlayerVisible` (slot 0x62C, `0x632350`) measures the distance to the current 47 = player 1, so others were not noticed; and the scripts act on
-  one saved name (`Alllevels_Perceptionconverter_savedHitman`, `..Actor`, `Alllevels_Baseboid_savedHitman`) = player 1, so he was blamed.
-- Now: every guard has one player he deals with (`Guard`), who is the current 47 and the saved name (`About`) while the guard's code and scripts run. Hooks: `0x52DA30`
-  UpdateVisible, SendCommand and ClassFrameUpdate in the actors' table `0x795334`, script SchedUpdate `0x549A30`. He changes over when the old one was out of sight for 3 s or another does worse.
-- Observed (run g7): player 2 far from player 1 is noticed by 14 people and dealt with by up to 25; before, 0. No errors.
-- **Not tested: whom they shoot.** Run `bash tools/t.sh l1 2 26 bot=4 attacker=0 looksbad=2 at=2500 dx=0 dz=0 viewpics=1`, the same with `guards=0`, then `looksbad=1`.
-  Expected: player 2's health drops, player 1's does not.
-- Not done: a suspicion bar per player (OSD about `+0x160..+0x198`, `0x65FB30`, `0x65F8D0`, `0x65FA60`).
+1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
+2. Clothes: whether a disguise is judged per player for players 2-4 has not been checked.
+3. Containers (boxes to put items or bodies in), closets and switches: the list is per player in the code, but no run has used one.
+4. How much damage players 2-4 take from a bullet compared with player 1.
+5. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
+6. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails; that is the game's own rule.
+7. Missions other than M01, M03 and M06; playing a mission to its end; saving with several 47s.
+8. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
+9. Text objects of the lists may stay in memory after a restart (memory looked stable over several restarts, rs2).
 
-### 5.6 Menus and actions of players 2-4 (inventory, drawing a weapon, pick-up, action list)
-- The interface update ZGui slot 0x15C = `0x670FC0` serves only the current 47. Plan: run it once per extra player with him as the current one, only while no menu is open or
-  he owns it. Riskiest, so last; behind an ini setting if it is unstable.
-
-### 5.7 The mission must fail when anyone dies
-- Not started. Guide: `ZHM3LevelControl::m_fHitmanDiedAt` (+0x30), a 7 second timer; find it on PC first. Level control: game data `+0xA48`.
-
-## 6. Still unknown
-
-Real bullets on players 2-4; subtitles and map in split view; missions other than M01; saving with several 47s; doors and other code that always asks for player slot 0;
-whether two players can stand inside each other; a real controller for players 3 and 4.
+## 6. Dead ends worth knowing
+- The camera's room is **not** the cause of the vanishing (`rooms=0` is just as good).
+- `0x6603D0` is the cheat list, not the map. The map is `0x660430`.
+- `dx=3000` puts players outside the level; use `at=`.
 
 ## 7. Before telling the owner it is fixed
 

@@ -12,6 +12,25 @@ ownership check stays as it is.
 
 Only the Steam version, app 6860, build string `blood-build3-20060601-26089`. On any other build the mod does nothing.
 
+## Controls
+
+Player 1 can use keyboard and mouse. Everybody else takes a controller by pressing a button on it. Xbox names; on a PlayStation pad A, B, X, Y are cross, circle, square, triangle.
+
+| Button | In the game |
+|---|---|
+| Left stick, right stick | walk (all the way = run), look |
+| Right trigger, right bumper | shoot or hit, reload |
+| Left trigger | sneak |
+| A, held | use what is offered, list of everything that can be done |
+| B, held | pick up, list of what lies here |
+| X, held | draw or put away the weapon, inventory |
+| Y | drop |
+| D-pad left or right | second use of the item, such as the scope |
+| D-pad up, down | zoom |
+| Left stick held down, right stick pressed | throw, first person |
+| Left bumper | map (left stick moves it, right stick zooms, B closes it) |
+| Start, Back | pause menu, briefing |
+
 ## Building and testing
 
 - Visual Studio 2022 Build Tools (32-bit C++), Python 3 with `capstone` for the analysis scripts.

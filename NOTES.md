@@ -110,3 +110,22 @@ Current state, open reports and plans: see HANDOVER.md. Ended without a crash af
 - n1/n0/n4: nobody missing from his own view, with or without his own camera room.
 - g0-g7: guards. My first version did nothing because of a flag that never goes back to false (`g_loading`).
 - g2-g4, l0, l1: crash in frame 0 because the PC was locked, not because of the guard code (l0 had it switched off).
+
+## Guards, weapon box, menus (2026-12-22, night)
+Guide = Open Blood Money; names from there, addresses checked on PC. Fields of the display = guide + 4.
+- **Script names**: the table at 0x7F1D20 names 716 PC functions (`tools/scriptnames.py`).
+- **Display (ZOSD, game data +0xA4C)**: +0x12 draw it, +0x20 only health, +0x198 map, +0x1C0 pick-up, +0x1D4 drop hint, +0x1E8 action, +0x1FC container; each small menu +0x4B = off.
+  Action list entries: 40 bytes from +0x64, +0x18 action, +0x1C object, +0x20 kind.
+- **Interface (ZGui, +0xA50)**: update 0x670FC0; +0x4D/+0x4E/+0x4F interface, inventory, map off; +0x50 what is open (1 inventory, 2 pick-up, 4 pause, 8 map, 0x20 briefing, 0x40 action).
+- **PC pause menu**: "IngameMenu" only opens it; closing goes through ZW_CANCEL. So Start counts as ZW_CANCEL while it is open (pm1 failed, pm2 works).
+- **Map (CIngameMap, table 0x79F8E4)**: slots 0xB8 opened, 0xBC closed, 0x6C each frame. It does not pause the game. A hit closes it: only the victim's now.
+- **Map and pause menu in the same instant** left both stuck (mash1). The map is put away first, then the menu opens (coll1). My first fix called 0x6603D0, which is the cheat list.
+- **Held buttons** of another player closed a fresh pause menu; they no longer count until released.
+- **Masks (scopes, binoculars)**: camera event +0xBC. bino2 crashed at 0x4B0267 when it was removed and added within a frame; it now stays in the list and is emptied instead (bino3).
+- **Second scope camera ("USECENTER")**: camera event +0xC0, active bit 0x20 at +0x2C, place in the picture at +0x164. Blur: filter set at scope mode +0x7C, strength +0x34,
+  set with 0x535340, worked out with message "ForceUpdatePostFilter" (id at 0x99EDAC). snip1: others blurred, with a square. snip2: still blurred, because I read the set from players who never
+  aimed; and a square stayed, because I switched the camera on in player 1's own state. snip3: right, one blurred picture at the end. snip4: 106 pictures, none with all four blurred during play.
+- **Before a death** the game slows down for everybody and lets the player shoot back (guide: ActivateDeathSequence).
+- mash2 (180 s, 4 players, 58 fps): every menu closed again; player 3 died, "Mission failed" followed.
+- long1 (300 s, 4 players, `bot=3 grab=1`): RESULT ok. Player 2 was at 0 health from 286 s and dead at 298 s; the run ended at 299 s, so the failure screen was not reached there.
+  In mash2 it came: 0 health at 96 s or before, dead at 109 s, one full view for good from 132 s, with menus pausing the game in between.
