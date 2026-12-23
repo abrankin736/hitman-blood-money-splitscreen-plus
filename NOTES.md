@@ -260,6 +260,6 @@ Asked for by the owner. Read: the guard, zone, talk, hearing, light, statistics,
 **My mistakes found on the way**
 - Alllevels_Perceptionconverter_ComputePerceptionPriority is NOT a choice of target. It sets how often a person's script gets its turn (SF.SetPriority). The game has no rule for choosing between two players.
 - "Statistics of every player" was more than was seen: covers blown never counted for anybody, close combat and accidents for one player each.
-- Six claims in HANDOVER section 4 named no run; they do now.
+- Six claims in HANDOVER section 4 named no run; five do now, the launcher was tried by hand.
 
 **Never tested**: any other difficulty than the test profile's.
