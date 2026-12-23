@@ -1157,15 +1157,22 @@ static void CamRecord(int side) {
     if (g_shot) { float* q = (float*)(c + 0x164); Log("  scope of view %d: angle %.3f, picture %.3f %.3f %.3f %.3f aspect %.3f, room %lx %lx, record at %.0f %.0f %.0f", side, *(float*)(c + 0x40), q[0], q[1], q[2], q[3], q[4], *(u32*)(c + 0x15C), *(u32*)(c + 0x180), r[9], r[10], r[11]); }
     static int fix = Ini("scoperecord", 1); if (fix && late) memcpy(r, x, sizeof x);
 }
+// What lies inside the picture is found with six planes kept in the camera (guide: ZCAMERA::SetCam6ClipPlanes; PC 0x4E3830, table entry 0x234), worked out from its viewing angle and the shape of its picture. The game does that once a frame (0x4B16BD), before anything is drawn: for player 1.
+// Reported: "weird culling" in first person (a wider angle than his: walls and ceilings missing along the edges, white behind), and in Flatline "the ceiling goes white whenever another player is in the cutscene" (black bars make a flat picture: the others lost what is above and below it).
+// So the planes are worked out again for every view. viewplanes=0: the old fault back.
+typedef void(__fastcall* Planes_t)(u8*, void*, float, float, float, int, int, float); static Planes_t oPlanes; static int g_planeW, g_planeH; static float g_planeP;
+static void __fastcall hPlanes(u8* c, void* e, float fov, float nr, float fr, int w, int h, float px) { oPlanes(c, e, fov, nr, fr, w, h, px); if (g_cam && c == CamGeom()) { g_planeW = w; g_planeH = h; g_planeP = px; } }
+static void Planes(u8* c) { static int on = Ini("viewplanes", 1); if (on && oPlanes && g_planeW && c) ((Planes_t)0x4E3830)(c, 0, *(float*)(c + 0x40), *(float*)(c + 0x4C), *(float*)(c + 0x50), g_planeW, g_planeH, g_planeP); }
+static void ViewPlanes() { if (!g_cam) return; Planes(CamGeom()); u8* c = ScopeCam(); if (c && *(u32*)(c + 0x2C) & 0x20) Planes(c); if (g_shot) Log("  planes in view %d: angle %.3f, shape %.3f", g_side, *(float*)(CamGeom() + 0x40), *(float*)(CamGeom() + 0x174)); }
 #include "lod.h"
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
-    ScopeView(side); RedView(side); MapView(side); CamRecord(side); LodView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40)); FilmView(side);
+    ScopeView(side); RedView(side); MapView(side); CamRecord(side); LodView(side); ViewPlanes(); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40)); FilmView(side);
     if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
-static void LeaveView() { FilmView(0); for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } LodView(0); SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); }
+static void LeaveView() { FilmView(0); for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } LodView(0); SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); ViewPlanes(); }
 // In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
@@ -1304,7 +1311,7 @@ static void Install() {
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
     if (Ini("hidelog", 0)) { oHide = (Hide_t)PatchSlot((void**)(VT_HITMAN + 0xE8), hHide); PatchCall(0x4B1A04, 0x476840, hParts); oLevel = (Level_t)PatchSlot((void**)(0x7651FC + 0x3C), hLevel); }
     { void** f = (void**)(VT_HITMAN + 0x540); if ((u32)*f == 0x5F1030) oFirst = (First_t)PatchSlot(f, hFirst); else Log("first person question differs"); }
-    { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
+    { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } if (*(u32*)0x78D190 == 0x4E3830) oPlanes = (Planes_t)PatchSlot((void**)0x78D190, hPlanes); else Log("camera table differs"); oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
 extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE h, DWORD v, REFIID r, void** o, IUnknown* u) {
     typedef HRESULT(WINAPI* F)(HINSTANCE, DWORD, REFIID, void**, IUnknown*); static F f;
