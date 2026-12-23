@@ -63,7 +63,7 @@ static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, 
     { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" },
     { XINPUT_GAMEPAD_X, "inventory" }, { XINPUT_GAMEPAD_LEFT_SHOULDER, "map" }, { XINPUT_GAMEPAD_START, "pause menu" }, { XINPUT_GAMEPAD_BACK, "briefing" } };
 static struct { int phase, pick, fails, stuck, tries; float hold, dx, dy, from[3]; } g_mash[5];
-static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what); static u32 ErrandPad(int player);
+static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what); static u32 ErrandPad(int player); static void HuntPad(Pad& p, int player, u32& b);
 static void Mash(Pad& p, int player, float t, u32& b) {
     auto& m = g_mash[player]; static u32 seed = Ini("seed", 1) * 7919 + 1; auto rnd = [&]() { seed = seed * 1103515245 + 12345; return (seed >> 16) & 0x7FFF; }; int phase = (int)(t / 2.5f); float in = t - phase * 2.5f;
     if (phase != m.phase) { bool was = m.phase & 1; m.phase = phase; float now[3]; MashPos(player, now);
@@ -77,12 +77,12 @@ static void Mash(Pad& p, int player, float t, u32& b) {
         const char* w = MASH[m.pick].name; if (!strcmp(w, "inventory")) { b = in > 0.3f && in < 1.9f ? XINPUT_GAMEPAD_X : 0; int k = (int)(m.hold * 10) % 6; for (int j = 0; j < k; j++) if (in > 0.8f + j * .2f && in < 0.88f + j * .2f) b |= XINPUT_GAMEPAD_DPAD_RIGHT; }      // some items further on, then taken
         if (MASH[m.pick].b & (XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK)) b = (in > 0.3f && in < 0.4f) || (in > 1.6f && in < 1.7f) ? MASH[m.pick].b : 0; }      // opened and closed again
 }
-// bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back, a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change
+// bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back, a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change, ! = press A every three seconds until the level changes
 static volatile LONG g_changes;
 static u32 KeyList() {
     static char k[200]; static int at = -1, seen; static DWORD next, down; static u32 b; DWORD t = GetTickCount(); if (at < 0) { char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "keys", "", k, sizeof k, f); at = 0; next = t + 2000; }
     if ((int)(down - t) > 0) return b; if ((int)(next - t) > 0 || !k[at]) return 0; char c = k[at];
-    if (c == '*' && g_n < g_want) return 0; if (c == '/') { if (g_changes == seen) return 0; } seen = g_changes; at++; static const struct { char c; u32 b; } K[] = { { 'U', XINPUT_GAMEPAD_DPAD_UP }, { 'D', XINPUT_GAMEPAD_DPAD_DOWN }, { 'L', XINPUT_GAMEPAD_DPAD_LEFT }, { 'R', XINPUT_GAMEPAD_DPAD_RIGHT },
+    if (c == '*' && g_n < g_want) return 0; if (c == '/') { if (g_changes == seen) return 0; } if (c == '!' && g_changes == seen) { b = XINPUT_GAMEPAD_A; down = t + 100; next = t + 3000; return b; } seen = g_changes; at++; static const struct { char c; u32 b; } K[] = { { 'U', XINPUT_GAMEPAD_DPAD_UP }, { 'D', XINPUT_GAMEPAD_DPAD_DOWN }, { 'L', XINPUT_GAMEPAD_DPAD_LEFT }, { 'R', XINPUT_GAMEPAD_DPAD_RIGHT },
         { 'A', XINPUT_GAMEPAD_A }, { 'B', XINPUT_GAMEPAD_B }, { 'X', XINPUT_GAMEPAD_X }, { 'Y', XINPUT_GAMEPAD_Y }, { 'S', XINPUT_GAMEPAD_START }, { 'K', XINPUT_GAMEPAD_BACK } };
     b = 0; for (auto& q : K) if (q.c == c) b = q.b; next = t + (c >= '0' && c <= '9' ? (c - '0') * 1000 : 900); if (b) down = t + 100; Log("keys: '%c' (%d of %d)%s", c, at, (int)strlen(k), k[at] ? "" : ", that was the last"); return b;
 }
@@ -91,7 +91,7 @@ static bool OnTable(); static void ReadPad(Pad& p, int player) {
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
         if (player == 2 && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
-        if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
+        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
         // bot=6: inventory. One player after the other (six seconds each) holds the holster button, goes one or two items on and lets go; then all once more.
@@ -125,7 +125,7 @@ static bool OnTable(); static void ReadPad(Pad& p, int player) {
 static Pad& PadOf(int player) { static LONG at[5] = { -1, -1, -1, -1, -1 }; Pad& p = g_pad[player]; if (at[player] != g_frame) { at[player] = g_frame; ReadPad(p, player); } return p; }
 static bool PadAxis(Pad& p, const char* n, float* v) {
     static LONG at = -1; static float dt = 1; static LARGE_INTEGER last; if (at != g_frame) { at = g_frame; LARGE_INTEGER q, f; QueryPerformanceCounter(&q); QueryPerformanceFrequency(&f); dt = (float)((q.QuadPart - last.QuadPart) * 60.0 / f.QuadPart); last = q; if (dt > 3) dt = 3; }
-    if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx; else if (!strcmp(n, "Analog_Horizontal")) *v = p.lx; else if (!strcmp(n, "Analog_Vertical")) *v = -p.ly;
+    if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx; else if (!strcmp(n, "Analog_Horizontal")) *v = p.lx; else if (!strcmp(n, "Analog_Vertical")) *v = -p.ly; else if (!strcmp(n, "StatUp")) *v = p.ry; else if (!strcmp(n, "StatLeft")) *v = p.rx; else if (!strcmp(n, "StatInA")) *v = p.ly;
     else if (!strncmp(n, "MapC", 4) || !strncmp(n, "MapM", 4)) { float x = !strcmp(n, "MapCameraRight") ? p.lx : !strcmp(n, "MapCameraLeft") ? -p.lx : !strcmp(n, "MapCameraUp") ? p.ly : !strcmp(n, "MapCameraDown") ? -p.ly : !strcmp(n, "MapMoveUp") ? p.ry : !strcmp(n, "MapMoveDown") ? -p.ry : 0; *v = x > 0 ? x * dt : 0; } else if (!strcmp(n, "TurnHor")) *v = p.rx * fabsf(p.rx) * 14 * g_turnSpeed * dt; else if (!strcmp(n, "TurnVer")) *v = -p.ry * fabsf(p.ry) * 9 * g_turnSpeed * dt; else return false; return true;      // these two are mouse steps per frame
 }
 enum Kind { HOLD, TAP, FAST, LONGPRESS, RELEASE };
@@ -142,6 +142,9 @@ static const struct { const char* name; u32 b; Kind k; } MAP[] = {
     { "MenuRight", P_RIGHT, TAP }, { "MenuLeft", P_LEFT, TAP }, { "MenuUp", P_UP, TAP }, { "MenuDown", P_DOWN, TAP }, { "Accept", P_A, TAP }, { "Enter", P_A, TAP }, { "Back", P_Y, FAST },
     // the game's windows: main menu, pause menu, briefing, inventory (guide: wininput.cpp)
     { "ZW_UP", P_UP, HOLD }, { "ZW_DOWN", P_DOWN, HOLD }, { "ZW_LEFT", P_LEFT, HOLD }, { "ZW_RIGHT", P_RIGHT, HOLD }, { "ZW_SELECT", P_A, HOLD }, { "ZW_CANCEL", P_B | P_Y, HOLD }, { "ZW_START", XINPUT_GAMEPAD_START, TAP }, { "ZW_L1", P_LB, TAP }, { "ZW_R1", P_RB, TAP },
+    { "StatContinue", P_A, TAP }, { "StatIn", P_UP, TAP }, { "StatOut", P_DOWN, TAP },      // the newspaper, as on the consoles
+    // cut scenes and films, as on the consoles (guide: CutSequenceActionMap, VideoActionMap)
+    { "DropCutSequence", P_A | XINPUT_GAMEPAD_START, TAP }, { "DropCutSequence11", P_A, TAP }, { "DropCutSequence22", XINPUT_GAMEPAD_START, TAP }, { "DropVideo", P_A | XINPUT_GAMEPAD_START, TAP },
     // the map (guide: CIngameMap): B or the left bumper closes it, D-pad = floors, A = list of maps, Y = legend; moving and zooming with the sticks (PadAxis)
     { "Menu", P_B | XINPUT_GAMEPAD_START, TAP }, { "MapPrev", P_LEFT | P_UP, TAP }, { "MapNext", P_RIGHT | P_DOWN, TAP }, { "MapSelect", P_A, TAP }, { "MapLegend", P_Y, TAP } };
 static bool PadButton(Pad& p, const char* n) {

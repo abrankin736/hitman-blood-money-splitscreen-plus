@@ -1,0 +1,19 @@
+// Statistics per player. The game keeps one table for the mission (guide: ZHM3LevelControl::m_stats, sStatStruct; PC 0x9B2538) and every 47's shots, hits and kills go into it, so the total and the rating are the team's.
+// Here is only noted whose doing each step up was: during a player's own turn it is his, a guard's death belongs to whoever hurt that guard last. The results page then shows every player and the total.
+enum { S_KILLS, S_FIRED, S_HIT, S_HEAD, S_CLOSE, S_ACCIDENT, S_COVER, S_N }; static const char* const STAT[S_N] = { "kills", "shots fired", "shots hit", "head shots", "close combat kills", "accidents", "covers blown" };
+static const struct { short at; char kind; } COUNTER[] = { { 0x40, S_KILLS }, { 0x50, S_KILLS }, { 0x58, S_KILLS }, { 0x6C, S_KILLS }, { 0x1C, S_FIRED }, { 0x20, S_HIT }, { 0x28, S_HEAD }, { 0x78, S_CLOSE }, { 0x34, S_ACCIDENT }, { 0xDC, S_COVER } }; static const int COUNTERS = sizeof COUNTER / sizeof *COUNTER;      // killed: enemies, policemen, innocents, targets
+static int g_stat[MAXP + 1][S_N], g_statTotal[S_N], g_statOf; static int g_statWas[COUNTERS];      // [0]: nobody's; how many players there were
+static struct { void* guard; int by; } g_hurt[256];      // who hurt him last
+static int HurtBy(void* guard) { u32 h = ((u32)guard >> 4) * 2654435761u >> 24; for (int k = 0; k < 8; k++) if (g_hurt[(h + k) & 255].guard == guard) return g_hurt[(h + k) & 255].by; return 0; }
+static void Hurt(void* guard, int by) { u32 h = ((u32)guard >> 4) * 2654435761u >> 24; int k = 0; for (int q = 7; q >= 0; q--) if (g_hurt[(h + q) & 255].guard == guard || !g_hurt[(h + q) & 255].guard) k = q; g_hurt[(h + k) & 255] = { guard, by }; }
+static void CountFor(int kills, int rest) {      // what has gone up since the last time belongs to these two (0: nobody)
+    if (!g_statOf) return; int* s = (int*)0x9B2538; for (int k = 0; k < COUNTERS; k++) { int v = s[COUNTER[k].at / 4], d = v - g_statWas[k]; if (!d) continue; g_statWas[k] = v; int what = COUNTER[k].kind, who = what == S_KILLS || what == S_HEAD ? kills : rest; if (d < 0 || d > 100) continue; g_stat[who][what] += d; g_statTotal[what] += d; static int said; if (said++ < 400) Log("stats: %s +%d for player %d", STAT[what], d, who); }
+}
+static void StatsStart(int players) { memset(g_stat, 0, sizeof g_stat); memset(g_statTotal, 0, sizeof g_statTotal); memset(g_hurt, 0, sizeof g_hurt); g_statOf = players > 1 ? players : 0; int* s = (int*)0x9B2538; for (int k = 0; k < COUNTERS; k++) { g_statWas[k] = s[COUNTER[k].at / 4]; if (g_statOf) g_stat[1][COUNTER[k].kind] += g_statWas[k], g_statTotal[COUNTER[k].kind] += g_statWas[k]; } }      // what happened before the others were there was player 1's
+// The results page (guide: ZMissionBreakDown::SetText; the row's name at +0x84, its text object at +0x68)
+typedef void(__fastcall* RowText_t)(u8*, void*); static RowText_t oRow;
+static void __fastcall hRow(u8* t, void* e) {
+    oRow(t, e); u8* w = g_statOf ? *(u8**)(t + 0x68) : 0; if (!w) return; static const struct { const char* id; int what; } ROW[] = { { "txtTotalKills", S_KILLS }, { "txtShotsFired", S_FIRED }, { "txtShotsHit", S_HIT }, { "txtCombatKills", S_CLOSE }, { "txtAccidentKills", S_ACCIDENT }, { "txtHeadShots", S_HEAD }, { "txtCoversBlown", S_COVER } };
+    for (auto& r : ROW) if (((bool(__fastcall*)(void*, void*, const char*))0x43B5F0)(t + 0x84, 0, r.id)) { char b[100] = ""; for (int i = 1; i <= g_statOf; i++) sprintf_s(b + strlen(b), sizeof b - strlen(b), "P%d %d   ", i, g_stat[i][r.what]); sprintf_s(b + strlen(b), sizeof b - strlen(b), "ALL %d", g_statTotal[r.what]); Log("results: %s: %s", r.id, b); (*(void(__fastcall***)(void*, void*, const char*))w)[0x260 / 4](w, 0, b); return; }
+}
+static void StatsHooks() { void** s = (void**)0x7A4CC4; if ((u32)*s == 0x67AA30) oRow = (RowText_t)PatchSlot(s, hRow); else Log("results page differs"); }

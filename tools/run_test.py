@@ -12,7 +12,8 @@ open(game + r'\splitscreen.ini', 'w').write('[test]\n' + ''.join('%s=%s\n' % i f
 film = game + r'\Movies\Intro_bi.bik'          # intro=0: the logo video is set aside while the test copy runs (saves about 20 s), and put back at the end
 if os.path.exists(film + '.off') and not os.path.exists(film): os.rename(film + '.off', film)
 if not intro: os.rename(film, film + '.off')
-home = R + r'\home'; saves = home + r'\Documents\Hitman Blood Money\Profiles'      # the test copy has its own user folder, so it can never write to the real saves (Steam copies those to its cloud)
+home = R + (r'\home' if name == 'manual' else r'\home_test'); saves = home + r'\Documents\Hitman Blood Money\Profiles'      # the test copy has its own user folder, so it can never write to the real saves (Steam copies those to its cloud)
+if name != 'manual' and kv.pop('fresh', '1') == '1' and os.path.isdir(saves): shutil.rmtree(saves)      # every test starts from the same profile
 if not os.path.isdir(saves):
     os.makedirs(os.path.dirname(saves), exist_ok=True); src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'local', 'save-backup-2026-12-22', 'Documents', 'Profiles')
     if os.path.isdir(src): shutil.copytree(src, saves)

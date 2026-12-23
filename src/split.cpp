@@ -332,10 +332,10 @@ static bool Spawn(int who) {
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders(), TestArm(), TestGive(), Errand();
-static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(); static void GuardLine();
+static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), StatsStart(int players); static void GuardLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
-    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); FindSaved(); SaveBack(); } }
-    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Gather(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); StatsStart(g_n); FindSaved(); SaveBack(); } }
+    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Gather(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); }
     oRenderFrame(t, e);
 }
@@ -370,13 +370,14 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
 static bool g_inTurn;      // a player's own update is running. g_base: whose turn it is otherwise - player 1's, or whoever has the inventory open (it pauses the game and fills the screen)
 static int g_player = 1, g_base = 1; static bool g_invOpen; int g_bot; static volatile LONG g_lastUpd;
 #include "pads.h"
+#include "stats.h"
 static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot >= 3); }      // one player: the game reads its own input, except when the random bot plays (a reference to compare with)
 static int g_mapOf; static bool g_mapAway; static u8* g_map;      // who has the map open (only one at a time), it is to be put away, the map object
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
 typedef bool(__fastcall* Button_t)(void*, void*); static Button_t oButton; // 0x44B020: is a named action happening
 // The game's windows (names "ZW_.." and "Analog_..") ask whenever they are open: the inventory belongs to the player who opened it, all others listen to every pad.
 template<class F> static bool AnyPad(F ask) { for (int i = 1; i <= g_want; i++) if (!g_invOpen || i == g_base) { Pad& q = PadOf(i); if (q.on && ask(q)) return true; } return false; }
-static bool WindowName(const char* n) { return !strncmp(n, "ZW_", 3) || !strncmp(n, "Analog_", 7); }
+static bool WindowName(const char* n) { return !strncmp(n, "DropCut", 7) || !strcmp(n, "DropVideo") || !strncmp(n, "ZW_", 3) || !strncmp(n, "Analog_", 7) || (!strncmp(n, "Stat", 4) && n[4] >= 'A' && n[4] <= 'Z'); }      // Stat..: the newspaper after a mission (guide: ZStatisticsTest)
 static u32 UiState() { u8* g = GameData(); u8* gui = g_n && g ? *(u8**)(g + 0xA50) : 0; return gui ? *(unsigned short*)(gui + 0x50) : 0; }      // which menus are open (guide: ZGui::m_sUIState): 1 inventory, 2 pick-up, 4 pause menu, 8 map, 0x20 briefing, 0x40 action
 static u32 g_stale[MAXP + 1];      // buttons that were already down when the window came up: they were meant for the game, not for the menu
 static bool WindowsUp() {
@@ -392,8 +393,8 @@ static float __fastcall hAxis(void* h, void* e) {
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
-static bool __fastcall hButton(void* h, void* e) {
-    const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
+static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { static bool first = true; if (first) { first = false; g_skipFilms = Ini("skip", 0); }
+    const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4))) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
     if (Alone()) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     static int fp = Ini("fp", 0), fps = Ini("fpat", 2); if (fp & (1 << (g_player - 1)) && !strcmp(n, "ToggleCamera") && (int)(GetTickCount() - g_botStart) > fps * 1000) { fp &= ~(1 << (g_player - 1)); Log("test: player %d presses the camera button", g_player); return true; }
@@ -417,6 +418,8 @@ static u8* CamGeom() { return *(u8**)(g_cam + 0x24); }
 static void GetXf(u8* geom, float* x) { ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, x, x + 9); }
 static void SetXf(u8* geom, float* x) { typedef void(__fastcall* F)(void*, void*, float*, float*); (*(F**)geom)[0x9C / 4](geom, 0, x, x + 9); }
 static float* CamXf(int who) { if (g_cam && who == g_camOf) GetXf(CamGeom(), P[who].xf); return P[who].xf; }      // up to date matrix and position of a player's camera
+// Where something lies seen from a player's camera. The rows of the matrix are the camera's own axes: along the view, up, right (observed: the player himself is always at 287, -5, -15).
+static void FromCamera(int i, const float* d, float& front, float& right, float& up) { float* c = CamXf(i); front = d[0] * c[0] + d[1] * c[1] + d[2] * c[2]; up = d[0] * c[3] + d[1] * c[4] + d[2] * c[5]; right = d[0] * c[6] + d[1] * c[7] + d[2] * c[8]; }
 // The display keeps one weapon box and one crosshair (guide: ZOSD, ZWeaponDisplay). Their values are exchanged with the current player, so the game's own code fills in his. Only the text objects are shared: BoxTexts.
 static int g_boxType[MAXP + 1];      // kind of item named in his box
 static u8* Osd() { u8* g = GameData(); return g ? *(u8**)(g + 0xA4C) : 0; }
@@ -512,15 +515,15 @@ static void LooksBad(int i) {      // looksbad2=, from2=, until2=, how2= the sam
     for (int k = 0; k < 2; k++) { auto& q = T[k]; if (i != q.who || g_n < i) continue; float t = (GetTickCount() - g_botStart) / 1000.0f; bool now = t >= q.from && t < q.until; if (now != on[k]) { on[k] = now; Log("test: player %d %s", i, !now ? "is innocent again" : q.how == 1 ? "attacks" : q.how == 2 ? "is armed" : "is off limits"); last[k] = 0; } if (!now) continue;
         *(u32*)(P[i].geom + 0xB7C) |= q.how == 1 ? 0x1000800 : q.how == 2 ? 0x800 : 0x8000000; if (GetTickCount() - last[k] < 500) continue; last[k] = GetTickCount(); ((void(__fastcall*)(void*, void*))0x5EB150)(P[i].geom, 0); } }
 static void __fastcall hUpdate(void* t, void* e) {
-    int i = IndexOf(t); if (g_spawnAt && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; } if (i) P[i].updates++; if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); if (g_inTurn) LooksBad(1); g_inTurn = false; return; }
-    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); MarksFor(i); g_inTurn = true; oUpdate(t, e); LooksBad(i); g_inTurn = false; SwitchTo(was); if (was != i) MarksFor(was);
+    int i = IndexOf(t); if (g_spawnAt && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; } if (i) P[i].updates++, CountFor(0, 0); if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); if (g_inTurn) LooksBad(1); if (i) CountFor(1, 1); g_inTurn = false; return; }
+    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); MarksFor(i); g_inTurn = true; oUpdate(t, e); LooksBad(i); CountFor(i, i); g_inTurn = false; SwitchTo(was); if (was != i) MarksFor(was);
 }
 // ---- the level ends: let go of every 47 before the game deletes them ----
 static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player: who has his own copy, and whose is in the game's objects now
 static bool g_two;      // this frame shows several views
 static void ClothForget();
 static void MapClose(); static void UiSwap(int who); static void LetGo(const char* why) {
-    Log("%s: letting go of %d players", why, g_n); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose();
+    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose();
     ClothForget(); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
@@ -531,12 +534,12 @@ typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t o
 // The engine tells a guard which 47 he sees, but his code then works with "the current 47" and his scripts with one saved name (Alllevels_Perceptionconverter_savedHitman, ..Actor and
 // Alllevels_Baseboid_savedHitman): always player 1. So others were ignored (the distance was measured to player 1: guide ZHM3Actor::VerifyPlayerVisible) and player 1 was blamed.
 // Here every guard has one player he deals with, and that player is "the current 47" and the saved name while the guard's code and scripts run.
-struct Guard { u8* geom; int who, sees, grudge; float alarm; DWORD last[MAXP + 1], look; };      // grudge: the worst he has seen his player do. With one he keeps after him for a minute out of sight, instead of 3 s: he must not take it out on somebody else
+struct Guard { u8* geom; int who, sees, grudge; float alarm; DWORD last[MAXP + 1], look, since; };      // since: when he took up with his player      // grudge: the worst he has seen his player do. With one he keeps after him for a minute out of sight, instead of 3 s: he must not take it out on somebody else
 static DWORD Patience(Guard* g) { return g->grudge ? 60000 : 3000; } static Guard g_guard[1024]; static int g_guards, g_guardFix; static u32* g_names47[16]; static int g_nNames47; 
 static Guard* GuardOf(u8* geom) { u32 h = ((u32)geom >> 4) * 2654435761u >> 22; for (int k = 0; k < 1024; k++, h = (h + 1) & 1023) { if (g_guard[h].geom == geom) return &g_guard[h]; if (!g_guard[h].geom) { if (g_guards > 900) return 0; g_guards++; g_guard[h].geom = geom; g_guard[h].who = 1; return &g_guard[h]; } } return 0; }
 static int ByRef(u32 ref) { for (int i = 1; i <= g_n; i++) if (P[i].ref == ref) return i; return 0; }
-struct About {      // while this exists, everything is about player i
-    Cur was; u32 saved[16]; bool on; About(int i) { on = i >= 1 && i <= g_n && Current().ptr != P[i].geom; if (!on) return; was = Current(); Current().ptr = P[i].geom; Current().ref = P[i].ref; for (int k = 0; k < g_nNames47; k++) { saved[k] = *g_names47[k]; *g_names47[k] = P[i].ref; } }
+struct About {      // while this exists, everything is about player i. During his own turn he already is the current 47, but the scripts' saved name is not his yet.
+    Cur was; u32 saved[16]; bool on; About(int i) { on = i >= 1 && i <= g_n && (Current().ptr != P[i].geom || (g_nNames47 && *g_names47[0] != P[i].ref)); if (!on) return; was = Current(); Current().ptr = P[i].geom; Current().ref = P[i].ref; for (int k = 0; k < g_nNames47; k++) { saved[k] = *g_names47[k]; *g_names47[k] = P[i].ref; } }
     ~About() { if (!on) return; Current() = was; for (int k = 0; k < g_nNames47; k++) *g_names47[k] = saved[k]; } };
 static struct Bar { float goal, tense, value, worn; } g_bar[MAXP + 1];      // suspicion bar; worn: how far somebody has seen through his clothes
 // Clothes (guide: ZClothTracker): the game keeps one list of who is inspecting "Hitman's" clothes (game data +0x699C), measures the distance to the current 47 and reports him. So a disguised player 2 was
@@ -579,21 +582,27 @@ static int Bad(int i, Guard* g) {
     if ((f & 0x8100000) == 0x8100000) return 4; return f & 0x8141000 ? 3 : 0; }      // picking a lock where he may not be; off limits, picking a lock, climbing, in a closet
 typedef int(__fastcall* Send_t)(void*, void*, u32, void*, void*); static Send_t oSend;      // ZGEOM::SendCommand in the table of ZHM3Actor
 static void Turn2(Guard* g, int to, void* sender) {      // the guard changes over to another player
-    int from = g->who; Log("guard %p: from player %d (seen %d, bad %d, worst %d) to player %d (bad %d); sees%s%s%s%s", g->geom, from, g->sees >> from & 1, Bad(from, g), g->grudge, to, Bad(to, g), g->sees & 2 ? " 1" : "", g->sees & 4 ? " 2" : "", g->sees & 8 ? " 3" : "", g->sees & 16 ? " 4" : ""); if (g->sees >> from & 1) { About a(from); u32 d[3] = { P[from].ref, 0, 0 }; oSend(g->geom, 0, 0x809, d, sender); } g->who = to; g->grudge = Bad(to, g);
+    int from = g->who; Log("guard %p: from player %d (seen %d, bad %d, worst %d) to player %d (bad %d); sees%s%s%s%s", g->geom, from, g->sees >> from & 1, Bad(from, g), g->grudge, to, Bad(to, g), g->sees & 2 ? " 1" : "", g->sees & 4 ? " 2" : "", g->sees & 8 ? " 3" : "", g->sees & 16 ? " 4" : ""); if (g->sees >> from & 1) { About a(from); u32 d[3] = { P[from].ref, 0, 0 }; oSend(g->geom, 0, 0x809, d, sender); } g->who = to; g->grudge = Bad(to, g); g->since = GetTickCount();
 }
+static float Away(Guard* g, int i) { float a[3], b[3]; WorldPos(P[i].geom, a); WorldPos(g->geom, b); return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
+// Two who are equally bad: he keeps the one he has, unless the other is much nearer (60 %), and changes at most every three seconds. In the first half second simply the nearer one: the game looks at player 1 first, which would make him the one every time.
+static bool Nearer(Guard* g, int i, DWORD now) { DWORD t = now - g->since; if (t >= 500 && t < 3000) return false; return Away(g, i) < Away(g, g->who) * (t < 500 ? 1.0f : 0.6f); }
 static bool Rather(Guard* g, int i, DWORD now) {      // does he leave the player he deals with for player i, whom he sees?
     DWORD gone = g->sees >> g->who & 1 ? 0 : g->last[g->who] ? now - g->last[g->who] : ~0u; int his = Bad(i, g);
-    if (gone < 3000) return his > Bad(g->who, g) && his >= g->grudge;      // with his man in sight only for somebody worse, and as bad as the worst his man has done
+    int mine = Bad(g->who, g); if (gone < 3000 && his == mine && his >= 3 && his >= g->grudge) return Nearer(g, i, now); if (gone < 3000) return his > mine && his >= g->grudge;      // with his man in sight only for somebody worse, and as bad as the worst his man has done
     return gone > Patience(g) || his; }      // while he is looking for him, for anybody who does something wrong; after that for anybody
 static void ClothForget() { memset(g_cloth, 0, sizeof g_cloth); memset(g_gate, 0, sizeof g_gate); }
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
-    Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) return oSend(t, e, msg, data, sender); int i = 0; DWORD now = GetTickCount();
+    Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) { static int alone; if (msg == 0x921 && data && alone < 60) alone++, Log("guard %p is hurt (%lu), one player", t, data[6]); return oSend(t, e, msg, data, sender); } int i = 0; DWORD now = GetTickCount();
     if ((msg == 0x808 || msg == 0x922 || msg == 0x809) && data && (i = ByRef(data[0])) != 0) {
         if (msg == 0x809) { g->sees &= ~(1 << i); g->last[i] = now; if (i != g->who) return 0; About a(i); return oSend(t, e, msg, data, sender); }
         if (msg == 0x808) g->sees |= 1 << i; else if (!(g->sees >> i & 1)) return 0; g->last[i] = now;
         if (i != g->who) { if (!Rather(g, i, now)) return 0; Turn2(g, i, sender); About a(i); u32 d[3] = { data[0], data[1], data[2] }; return oSend(t, e, 0x808, d, sender); }
-        if (int b = Bad(i, g)) if (b > g->grudge) g->grudge = b; About a(i); return oSend(t, e, msg, data, sender);
+        if (int b = Bad(i, g)) { if (!g->grudge) g->since = now; if (b > g->grudge) g->grudge = b; } About a(i); return oSend(t, e, msg, data, sender);
     }
+    if (msg == 0x921 && data && (i = ByRef(data[7])) != 0) {      // guide: MSG_ActorDamage, zmsg_actordamage: place, direction, damage, who. The script (Alllevels_Basefunc_on_actordamage) ignores 90 % of the damage by anybody who is not "the" Hitman, so it has to be told that the one who hurt him is.
+        int turn = g_inTurn ? g_player : 0, r; u32 was = data[6]; CountFor(turn, turn); Hurt(t, i); bool stay = g->who != i && (g->sees >> g->who & 1) && Bad(g->who, g) > max(4, Bad(i, g)); if (g->who != i && !stay) Turn2(g, i, sender); if (stay) data[7] = P[g->who].ref;      // his man in sight attacks too: he stays with him
+        { About a(g->who); r = oSend(t, e, msg, data, sender); } if (stay) data[7] = P[i].ref; CountFor(i, i); static int said; if (said++ < 60) Log("guard %p is hurt by player %d (%lu, counts as %lu)%s", t, i, was, data[6], stay ? ", stays with his man" : ""); return r; }
     if (g_atGate) { i = g_atGate; if (g->who != i) { if (g->grudge && (g->sees >> g->who & 1)) return 0; Turn2(g, i, sender); } g->last[i] = now; About a(i); return oSend(t, e, msg, data, sender); }      // a gate tells him to search player i
     if (g_inTurn) { if (g->who != g_player && (Doing(g_player) & 0x1000000)) Turn2(g, g_player, sender); About a(g_player); return oSend(t, e, msg, data, sender); }      // sent during a player's turn: it is his doing
     About a(g->who); return oSend(t, e, msg, data, sender);
@@ -601,9 +610,9 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
 static Update_t oGuardUpdate; static int __fastcall hGuardUpdate(void* t, void* e) {
     Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) return ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e);
     DWORD now = GetTickCount(); if ((g->sees & ~(1 << g->who)) && now - g->look > 250) {      // four times a second: is one of the others he sees worse? (His own code only watches the player he deals with, e.g. for a drawn gun.)
-        g->look = now; int i = 0, most = -1; for (int k = 1; k <= g_n; k++) if (k != g->who && (g->sees >> k & 1)) { int b = Bad(k, g); if (b > most) most = b, i = k; } if (i && Rather(g, i, now)) { Turn2(g, i, 0); About a(i); u32 d[3] = { P[i].ref, 0, 0 }; oSend(t, 0, 0x808, d, 0); } }
-    g->alarm = ((u8*)t)[0x930] ? 0 : *(float*)((u8*)t + 0x92C);      // guide: m_fTension, m_bDecayTension
-    About a(g->who); return ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e);
+        g->look = now; int i = 0, most = -1; float near_ = 0; for (int k = 1; k <= g_n; k++) if (k != g->who && (g->sees >> k & 1)) { int b = Bad(k, g); float d = Away(g, k); if (b > most || (b == most && d < near_)) most = b, i = k, near_ = d; } if (i && Rather(g, i, now)) { Turn2(g, i, 0); About a(i); u32 d[3] = { P[i].ref, 0, 0 }; oSend(t, 0, 0x808, d, 0); } }
+    CountFor(0, 0); g->alarm = ((u8*)t)[0x930] ? 0 : *(float*)((u8*)t + 0x92C);      // guide: m_fTension, m_bDecayTension
+    int r; { About a(g->who); r = ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e); } CountFor(HurtBy(t), g->who); return r;
 }
 // The yellow bar (guide: ZOSD::UpdateTension and UpdateDisguiseBar) shows the highest alarm of all guards. Here each player gets the highest alarm of the guards who deal with him, moved as the game does it.
 // Alarmed guards who have not seen anybody yet count for everyone. Display +0x188: how far somebody has seen through the clothes; kept per player (hCloth).
@@ -615,13 +624,19 @@ static void __fastcall hBar(u8* o, void* e) {
         b.worn = b.worn > 1 ? b.worn * 0.998f : 0; float worn = b.worn; if (i == 1) *(float*)(o + 0x188) = worn; b.value = max(b.value, b.tense); b.value = b.value < worn ? min(b.value + 0.5f, worn) : max(b.value - 0.5f, max(worn, b.tense)); }
     ShowBar(o, 1);
 }
-static int WhoseScript(void* ev) { u8* o = *(u8**)((u8*)ev + 0x24); if (!o) return 0; if (*(u32*)o != 0x795334) { if (!Readable(o + 0x60, 4)) return 0; o = *(u8**)(o + 0x60); if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return 0; } Guard* g = GuardOf(o); return g ? g->who : 0; }
+static void* g_scriptOf; static int WhoseScript(void* ev) { u8* o = *(u8**)((u8*)ev + 0x24); if (!o) return 0; if (*(u32*)o != 0x795334) { if (!Readable(o + 0x60, 4)) return 0; o = *(u8**)(o + 0x60); if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return 0; } Guard* g = GuardOf(o); g_scriptOf = o; return g ? g->who : 0; }
 typedef int(__fastcall* Sched_t)(void*, void*); static Sched_t oSched; 
-static int __fastcall hSched(void* t, void* e) { About a(g_n > 1 && g_guardFix ? WhoseScript(t) : 0); return oSched(t, e); }
+static int __fastcall hSched(void* t, void* e) { if (g_n < 2 || !g_guardFix) return oSched(t, e); g_scriptOf = 0; int i = WhoseScript(t), r; void* g = g_scriptOf; CountFor(0, 0); { About a(i); r = oSched(t, e); } CountFor(g ? HurtBy(g) : 0, i); return r; }
+// A round leaves a player's gun (guide: ZHM3WeaponsControl::WeaponRoundFire, his 47 at +4). The later rounds of a burst are fired by the weapon itself, outside his turn. And a bullet hits somebody (guide: ZHM3Actor::OnProjectileDamage, SHitInfo: the shooter's
+// reference is the fourth value): the game takes the camera of "the" 47 to decide which way the bullet pushes, so this has to be about the shooter.
+typedef void(__fastcall* Round_t)(u8*, void*, void*); static Round_t oRound, oHit;
+static void __fastcall hRound(u8* t, void* e, void* gun) { int i = IndexOf(*(void**)(t + 4)); if (g_n < 2 || !i) { oRound(t, e, gun); return; } int turn = g_inTurn ? g_player : 0; CountFor(turn, turn); { About a(i); oRound(t, e, gun); } CountFor(i, i); }
+static void HitLine(u8* t, void* info) { static int said; if (said++ > 80) return; u32* v = (u32*)info; u8* tpl = (u8*)((void*(__cdecl*)(u32))0x4E5110)(v[4]); void* gun = ((void*(__cdecl*)(u32))0x4E5110)(v[2]); float* c = (float*)v[0]; if (!tpl) return; float base = ((float(__fastcall*)(void*, void*, void*, float))(*(void***)tpl)[0x2E0 / 4])(tpl, 0, gun, ((float*)info)[5]); unsigned char bone[4] = {}; ((void*(__fastcall*)(void*, void*, void*, float*, float*))(*(void***)t)[0x328 / 4])(t, 0, bone, c + 6, c + 3); Log("  hit: range %.0f, damage before the body %.1f, body part %d %d, '%s'", ((float*)info)[5], base, bone[0], bone[1], gun ? GeomName((u8*)gun) : "no gun"); }
+static void __fastcall hHit(u8* t, void* e, void* info) { HitLine(t, info); int i = info ? ByRef(((u32*)info)[3]) : 0; if (!i || g_n < 2) { oHit(t, e, info); static int alone; if (i && alone++ < 60) Log("player %d hits %p", i, t); return; } int turn = g_inTurn ? g_player : 0; CountFor(turn, turn); { About a(i); oHit(t, e, info); } CountFor(i, i); static int said; if (said++ < 60) Log("player %d hits %p", i, t); }
 typedef void(__fastcall* Visible_t)(void*, void*, u32, u32, u32, u32); static Visible_t oVisible;      // ZCheckVisible::UpdateVisible(seer, seen, visible, force)
 static u8* g_vision; static int g_looks[MAXP + 1], g_yes[MAXP + 1];      // how often guards were asked about each player, and how often he was in sight
 static void __fastcall hVisible(u8* t, void* e, u32 seer, u32 seen, u32 vis, u32 force) { int i = 0; g_vision = t; if (int q = IndexOf(*(u8**)(t + 0x127C0 + (seen & 0xFF) * 24))) { g_looks[q]++; if (vis & 0xFF) g_yes[q]++; } if (g_n > 1 && g_guardFix) i = IndexOf(*(u8**)(t + 0x127C0 + (seen & 0xFF) * 24)); About a(i); oVisible(t, e, seer, seen, vis, force); }
-static void GuardLine() { char b[900]; int n[MAXP + 1] = {}, s[MAXP + 1] = {}; for (auto& g : g_guard) if (g.geom) for (int i = 1; i <= g_n; i++) { if (g.who == i) n[i]++; if (g.sees >> i & 1) s[i]++; } int k = 0; for (int i = 1; i <= g_n; i++) k += sprintf_s(b + k, sizeof b - k, " p%d: asked %d, in sight %d, seen by %d, dealt with by %d, doing %lx, health %.0f, bar %.0f, clothes %.0f |", i, g_looks[i], g_yes[i], s[i], n[i], Doing(i), Health(P[i].geom), g_bar[i].value, g_bar[i].worn), g_looks[i] = g_yes[i] = 0; Log("guards:%s", b); for (auto& g : g_guard) if (g.geom && g.grudge && g.sees) Log("  guard %p is after player %d (worst %d); sees%s%s%s%s", g.geom, g.who, g.grudge, g.sees & 2 ? " 1" : "", g.sees & 4 ? " 2" : "", g.sees & 8 ? " 3" : "", g.sees & 16 ? " 4" : "");
+static void GuardLine() { char b[900]; int n[MAXP + 1] = {}, s[MAXP + 1] = {}; for (auto& g : g_guard) if (g.geom) for (int i = 1; i <= g_n; i++) { if (g.who == i) n[i]++; if (g.sees >> i & 1) s[i]++; } int k = 0; for (int i = 1; i <= g_n; i++) k += sprintf_s(b + k, sizeof b - k, " p%d: asked %d, in sight %d, seen by %d, dealt with by %d, doing %lx, health %.0f, bar %.0f, clothes %.0f |", i, g_looks[i], g_yes[i], s[i], n[i], Doing(i), Health(P[i].geom), g_bar[i].value, g_bar[i].worn), g_looks[i] = g_yes[i] = 0; Log("guards:%s", b); for (auto& g : g_guard) if (g.geom && g.grudge && g.sees) { char l[200] = ""; for (int i = 1; i <= g_n; i++) if (g.sees >> i & 1) sprintf_s(l + strlen(l), sizeof l - strlen(l), " %d (bad %d, %.0f away)", i, Bad(i, &g), Away(&g, i)); Log("  guard %p is after player %d (worst %d); sees%s", g.geom, g.who, g.grudge, l); }
     static int once; if (g_vision && once++ < 3) for (int k = 0; k < 200; k++) { u8* q = g_vision + 0x127C0 + k * 24; if (int i = IndexOf(*(u8**)q)) Log("  seeable %d: p%d type %d at %.0f %.0f %.0f", k, i, *(unsigned short*)(q + 0x14), *(float*)(q + 8), *(float*)(q + 12), *(float*)(q + 16)); } }
 static float Health(u8* p) { float m = *(float*)(p + 0xFA8); return m > 0 ? *(float*)(p + 0xFA4) * 100 / m : 0; }
 static int State(u8* p) { typedef int(__fastcall* F)(void*, void*); return (*(F**)p)[0x5A4 / 4](p, 0); }      // what the movement code says he is doing
@@ -673,7 +688,7 @@ static bool OffersHere(int i, char* w, bool& pick) { pick = false; if (Offered(i
 static int g_finish; static void Finish() {
     static char who[40]; static bool read; static DWORD at; if (!read) { read = true; char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "finish", "", who, sizeof who, f); } if (!who[0] || g_n < g_want || g_finish == 2) return; DWORD now = GetTickCount();
     if (!g_finish && now - g_botStart > 4000) { g_finish = 1; at = now; u8* mgr = *(u8**)0x8B90C0; u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8); static u8* o[20]; int n = 0; for (u32 k = 0; k < top && n < 20; k++) { u8* b = ((u8*(__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1); if (!Readable(b, 0x64)) continue; u8* g = *(u8**)(b + 0x60); if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u32*)g != 0x795334) continue; u8* up = *(u8**)(b + 0x50); u8* pg = up ? *(u8**)(up + 0x60) : 0; if (pg && strstr(GeomName(pg), who)) o[n++] = g; }
-        for (int k = 0; k < n; k++) { float w[3], d[3] = { 0, 0, 1 }; WorldPos(o[k], w); Log("test: '%s' dies at %.0f %.0f %.0f", GeomName(*(u8**)(*(u8**)(*(u8**)(o[k] + 4) + 0x50) + 0x60)), w[0], w[1], w[2]); (*(void(__fastcall***)(void*, void*, float*, float*, float, u32))o[k])[0x5F4 / 4](o[k], 0, w, d, 0.1f, P[1].ref); } if (!n) Log("test: nobody called '%s' here", who); }
+        for (int k = 0; k < n; k++) { float w[3], d[3] = { 0, 0, 1 }; WorldPos(o[k], w); Log("test: '%s' dies at %.0f %.0f %.0f", GeomName(*(u8**)(*(u8**)(*(u8**)(o[k] + 4) + 0x50) + 0x60)), w[0], w[1], w[2]); (*(void(__fastcall***)(void*, void*, float*, float*, float, u32))o[k])[0x5F4 / 4](o[k], 0, w, d, 0.1f, P[(k + 1) % g_n + 1].ref); CountFor((k + 1) % g_n + 1, 0); } if (!n) Log("test: nobody called '%s' here", who); }
     if (g_finish == 1 && now - at > 5000) g_finish = 2;
 }
 static struct { int who, step, side; DWORD at; float home[3]; u32 btn; int kind; bool pick; } g_errand; static const char* Suit(int i) { u8* s = *(u8**)(P[i].geom + 0xFD0); return s && Readable(s, 8) ? GeomName(s) : "-"; }
@@ -770,7 +785,7 @@ static void* Carried(int i, int type) { return ((void*(__fastcall*)(void*, void*
 static void TestGive() {
     static bool done; if (done || !Ini("give", 0) || g_n < 1 || GetTickCount() - g_botStart < 2000) return; done = true; static const int GUNS[] = { 29, 30, 31, 4, 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36, 19, 13, 2 }; bool used[99] = {}; typedef const char*(__cdecl* Name_t)(int); Name_t Name = (Name_t)0x648CA0;
     for (int i = 1; i <= g_n; i++) { int was = SwitchTo(i); char b[400] = ""; for (int t = 1; t < 100; t++) if (Carried(i, t)) { strcat_s(b, " "); strcat_s(b, Name(t)); } Log("player %d carries:%s", i, b);
-        void* inv = ((void*(__fastcall*)(void*, void*, void*))(*(u32**)P[i].geom)[0x100 / 4])(P[i].geom, 0, (void*)0x78945C); int got = 0; if (inv) for (int t : GUNS) if (!used[t] && (Ini("give", 0) == 2 || (t != 4 && (t < 29 || t > 31)))) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, Name(t)); if (Carried(i, t)) { got = t; break; } }
+        void* inv = ((void*(__fastcall*)(void*, void*, void*))(*(u32**)P[i].geom)[0x100 / 4])(P[i].geom, 0, (void*)0x78945C); int got = 0; if (int t = i == 1 ? Ini("gun", 0) : 0) if (inv) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, Name(t)); if (Carried(1, t)) got = t; } if (inv && !got) for (int t : GUNS) if (!used[t] && (Ini("give", 0) == 2 || (t != 4 && (t < 29 || t > 31)))) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, Name(t)); if (Carried(i, t)) { got = t; break; } }
         u8* menu = *(u8**)(Gui() + 0x5C); if (got && menu) *(int*)(menu + 0x194) = got; Log("test: player %d gets %s", i, got ? Name(got) : "nothing"); SwitchTo(was); }
 }
 static void TestOrders() {
@@ -784,9 +799,11 @@ static bool Detour(u32 at, const u8* want, int n, void* to, void** old) {      /
 }
 static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] != 0xE8 || *(int*)(c + 1) + at + 5 != want) return false; DWORD o; VirtualProtect(c, 5, PAGE_EXECUTE_READWRITE, &o); *(int*)(c + 1) = (int)to - (int)(at + 5); VirtualProtect(c, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 5); return true; }
 #include "saves.h"
+#include "hunt.h"
 static void GuardHooks() {
     static const u8 vis[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x0C }; void **send = (void**)(0x795334 + 0x120), **upd = (void**)(0x795334 + 0x15C), **sch = (void**)0x77B2B0; g_guardFix = Ini("guards", 1);
     if ((u32)*send != 0x4E6C50 || (u32)*upd != 0x63DA70 || (u32)*sch != 0x549A30 || !Detour(0x52DA30, vis, 7, hVisible, (void**)&oVisible)) { g_guardFix = 0; Log("guard code differs, guards left alone"); return; }
+    static const u8 rd[] = { 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x04 }, ht[] = { 0x83, 0xEC, 0x5C, 0x53, 0x56 }; if (!Detour(0x62DDE0, rd, 6, hRound, (void**)&oRound) || !Detour(0x63CE60, ht, 5, hHit, (void**)&oHit)) Log("shot or hit function differs");
     oSend = (Send_t)PatchSlot(send, hSend); oGuardUpdate = (Update_t)PatchSlot(upd, hGuardUpdate); oSched = (Sched_t)PatchSlot(sch, hSched);
     static const u8 ins[] = { 0x8B, 0x0D, 0x3C, 0xF8, 0x81, 0x00 }; void **cl = (void**)(0x7887CC + 0x6C), **gt = (void**)(0x78A074 + 0x15C), **gm = (void**)(0x78A074 + 0x164);
     if ((u32)*cl != 0x5BD0B0 || !Detour(0x5EBC00, ins, 6, hInspect<0>, (void**)&oInspect[0]) || !Detour(0x5EBC50, ins, 6, hInspect<1>, (void**)&oInspect[1]) || !Detour(0x5EBCA0, ins, 6, hInspect<2>, (void**)&oInspect[2])) Log("clothes code differs"); else oCloth = (Void1_t)PatchSlot(cl, hCloth);
@@ -797,7 +814,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)
@@ -914,7 +931,7 @@ static __declspec(naked) void hAnimDone() { __asm { push esi } __asm { call Anim
 static void Seen() {
     int i = Viewer(); if (!i || !g_cam || *(int*)(g_cam + 0xD0) != 1 || g_body[i].bones) return; u8* e = EntryOf(P[i].geom); g_views2[i]++; static int gap[MAXP + 1]; if (e && (*(unsigned short*)(e + 0x30) & 1)) { gap[i] = 0; return; }
     if (i == g_mapOf) return;      // his view shows the map
-    g_gone[i]++; static int said; if (++gap[i] > 30 && said++ < 12) { float* c = CamXf(i); float w[3]; WorldPos(P[i].geom, w); float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }; Log("GONE p%d is not in his own view: record %p flags %x, base flags %lx, %.0f in front, %.0f right, %.0f up of the camera, camera room %lx", i, e, e ? *(unsigned short*)(e + 0x30) : 0, *(u32*)(*(u8**)(P[i].geom + 4) + 0x3C), d[0] * c[0] + d[1] * c[1] + d[2] * c[2], d[0] * c[3] + d[1] * c[4] + d[2] * c[5], d[0] * c[6] + d[1] * c[7] + d[2] * c[8], *(u32*)(CamGeom() + 0x15C)); }
+    g_gone[i]++; static int said; if (++gap[i] > 30 && said++ < 12) { float* c = CamXf(i); float w[3]; WorldPos(P[i].geom, w); float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, front, right, up; FromCamera(i, d, front, right, up); Log("GONE p%d is not in his own view: record %p flags %x, base flags %lx, %.0f in front, %.0f right, %.0f up of the camera, camera room %lx", i, e, e ? *(unsigned short*)(e + 0x30) : 0, *(u32*)(*(u8**)(P[i].geom + 4) + 0x3C), front, right, up, *(u32*)(CamGeom() + 0x15C)); }
 }
 static void AnimLine() { char b[800]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(b + k, sizeof b - k, " p%d: %d/%d/%d/%d/%d first %d bones flag %d switch %d reach %.0f stretched %d gone %d of %d |", i, g_anim[i][0], g_anim[i][1], g_anim[i][2], g_anim[i][3], g_anim[i][4], g_animFirst[i], P[i].geom[0x104C], *(int*)(g_bend[i] + 0x38), g_reach[i], g_stretched[i], g_gone[i], g_views2[i]); g_reach[i] = 0; memset(g_anim[i], 0, sizeof g_anim[i]); } Log("animated outside/in view 1/2/3/4:%s", b); }
 // Bodies in view are animated by 0x475F90: it looks for the first 47 in the list, animates him and stops looking; then come all the others that are no 47. A second 47 in the same
