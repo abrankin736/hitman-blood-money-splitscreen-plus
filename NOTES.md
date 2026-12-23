@@ -263,3 +263,32 @@ Asked for by the owner. Read: the guard, zone, talk, hearing, light, statistics,
 - Six claims in HANDOVER section 4 named no run; five do now, the launcher was tried by hand.
 
 **Never tested**: any other difficulty than the test profile's.
+
+## Additions: guard rules corrected, saving partners, own inventory, options page (2026-12-23)
+Decided by the owner after the audit: fix the differences, then a warning guard per player, guards who share out the players, and five additions, to be switched on and off in the game's own options menu.
+
+**The audit's differences are gone** (`Armed`, `Bad`, bar limit, nearest listener now follow the game). **Correction to the audit:** pistols, the Desert Eagle too, are "hideable" and are noticed from at most 500 (5 m) on every difficulty. The 1000 and 1250 of the two higher ones are only for one-handed weapons that cannot be hidden. Civilians: 200 on Rookie, 400 on Normal, at most 500 for hideable ones.
+Tests run on **Rookie** unless `diff=` is given.
+
+| Option (`options.h`) | What it does | Runs |
+|---|---|---|
+| `warn` | a warning guard for every player instead of one in the whole level | warn0-warn4 |
+| `share` | guards do not all go for the same player | split1-split3 |
+| `slowmo` (off) | the game's slow motion for everybody when one player is dying | dy1-dy9 |
+| `revive` | a dying player has 20 s; a partner saves him by pressing the action button beside him and staying 3 s (30 % health) | dy1-dy9, look5 |
+| `owninv` | inventory as a list in the player's own part of the screen, the game runs on; off = the game's own over the whole screen | inv1-inv6, look3-look5, case4 |
+
+20 s, 3 s, 150 units and 30 % are ours; the game has no such rule. The options are kept in `options.ini` beside the dll; test runs (`bot=`) use `options_test.ini`, deleted at the start unless `keepopt=1`; a key in `splitscreen.ini` forces a value.
+
+**Options page** (`menu.h`; menu1-menu6). The game builds its menus from text. `hParse` sits on the call at 0x562D57 to the reader (0x4307D0) and puts an entry and a page into that text, in the main menu and in the pause menu; no file changes. Words: text table slot 0. Values: options interface, table 0x7A67F4 slots 0 and 1. "Back" keeps a change, "Cancel" puts it back: the game's own pages do the same.
+
+**Lettering of the game** (`overlay.h`). Fonts "Header", "Menu", "Text" are found by SetupResourceGroups (0x5647E0, called at 0x565F64) and kept at +0x20 of the resource manager. They are ZKerningFont (0x77EBA4), not ZTTFONT. Letter: slot 0x238 (0x14 bytes: letter, texture number, corners in 1/128, size, start, step), spacing: slot 0x244. Texture: render object 0x8ABA30, +0x14, slot 1, D3D texture at +0x2C.
+The list is drawn with the measures and colours of the game's inventory window (org2, look1-look5).
+
+**Seen on the way**
+- Players 2-4 get everything player 1 starts with, ammunition and weapon upgrades too: silencer and laser (pair11), and the rifle in its case (case2-case4: both players unpack it, 6 of 6 rounds).
+- A custom weapon only has its model when it was chosen in the menu: "Start mission" announces it (0x6782E0). Given in the quick start it crashes when drawn (430eb4). So test custom weapons through the main menu: `pack=` type, key `P` in `keys=`, `packmask=` upgrades. This also explains the old crash with the pistol pair in M01 (dp1).
+- The regular pair of Silverballers, taken along from the menu, works for both of two players: draw, shoot, reload (pair9, pair10).
+- New bot steps: `inv N s [all]`, `pick TYPE s`, `give TYPE rounds` (top of `src/play.h`).
+
+**Not tried:** keyboard and mouse with the own list; saving with the pair in hand; packing the rifle again.
