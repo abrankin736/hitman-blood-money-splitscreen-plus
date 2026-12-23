@@ -466,3 +466,9 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 | res1, res2 | Graphics page, resolution row | 22 sizes incl. 2560x1440, the present size is found, no jump to 800x600 |
 | mn1 | menu | **my mistake:** `scene=` without a value crashes the game while loading. Leave it out |
 | mn2 | menu | keys too early, the menu came later than usual; use `94DA1A5...` instead of `4DA1A5...` |
+| mn3 | all pages with the new words | Contracts, Allowed methods, Enhancements open and close |
+| solo3 | one player | rank above the health display, Silent Assassin |
+| ex_M01 ... ex_M06 | clean kill, then put at the exit | marked, 2 points in each. The bot is placed there: this shows that the exit is recognised, not that the walk to it is possible |
+
+**A crash of our own, found and fixed the same evening:** the first build with the rank for one player crashed as soon as players 2 to 4 appeared (the text of a player who was not counted yet). `check.py` had called those runs ok, because a game that ends by itself leaves no exception in the log. Now `run_test.py` writes "GAME ENDED BY ITSELF, code ..." into the log and `check.py` fails on it (run chk). **Look at the length of play too, not only at RESULT.**
+`run_test.py ... full=1` starts in full screen; the owner's own game is set to that.
