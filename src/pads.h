@@ -5,9 +5,9 @@
 struct Pad { bool on, run; float lx, ly, rx, ry; u32 now, was; DWORD since[18]; u32 fast, held, rel, tap; };
 enum { B_LT = 0x10000, B_RT = 0x20000 };
 static Pad g_pad[5]; static bool g_wants[5]; static float g_turnSpeed;      // [player]: may he use a pad? (pad1..pad4 in the ini; 0 = none)
-// Every pad the PC shows: 0-3 are Xbox-type pads (XInput), 4-11 anything else Windows lists as a joystick and whose layout is known here.
+// Every pad the PC shows: 0-3 are Xbox-type pads (XInput), 4-11 anything else Windows lists as a joystick and whose layout is known here, 12-19 what SDL finds (sdl.h; then 0-3 are not read, and of 4-11 only what SDL does not know).
 // A player gets a pad by pressing a button on it. All pads are read on a thread of their own, because asking for an absent one can take long.
-struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 12; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS];
+struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 20; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS];
 typedef DWORD(WINAPI* XGet_t)(DWORD, XINPUT_STATE*); static XGet_t XGet;
 static float Dead(float f) { float a = fabsf(f); return a < 0.24f ? 0 : (f < 0 ? -1 : 1) * (a > 1 ? 1 : (a - 0.24f) / 0.76f); }
 enum Layout { L_NONE, L_SWITCH2, L_SONY };
@@ -16,16 +16,18 @@ static Layout LayoutOf(WORD vid, WORD pid) { if (vid == 0x057E && pid == 0x2069)
 static const u32 BTN_SWITCH2[21] = { XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y, XINPUT_GAMEPAD_RIGHT_SHOULDER, B_RT, XINPUT_GAMEPAD_START, XINPUT_GAMEPAD_RIGHT_THUMB,      // B A Y X R ZR + right stick
     XINPUT_GAMEPAD_DPAD_DOWN, XINPUT_GAMEPAD_DPAD_RIGHT, XINPUT_GAMEPAD_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_LEFT_SHOULDER, B_LT, XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_LEFT_THUMB, 0, 0, 0, 0, 0 };   // ... L ZL - left stick, home, capture, GR, GL, C
 static const u32 BTN_SONY[12] = { XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_Y, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, B_LT, B_RT, XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_START, XINPUT_GAMEPAD_LEFT_THUMB, XINPUT_GAMEPAD_RIGHT_THUMB };
+#include "sdl.h"
 static DWORD WINAPI PadThread(void*) {
+    bool sdl = SdlStart();
     static DWORD retry[DEVS]; static Layout lay[DEVS]; static float reach[DEVS][4]; static int fails[DEVS]; DWORD rescan = GetTickCount() + 3000;
     for (;; Sleep(4)) {
-        DWORD t = GetTickCount(); bool any = false; for (int i = 4; i < DEVS; i++) any |= lay[i] != L_NONE; if ((int)(t - rescan) >= 0) { rescan = t + 5000; if (!any) joyConfigChanged(0); }
-        for (int i = 0; i < DEVS; i++) {
+        DWORD t = GetTickCount(); bool any = false; if (sdl) SdlRead(t); for (int i = 4; i < 12; i++) any |= lay[i] != L_NONE; if ((int)(t - rescan) >= 0) { rescan = t + 5000; if (!any) joyConfigChanged(0); }
+        for (int i = sdl ? 4 : 0; i < 12; i++) {
             if ((int)(t - retry[i]) < 0) continue; Raw r = {};
             if (i < 4) { XINPUT_STATE s; if (!XGet || XGet(i, &s)) retry[i] = t + 2000; else { r.ok = true; r.lx = Dead(s.Gamepad.sThumbLX / 32767.0f); r.ly = Dead(s.Gamepad.sThumbLY / 32767.0f); r.rx = Dead(s.Gamepad.sThumbRX / 32767.0f); r.ry = Dead(s.Gamepad.sThumbRY / 32767.0f);
                 r.raw = s.Gamepad.wButtons; r.b = s.Gamepad.wButtons | (s.Gamepad.bLeftTrigger > 60 ? B_LT : 0) | (s.Gamepad.bRightTrigger > 60 ? B_RT : 0); } }
             else {
-                int j = i - 4; if (!lay[i]) { JOYCAPSA c; if (joyGetDevCapsA(j, &c, sizeof c) || !(lay[i] = LayoutOf(c.wMid, c.wPid))) { retry[i] = t + 3000; continue; } for (float& f : reach[i]) f = 0.62f; fails[i] = 0; Log("controller %d: %s", i, lay[i] == L_SWITCH2 ? "Nintendo Switch 2 Pro" : "PlayStation type"); }
+                int j = i - 4; if (!lay[i]) { JOYCAPSA c; if (joyGetDevCapsA(j, &c, sizeof c) || (sdl && SdlHas(c.wMid, c.wPid)) || !(lay[i] = LayoutOf(c.wMid, c.wPid))) { retry[i] = t + 3000; continue; } for (float& f : reach[i]) f = 0.62f; fails[i] = 0; Log("controller %d: %s", i, lay[i] == L_SWITCH2 ? "Nintendo Switch 2 Pro" : "PlayStation type"); }
                 JOYINFOEX q = { sizeof q, JOY_RETURNALL }; if (joyGetPosEx(j, &q)) { retry[i] = t + 500; if (++fails[i] > 4) lay[i] = L_NONE; } else {
                     r.ok = true; fails[i] = 0; r.raw = q.dwButtons; bool sw = lay[i] == L_SWITCH2; const u32* map = sw ? BTN_SWITCH2 : BTN_SONY; for (int k = 0; k < (sw ? 21 : 12); k++) if (q.dwButtons & (1u << k)) r.b |= map[k];
                     if (!sw && q.dwPOV != JOY_POVCENTERED) { DWORD a = q.dwPOV; if (a >= 31500 || a <= 4500) r.b |= XINPUT_GAMEPAD_DPAD_UP; if (a >= 4500 && a <= 13500) r.b |= XINPUT_GAMEPAD_DPAD_RIGHT; if (a >= 13500 && a <= 22500) r.b |= XINPUT_GAMEPAD_DPAD_DOWN; if (a >= 22500 && a <= 31500) r.b |= XINPUT_GAMEPAD_DPAD_LEFT; }
@@ -43,13 +45,14 @@ static void PadsInit() {
 }
 static Raw RawOf(int i) { EnterCriticalSection(&g_rawLock); Raw r = g_raw[i]; LeaveCriticalSection(&g_rawLock); return r; }
 static void ClaimPads() {      // once a frame: a button pressed on a free pad gives it to the first player who may have one and has none
-    static LONG at = -1; if (at == g_frame) return; at = g_frame; DWORD t = GetTickCount(); static u32 seen[DEVS];
+    static LONG at = -1; if (at == g_frame) return; at = g_frame; DWORD t = GetTickCount(); static u32 seen[DEVS]; static DWORD lost[5];
+    for (int p = 1; p < 5; p++) if (g_dev[p] < 0 || RawOf(g_dev[p]).ok) lost[p] = 0; else if (!lost[p]) lost[p] = t;      // whose pad has been away for three seconds may take another
     for (int i = 0; i < DEVS; i++) {
         Raw r = RawOf(i); u32 fresh = r.raw & ~seen[i]; if (fresh) { seen[i] |= fresh; Log("controller %d: buttons seen so far %lx (now %lx = %lx here), sticks %.2f %.2f / %.2f %.2f", i, seen[i], r.raw, r.b, r.lx, r.ly, r.rx, r.ry); }
         if (!r.ok || !r.b || g_twin[i] >= 0) continue; bool used = false; for (int p = 1; p < 5; p++) used |= g_dev[p] == i; if (used) continue;
         // one real pad can show up twice (itself and a converter's copy): a press that arrives together with another pad's is not a second pad
         int twin = -1; for (int k = 0; k < DEVS; k++) if (k != i && g_claimed[k] && t - g_claimed[k] < 250) twin = k; if (twin >= 0) { g_twin[i] = twin; Log("controller %d is controller %d again, ignored", i, twin); continue; }
-        for (int p = 1; p < 5; p++) if (g_wants[p] && g_dev[p] < 0) { g_dev[p] = i; g_claimed[i] = t; Log("player %d takes controller %d", p, i); break; } }
+        for (int p = 1; p < 5; p++) if (g_wants[p] && (g_dev[p] < 0 || (lost[p] && t - lost[p] > 3000))) { if (g_dev[p] >= 0) g_claimed[g_dev[p]] = 0; lost[p] = 0; g_dev[p] = i; g_claimed[i] = t; Log("player %d takes controller %d", p, i); break; } }
 }
 // Test driver (bot=2): every player is driven through a pretend controller, all at the same time but each at a different step, so mixed-up controls show at once.
 static const struct { float lx, ly, rx, ry; u32 b; const char* name; } BOT[] = {
