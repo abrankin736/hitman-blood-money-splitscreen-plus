@@ -271,10 +271,12 @@ static int Things(int kind, u8** out, int max) {      // kind 1..5: THINGS; 100 
     int n = 0; if (kind < 100) { u8* mgr = *(u8**)0x8B90C0; if (kind < 1 || kind > 5) return 0; u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8) * 112; for (u32 k = 0; k < top && n < max; k++) { u8* b = ((u8*(__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1); if (!Readable(b, 0x64)) continue; u8* g = *(u8**)(b + 0x60); if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == THINGS[kind].vt && *(u8**)(g + 4) == b) out[n++] = g; } return n; }
     u8* c = *(u8**)(*(u8**)0x8B90B8 + 4); u32 size = *(u32*)(c + 8), step = *(u32*)(c + 4); u8* e = *(u8**)(c + 0xC); for (u32 k = 0; k < size && n < max; k++) { u8* a = *(u8**)(e + k * step); if (!a || ((u32)a & 3) || !Readable(a, 0x60) || *(u32*)a != 0x776C54) continue; u8* g = *(u8**)(a + 0x24); if (g && Readable(g, 8) && (kind == 100 || *(int*)(a + g_actType) == kind - 100)) { out[n++] = kind == 100 ? a : g; } } return n;
 }
+static const char* ActText(u8* a, int at) { u8* t = *(u8**)(a + at); return t && Readable(t + 12, 1) ? (char*)t + 12 : ""; }      // guide: ZAction::m_szOriginalString +0x68, m_szActionName +0x6C
 static void Errand(); static void Survey() {
     static u8* o[4000]; float w[3]; for (int k = 1; k <= 5; k++) { int n = Things(k, o, 4000); char t[500] = ""; for (int j = 0; j < n && j < 6; j++) { WorldPos(o[j], w); sprintf_s(t + strlen(t), sizeof t - strlen(t), " '%.24s' %.0f %.0f %.0f;", GeomName(o[j]), w[0], w[1], w[2]); } Log("level has %d x %s:%s", n, THINGS[k].name, t); }
     int n = Things(100, o, 4000); static int by[256]; memset(by, 0, sizeof by); for (int j = 0; j < n; j++) { int t = *(int*)(o[j] + g_actType); if (t >= 0 && t < 256) by[t]++; } char t[600] = ""; for (int j = 0; j < 256; j++) if (by[j]) sprintf_s(t + strlen(t), sizeof t - strlen(t), " %d:%d", j, by[j]); Log("level has %d actions, by type:%s", n, t);
     for (int j = 0; j < n && j < 3; j++) { u32* a = (u32*)o[j]; Log("  action on '%s': %lx %lx %lx %lx %lx %lx %lx %lx", GeomName(*(u8**)(o[j] + 0x24)), a[10], a[11], a[12], a[13], a[14], a[15], a[16], a[17]); }
+    for (int j = 0; j < n; j++) { u8* a = o[j], *g = *(u8**)(a + 0x24); if (*(int*)(a + g_actType) != 6 || !g || !Readable(g, 8)) continue; WorldPos(g, w); Log("  generic action '%s' / '%s' on '%s' (%s) at %.0f %.0f %.0f, message %x, range %d, state %lx", ActText(a, 0x68), ActText(a, 0x6C), GeomName(g), ClassName(g), w[0], w[1], w[2], *(unsigned short*)(a + 0x34), *(int*)(a + 0x40), *(u32*)(a + 0x48)); }
 }
 static void NearThing(int kind, float* gp) {      // by=kind, nth=n: player 1 is put 80 beside the (n+1)th nearest thing of that kind; the others appear around him as usual
     static u8* o[4000]; static bool used[4000]; int n = Things(kind, o, 4000), nth = Ini("nth", 0), b = -1; if (!n) { Log("test: nothing of kind %d in this level", kind); return; } float me[3], w[3]; WorldPos(P[1].geom, me); memset(used, 0, sizeof used);
@@ -347,11 +349,11 @@ static bool Spawn(int who) {
 }
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
-static void TurnSet(), PlayerLines(); static void BotMeasure(); extern int g_bot; static void DyingFrame(), InvFrame(), TurnHook(), UpgradesHook(), MusicHook(), MenuHooks(), Overlay(IDirect3DDevice9*, IDirect3DSurface9*, int, int), TestOrders(), TestArm(), TestGive(), Errand();
+static void TurnSet(), PlayerLines(); static void BotMeasure(); extern int g_bot; static void ContractFrame(); static void DyingFrame(), InvFrame(), TurnHook(), UpgradesHook(), MusicHook(), MenuHooks(), Overlay(IDirect3DDevice9*, IDirect3DSurface9*, int, int), TestOrders(), TestArm(), TestGive(), Errand();
 static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players); static void GuardLine(); static void WarnLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); StatsStart(g_n); FindSaved(); SaveBack(); } }
-    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); InvFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); ContractFrame(); InvFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); WarnLine(); }
     oRenderFrame(t, e);
 }
@@ -552,7 +554,7 @@ static void __fastcall hUpdate(void* t, void* e) {
 static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player: who has his own copy, and whose is in the game's objects now
 static bool g_two; static bool Paused();      // this frame shows several views
 static void ClothForget();
-static void MapClose(); static void ZonesForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void LetGo(const char* why) {
+static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(); static void MapClose(); static void ZonesForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void LetGo(const char* why) {
     Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); EarsForget(); LightsForget(); MeshForget();
     ClothForget(); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
 }
@@ -660,6 +662,7 @@ static bool Angry(Guard* g) { return g->mad && g->mad == g->who; }      // still
 static struct SetOff { void* script; int who; DWORD at; } g_setOff[64]; static int g_setOffs;      // hScriptMsg
 static void ClothForget() { memset(g_cloth, 0, sizeof g_cloth); memset(g_gate, 0, sizeof g_gate); memset(g_may, 0, sizeof g_may); g_mays = 0; memset(g_setOff, 0, sizeof g_setOff); }
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
+    if (msg == 0x921 && data) ContractHit((u8*)t, data);
     if (g_gateBox && msg != 0x91F && msg != 0x922) { static int told; if (told++ < 100) Log("gate %p: order %lx to guard %p (%s) about player %d", g_gateBox, msg, t, GeomName((u8*)t), data && Readable(data, 4) ? ByRef(data[0]) : 0); }
     Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) { static int alone; if (msg == 0x921 && data && alone < 60) alone++, Log("guard %p is hurt (%lu), one player", t, data[6]); return oSend(t, e, msg, data, sender); } int i = 0; DWORD now = GetTickCount();
     if ((msg == 0x808 || msg == 0x922 || msg == 0x809) && data && (i = ByRef(data[0])) != 0) {
@@ -805,7 +808,7 @@ static void Errand() {      // once a frame
     if (q.step == 4) { MovePlayer(i, q.home); q.who++; q.step = 0; if (q.who > g_n) { Everybody("end"); q.at = now; } }
 }
 static u32 ErrandPad(int player) { return player == g_errand.who ? g_errand.btn : 0; }
-static bool IsItem(void* g) { __try { return *(u8**)((u8*)g + 4) && **(u32**)g > 0x400000; } __except (1) { return false; } }
+static bool IsItem(void* g) { if (!Readable(g, 8)) return false; __try { return *(u8**)((u8*)g + 4) && **(u32**)g > 0x400000; } __except (1) { return false; } }
 static void ItemPos(void* g, float* v) { typedef void(__fastcall* F)(void*, void*, float*); ((F)0x4E5340)(g, 0, v); ((F)0x4E5DC0)(g, 0, v); }
 static void DropLine(void** last) {      // test: once a second, where the item somebody had in his hand last is lying
     static int give = Ini("give", 0); if (!give) return; static DWORD gone[MAXP + 1];
@@ -928,12 +931,15 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "hunt.h"
 #include "overlay.h"
 #include "dying.h"
+#include "contracts.h"
+#include "exits.h"
 #include "inv.h"
 #include "menu.h"
 #include "prof.h"
 #include "turns.h"
 #include "upgrades.h"
 #include "music.h"
+#include "ambient.h"
 #include "vbuf.h"
 #include "mesh.h"
 #include "play.h"
@@ -955,7 +961,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)
@@ -1183,7 +1189,7 @@ static void Install() {
     static bool done; if (done) return; done = true; g_t0 = GetTickCount();
     if (!Readable(BUILD, 32) || strncmp(BUILD, "blood-build3-20060601-26089", 27)) { Log("unknown game build, standing down"); return; }
     if ((u32)*VT_DrawFrame != 0x4B0030 || (u32)*VT_SetViewport != 0x488B00) { Log("unexpected function tables %p %p, standing down", *VT_DrawFrame, *VT_SetViewport); return; }
-    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); g_want = max(1, min(MAXP, Ini("players", 2))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); OptLoad(); if (g_want > 1) MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
+    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); g_want = max(1, min(MAXP, Ini("players", 2))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); OptLoad(); if (g_want > 1) MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); AmbientHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");

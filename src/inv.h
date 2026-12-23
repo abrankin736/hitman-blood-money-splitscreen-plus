@@ -44,6 +44,7 @@ static void InvFrame() {      // once a frame
         if (!q.open) continue; if (Paused() || !Fit(i) || (UiState() & 0x2C)) { q.open = false; Log("player %d: inventory closed, something else goes on", i); continue; }
         bool right = false, left = false, done = false; AsPlayer(i, [&] { g_invRead = true; auto key = [](u32 h) { return hButton((void*)h, 0); }; right = key(0x9B1114) | key(0x9B1138); left = key(0x9B1120) | key(0x9B112C); done = key(0x9B1108); g_invRead = false; });      // the game's own keys: MenuRight, MenuDown, MenuLeft, MenuUp, InventoryMenuClose
         if (right != left) { q.at = (q.at + (right ? 1 : q.n - 1)) % q.n; InvSound(10); } if (done) { q.open = false; AsPlayer(i, [&] { InvTake(i); }); } } }
+static bool InvOpen(int i) { return g_inv[i].open; }
 static bool InvAny() { for (int i = 1; i <= g_n; i++) if (g_inv[i].open) return true; return false; }
 // The list in the look of the game's inventory window (measured on pictures of it at 1280x720: title 23 high, foot 23 high, lines 18 apart, three pixels of light at the left and the top; colours: inventor.xml).
 static void InvText(int W, int H) {

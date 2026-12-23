@@ -19,7 +19,7 @@ static void DyingFrame() {      // once a frame
         if (own.geom != g) { own = { g, speed, time }; g_save[i] = { 0, 0 }; if (i > 1) *(u8**)(g + 0x1414) = *(u8**)(P[1].geom + 0x1414); if (i == 1 || speed != 0.2f || time != 2) Log("last stand of player %d: speed %.2f, %.1f s", i, speed, time); }
         static bool was[MAXP + 1]; bool is = Dying(i); if (is != was[i]) { was[i] = is; g_save[i] = { 0, 0 }; if (!is) for (int j = 1; j <= g_n; j++) if (Dying(j)) P[j].geom[0x1418] = 0;      // the red picture was stopped for all: his last stand starts it again
              Log("player %d %s (game speed %.2f)", i, is ? "is dying" : Fit(i) ? "lives on" : "is dead", *(float*)(*(u8**)0x81F820 + 0xB28)); }
-        if (!g[0x13F4]) { bool slow = Opt(O_SLOW); speed = slow ? own.speed : 1; time = (Opt(O_REVIVE) ? SAVE_WITHIN : own.speed > 0 ? own.time / own.speed : own.time) * speed; continue; }
+        if (!g[0x13F4]) { bool slow = Opt(O_SLOW); speed = slow ? own.speed : 1; time = (Opt(O_REVIVE) || ContractOn() ? SAVE_WITHIN : own.speed > 0 ? own.time / own.speed : own.time) * speed; continue; }
         if (!is || !Opt(O_REVIVE) || Paused()) continue; auto& s = g_save[i];
         if (s.by && (!Fit(s.by) || Between(i, s.by) > SAVE_NEAR * 1.3f)) { Log("player %d stops saving player %d", s.by, i); s = { 0, 0 }; }
         for (int j = 1; j <= g_n && !s.by; j++) if (j != i && now - g_acted[j] < 300 && Fit(j) && Between(i, j) < SAVE_NEAR) { s = { j, 0 }; Log("player %d begins to save player %d", j, i); }
@@ -27,7 +27,7 @@ static void DyingFrame() {      // once a frame
             Log("player %d has saved player %d: health %.0f, game speed %.2f", by, i, Health(P[i].geom), *(float*)(*(u8**)0x81F820 + 0xB28)); } }
     RedFrame(); }
 static void DyingText(int W, int H) {
-    if (g_n < 2 || !Opt(O_REVIVE) || Paused()) return;
+    if (g_n < 2 || !Opt(O_REVIVE) || Paused() || ContractOn()) return;
     float s = OvScale(H) * 1.2f;
     for (int v = 1; v <= g_n; v++) {      // in every view: his own state, or one line for each who is dying
         RECT r = PartOf(v, W, H); char t[600] = ""; int k = 0; if (Dying(v)) { int by = g_save[v].by; r.top += (r.bottom - r.top) * 30 / 100; if (by) sprintf_s(t, "Player %d is saving you: %d", by, (int)ceilf(SAVE_TAKES - g_save[v].done)); else sprintf_s(t, "You are dying. Somebody has to save you: %d", (int)ceilf(max(0.0f, DyingLeft(v)))); OvNotice(r, s, t, 0xFFFF6050); continue; }

@@ -1,47 +1,47 @@
-# Contracts mode: proposal
+# Contracts mode
 
-Idea of the owner (2026-12-23): a mode like "Contracts" in the newer Hitman games. **Researched, nothing built.** Everything here was read in the guide and the PC program; no address below has been hooked or tried.
+Idea of the owner (2026-12-23). The first version is a **race** (`src/contracts.h`): somebody on the map is the target and has to die in a given way. Whoever does that first gets a point; whoever has enough points first wins.
+What was tested and what was not is in `HANDOVER.md`. The older idea, contracts made by playing them, is at the end.
 
-## How it would play
+## How it plays
 
-1. **Create by playing**, as in the newer games: start a mission as a contract, mark one to three people, kill them, leave. What was used (weapon, clothes) becomes the contract's conditions.
-2. **Random contract**: the mod picks the target and the condition itself. Good for a quick round.
-3. **Play a saved one** from a page "Contracts" in the main menu.
-4. In the mission: targets red on the map, a line with name and conditions on the screen, the mission's own goals switched off.
-5. All targets dead: an exit opens where the mission has its own. Then a result page of our own: time, conditions kept or not, other people killed, witnesses, bodies found, and who got the target.
-6. Players work together, one result for all. "Who gets the target first" could be a second way to play later.
+1. Switch it on in Options > Split screen: "Contracts: race for random targets". It starts in the mission you are in. At least two players.
+2. Three seconds after the start a target and a way are drawn. Everybody sees the name, the clothes, the way, the points and a red mark over the target with the distance; beside or behind the player the mark is an arrow at the edge of the view.
+3. Everybody gets what the way needs (fiber wire, poison syringe, knife, bomb with remote). If the mission does not know the thing, another way is drawn.
+4. Right way: one point. Wrong way, or nobody's doing: no point. Either way a new target follows.
+5. After every target the map starts again. Option "next target on the same map" leaves it as it is.
+6. A player who goes down is back where he started after five seconds, with full health. If somebody dies for good all the same, the map starts again and nobody gets a point.
+7. After five minutes (`contracttime`) any way counts.
+8. Points to win: slider in the options, 1 to 20, normally 5. The winner is shown for 15 seconds, then a new race begins.
 
-## What is there already
+Nobody can leave and the mission cannot be won or lost while it runs, so **no money and no progress is written into the profile**. The training, the funeral and the hideout are left out, as in the guide.
 
-| Part | Where |
+## The ways
+
+| Way | Counts when |
 |---|---|
-| A whole contracts mode for the guide's own port, as a pattern: conditions, names, who must not be a target, exits of 11 missions | guide `port/builtin_mods/contracts`, `randomiser` (Lua, MIT licence) |
-| A person's role and map colour (3 = target) | guide `hm3actor.h` `m_eCharacterType`, script function `Changemapiconandcharactertype` |
-| One place every death goes through, with weapon and accident | guide `ZHM3LevelControl::CharacterKilled` |
-| What 47 wears | 47 +0xFD0; names from the object's name (guide `names.lua`) |
-| Who killed whom, for four players | our `stats.h` |
-| Menu pages, text in the game's lettering, results rows, own files, test bot | our `menu.h`, `overlay.h`, `stats.h`, `options.h`, `play.h` |
+| gun | the last hit was a bullet from a gun |
+| shot to the head | the same, and the bullet hit bone 1 |
+| fiber wire | damage kind 4 or 16, or the wire was the weapon |
+| poison syringe | damage kind 13, or the syringe was the weapon |
+| knife or tool in hand | a close-combat weapon that is still in the attacker's hand |
+| thrown | the weapon is not in the attacker's hand any more |
+| accident | the game has marked the death as an accident; nothing else counts then |
+| bomb | damage kind 7, or a bomb was the weapon |
 
-PC level control (`*(*0x81F83C + 0xA48)`), table slots: +0x94 CharacterKilled (0x6ADA40), +0xF0 MissionFailed (0x6ABF00), +0xF8 MissionCompleted (0x6ABA80), +0xFC MissionCompleted2 (0x6AEC80), +0x104/+0x108/+0x10C/+0x110 objectives done / not done / hide / show. Most missions have their own CharacterKilled.
-Not found on PC yet: role and icon setter, map icons, the victim's "last weapon" and "accident" fields.
+## Where it comes from
 
-## What has to be built
+- Who can be a target, the names and the exceptions follow the guide's contracts mode (`port/builtin_mods/contracts`: `generate.lua`, `names.lua`, `levels.lua`; MIT licence). The mission's own targets lose their mark (role 2) and are drawn like everybody else, about one round in five (`racestory=20`); the guide leaves them out.
+- Role and map picture: 0x6A47E0. Person: role +0x900, clothes +0x904, +0xA3F bit 8 = accident.
+- Every hit is message 0x921 with the weapon, the bone and the kind of damage. Wire, syringe and explosions also come through `WeaponUsed` (0x6ADC00).
+- Held back: MissionFailed 0x6ABF00, MissionCompleted 0x6ABA80, **MissionCompleted2 0x6AEC80, which writes money and progress into the profile**, and every action called "Escape".
+- Ours, not the game's: points, the five seconds, the time limit, 12 m between a new target and the nearest player.
 
-1. Notice each death with victim, weapon, player and clothes.
-2. Block the mission's own endings while a contract runs, except 47's death. **MissionCompleted2 must never run in a contract: it writes money and progress into the profile.**
-3. Set roles and icons, and set them again: M02, M03 and M11 change them during play.
-4. An exit of our own. The mission's exits stay shut until its real targets are dead.
-5. Choosing people: living, on the map, not `!Backup!` or `Reinforcement`, and the guide's list of exceptions.
-6. Result page, contract file (`contracts.ini` beside the dll), menu page.
+## Settings for tests
 
-## Risks
+`contracts=1 samemap=1 racepoints=3` (or `points=`), `way=` 0 any, 1 gun, 2 head, 3 wire, 4 poison, 5 knife, 6 thrown, 7 accident, 8 bomb, `contracttime=` seconds, `seed=`, `contractlist=1` lists everybody who could be the target.
+With `bot=12` all four hunt the target; in scripts (`bot=15`) `@target` is the target's name.
 
-- Every mission has its own logic: M04, M06 and M09 fail when a certain person dies, M05 calls reinforcements, scenes wait for the real targets. Each mission needs its own test.
-- Finding the same person again: names are not always unique, so the starting place has to be kept too.
-- Judging weapon and head shot at the moment of death with several players.
+## Later: contracts made by playing
 
-## Order
-
-1. M01 only: random or marked target, any weapon, exit, plain result, saved in a file.
-2. Conditions: weapon, accident, clothes, nobody else killed.
-3. M03, M08, M05, then the harder ones (M02, M04, M06, M09-M12). M00 and M13 are left out, as in the guide.
+As in the newer games: mark one to three people, kill them, leave; weapon and clothes become the conditions. Would need an exit of our own, a result page, a file for the contracts and a way to find the same person again (names are not always unique, so the starting place has to be kept too).
