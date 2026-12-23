@@ -14,7 +14,18 @@ static u8* g_caster; static void __cdecl ShadowSize(void* out, float l, float r,
 static void __cdecl ShadowCam2(void*, float, float, float, float, float, float, float, float, float, float); static __declspec(naked) void hShadowCam() { __asm { mov g_caster, esi
     jmp ShadowCam2 } }
 static void __cdecl ShadowCam2(void* out, float l, float r, float b, float t, float nr, float fr, float x, float y, float w, float h) { ShadowSize(out, l, r, b, t, nr, fr); ((void(__cdecl*)(void*, float, float, float, float, float, float, float, float, float, float))0x4880A0)(out, l, r, b, t, nr, fr, x, y, w, h); }
-static void LightsHook() { if (Ini("shadowlog", 0) && !PatchCall(0x4B4EB3, 0x4880A0, hShadowCam)) Log("shadow camera call differs");  if (!PatchCall(0x4B88E8, 0x47FF10, hLights) || !PatchCall(0x4B1FC8, 0x47FF10, hLights)) Log("light list code differs"); }
+// selflog=1: on photographed frames, for every body with a shadow on itself: is it asked for (0x4B5343), is it drawn (0x4B53F6), and which light is left out of the ordinary lighting because of it (0x4B898A). List of pairs body/light: drawer +0x587A0.
+typedef bool(__fastcall* Pair_t)(void*, void*, u32, u32); static int g_selfSeen;
+static u32 IdOf(int i) { return ((u32(__fastcall*)(void*, void*, void*))0x4628A0)(*(u8**)0x8B90C0, 0, *(u8**)(P[i].geom + 4)); }
+static int WhoIs(u32 id) { for (int i = 1; i <= g_n; i++) if (IdOf(i) == id) return i; return 0; }
+static bool __fastcall hPairShadow(void* t, void* e, u32 a, u32 b) { bool r = ((Pair_t)0x4AF030)(t, e, a, b); if (g_shot && (WhoIs(a) || WhoIs(b))) Log("  self shadow view %d: asked for p%d, pair %lx %lx, already done %d", g_pass, WhoIs(a) + WhoIs(b), a, b, r); return r; }
+static bool __fastcall hPairLight(void* t, void* e, u32 a, u32 b) { bool r = ((Pair_t)0x4AF030)(t, e, a, b); if (r && g_shot && (WhoIs(a) || WhoIs(b))) Log("  self shadow view %d: light left out of the ordinary lighting of p%d, pair %lx %lx", g_pass, WhoIs(a) + WhoIs(b), a, b); return r; }
+static void __cdecl hSelfDraw(void* a, void* b, u8** list, u32 n, void* c, float d, int kind, int mask, int x) {
+    if (g_shot) { char t[300] = ""; for (u32 k = 0; k < n && k < 12; k++) sprintf_s(t + strlen(t), sizeof t - strlen(t), " %p/%x/%x", list[k], list[k][0x2D], *(unsigned short*)(list[k] + 0x30)); int who = 0; for (int i = 1; i <= g_n; i++) if (n && EntryOf(P[i].geom) == list[0]) who = i; Log("  self shadow view %d: drawn for p%d, %lu parts:%s", g_pass, who, n, t); }
+    ((void(__cdecl*)(void*, void*, u8**, u32, void*, float, int, int, int))0x4B1950)(a, b, list, n, c, d, kind, mask, x);
+}
+static void SelfHook() { if (Ini("selflog", 0) && (!PatchCall(0x4B5343, 0x4AF030, hPairShadow) || !PatchCall(0x4B898A, 0x4AF030, hPairLight) || !PatchCall(0x4B53F6, 0x4B1950, hSelfDraw))) Log("self shadow code differs"); }
+static void LightsHook() { SelfHook(); if (Ini("shadowlog", 0) && !PatchCall(0x4B4EB3, 0x4880A0, hShadowCam)) Log("shadow camera call differs");  if (!PatchCall(0x4B88E8, 0x47FF10, hLights) || !PatchCall(0x4B1FC8, 0x47FF10, hLights)) Log("light list code differs"); }
 // Test: poke=90C858:1,... writes these numbers into the game's own debug switches before every frame (0x90C850 no lighting at all, 0x90C854 and 0x90C860 shadows are not drawn, 0x90C858 shadows are not applied).
 static void Poke() { static char s[200]; static bool read; if (!read) { read = true; char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "poke", "", s, sizeof s, f); if (*s) Log("poke %s", s); } for (char* p = s; *p;) { u32 a = strtoul(p, &p, 16); if (*p == ':') *(u32*)a = strtoul(p + 1, &p, 16); if (*p) p++; } }
 // Test: relight=1 has the lights of every object worked out again in every view (entry +0x30: 0x10 has lights to work out, 0x20 also for materials that are not marked as changed), 2: only for the further views, 3: only for the first.

@@ -940,12 +940,13 @@ static void GuardHooks() {
     if (memcmp((void*)0x5CE1D0, p6, 6) || memcmp((void*)0x5CE310, p6, 6) || memcmp((void*)0x5CE390, p6, 6) || memcmp((void*)0x5CE250, p5, 5)) Log("gate notes differ, left alone");
     else { Detour(0x5CE1D0, p6, 6, hMay, (void**)&oMay); Detour(0x5CE310, p6, 6, hUnpass, (void**)&oUnpass); Detour(0x5CE390, p6, 6, hPass, (void**)&oPass); Detour(0x5CE250, p5, 5, hDeny, (void**)&oDeny); }
 }
+static void PartHook();
 static bool HookInput() {
     static const u8 ax[] = { 0x51, 0x56, 0x57, 0x8B, 0xF9 }, bt[] = { 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x0D, 0xC4, 0xBA, 0x8A, 0x00 }; void **slot = (void**)(VT_HITMAN + 0x15C), **cam = (void**)(0x78C99C + 0x6C);
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)
@@ -1011,9 +1012,19 @@ static bool Paused() { static bool was; bool p = g_n > 1 && g_frame - g_lastUpd 
 // First person: 47 draws only legs and arms when his flag +0x104C is on (guide: m_bFirstPersonModeBones; +0x104B m_bVisibleToCameraUpdate). In somebody else's view he is a normal body.
 // His draw record and those of what he carries keep the layer they are drawn in at +0x2D (0x10 = first person, 0 = as usual).
 static struct { u8 vis, bones; } g_body[MAXP + 1];
+// Every part of a record (list at +0x44, count +0x32) has a layer of its own as well (+0x0D, usually 0x89), and most of the drawing goes by that one. On entering first person the game makes a new record, and its parts are all given 0x10 (0x476B70: the record's layer wins over the usual one).
+// The others then saw him without the light that casts shadows on himself, which is only added to parts of layer 1: much darker than before. So the parts change with the view too; the usual layer is noted when a part is made. partlayer=0: the old fault back.
+static struct { u8 *part, usual; } g_usual[256]; static int g_usualN;
+static void NoteUsual(u8* part, u8 l) { for (int k = 0; k < min(g_usualN, 256); k++) if (g_usual[k].part == part) { g_usual[k].usual = l; return; } g_usual[g_usualN++ & 255] = { part, l }; }
+static void PartLayers(u8* rec, u8 v) {
+    static int on = Ini("partlayer", 1); u8** l = *(u8***)(rec + 0x44); int n = *(unsigned short*)(rec + 0x32); if (!on || !l || n > 200) return;
+    for (int j = 0; j < n; j++) if (u8* q = l[j]) { if (v && q[0xD] != v) { NoteUsual(q, q[0xD]); q[0xD] = v; } else if (!v && q[0xD] == 0x10) { u8 was = 0x89; for (auto& u : g_usual) if (u.part == q && u.usual != 0x10) was = u.usual; q[0xD] = was; } }
+}
+typedef void(__fastcall* MakePart_t)(u8*, void*, u8*, u32, u32, u32, u32); static void __fastcall hMakePart(u8* rec, void* e, u8* part, u32 lod, u32 layer, u32 a, u32 b) { ((MakePart_t)0x476B70)(rec, e, part, lod, layer, a, b); if (rec[0x2D] == 0x10) NoteUsual(part, (u8)layer); }
+static void PartHook() { for (u32 at : { 0x477488, 0x4776FB, 0x47787E, 0x47832D, 0x4B3B80 }) if (!PatchCall(at, 0x476B70, hMakePart)) Log("part code differs at %lx", at); }
 static void Layer(u8* geom, u8 v) {
-    u8* e = EntryOf(geom); if (!e) return; e[0x2D] = v; struct { u32 n; struct { u8* base; u32 x; } it[40]; } out; out.n = 0; typedef void(__fastcall* Enum_t)(void*, void*, void*); (*(Enum_t**)e)[0x40 / 4](e, 0, &out);
-    for (u32 k = 0; k < out.n && k < 32; k++) { u32 id = *(unsigned short*)(out.it[k].base + 0x58); u8* part = id ? *(u8**)(g_draw + 0x7F70 + id * 4) : 0; if (part) part[0x2D] = v; }
+    u8* e = EntryOf(geom); if (!e) return; e[0x2D] = v; PartLayers(e, v); struct { u32 n; struct { u8* base; u32 x; } it[40]; } out; out.n = 0; typedef void(__fastcall* Enum_t)(void*, void*, void*); (*(Enum_t**)e)[0x40 / 4](e, 0, &out);
+    for (u32 k = 0; k < out.n && k < 32; k++) { u32 id = *(unsigned short*)(out.it[k].base + 0x58); u8* part = id ? *(u8**)(g_draw + 0x7F70 + id * 4) : 0; if (part) { part[0x2D] = v; PartLayers(part, v); } }
 }
 // test (who=1): whose body is it? Pictures in threes: 0 = as usual, 1 = player 1 hidden in his own view, 2 = the others hidden in his view. Also lists the parts of every 47's body.
 static int g_who;
