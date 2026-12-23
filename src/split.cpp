@@ -354,10 +354,10 @@ static bool Spawn(int who) {
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void TurnSet(), PlayerLines(); static void BotMeasure(); extern int g_bot; static void ContractFrame(); static void DyingFrame(), InvFrame(), TurnHook(), UpgradesHook(), MusicHook(), MenuHooks(), Overlay(IDirect3DDevice9*, IDirect3DSurface9*, int, int), TestOrders(), TestArm(), TestGive(), Errand();
-static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players); static void GuardLine(); static void WarnLine();
+static void NameFrame(), AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players); static void GuardLine(); static void WarnLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); StatsStart(g_n); FindSaved(); SaveBack(); } }
-    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); ContractFrame(); InvFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    NameFrame(); TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); ContractFrame(); InvFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); WarnLine(); }
     oRenderFrame(t, e);
 }
@@ -412,14 +412,14 @@ static bool WindowButton(Pad& q, const char* w) { Pad fresh = q; u32 old = g_sta
 static int State(u8* p); static bool OnTable() { u8* now = (u8*)Current().ptr; return now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; }
 static DWORD g_acted[MAXP + 1];      // when each player last pressed the action button (dying.h)
 static bool InvKey(const char*, bool);
-static float __fastcall hAxis(void* h, void* e) {
+static float __fastcall hAxis(void* h, void* e) { if (g_naming) return 0;
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
     if (Alone()) { float v = oAxis(h, e), a; if ((g_want > 1 || g_bot > 1) && Readable((void*)w, 8) && !strncmp(w, "Move", 4) && OnTable()) for (int i = 1; i <= g_want; i++) { Pad& q = PadOf(i); if (q.on && PadAxis(q, w, &a) && fabsf(a) > fabsf(v)) v = a; } return v; }      // last mission: everybody's stick helps to wake him up
     const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
-static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { g_skipFilms = OptNum(O_FILMS);
+static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { g_skipFilms = OptNum(O_FILMS); if (g_naming) return false;
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4))) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
     if (Alone()) { const char* c = *(const char**)h; int skip = OptNum(O_FILMS); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
@@ -940,6 +940,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "lights.h"
 #include "hunt.h"
 #include "overlay.h"
+#include "names.h"
 #include "dying.h"
 #include "contracts.h"
 #include "bombs.h"
