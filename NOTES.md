@@ -484,4 +484,15 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 
 **Size of the interface.** The owner's real complaint was this, not the missing sizes: the game draws everything in dots. `UiScale()` = the smaller of width/1024 and height/768, option "In-game display size" (`uiscale`, Original or Scaled to screen).
 - *In-game display:* done, with one, two and four players (`hHud`, `hSprites`).
-- *Menus:* **open.** Seen: they are laid out for 1024x768; their own cameras stand at ((W-1024)/2, (H-768)/2, 0), rows 0 0 1 / 0 1 0 / 1 0 0, +0xA4 = 2.414 = cot 22.5 degrees. Tried without success: +0xA4 or the matrix in the draw record (no effect, it is read again), longer axes in `hGetXf` (acts, but text grows by about the third power and drifts), moving that camera along z (no size change), the display's way through `hDraw`/`hSprites` (menus never come through it). The owner does not want cameras touched. Next: find what the menus' windows call to draw (guide: `ZWINOBJ::Draw`, PC class table) and scale place and size there; the mouse has to follow (guide: `menuportoverridesdl.cpp`).
+- *Menus:* done the same evening. They are laid out for 1024x768 and only moved to the middle of a bigger screen. Each window works out place and size once, keeps them and hands them to the draw buffer every frame (guide: `ZWINOBJ::Draw`; PC slot 4 of ZDrawBufferSimple 0x7619AC = 0x4751D0). `hSprites` makes both bigger around the middle while a menu is up (`MenuUp`: main menu, pause, inventory, briefing). The mouse pointer is such a window too, so it grows and moves with them.
+- Tried before, all wrong: the menus' own cameras (record +0x48, +0xA4: no effect; longer axes: text grows by about the third power; moving them: nothing). The owner does not want cameras touched.
+- **Map (8) left at its own size:** it fills the screen, bigger it shows only a piece.
+- **Mouse pointer:** `ZWINDOWS::SetMousePos` is 0x551C80 (slot 0x298, position +0x60/+0x64). `hMouse` keeps it in the part that is seen, the middle 1/k (run um10: visible in the main menu).
+- **Open:** clicking with a real mouse was not tried; by the guide it uses the same coordinates as the windows. Not looked at with scaling: results page, newspaper, inventory, weapon upgrades.
+
+| Run | What | Result |
+|---|---|---|
+| ui2, solo4 | display, two players and one | right |
+| um7 | main menu, profile page, 2560x1440 full screen | right size, centred |
+| um8 | pause, map, briefing | pause and briefing right, map too big -> left out |
+| bare3 | mission 4 without any setting, 2560x1440 full screen | four players, 58 frames per second |

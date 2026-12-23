@@ -29,7 +29,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_EXTRA, "slim", "Simpler shadows when slow", 0, "" },
     { PG_EXTRA, "lod", "Simpler distant models", 0, "" },
     { PG_EXTRA, "rank", "Show current rank", 1, "" },
-    { PG_EXTRA, "uiscale", "In-game display size", 1, "Original|Scaled to screen" },
+    { PG_EXTRA, "uiscale", "Interface size", 1, "Original|Scaled to screen" },
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
     { PG_NAMES, "colour1", "Colour of player 1", 0, COLOURWORDS }, { PG_NAMES, "colour2", "Colour of player 2", 1, COLOURWORDS }, { PG_NAMES, "colour3", "Colour of player 3", 2, COLOURWORDS }, { PG_NAMES, "colour4", "Colour of player 4", 3, COLOURWORDS },
     { PG_NAMES, "tags", "Show names", 1, "" },

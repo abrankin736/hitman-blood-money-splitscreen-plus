@@ -146,8 +146,8 @@ static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views 
     }
     return best;
 }
-// Size of the display. The game lays it out in dots, so at 2560x1440 it is tiny. Every piece is made bigger where it is handed to the draw buffer (hSprites). The menus are made for 1024x768 and only moved to the middle of a bigger screen; they are drawn another way and still have the game's own size (tries: NOTES.md).
-static bool ScaleUi();
+// Size of the display. The game lays it out in dots, so at 2560x1440 it is tiny. Every piece is made bigger where it is handed to the draw buffer (hSprites). The menus are made for 1024x768 and only moved to the middle of a bigger screen; they go the same way.
+static bool ScaleUi(), MenuUp(); static bool g_mission;      // a mission's level is loaded, not the main menu
 static float UiScale() { int* s = (int*)(*(u8**)0x81F820 + 0x84); float k = min(s[0] / 1024.0f, s[1] / 768.0f); return k > 1 && ScaleUi() ? k : 1; }
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
 typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
@@ -574,7 +574,7 @@ static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractO
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void PlayersWant() { int n = max(1, min(MAXP, OptNum(O_PLAYERS))); if (n != g_want) { Log("players wanted: %d instead of %d", n, g_want); g_want = n; } PadsWant(); }      // the page can change the number at any time; it counts from the next start of a level
-static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); PlayersWant(); } oSceneChange(t, e); }
+static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { const char* at = strstr((char*)sc + 2, "\\M"); g_mission = at && at[2] >= '0' && at[2] <= '9'; g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); PlayersWant(); } oSceneChange(t, e); }
 // ---- everything that happens to a player from outside (hits, bites, orders) must find him as the current 47 ----
 typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand; static float Health(u8* p);      // ZHitman3 slot 0x164 (ClassCommand)
 // ---- guards ----
@@ -805,6 +805,7 @@ static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
 // ZGui (guide: gui.cpp, ClassFrameUpdate) holsters, picks up, opens doors and the small menus for "the current 47" only. It runs here once per player, each time with that player's own state in place:
 // buttons and open menus of ZGui, the lists of the pick-up, action and container menu (guide: ZActionMenuBase, ZContainerMenu). Pause, briefing and map stay common: anybody opens them, through player 1.
 static u8* Gui() { return *(u8**)(GameData() + 0xA50); }
+static bool MenuUp() { static LONG at = -1; static bool up; if (at == g_frame) return up; at = g_frame; up = !g_mission; if (!up) { u8* g = GameData(); g = g ? *(u8**)(g + 0xA50) : 0; up = g && Readable(g, 0x54) && (*(unsigned short*)(g + 0x50) & 0x37); } return up; }      // the main menu, or inventory, pause or briefing in a mission. Not the map (8): it fills the screen already, bigger it shows only a piece
 static constexpr struct { char obj; short at, n; } UI[] = { { 0, 0x10, 0x24 }, { 0, 0x50, 2 }, { 0, 0x60, 0x1C }, { 1, 0x17, 1 }, { 1, 0x1D, 2 }, { 2, 0x49, 1 }, { 2, 0x58, 0x74C }, { 2, 0x7D4, 0x30 }, { 3, 0x49, 1 }, { 3, 0x58, 0x74C }, { 3, 0x7D4, 0x30 }, { 3, 0x808, 8 },
     { 4, 0x30, 0x5EC }, { 4, 0x620, 8 }, { 4, 0x62C, 8 }, { 5, 0, 8 } };      // of: ZGui, display, pick-up, action, container menu, the menus' common fading
 static constexpr int UiSize() { int n = 0; for (auto& p : UI) n += p.n; return n; }
@@ -930,6 +931,8 @@ static void KeyLabels(u8* o, int i) {
 // there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at depth +0x8C4: +0x8BC, +0x8C0 of the display.
  static float g_zoom, g_edgeX = 1; static float* g_edge;
 static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local, u32 mask) {
+    if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {      // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still points at what it stands on
+        float k = UiScale(); if (k > 1) { float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9]; for (int j = 0; j < 9; j++) b[j] = m[j] * k; return oSprites(t, e, prim, arr, b, q, prio, local, mask); } }
     if (g_zoom <= 1 || !(local & 0xFF) || !m || !p || !g_edge || !g_edge[2]) return oSprites(t, e, prim, arr, m, p, prio, local, mask);
     // Health and alarm bar, compass line and crosshair have a size of their own (guide: SSpriteArrayElementRaw::fScale, +0x5C behind the 12 bytes of the list) that the matrix does not change: so a bigger copy, one per view, because the picture is only drawn later.
     static const int OWN[] = { 0x314, 0x3AC, 0x43C, 0x63C }; static u8 copy[MAXP + 1][4][0x80]; u8* osd = (u8*)g_edge - 0x8BC; u32 at = (u32)((u8*)arr - osd); if (at >= 0x4BC && at < 0x63C) return oSprites(t, e, prim, arr, m, p, prio, local, mask);      // these three fill the picture of a security camera
@@ -950,6 +953,9 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
     if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
 }
+// The mouse pointer (guide: ZWINDOWS::SetMousePos, PC slot 0x298): the game keeps it on the screen; with bigger menus only the middle of its plane is seen, so it is kept there.
+typedef u32(__fastcall* Mouse_t)(void*, void*, float*); static Mouse_t oMouse;
+static u32 __fastcall hMouse(void* t, void* e, float* v) { float k = v && MenuUp() ? UiScale() : 1; if (k <= 1) return oMouse(t, e, v); int* s = (int*)(*(u8**)0x81F820 + 0x84); float q[2]; for (int i = 0; i < 2; i++) { float m = s[i] / 2.0f, r = m / k; q[i] = max(m - r, min(m + r - 2, v[i])); } return oMouse(t, e, q); }
 // ---- test orders (ini: kill=seconds after the others appear, victim=player, restart=seconds) ----
 static void TestArm() { static bool done; if (done || !Ini("arm", 0) || g_n < 2 || GetTickCount() - g_botStart < 2000) return; done = true; static const int T[] = { 0, 2, 5, 0, 7 };      // every player but the third gets something else in his box (display only)
     for (int i = 1; i <= g_n; i++) if (T[i]) { int was = SwitchTo(i); u8* o = Osd(); ((void(__fastcall*)(void*, void*, int))0x660470)(o, 0, T[i]); ((void(__fastcall*)(void*, void*, int, int))0x6605A0)(o, 0, i * 3, i * 11); SwitchTo(was); } Log("test: weapon boxes filled"); }
@@ -1016,6 +1022,8 @@ static bool HookInput() {
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
     if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    { void** v = (void**)0x7619AC; if ((u32)v[4] == 0x4751D0) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); else Log("draw buffer differs: interface not scaled"); }      // ZDrawBufferSimple
+    { static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C }; if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs"); }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)
