@@ -389,3 +389,60 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 - `SliderText`: a slider with a word for every step (`ToggleTextItem`), for example player number, colour, controller. `ToggleTextSimple`: No/Yes. `HM3ToggleOption`: switches in place.
 - `Slider ... Option="MouseSensitivity" Text="Options/TurnSpeed"`, `Option="Vibration"`, `Option="AutoAim"`: rows of the console versions, hidden on the PC by `<Platform>`. Their words are in the text table.
 - `GUIList ... Interface="ButtonConfigurationList"` with `NewButton` ("press a new button"): the page for the keys, a pattern for the controller's buttons.
+
+## 23 December, night: three pages in the Options menu, names, installing (step 2 of PLAN.md)
+
+**How the pages are made** (`options.h`, `menu.h`, `names.h`). `hParse` adds windows to the game's own menu text while it is read (menus 3/8 pause, 4/9 main menu), built from the same rows the game uses: `HM3ToggleOption` boxes, `SliderText` sliders. One list (`OPTION[]`) holds page, key, text, default and words; `options.ini` beside the DLL keeps what was chosen. A `splitscreen.ini` overrules it (tests), and tests write to `options_test.ini`.
+
+**What the PC program taught us**
+- A menu has only 12 pictures for ticks (observed: the 13th ticked box crashed at 0x564F13; the lookup 0x564EC0 returns nothing, its only caller asked for the size of nothing). `hPicture` copes with that, our boxes do without the "Disabled" picture, and long pages have sub-pages ("Names and colours", "Allowed ways to kill").
+- A row is written once when the page opens (0x562550, row +0x94 name of the text). `NameShown` writes it again after a name was typed.
+- 47 gets a hit as message +0xF68 of his own object ("ProjectileHit"; 0x600760): place, shot, weapon, owner. An explosion names the bomb. That is where friendly fire is switched off.
+
+**A serious fault that no test could show:** without a settings file players 2-4 never appeared. `spawn` was read in two places with two defaults (60 and 0), and every test sets it. An installed copy has no settings file. Found by `bare`, a run without any test setting. Now one function (`SpawnAfter`). **Lesson: always make one run the way a player starts it.**
+
+| Run | What | Result |
+|---|---|---|
+| bare | mission 4 without any setting | four views, names over the heads, defaults right |
+| cp4, cp5 | every page, main menu and pause menu | open, all ticks there, the row shows the new name |
+| np2 | 2 players, 4 chosen in the menu, restart | 4 of 4 players in the level |
+| ff1, ff0 | player 2 shoots at player 1 | on: 100 to 62 health in 9 s. Off: "player 2 hit player 1: does not count"; the 18 he lost came from guards (named in the log) |
+| cway | race with only wire and bomb allowed | five rounds, only these two were drawn |
+| coff2 | race switched off in a mission | map starts again, all four back |
+| nam1 | name typed with the stick | works; not tried with a keyboard |
+
+**Installing** (`install/`, `tools/package.sh`): two .bat files with the PowerShell script inside, tried on a made-up game folder in six cases (install, update, remove, remove with one changed file, not installed, somebody else's SDL3.dll, another version of the game). **Not run on the owner's real game**, that is the owner's to do. DXVK 3.2.1 needs a driver with Vulkan 1.4 (its release notes for 3.0 and its wiki page "Driver support"; the read-me said 1.3 at first, which was a guess). Its d3d9.dll is the official file.
+
+**Test runs and a busy PC:** the game needs 30 s to start, or 60 when the PC works on something else. `run_test.py` now gives a run that much longer, counted from the first level change. Speed must not be judged from such runs.
+
+## 23 December, late night: every person remembers every player (step 3 of PLAN.md), the last long waits, statistics (step 5)
+
+**What the original remembers about its one 47** (guide, addresses confirmed on the PC): actor +0x99C seen since, +0x9A0 running since, +0x9A4 at a gate, +0x9A8 sneaking since, +0x9D8 marks; in the script's own values: dress [6], level [0xE] (3 suspicious, 4 threatening), reason [0x12] (4 sneaking, 5 trespassing, 6 running, 7 attacking), target [0x13]. Whoever is both target and in the remembered clothes is attacked on sight, for good. Limits: running 6 s, 1.5 s within 300; sneaking 3 s.
+
+**What was wrong with several players:** there is one such block for each person. Turning to player 2 wiped what he knew about player 1.
+
+**Now** (`split.cpp`: `Track`, `Known`, `TrackTo`, `Notice`, `Turn2`, `hSend`; `memory=0` is the old behaviour, for comparing): each person keeps the block and the clothes for each player, and swaps them when he turns to somebody else. A report over the radio is noted for the player it is about. When his script has chosen its own enemy (a shot he heard, a call for help), he deals with that player (`wants`). The dead are left alone. No limit and no rule of the game was changed.
+
+**The last long waits explained** (`turns.h`, guide: `DoesPriorityRun`, PC 0x466610). Characters wait in 16 queues. Each round the first queue that is not empty gets 256 shares, the next 128 and so on, in whole numbers: from the **tenth** one that is not empty on, the share is 0. One player alone gets there seldom (waits of 1.3 to 3.3 s), four players spread the people over up to 12 queues (12 to 16 s). `TurnFeed` gives each of these queues one turn in every frame, only with 2 or more players (`tail=0`: off). Earlier notes called such a wait a measuring error; that was wrong.
+
+**Staged scenes** (`bot=13`, `hunt.h`): `acts='sec player what; ...'` in order of time, with attack, arm, trespass, run, sneak, calm, die, wear NAME, own, out, in N. With one player the same scene shows how the original does it. Use M03; in M01 everybody trespasses.
+
+**Statistics** (`records.h`): `records.ini` beside the DLL, one part for each name. Added up when a level is left; the mission itself counts at the results page, a race when it is won. Table: Options, Split screen, "Statistics of the players". Tests write to `records_test.ini`.
+
+| Run | What | Result |
+|---|---|---|
+| again0 (`memory=0`) | player 1 attacks and leaves, player 2 attacks and leaves, player 1 comes back | the guard sees him and does nothing; one character waited 15.4 s |
+| again1 | the same with the memory | he recognises player 1 and attacks |
+| again2 | the same with memory, own enemy and `TurnFeed` | the guard follows the one who did it, not the player he happened to deal with; nobody waited over 1 s |
+| again1p | one player, for comparison | **no use:** another guard, who saw nothing |
+| sneak1p | one player sneaks 10 s near a guard | alarm 60, then 70, calm again (level 3, reason 4) |
+| sneak0 (`memory=0`) | player 3 sneaks, the guard dealt with player 2 before | nothing happens |
+| sneak1 | the same with the memory | alarm 60, then 70, calm again, as with one player. **Open:** the reason stays 0 instead of 4 |
+| dead1 | players 1 and 2 attack, player 1 dies | he goes on with player 2 and leaves the innocent player 3 alone |
+| cway2 | race with four hunters, M03 | longest wait 0.77 s (cway before: 16.4), people fall within 31 ms |
+| rec1 | race to 2 points, players called Anna and Ben | points, race and win stand under the right name |
+| rec2 | mission 1 finished with four players | mission and kills under each name, names on the results page |
+| rec4, rec5 | table in the main menu | opens, closes, readable |
+| bare2 | final build, mission 4 without any setting | four players, about 60 frames per second |
+
+**Not proven:** that the wrong way really costs a point (`racefine`). In rec1 the bot's artificial kill belonged to nobody, in pen2 nobody shot, in cway2 only one round was finished. A menu-only run always ends with "the extra players never appeared"; that is no fault.

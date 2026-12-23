@@ -1,0 +1,32 @@
+HITMAN: BLOOD MONEY - SPLIT SCREEN FOR 1 TO 4 PLAYERS
+
+Install
+  1. Close the game.
+  2. Double-click "Install split screen.bat". It finds the game by itself,
+     makes a copy of your saves and adds three files. None of the game's
+     own files is changed.
+  3. Start the game from Steam as always.
+
+Play
+  - Options > Split screen: number of players, names and colours, who can
+    hurt whom, saving a dying partner. You find it in the main menu and in
+    the pause menu.
+  - The number of players counts from the next start of a mission.
+  - Controllers: everybody presses any button on his own one, player 2
+    first, then 3, then 4. Player 1 uses keyboard and mouse, or a
+    controller too if you choose it (then he presses first).
+  - Options > Contracts: a race. Everybody gets the same random target and
+    a way to kill it; whoever does it first gets the point.
+  - Options > Enhancements: things that also help with one player.
+  - Choose a high resolution in Options > Graphics: with four players
+    everybody has a quarter of the screen.
+
+Remove
+  Double-click "Remove split screen.bat". The game is then as before. Your
+  saves are not touched.
+
+Only for the Steam version. Needs a graphics driver with Vulkan 1.4, so
+update the driver first if yours is old. If the game does not start after
+the installation, delete "d3d9.dll" from the game's folder: the split
+screen works without it, only slower.
+Uses SDL 3 and DXVK, see the licences in the folder "files".

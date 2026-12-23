@@ -4,7 +4,7 @@
 #pragma comment(lib, "winmm.lib")
 struct Pad { bool on, run; float lx, ly, rx, ry; u32 now, was; DWORD since[18]; u32 fast, held, rel, tap; };
 enum { B_LT = 0x10000, B_RT = 0x20000 };
-static Pad g_pad[5]; static bool g_wants[5]; static float g_turnSpeed;      // [player]: may he use a pad? (pad1..pad4 in the ini; 0 = none)
+static Pad g_pad[5]; static bool g_wants[5];      // [player]: may he use a pad? (pad1..pad4 in the ini; 0 = none)
 // Every pad the PC shows: 0-3 are Xbox-type pads (XInput), 4-11 anything else Windows lists as a joystick and whose layout is known here, 12-19 what SDL finds (sdl.h; then 0-3 are not read, and of 4-11 only what SDL does not know).
 // A player gets a pad by pressing a button on it. All pads are read on a thread of their own, because asking for an absent one can take long.
 struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 20; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS]; static u8 g_make[DEVS];      // whose letters are on its buttons: 0 Xbox, 1 PlayStation, 2 Nintendo
@@ -39,9 +39,12 @@ static DWORD WINAPI PadThread(void*) {
         }
     }
 }
+static void PadsWant() {      // who may take a controller: at the start and when the page changes it. Who no longer may gives his back
+    for (int p = 1; p <= MAXP; p++) { char k[8]; sprintf_s(k, "pad%d", p); bool may = p <= max(g_want, OptNum(O_PLAYERS)) && (p == 1 ? Opt(O_PAD1) : Ini(k, 1) != 0), was = g_wants[p]; static bool said[MAXP + 1]; g_wants[p] = may; if (!may && g_dev[p] >= 0) { g_claimed[g_dev[p]] = 0; g_dev[p] = -1; memset(&g_pad[p], 0, sizeof g_pad[p]); }
+        if (may != was || (!said[p] && p <= g_want)) { said[p] = true; Log("player %d: %s", p, may ? "may take a controller" : p == 1 ? "keyboard and mouse" : "no controller"); } } }
 static void PadsInit() {
     HMODULE m = LoadLibraryA("xinput1_3.dll"); if (m) XGet = (XGet_t)GetProcAddress(m, "XInputGetState"); InitializeCriticalSection(&g_rawLock); for (int& t : g_twin) t = -1;
-    for (int p = 1; p <= g_want; p++) { char k[8]; sprintf_s(k, "pad%d", p); g_wants[p] = Ini(k, p > 1) != 0; Log("player %d: %s", p, g_wants[p] ? "may take a controller" : p == 1 ? "keyboard and mouse" : "no controller"); } g_turnSpeed = Ini("turn", 100) / 100.0f; Log("controllers: Xbox type %s", XGet ? "ready" : "not available");
+    PadsWant(); Log("controllers: Xbox type %s", XGet ? "ready" : "not available");
     if (!Ini("bot", 0)) CloseHandle(CreateThread(0, 0, PadThread, 0, 0, 0));
 }
 static Raw RawOf(int i) { EnterCriticalSection(&g_rawLock); Raw r = g_raw[i]; LeaveCriticalSection(&g_rawLock); return r; }
@@ -132,7 +135,7 @@ static Pad& PadOf(int player) { static LONG at[5] = { -1, -1, -1, -1, -1 }; Pad&
 static bool PadAxis(Pad& p, const char* n, float* v) {
     static LONG at = -1; static float dt = 1; static LARGE_INTEGER last; if (at != g_frame) { at = g_frame; LARGE_INTEGER q, f; QueryPerformanceCounter(&q); QueryPerformanceFrequency(&f); dt = (float)((q.QuadPart - last.QuadPart) * 60.0 / f.QuadPart); last = q; if (dt > 3) dt = 3; }
     if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx; else if (!strcmp(n, "Analog_Horizontal")) *v = p.lx; else if (!strcmp(n, "Analog_Vertical")) *v = -p.ly; else if (!strcmp(n, "StatUp")) *v = p.ry; else if (!strcmp(n, "StatLeft")) *v = p.rx; else if (!strcmp(n, "StatInA")) *v = p.ly;
-    else if (!strncmp(n, "MapC", 4) || !strncmp(n, "MapM", 4)) { float x = !strcmp(n, "MapCameraRight") ? p.lx : !strcmp(n, "MapCameraLeft") ? -p.lx : !strcmp(n, "MapCameraUp") ? p.ly : !strcmp(n, "MapCameraDown") ? -p.ly : !strcmp(n, "MapMoveUp") ? p.ry : !strcmp(n, "MapMoveDown") ? -p.ry : 0; *v = x > 0 ? x * dt : 0; } else if (!strcmp(n, "TurnHor")) *v = p.rx * fabsf(p.rx) * 14 * g_turnSpeed * dt; else if (!strcmp(n, "TurnVer")) *v = -p.ry * fabsf(p.ry) * 9 * g_turnSpeed * dt; else return false; return true;      // these two are mouse steps per frame
+    else if (!strncmp(n, "MapC", 4) || !strncmp(n, "MapM", 4)) { float x = !strcmp(n, "MapCameraRight") ? p.lx : !strcmp(n, "MapCameraLeft") ? -p.lx : !strcmp(n, "MapCameraUp") ? p.ly : !strcmp(n, "MapCameraDown") ? -p.ly : !strcmp(n, "MapMoveUp") ? p.ry : !strcmp(n, "MapMoveDown") ? -p.ry : 0; *v = x > 0 ? x * dt : 0; } else if (!strcmp(n, "TurnHor")) *v = p.rx * fabsf(p.rx) * 14 * OptNum(O_TURN) / 100.0f * dt; else if (!strcmp(n, "TurnVer")) *v = -p.ry * fabsf(p.ry) * 9 * OptNum(O_TURN) / 100.0f * (Opt(O_INVERT) ? -1 : 1) * dt; else return false; return true;      // these two are mouse steps per frame
 }
 enum Kind { HOLD, TAP, FAST, LONGPRESS, RELEASE, HELD };      // LONGPRESS: once, after a quarter of a second. HELD: from then on until it is let go (guide: actions_new.cpp, eHOLDDOWN)
 // The original console layout (Open Blood Money, pcpadbindings.cpp) on an Xbox pad, with bumpers and triggers changed over so that the right trigger fires.
