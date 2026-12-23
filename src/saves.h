@@ -57,8 +57,9 @@ static void Share(int i) {
     static Kept one, his; Things(1, one); Things(i, his); int n = 0; for (int j = 0; j < one.items; j++) { int need = 0, has = 0; for (int q = 0; q <= j; q++) need += one.item[q].tmpl == one.item[j].tmpl; for (int q = 0; q < his.items; q++) has += his.item[q].tmpl == one.item[j].tmpl; if (has < need) one.item[n++] = one.item[j]; }
     one.items = n; if (!n) return; int was = SwitchTo(i); u8* sys = *(u8**)0x81F820; bool locked = sys[0x953] != 0; if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0); int given = Hand(i, one); if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0x8 / 4])(sys, 0); SwitchTo(was); Log("player %d gets %d of %d things that only player 1 had", i, given, n);
 }
+static struct { bool on; int stat[MAXP + 1][S_N], total[S_N]; } g_statKept[8];      // the statistics per player at the time of each save
 static void Keep(int slot) {
-    if (slot < 0 || slot >= 8) return; for (int i = 1; i <= MAXP; i++) memset(&g_kept[slot][i], 0, sizeof(Kept));
+    if (slot < 0 || slot >= 8) return; for (int i = 1; i <= MAXP; i++) memset(&g_kept[slot][i], 0, sizeof(Kept)); CountFor(0, 0); g_statKept[slot].on = true; memcpy(g_statKept[slot].stat, g_stat, sizeof g_stat); memcpy(g_statKept[slot].total, g_statTotal, sizeof g_statTotal);
     for (int i = 2; i <= g_n; i++) { Kept& k = g_kept[slot][i]; u8* p = P[i].geom; k.on = true; ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, k.grp, k.grp + 9); ((GetXf_t)0x4E5370)(p, 0, k.own, k.own + 9);
         k.health = *(float*)(p + 0xFA4); u8* s = *(u8**)(p + 0xFD0); k.suit = s && Readable(s, 8) ? IdOf(*(u8**)(s + 4)) : 0; k.hats = max(0, min(3, *(char*)(p + 0xFF4))); memcpy(k.hat, p + 0xFDC, sizeof k.hat); k.bloody = p[0x1344] != 0;      // guide: m_aAccessoryGeoms, m_iNumAccessoryGeoms, m_bBloodyDress
         void* h = InHand(i); Things(i, k);
@@ -82,11 +83,12 @@ static void TestDiffer() {
     Table* g = Geoms(); for (u32 k = 0; k < g->n && n < 8; k++) if (g->id[k] >= 0) { u8* o = *(u8**)(g->data + k * 112 + 0x60); const char* c = o && Readable(o, 8) ? ClassName(o) : 0; if (c && strstr(c, "HmAs") && !strstr(GeomName(o), "Hitman")) { Log("test: clothes '%s' %s", GeomName(o), c); suits[n++] = IdOf(g->data + k * 112); } }
     for (int i = 2; i <= g_n; i++) { int was = SwitchTo(i); u8* p = P[i].geom; void* inv = InventoryOf(i); for (int t : GUNS) if (!used[t]) { used[t] = true; ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ((Name_t)0x648CA0)(t)); if (Carried(i, t)) break; }
         if (i == 2) *(float*)(p + 0xFA4) = 120; if (i > 2 && i - 3 < n) Dress(i, suits[i - 3], false, 0, 0); if (i == 4) { u8* gun = 0; EachItem([&](u8* b, u8* o, int who) { if (who == 4 && IsKind(o, 0x771B64 + 0x38) && !strncmp(GeomName(o), "W", 1)) gun = o; }); if (gun) { *(int*)(gun + 0x94) = 3; (*(void(__fastcall***)(void*, void*, void*, int))p)[0x510 / 4](p, 0, gun, 0); } } SwitchTo(was); }
+    for (int i = 1; i <= g_n; i++) g_stat[i][S_KILLS] = i, g_stat[i][S_FIRED] = 10 * i, g_statTotal[S_KILLS] += i, g_statTotal[S_FIRED] += 10 * i;
     Belongings("test: made different");
 }
 typedef bool(__fastcall* Save_t)(void*, void*, void*, void*); static Save_t oSave;      // 0x45E770 ZEngineDataBase::SaveGame
 static bool __fastcall hSave(void* t, void* e, void* a, void* b) {
-    if (g_n < 2 || !Ini("saves", 1)) { if (g_slot >= 0 && g_slot < 8) memset(g_kept[g_slot], 0, sizeof g_kept[0]); return oSave(t, e, a, b); } int was = SwitchTo(1); MarksFor(1); Keep(g_slot); Belongings("saving"); bool cut = HideOthers(); bool ok = oSave(t, e, a, b); if (cut) ShowOthers(); SwitchTo(was); if (was != 1) MarksFor(was); Log("saved: %d", ok); return ok;
+    if (g_n < 2 || !Ini("saves", 1)) { if (g_slot >= 0 && g_slot < 8) memset(g_kept[g_slot], 0, sizeof g_kept[0]), g_statKept[g_slot].on = false; return oSave(t, e, a, b); } int was = SwitchTo(1); MarksFor(1); Keep(g_slot); Belongings("saving"); bool cut = HideOthers(); bool ok = oSave(t, e, a, b); if (cut) ShowOthers(); SwitchTo(was); if (was != 1) MarksFor(was); Log("saved: %d", ok); return ok;
 }
 typedef int(__fastcall* Slot_t)(void*, void*, int); static Slot_t oSaveSlot, oLoadSlot;      // ZSavePC slots 0x44, 0x48; 0x70 = which slot
 static int SlotOf(void* t) { return ((int(__fastcall*)(void*, void*))(*(void***)t)[0x70 / 4])(t, 0); }
@@ -98,5 +100,5 @@ static void SaveHooks() {
 }
 // Called when all players are in the level.
 static void SaveBack() {
-    if (g_want < 2) return; int from = g_load; g_load = -1; if (from < 0 || from >= 8) { for (int i = 2; i <= g_n; i++) __try { Share(i); } __except (1) { Log("sharing player 1's things with player %d failed", i); } Belongings("at the start"); return; } Belongings("copied from player 1"); for (int i = 2; i <= g_n; i++) if (g_kept[from][i].on) { __try { GiveBack(i, g_kept[from][i]); } __except (1) { Log("load: giving things back to player %d failed", i); } } else __try { Share(i); } __except (1) { Log("sharing player 1's things with player %d failed", i); } Belongings("after loading");
+    if (g_want < 2) return; int from = g_load; g_load = -1; if (from < 0 || from >= 8) { for (int i = 2; i <= g_n; i++) __try { Share(i); } __except (1) { Log("sharing player 1's things with player %d failed", i); } Belongings("at the start"); return; } if (g_statKept[from].on) { memcpy(g_stat, g_statKept[from].stat, sizeof g_stat); memcpy(g_statTotal, g_statKept[from].total, sizeof g_statTotal); Log("load: statistics as they were: kills %d %d %d %d, shots %d %d %d %d", g_stat[1][S_KILLS], g_stat[2][S_KILLS], g_stat[3][S_KILLS], g_stat[4][S_KILLS], g_stat[1][S_FIRED], g_stat[2][S_FIRED], g_stat[3][S_FIRED], g_stat[4][S_FIRED]); } Belongings("copied from player 1"); for (int i = 2; i <= g_n; i++) if (g_kept[from][i].on) { __try { GiveBack(i, g_kept[from][i]); } __except (1) { Log("load: giving things back to player %d failed", i); } } else __try { Share(i); } __except (1) { Log("sharing player 1's things with player %d failed", i); } Belongings("after loading");
 }
