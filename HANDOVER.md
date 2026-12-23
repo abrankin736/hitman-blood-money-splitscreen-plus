@@ -37,7 +37,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 | What | Where |
 |---|---|
 | The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow), `options.h` and `menu.h` (options and their page in the game's menus), `dying.h` (last stand, saving), `inv.h` (own inventory), `contracts.h` (the race, rules in `CONTRACTS.md`), `exits.h` (everybody at the exit), `music.h`, `ambient.h` (sounds of places), `lod.h` (detail in small views), `vbuf.h` and `prof.h` (speed), `overlay.h` (text in the game's lettering) |
-| Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen, tags `stage*` |
+| Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen-plus (until 23 December: hitman-blood-money-splitscreen), tags `stage*` |
 | Launcher for the owner | `P\play_two_view_test.bat`: starts the game normally, main menu first |
 | Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
 | Controller library | `W\game\SDL3.dll` (official release 3.4.22, win32-x86; without it the mod uses its older way) |
@@ -125,7 +125,10 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**State on 23 December 2026, late night: steps 1 to 3 and 5 of PLAN.md are built, merged into `main`.** Newest part of NOTES.md: "23 December, late night".
+**Evening of 23 December (newest):** contracts have a new normal type "Kill and escape", every screen resolution can be chosen, the rank so far is shown to each player, shorter words in menus and on screen. Newest part of NOTES.md: "23 December, evening"; rules in `CONTRACTS.md`. The repo is called `hitman-blood-money-splitscreen-plus` now. `tools/package.sh` also makes a zip for sending.
+- Order from here: `PLAN.md`, step 6 (joining and leaving during a mission), then 4 (speed, on a quiet PC), 7 (extras), contracts for one player.
+
+**State before that, 23 December 2026, late night: steps 1 to 3 and 5 of PLAN.md are built, merged into `main`.** Newest part of NOTES.md: "23 December, late night".
 - From the owner's first session with four players, fixed and tested with the bot, **the owner has not tried them yet**: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
 - New since then and tested: contracts race in every mission, everybody at the exit, sounds of places, options page. The two savings that can be seen (`lod`, `selfshadow`) are off, as the owner wants.
 - Step 2: three pages in the options menu (Split screen, Contracts, Enhancements), names and colours, install and remove files. The owner has not installed it yet. Still missing on the pages: button layout, vibration, text size, preparing models while loading.

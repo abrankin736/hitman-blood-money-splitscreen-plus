@@ -39,6 +39,9 @@ For missions and for contracts, kept under each name. Names on the results page.
 ## 7. Extras
 Names and colours over partners, all players on the map, pointing (a button marks a person or place for the others), choice of methods, wrong-method penalty, friendly fire switch, look speed per player, vibration.
 
+## Added by the owner on the evening of 23 December (BUILT)
+Contracts as "Kill and escape" by default, the old race as a choice; every screen resolution; the rank so far for each player; shorter words; a zip for sending; a repo name that covers the enhancements too.
+
 ## Contracts alone
 **Wanted by the owner:** the race for one player, against the clock.
 

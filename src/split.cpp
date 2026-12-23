@@ -395,6 +395,7 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
 static bool g_inTurn;      // a player's own update is running. g_base: whose turn it is otherwise - player 1's, or whoever has the inventory open (it pauses the game and fills the screen)
 static int g_player = 1, g_base = 1; static bool g_invOpen; int g_bot; static volatile LONG g_lastUpd;
 #include "options.h"
+static LONG g_solo = -99;      // the last frame in which the one 47 moved with the camera on him: a mission is running, no film, no pause
 static bool Paused();
 #include "pads.h"
 #include "stats.h"
@@ -556,7 +557,7 @@ static void LooksBad(int i) {      // looksbad2=, from2=, until2=, how2= the sam
     for (int k = 0; k < 2; k++) { auto& q = T[k]; if (i != q.who || g_n < i) continue; float t = (GetTickCount() - g_botStart) / 1000.0f; bool now = t >= q.from && t < q.until; if (now != on[k]) { on[k] = now; Log("test: player %d %s", i, !now ? "is innocent again" : q.how == 1 ? "attacks" : q.how == 2 ? "is armed" : "is off limits"); last[k] = 0; } if (!now) continue;
         if (q.how == 9) continue; *(u32*)(P[i].geom + 0xB7C) |= q.how == 1 ? 0x1000800 : q.how == 2 ? 0x800 : 0x8000000; if (GetTickCount() - last[k] < 500) continue; last[k] = GetTickCount(); ((void(__fastcall*)(void*, void*))0x5EB150)(P[i].geom, 0); } }
 static void __fastcall hUpdate(void* t, void* e) {
-    int i = IndexOf(t); if (g_spawnAt && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; } if (i) P[i].updates++, CountFor(0, 0); if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); static bool alone = Ini("bot", 0) == 13; if (g_inTurn || (i == 1 && alone)) LooksBad(1); if (i) CountFor(1, 1); g_inTurn = false; return; }
+    int i = IndexOf(t); if ((g_spawnAt || g_n < 2) && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; if (near_) g_solo = g_frame; } if (i) P[i].updates++, CountFor(0, 0); if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); static bool alone = Ini("bot", 0) == 13; if (g_inTurn || (i == 1 && alone)) LooksBad(1); if (i) CountFor(1, 1); g_inTurn = false; return; }
     static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); MarksFor(i); g_inTurn = true; oUpdate(t, e); LooksBad(i); CountFor(i, i); g_inTurn = false; SwitchTo(was); if (was != i) MarksFor(was);
 }
 // ---- the level ends: let go of every 47 before the game deletes them ----
@@ -564,7 +565,7 @@ static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player:
 static bool g_two; static bool Paused();      // this frame shows several views
 static void ClothForget();
 static void *g_inHand[MAXP + 1], *g_hadLast[MAXP + 1];      // what each has in his hand, and had last
-static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(); static void MapClose(); static void ZonesForget(); static void BombsForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void RecKeep(); static void LetGo(const char* why) {
+static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(), PlayersHurt(); static void MapClose(); static void ZonesForget(); static void BombsForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void RecKeep(); static void LetGo(const char* why) {
     Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); RecKeep(); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); BombsForget(); EarsForget(); LightsForget(); MeshForget();
     ClothForget(); memset(g_inHand, 0, sizeof g_inHand); memset(g_hadLast, 0, sizeof g_hadLast); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = SpawnAfter();
 }
@@ -792,7 +793,7 @@ static void HitBy(int i, u32* data) {      // for the log: who hurt player i, an
 }
 static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
     int i = g_n > 1 ? IndexOf(t) : 0; if (!i) return oCommand(t, e, msg, data);
-    if (!Opt(O_HURT) && (short)msg == *(short*)((u8*)t + 0xF68) && Readable(data, 24) && ((u32*)data)[2] && ((u32*)data)[3]) {      // "ProjectileHit" (guide: SHitInfo: place, shot, weapon, owner; PC 0x600760). An explosion names the bomb as its owner. His own bomb still hurts him
+    if (!PlayersHurt() && (short)msg == *(short*)((u8*)t + 0xF68) && Readable(data, 24) && ((u32*)data)[2] && ((u32*)data)[3]) {      // "ProjectileHit" (guide: SHitInfo: place, shot, weapon, owner; PC 0x600760). An explosion names the bomb as its owner. His own bomb still hurts him
         u32 ref = ((u32*)data)[3]; int by = ByRef(ref); if (!by) if (u8* b = GeomOf(ref)) by = BombOf(b); if (by && by != i) { static DWORD last; if (GetTickCount() - last > 500) { last = GetTickCount(); Log("player %d hit player %d: does not count", by, i); } return 0; } }
     float h = Health((u8*)t); int was = SwitchTo(i), ui = g_uiOf; if (g_mapOf) UiSwap(i); int r = oCommand(t, e, msg, data); if (g_mapOf || g_uiOf != ui) UiSwap(ui); SwitchTo(was);      // a hit closes the map: his own, not somebody else's (guide: TakeDamage)
     if (P[i].geom && Health(P[i].geom) != h) Log("player %d was hurt: health %.0f -> %.0f, state %d", i, h, Health(P[i].geom), State(P[i].geom)), HitBy(i, (u32*)data); return r;
@@ -984,6 +985,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "menu.h"
 #include "prof.h"
 #include "turns.h"
+#include "res.h"
 #include "upgrades.h"
 #include "music.h"
 #include "ambient.h"
@@ -1008,7 +1010,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)

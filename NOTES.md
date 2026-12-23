@@ -446,3 +446,23 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 | bare2 | final build, mission 4 without any setting | four players, about 60 frames per second |
 
 **Not proven:** that the wrong way really costs a point (`racefine`). In rec1 the bot's artificial kill belonged to nobody, in pen2 nobody shot, in cway2 only one round was finished. A menu-only run always ends with "the extra players never appeared"; that is no fault.
+
+## 23 December, evening: kill and escape, all resolutions, rank, shorter words
+
+**Contracts, new normal type "Kill and escape"** (`racerules=0`; wish of the owner, rules in `CONTRACTS.md`). State `C_FLEE` in `contracts.h`; `PlayersHurt()` decides about friendly fire; exits are the places of the mission's "Escape" actions; the real exit action works too (`exits.h`). The first version is "First to kill" (`racerules=1`).
+
+**Resolutions** (`res.h`). *Cause (read in the program):* at 0x48BAC0 the driver's sizes are only kept if they are on a fixed list of 16 (0x7F5D68), up to 1920x1200 and 2560x1600. 2560x1440 and everything ultrawide is missing. *Now:* `hModes` in place of slot 0x7628EC+0x164 gives every size the driver has from 800x600 up (20 bytes each, our own array). In window mode it is limited to the size of the desktop, plus the game's own 16. The text behind the size ("16:9") is made at 0x6952C2 and only knew four shapes; ours is worked out from the size.
+
+**Rank** (`contracts.h`: `RankOf`, `RankText`). The game's names are not loaded during a mission ("** ERROR **"), so the 49 names are copied into the code. The original counts witnesses at 0x6AC280 (guide `AddWitness`): whoever sees 47 attack, drag, pick a lock, hold somebody or carry a visible weapon, and whoever sees through his clothes. `hWitness` notes for which player that was. For the team's rank all of them count.
+`play.sh` with `behind` and `mishap` kills without anybody seeing it, which gives Silent Assassin; with `give=1` witnesses appear at once.
+
+| Run | What | Result |
+|---|---|---|
+| flee1 | two players, M03, kill and escape, then the marked one dies | 1 point and restart; no point and restart |
+| flee2 | three bots with guns | marked player shot by the others, no point, restart |
+| flee3 | four players, clean kill | Silent Assassin, 2 points, restart, second round |
+| ff1 | friendly fire during the hunt | **no use:** nobody had a gun |
+| ff2 (`give=1`) | the same with guns | every hit of player 2 on player 1 refused; both were hurt by guards; player 1 went down and came back with full health |
+| res1, res2 | Graphics page, resolution row | 22 sizes incl. 2560x1440, the present size is found, no jump to 800x600 |
+| mn1 | menu | **my mistake:** `scene=` without a value crashes the game while loading. Leave it out |
+| mn2 | menu | keys too early, the menu came later than usual; use `94DA1A5...` instead of `4DA1A5...` |

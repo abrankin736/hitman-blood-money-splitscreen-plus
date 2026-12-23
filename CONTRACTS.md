@@ -1,15 +1,31 @@
 # Contracts mode
 
-Idea of the owner (2026-12-23). The first version is a **race** (`src/contracts.h`): somebody on the map is the target and has to die in a given way. Whoever does that first gets a point; whoever has enough points first wins.
+Idea of the owner (2026-12-23). Everything is in `src/contracts.h`. Somebody on the map is the target and has to die in a given way. There are two types (option "Type", `racerules`):
+
+- **Kill and escape** (0, the normal one, wish of the owner of the same evening): the killer is marked and has to reach the exit before the others stop him.
+- **First to kill** (1, the first version): the kill itself gives the point.
+
 What was tested and what was not is in `HANDOVER.md`. The older idea, contracts made by playing them, is at the end.
 
-## How it plays
+## Kill and escape
 
-1. Switch it on in Options > Split screen: "Contracts: race for random targets". It starts in the mission you are in. At least two players.
+1. Friendly fire is off, whatever the option on the Split screen page says. Target, method and tools as below, points 1 to 3.
+2. Right method: the killer is marked and friendly fire is on for everybody. He sees a green mark at the nearest exit, the others a red one over him.
+3. He is within 2.5 m of the exit, or uses the exit's own action: 1 point, or 2 if his own rank is Silent Assassin or Professional. Then the map restarts, or he has won.
+4. He goes down first: nobody scores, the map restarts.
+5. Anybody else who goes down is back at his start after five seconds with full health, during the hunt and during the chase.
+6. Wrong method, or nobody's doing: no point, the map restarts.
+
+**His own rank** is the original's rule (0x6CFE80, guide `CalculateRating`) fed with his own deeds: `RankOf`. Witnesses are the people the original itself notes (0x6AC280, `AddWitness`), kept per player. The same number is shown above the health display.
+**Exits** are the places of the mission's own "Escape" actions (`FindExits`), so each mission keeps its own. A mission without one falls back to "First to kill".
+
+## First to kill
+
+1. Switch it on in Options > Contracts: "Contracts mode". It starts in the mission you are in. At least two players.
 2. Three seconds after the start a target and a way are drawn. Everybody sees the name, the clothes, the way, the points and a red mark over the target with the distance; beside or behind the player the mark is an arrow at the edge of the view.
 3. Everybody gets what the way needs (fiber wire, poison syringe, knife, bomb with remote). If the mission does not know the thing, another way is drawn.
 4. Right way: one point. Wrong way, or nobody's doing: no point. Either way a new target follows.
-5. After every target the map starts again. Option "next target on the same map" leaves it as it is.
+5. After every target the map starts again. Option "Keep the map" leaves it as it is.
 6. A player who goes down is back where he started after five seconds, with full health. If somebody dies for good all the same, the map starts again and nobody gets a point.
 7. After five minutes (`contracttime`) any way counts.
 8. Points to win: slider in the options, 1 to 20, normally 5. The winner is shown for 15 seconds, then a new race begins.
@@ -35,11 +51,11 @@ Nobody can leave and the mission cannot be won or lost while it runs, so **no mo
 - Role and map picture: 0x6A47E0. Person: role +0x900, clothes +0x904, +0xA3F bit 8 = accident.
 - Every hit is message 0x921 with the weapon, the bone and the kind of damage. Wire, syringe and explosions also come through `WeaponUsed` (0x6ADC00).
 - Held back: MissionFailed 0x6ABF00, MissionCompleted 0x6ABA80, **MissionCompleted2 0x6AEC80, which writes money and progress into the profile**, and every action called "Escape".
-- Ours, not the game's: points, the five seconds, the time limit, 12 m between a new target and the nearest player.
+- Ours, not the game's: points, being marked, the 2.5 m at the exit, the five seconds, the time limit, 12 m between a new target and the nearest player.
 
 ## Settings for tests
 
-`contracts=1 samemap=1 racepoints=3` (or `points=`), `way=` 0 any, 1 gun, 2 head, 3 wire, 4 poison, 5 knife, 6 thrown, 7 accident, 8 bomb, `contracttime=` seconds, `seed=`, `contractlist=1` lists everybody who could be the target.
+`contracts=1 racerules=0 (1 = First to kill) samemap=1 racepoints=3` (or `points=`), `way=` 0 any, 1 gun, 2 head, 3 wire, 4 poison, 5 knife, 6 thrown, 7 accident, 8 bomb, `contracttime=` seconds, `seed=`, `contractlist=1` lists everybody who could be the target.
 With `bot=12` all four hunt the target; in scripts (`bot=15`) `@target` is the target's name.
 
 ## Later: contracts made by playing

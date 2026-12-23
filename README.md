@@ -1,7 +1,7 @@
-# Hitman: Blood Money - local split screen
+# Hitman: Blood Money - Split Screen Plus
 
 A mod for up to 4 players on one PC, in one running copy of the game. Every player is a 47 with his own view, camera and
-controller. No networking.
+controller. No networking. It also adds a contracts mode, every screen resolution and a page of enhancements that help with one player too.
 
 It is a stand-in `dinput8.dll` that changes the running game in memory. The game's own files are not modified, and Steam's
 ownership check stays as it is.
@@ -47,42 +47,47 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Option | At first | What it does |
 |---|---|---|
 | Players | 4 | 1 to 4, from the next start of a mission |
-| Player 1 plays with | keyboard and mouse | or a controller; then player 1 presses a button first |
-| Dying players can be saved | on | press the action button beside them and stay for three seconds |
-| Slow motion when somebody is dying | off | as in the game with one player; it slows everybody down |
-| Everybody must be at the exit to leave | off | "Escape" is refused until all players are within 10 m of whoever presses it |
-| Players can hurt each other | on | off: shots and explosions of the others do nothing to a player; his own bomb still does |
-| A warning guard for every player | on | the guard who tells you off first comes for each player, not only for one |
-| Guards share out the players | on | guards who fight spread over the players instead of all taking the same one |
+| Player 1 controls | keyboard and mouse | or a controller; then player 1 presses a button first |
+| Revive downed players | on | press the action button beside them and stay for three seconds |
+| Slow motion when downed | off | as in the game with one player; it slows everybody down |
+| All players needed at exit | off | "Escape" is refused until all players are within 10 m of whoever presses it |
+| Friendly fire | on | off: shots and explosions of the others do nothing to a player; his own bomb still does |
+| Warning guard for each player | on | the guard who tells you off first comes for each player, not only for one |
+| Guards split between players | on | guards who fight spread over the players instead of all taking the same one |
 | Names and colours | | a page of its own: a name for everybody (typed, or put together with the stick), a colour, names over the other players |
 
 **Contracts** (see below)
 
 | Option | At first | What it does |
 |---|---|---|
-| Race for random targets | off | switches the race on, also in the middle of a mission |
+| Contracts mode | off | switches it on, also in the middle of a mission |
+| Type | Kill and escape | or First to kill |
 | Points to win | 5 | 1 to 20 |
-| Next target on the same map | off | no restart of the map between two targets |
-| After this time any way counts | 5 minutes | 1 to 20 minutes |
-| The wrong way costs a point | off | otherwise it only gives no point |
-| Allowed ways to kill | all | a page of its own with the eight ways |
+| Keep the map | off | only for First to kill: no restart of the map between two targets |
+| Any method after | 5 minutes | 1 to 20 minutes |
+| Wrong method costs a point | off | otherwise it only gives no point |
+| Allowed methods | all | a page of its own with the eight ways |
 
 **Enhancements** (also with one player)
 
 | Option | At first | What it does |
 |---|---|---|
-| Inventory without pausing the game | on | a list in your own part of the screen; the others play on |
-| Skip films and cut scenes | off | |
-| Look speed of the controllers | 100 % | 50 to 200 % |
-| Look up and down inverted | off | controllers only |
-| Faster: simpler shadows when it gets slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
-| Faster: simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
+| Inventory without pausing | on | a list in your own part of the screen; the others play on |
+| Skip cutscenes | off | |
+| Controller look speed | 100 % | 50 to 200 % |
+| Invert controller look | off | controllers only |
+| Simpler shadows when slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
+| Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
+| Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs |
+
+**Resolutions:** Graphics > Render options > Screen resolution lists every size the graphics driver offers from 800x600 up. The game itself only knows 16 sizes from 2006 and leaves out 2560x1440 and all ultrawide ones, for example.
 
 ## Contracts
 
-A race for 2 to 4 players (Options > Contracts), in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
+For 2 to 4 players (Options > Contracts), in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
 He or she has to die in the way on the screen: gun, shot to the head, fiber wire, poison syringe, knife in hand, something thrown, accident or bomb.
-Whoever does it first gets a point. The wrong way gives nobody a point. Then the map starts again with a new target, until somebody has enough points.
+Friendly fire is off until then. Whoever makes the kill is marked, friendly fire is on, and he has to reach the exit: 1 point, or 2 with the rank Silent Assassin or Professional. If he goes down first, nobody scores.
+Then the map restarts with a new target, until somebody has enough points. With "Type: First to kill" the kill itself gives the point and nobody has to escape.
 Everybody gets the tool that is needed. Nothing is written into your profile.
 
 - **Fiber wire:** sneak up from behind with the wire in hand, hold the right trigger and let go when you are close.

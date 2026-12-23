@@ -23,6 +23,7 @@
 static struct { u32 btn; float lx, ly, rx, ry; DWORD until; int who, steps, type; DWORD from; } g_play;
 static u8* Named(const char* want, bool person, float* pos, int log = 0) {
     if (!strncmp(want, "@target", 7)) { if (g_c.target && pos) WorldPos(g_c.target, pos); return g_c.target; }
+    if (!strncmp(want, "@exit", 5)) { float to[3]; if (NearestExit(1, to) < 0) return 0; if (pos) memcpy(pos, to, 12); return P[1].geom; }
     char n[120]; strcpy_s(n, want); int nth = 0; bool cls = n[0] == '*'; if (char* h = strchr(n, '#')) { nth = atoi(h + 1); *h = 0; } bool whole = false; if (char* h = strchr(n, '$')) { *h = 0; whole = true; } u8* mgr = *(u8**)0x8B90C0; u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8); u8* first = 0; int found = 0;
     for (u32 k = 0; k < top; k++) { u8* b = ((u8*(__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1); if (!Readable(b, 0x70)) continue; u8* g = *(u8**)(b + 0x60); if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u8**)(g + 4) != b || (person && (*(u32*)g != 0x795334 || ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0) != 1))) continue;
         const char* name = GeomName(g); u8* up = *(u8**)(b + 0x50); u8* pg = person && up ? *(u8**)(up + 0x60) : 0; if (cls) { const char* c = ClassName(g); if (!c || !strstr(c, n + 1)) continue; } else { auto fits = [&](const char* t) { size_t a = strlen(t), b = strlen(n); return whole ? a >= b && !strcmp(t + a - b, n) : strstr(t, n) != 0; }; if (!fits(name) && !(pg && fits(GeomName(pg)))) continue; }
