@@ -9,7 +9,7 @@ static void __fastcall hActRun(u8* a, void* e, u32 who) {
     oActRun(a, e, who); }
 static void ExitText(int W, int H) {      // for a few seconds after somebody wanted to leave
     if (!g_exit.by || g_n < 2 || Paused()) return; if (GetTickCount() - g_exit.at > 6000 || g_exit.by > g_n) { g_exit.by = 0; return; } g_exit.missing &= NotThere(g_exit.by); if (!g_exit.missing) { g_exit.by = 0; return; }
-    char who[60] = ""; for (int i = 1, n = 0; i <= g_n; i++) if (g_exit.missing >> i & 1) sprintf_s(who + strlen(who), sizeof who - strlen(who), "%s%d", n++ ? ", " : "", i);
-    for (int v = 1; v <= g_n; v++) { RECT r = PartOf(v, W, H); r.top += (r.bottom - r.top) * 14 / 100; char t[200]; if (g_exit.missing >> v & 1) sprintf_s(t, "Player %d wants to leave: come to the exit", g_exit.by); else if (v == g_exit.by) sprintf_s(t, "Not everybody is here. Missing: player %s", who); else sprintf_s(t, "At the exit, waiting for player %s", who); OvNotice(r, OvScale(H) * 1.2f, t, 0xFFFFD060); } }
+    char who[100] = ""; for (int i = 1, n = 0; i <= g_n; i++) if (g_exit.missing >> i & 1) sprintf_s(who + strlen(who), sizeof who - strlen(who), "%s%s", n++ ? ", " : "", Who(i));
+    for (int v = 1; v <= g_n; v++) { RECT r = PartOf(v, W, H); r.top += (r.bottom - r.top) * 14 / 100; char t[200]; if (g_exit.missing >> v & 1) sprintf_s(t, "%s wants to leave: come to the exit", Who(g_exit.by)); else if (v == g_exit.by) sprintf_s(t, "Not everybody is here. Missing: %s", who); else sprintf_s(t, "At the exit, waiting for %s", who); OvNotice(r, OvScale(H) * 1.2f, t, 0xFFFFD060); } }
 static bool ExitWaits() { return g_exit.by != 0; }
 static void ExitHook() { void** s = (void**)(0x776C54 + 38 * 4); if ((u32)*s == 0x52ADA0) oActRun = (ActRun_t)PatchSlot(s, hActRun); else Log("way out: action code differs, nobody waits for the others"); }
