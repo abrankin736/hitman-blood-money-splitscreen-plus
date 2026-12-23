@@ -20,5 +20,5 @@ if /i "%ANSWER:~0,1%"=="y" set PAD1=1
 rem A player takes a controller by pressing any button on it. Xbox, PlayStation and Switch 2 Pro pads work.
 rem If player 1 uses one, he presses first, then player 2, and so on. The others appear beside player 1 when a mission has started.
 rem turn = stick turning speed in percent.
-python -I "%~dp0tools\run_test.py" manual 14400 res=1920x1080 mode=1 yaw=0 spawn=60 dx=120 dz=120 players=%PLAYERS% bot=0 pad1=%PAD1% pad2=1 pad3=1 pad4=1 skip=%SKIPFILM% turn=100 shotMs=9000000 shots=9999
+python -I "%~dp0tools\run_test.py" manual 86400 res=1920x1080 mode=1 yaw=0 spawn=60 dx=120 dz=120 players=%PLAYERS% bot=0 pad1=%PAD1% pad2=1 pad3=1 pad4=1 skip=%SKIPFILM% turn=100 shotMs=9000000 shots=9999
 pause

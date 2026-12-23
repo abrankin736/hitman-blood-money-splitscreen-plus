@@ -175,3 +175,22 @@ Guide first again. Addresses are PC, found by matching the guide's names and con
 - **Collision masks** (guide ECollisionMask): background 2, shot 4, sight 0x20, hero 0x40, camera 0x80, NPC 0x100.
 - **More test settings**: `bot=12` everybody hunts (`hunters=` bits, `rounds=`, `apart=`, `duel=player`), `bot=13` staged guard test (`d1..d4=` distances, `flee=` who, `fleeat=` s, `fleeto=` distance, `looksbad= from= how=1 attacks/2 armed/3 off limits until=`, `looksbad2=...`), `gun=` player 1's gun, `sdl=0`, `sdltest=1`, `differ=1`.
 - **Slow runs** (2-3 fps) that night were another program using the graphics card, not the mod: a bot=2 control run was as slow.
+
+## Later that night: hearing, places that watch 47, conversations, black walls
+- **Hearing** (`ears.h`, `ears=1`). The game hears from one camera (guide ZDllSound::RenderFrame), so everybody heard what is around player 1. In GetAudiable (0x4C58B0) a sound that is clearly nearer to another player is now
+  played as it would be for him: same distance and direction from player 1's camera. Player 1's own hearing is unchanged; for the others walls do not muffle. ears1-ears4: moved sounds are really played. How it *sounds* has not been judged by a person. `earslog=1`, `mute=1`.
+- **Places that watch "Hitman"** (`zones.h`, `zones=1`, `slot0=1`): security zones, metal detectors, "is inside" boxes and rooms, swinging doors, the crowd, security cameras. They looked only at player 1 or whoever was current. Addresses in the file.
+  tour12: 33 zones, trigger zones and the metal detector notice player 4. Not tried: what a guard does when an *armed* player 2-4 sets off the detector.
+- **Conversations** (`talk.h`, `talk=1`; guide ZHM3DialogControl). Started by player 4 they locked player 4 but filmed and unlocked player 1, and left black bars in every view (oval4, M12 Oval Office; engine check 52705e: unlocked once too often, after which the next lock would never end).
+  Now the whole conversation is his, the bars are only in his view (camera type +0x1C and viewport +0x164 are kept per player), and a surplus unlock is ignored. talk1, talk4: ok. Strangling from the roof of a lift got the same treatment but has **not** been seen in a run.
+  `AsPlayer(i, f)` is the complete "do this as player i": camera, menus, current 47, scripts' name, slot 0, and everything back afterwards.
+- **Black walls after shots (M13): the mod's own fault, fixed** (`keeplight=1`). Each draw entry has a mark "work out the lights again" (entry +0x30, bits 0x10 and 0x20). After view 1 the mod put the old flags back, which dropped that mark for things only visible in other views; they stayed without light.
+  Black pictures before: 8-14 views per run (blkb-blkg). After: 0 and 1 of 136 (blkk1, blkk2); the 1 is black suits close to the camera. Count them with `python tools/black.py <run>`.
+  Refuted on the way: the limit of 12 lights per object (at most 11 were used, dark4), the shadow pictures, `sync`.
+- **Speed on M13 with four views**: 33 to about 40 fps by leaving out the shadows of bodies on themselves (`selfshadow=2`: only with 3-4 views, once it has been below 50 fps for two seconds, until the next level; 1 always draws them, 0 never).
+- **Players far apart**: 4000 to 11000 units, M02 and M05: everybody in sight is drawn (far4, far5) and 60 fps (sp1, sp2). `farcheck=1` slows the game down, do not measure speed with it.
+  `Blocked(from, dx, dy, dz, ...)` takes a **direction**, not a target point; the first version of the check got that wrong and counted nobody.
+- **Light switch**: the game never offers it as something to use, not even to one player (ls1), so there is nothing to do. M05 has no lift the errand bot can find (lf1).
+- **Lifts** (guide elevator.cpp) ask for the one Hitman only to shake his controller, and for who called; nothing to change.
+- **More test settings**: `bot=14` puts player `tour=` into every zone in turn (`stay=` ms, `tourfrom=`, `tourname=` text in the name), `lightlog=1`, `shadowlog=1`, `relight=1..3`, `poke=ADDR:value,...` (writes into the game's own debug switches).
+- **`tools/all.sh <name> <seconds> ["M00 M02 ..."] [settings]`** plays every mission in turn with four random players. Its first long run did nothing at all: it handed its own first two words on as settings. A run without a RESULT line has not run.

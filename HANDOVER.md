@@ -34,7 +34,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 
 | What | Where |
 |---|---|
-| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots) |
+| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow) |
 | Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen, tags `stage*` |
 | Launcher for the owner | `P\play_two_view_test.bat`: starts the game normally, main menu first |
 | Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
@@ -58,7 +58,8 @@ Commands (Git Bash, from `P/tools`):
 - Do not build while the game is open (it locks the dll). The game stops drawing when its window is not in front.
 - Bots: `bot=2` walk and look, `bot=3` random buttons incl. inventory, map, pause and briefing (`grab=1`: also uses every action the game offers), `bot=4` one player hits out (`attacker=`),
   `bot=5` weapons and pick-up, `bot=6` inventory (`rights=n` items to the right), `bot=7` pause menu, map and briefing, `bot=8` restart by controller, `bot=9` sniper rifles (needs `give=2`).
-  `bot=10` errands, `bot=11` menu keys, `bot=12` everybody hunts, `bot=13` staged guard test (settings in NOTES.md).
+  `bot=10` errands, `bot=11` menu keys, `bot=12` everybody hunts, `bot=13` staged guard test, `bot=14` one player visits every zone (settings in NOTES.md).
+- `tools/all.sh <name> <seconds> ["M00 M02 ..."] [settings]` plays every mission in turn with four random players; `tools/black.py <run>` counts black pictures.
 - `tools/finish.sh` plays mission 1 to its end and on into the next mission; `tools/saveload.sh` saves and loads.
 - `give=1` a different gun for each player, `give=2` a different sniper rifle for each player.
 - Other ini settings: `seed=n`, `kill=s victim=n`, `restart=s`, `pad1..pad4=0/1`, `turn=%`,
@@ -83,6 +84,11 @@ Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owne
 - **Statistics** of every player on the results page, one rating for all, kept with saves (stat1, save9).
 - Shots of players 2-4 do full damage (hunt12); before, half of them did nothing.
 - Two offenders at once: a guard takes the worse one, if equal the nearer one, and stays with him (ai1-ai5).
+- Each player hears what is around him, not what is around player 1 (ears1-ears4; nobody has listened to it yet).
+- Security zones, metal detectors, trigger boxes, doors and the crowd notice every player (tour12).
+- Conversations belong to whoever starts them; the film bars are only in his view (talk1, talk4).
+- Walls and furniture no longer turn black after shots (blkk1, blkk2). Last mission about 40 fps with four views.
+- Players 4000-11000 apart: everybody in sight is drawn, 60 fps on M02 and M05 (far4, far5, sp1, sp2).
 - Controllers through SDL 3; unplug and plug in again keeps the player (sdl1, with pretend pads).
 - The launcher asks for the number of players; a wrong number and just Enter (= 4) were both tried.
 - M03 and M06 load and run with 4 players, 75 s of random buttons (lv_M03, lv_M06).
@@ -109,9 +115,9 @@ Not proven, or known to be missing. Details in NOTES.md, last section.
 1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
 2. **Can players hurt each other?** They can (duel1). The owner has not decided whether that should stay.
 3. The launcher itself has not been started since it goes through the main menu; the tests take the same way.
-4. Last mission (M13): wall and benches turn black in some views; 20-43 fps with four views.
-5. M02 after the breath change; the rescue button itself (only its function was tested); saving with two pistols in the hands.
-6. Light switch, lift ride, weapon box with a gun in the hand, closet for player 4, hideout.
+4. Last mission (M13): about 40 fps with four views, less in the thick of it (34-37 while everybody shoots).
+5. The rescue button itself (only its function was tested); saving with two pistols in the hands; an armed player 2-4 in a metal detector; strangling from the roof of a lift.
+6. Lift ride, weapon box with a gun in the hand, closet for player 4, hideout.
 7. Weapons in a mission's weapon crate exist once for the whole team; the owner wants it so.
 8. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
 9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails; that is the game's own rule.
