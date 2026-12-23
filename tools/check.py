@@ -3,7 +3,7 @@ import sys, os, re, filecmp
 HERE = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.expanduser('~') + r'\Documents'
 log = os.path.join(DOC, r'Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen\out\runs', sys.argv[1], 'splitscreen.log'); bad = 0
 L = open(log, errors='replace').read().splitlines()
-for what in ('exception', 'engine check failed', 'WRONG TARGET', 'STRETCHED', 'BONE DRAWN OUT', 'BONE TABLE CHANGED', 'GONE', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
+for what in ('exception', 'engine check failed', 'WRONG TARGET', 'STRETCHED', 'BONE DRAWN OUT', 'BONE TABLE CHANGED', 'TEMPLATE CHANGED', 'GONE', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
     h = [l for l in L if what in l and not (what == 'WRONG' and 'WRONG TARGET' in l)]
     if h: bad += 1; print('FAIL %-20s %d times, first: %s' % (what, len(h), h[0][:170]))
 t = [int(m.group(1)) for l in L for m in [re.match(r'\[ *(\d+) f', l)] if m]; s = [int(re.match(r'\[ *(\d+)', l).group(1)) for l in L if '] started' in l]
@@ -15,7 +15,7 @@ if one: print('one player only; fps average %s' % re.findall(r'fps ([\d.]+)', '\
 elif not s: bad += 1; print('FAIL the extra players never appeared')
 else: print('extra players after %.0f s, then %.0f s of play; fps lowest %s, average %s' % (s[0] / 1000, (t[-1] - s[-1]) / 1000, min(fps, default='-'), '%.0f' % (sum(fps) / len(fps)) if fps else '-'))
 # characters' turns (turnlog=1, on in t.sh): the first seconds after the level has started do not count
-w = [(int(m.group(1)), int(m.group(2))) for l in L for m in [re.match(r'\[ *(\d+) f.*turns: .*longest wait (\d+) ms', l)] if m]; w = [x[1] for x in w if x[0] > (s[-1] if s else 0) + 6000]
+w = [(int(m.group(1)), int(m.group(2))) for l in L for m in [re.match(r'\[ *(\d+) f.*turns: .*longest wait (\d+) ms', l)] if m]; stop = [int(m.group(1)) for l in L for m in [re.match(r'\[ *(\d+) f.*(paused: one view|running: all views)', l)] if m]; w = [x[1] for x in w if x[0] > (s[-1] if s else 0) + 6000 and not any(0 <= x[0] - q < 2500 for q in stop)]      # nobody moves while the game is paused: that is not waiting
 if w: slow = max(w) > 4000 or sorted(w)[len(w) // 2] > 1000; bad += slow; print('%scharacters wait for their turn: longest %d ms, usually %d ms (one player on the original turn time, M03 with shooting: longest 1625, usually 297; with the old fault 20156 and 4891)' % ('FAIL ' if slow else '', max(w), sorted(w)[len(w) // 2]))
 fall = sorted(int(m.group(1)) for l in L for m in [re.search(r'is dead (\d+) ms after the last hit', l)] if m)
 if fall: print('%d people shot; from the last hit to the fall: middle %d ms, longest %d ms (a long one can also be somebody who lived on and died of something else)' % (len(fall), fall[len(fall) // 2], fall[-1]))

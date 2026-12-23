@@ -295,3 +295,37 @@ The list is drawn with the measures and colours of the game's inventory window (
 
 **Round through all missions with the finished state** (reg_M00-reg_M13, reg2_M08, reg2_p1; four random players 30 s each, one player in M01): no crash, saves unchanged, lowest 35-49 fps.
 In M03, M08 and M09 the check first said `STUCK`: the bot had the briefing or the map open. It no longer counts while the game is stopped.
+
+## The owner's first session with four players (23 December 2026) and what came of it
+
+Log: `local/session4.log` (not in the repo). M03, about ten minutes. Labels as in HANDOVER.md.
+
+**Characters froze or fell seconds later** (my fault, observed and measured). `ValsLine()`, a leftover test line, read the ini file after every character's turn; the scheduler then ran out of time and most of them had to wait. Longest wait for a turn 20156 ms (fall_old), now 922 ms (fall_new); one player in the original: 1625 ms (fall_one). `check.py` fails above 4000 ms or a usual wait above 1000 ms. Test runs now have the sound engine on (mute), because the owner plays with it.
+
+**Holding to throw did not build up strength; 90 bullets in a Silverballer** (observed). The upgrades of player 1's weapon were applied once per player (`upgrades.h`, `upgradesonce=0` = old).
+
+**Music stopped** (derived from the log and mus4). A mission's alarm piece lasts 2:41 in M03 and is played once; with four players the alarm lasts far longer. `MusicAgain()` starts the list again while the tension is still above 90 (`alarmloop=0` = old).
+
+**A 47 is invisible in the others' views while he looks at the map in first person** (observed, fpmap-fpmap8). With the map open the game's camera record takes over a move one view late, so the question "is the camera inside this body?" was asked from the previous view. `CamRecord()` (`camrecord=0` = old).
+
+**First person changes the lighting for the others** (observed, fpl1-fpl7). Entering first person makes a new drawing record; all its parts get layer 0x10 (0x476B70). The light that casts shadows on the body itself is only added to parts of layer 1, so the others saw him without it: head 173/120/79 -> 106/61/31. `PartLayers()` gives the parts back their usual layer (0x89) in the others' views; now 173/120/79 throughout (`partlayer=0` = old).
+Refuted: lights worked out in the wrong view (`relight=1` changes nothing); the list of finished shadows (+0x587A0) kept over from his own view (it is emptied in every view).
+The shadows on oneself also brighten a body a little (heads 173 instead of 151). `selfshadow=2` switches them off when it is slow: everybody gets a little darker at that moment. That is what the later drop for all four in fpmap was.
+
+**Speed** (all measured in M03, four players, 1920x1080, a shootout).
+- How: `prof=1` (a second thread notes what the main thread is doing), `prof.py` now also names the innermost function. `ab=16` switches between the old and the new way every second *within one fight* and says the average of both (`compare` lines); two separate fights differ too much (35-60 fps with the same build).
+- People have their own cleaner, 0x4783C0 (`ZRenderEntryBonesD3D`). `hCleanup` called it after every view; whoever was not in sight there lost his models and got them again in the next view: 160-260 a frame. Now only the parts that are not about detail levels are done per view (`keeppeople=0` = old).
+- Mark 0x400 of a drawing record ("holes or wounds changed, build them again": 0x477780, 0x477BD0) was put back before every further view (`keepholes=0` = old).
+- New models are copied into one 12 MB buffer (and one of 4 MB for corners), and the game locks all of it every time. DXVK copies what was locked: 26 % of the drawing time. `vbuf.h` locks only the piece. Windows' own Direct3D gets slower from that (26 -> 23 fps: each lock costs about 25 microseconds), so it is only done with DXVK.
+- `Readable()` asked Windows for every key of every player (3 %); a yes now holds for the rest of the frame.
+
+| one and the same fight | old | new |
+|---|---|---|
+| with DXVK (ab_dx) | 34 fps | 52 fps |
+| Windows' own Direct3D, without the pieces (ab_na2) | 41 fps | 46 fps |
+
+**DXVK** 3.2.1 (github.com/doitsujin/dxvk, checksum of the release page compared) lies as `W\game\d3d9.dll` in the test copy only; the owner agreed. Without anything else changed: 26-29 -> 35-44 fps in fights, nothing in quiet scenes. Menus, saving, loading and level change look and work as before (dx_save); 230 MB less free address space (about 900 MB left). To go back: delete or rename that file. It is not in the repo.
+
+**Round through all missions with this build and DXVK** (rg1_*, four random players, 44 s each): all twelve run, lowest 45.9 fps (M06). Two reports were the check's own: M03 counted the pause menu as waiting (`check.py` now leaves pauses out), M12 said STUCK after three tries in 17 s; repeated for 47 s of play (ms2_M12) player 1 walked on nine of ten tries.
+
+**Lines from the heads: still open.** In the owner's picture only the four 47s have the line, all from the same point in the same direction, nobody else. Derived, not proven: one damaged point in the template all 47s are built from. Never seen in a test run. `mesh.h` is meant to watch that template (`meshwatch=1`, `meshlog=1`), but it does not find it yet (`MeshTake` returns early, reason not looked into); it is off.

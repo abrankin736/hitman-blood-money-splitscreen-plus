@@ -122,6 +122,11 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
+**State on 23 December 2026, branch `turns` (not merged into main yet).** The owner's first session with four players brought eight reports; causes and measurements are at the end of NOTES.md.
+- Fixed and tested with the bot, the owner has not tried them yet: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
+- Open: the lines from the heads. Never seen in a test; `src/mesh.h` (off) is an unfinished watcher.
+- Not done: menus of our own and 1/2 players with DXVK, mission end with DXVK (`tools/finish.sh`), README and the list of settings.
+
 Not proven, or known to be missing. Details in NOTES.md, last section.
 
 1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, sound, readability of the display in the 2x2 grid (since enlarged to 160 %).
