@@ -502,6 +502,13 @@ static void ScopeCopy(Player& p, bool save) {
     u8* c = ScopeCam(); if (!c) return; u32& f = *(u32*)(c + 0x2C); u8* b = p.scope; auto move = [&](int at, int n) { if (save) memcpy(b, c + at, n); else memcpy(c + at, b, n); b += n; };
     move(0x3C, 0x18); move(0x164, 0x14); if (save) { p.scopeOn = f & 0x20; if (p.scopeOn) GetXf(c, p.scopeXf); } else { f = (f & ~0x20u) | p.scopeOn | 2; if (p.scopeOn) SetXf(c, p.scopeXf); }
 }
+// Where something lies in a player's picture: -1 to 1 from the middle, to the right and up. Seen through a second camera (above) it lies elsewhere: tags and marks hung beside the one they belong to, so the scope showed a name and nobody under it.
+// What such a scope does not show is put far outside: no name, and an arrow at the edge for marks.
+static void Spot(int v, float f, float rt, float up, float w, float h, float& nx, float& ny) {
+    static int on = Ini("scopetags", 1); Player& p = P[v]; float half = tanf((p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f) / 2); nx = rt / f / half; ny = up / f / half * w / h; u8* c = ScopeCam(); if (!c || !on) return;
+    bool live = v == g_camOf; if (!(live ? *(u32*)(c + 0x2C) & 0x20 : p.scopeOn)) return; float fov = *(float*)(live ? c + 0x40 : p.scope + 4), *port = (float*)(live ? c + 0x164 : p.scope + 0x18); if (!(fov > .001f && fov < 3 && port[2] > .05f && port[3] > .05f)) return;
+    half = tanf(fov / 2); float x = rt / f / half * port[2], y = up / f / half * port[2] * w / h, r = min(port[2] * w, port[3] * h) / h; nx = 2 * port[0] + port[2] - 1 + x; ny = 1 - 2 * port[1] - port[3] + y; if (x * x * w * w / h / h + y * y > r * r) nx = x * 99, ny = y * 99;
+}
 static u8* g_blur;      // the filter set, from whoever aims like that in this level (a player who never did has none)
 static void Blur(bool on, bool always) {      // always: work it out even if the strength is already right (the game itself just set it to 0)
     u8* set = g_blur; if (!set || !*(u32*)(set + 0x60)) return; float v = on ? 1.0f : 0.0f; if (!always && *(float*)(set + 0x34) == v) return;      // +0x34: how strong it is now
@@ -545,10 +552,13 @@ static void __fastcall hCamUpdate(void* t, void* e) {
 static u32& Marks(u8* action) { return *(u32*)(action + 0x48); }
 static void MarkFor(u8* action, int i) { u32& m = Marks(action); m = (m & ~2u) | (m >> (27 + i) & 1) << 1; }
 typedef void(__fastcall* Range_t)(u8*, void*, void*); static Range_t oRange;      // 0x52BDA0 ZAction::FrameUpdate(who)
+// Some things have a rule of the mission's own (guide: CanHitmanOperateGenericAction: M02, M04, M05, M11, M13), and that asks where "the" 47 stands and what he has on him. So the check runs as the player it is about; before, the gas bottle
+// and Agent Smith in M04 were offered to players 2-4 by where player 1 stood: never. rangeas=0: the old fault back.
+static void RangeAs(int i, u8* a, void* e, void* who);
 static void __fastcall hRange(u8* a, void* e, void* who) {
     int i = g_n > 1 ? IndexOf(who) : 0; if (!i || !a[0x4C]) { oRange(a, e, who); return; }      // [0x4C]: the item's first action, which holds the list of all of them (+0x70: number, then pointers)
     u32* near_ = (u32*)(a + 0x5C); u32 n = *(u32*)(a + 0x70), *list = (u32*)(a + 0x74); if (n > 32) n = 32; for (u32 k = 0; k < n; k++) if (list[k]) MarkFor((u8*)list[k], i);
-    near_[0] = Marks(a) >> (23 + i) & 1; near_[1] = P[i].ref; oRange(a, e, who); bool in = false; for (u32 k = 0; k < near_[0] && k < 2; k++) in |= near_[1 + k] == P[i].ref;
+    near_[0] = Marks(a) >> (23 + i) & 1; near_[1] = P[i].ref; RangeAs(i, a, e, who); bool in = false; for (u32 k = 0; k < near_[0] && k < 2; k++) in |= near_[1 + k] == P[i].ref;
     n = *(u32*)(a + 0x70); for (u32 k = 0; k < n && k < 32; k++) if (u8* x = (u8*)list[k]) Marks(x) = (Marks(x) & ~(1u << (27 + i))) | (Marks(x) >> 1 & 1) << (27 + i);
     Marks(a) = (Marks(a) & ~(1u << (23 + i))) | (u32)in << (23 + i); near_[0] = 0; for (int p = 1; p <= g_n && near_[0] < 2; p++) if (Marks(a) >> (23 + p) & 1) near_[1 + near_[0]++] = P[p].ref;      // the game tells these two when the action goes away
     for (u32 k = 0; k < n && k < 32; k++) if (list[k]) MarkFor((u8*)list[k], g_player); static bool told[MAXP + 1]; if (!told[i]) { told[i] = true; Log("items are checked against player %d", i); }
@@ -579,7 +589,10 @@ static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractO
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void PlayersWant() { int n = max(1, min(MAXP, OptNum(O_PLAYERS))); if (n != g_want) { Log("players wanted: %d instead of %d", n, g_want); g_want = n; } PadsWant(); }      // the page can change the number at any time; it counts from the next start of a level
-static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { strncpy_s(g_scene, (char*)sc, _TRUNCATE); const char* at = strstr((char*)sc + 2, "\\M"); g_mission = at && at[2] >= '0' && at[2] <= '9'; if (g_mission) for (const char* k = at; *k; k++) if (!_strnicmp(k, "premission", 10) || !_strnicmp(k, "postmission", 11) || !_strnicmp(k, "_News", 5)) g_mission = false;      // briefing and weapons before a mission, results and newspaper after it are menus
+static void InsteadOf(char* name) {      // test (instead=M04): the first mission chosen in the menu is that one, so that the whole way through results, newspaper and the next mission can be tried with it
+    static char to[8]; static int state; if (!state) { state = 1; char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "instead", "", to, sizeof to, f); if (to[0] != 'M' || strlen(to) != 3) state = 2; }
+    if (state == 1 && !_strnicmp(name, "M01\\M01_MAIN", 12)) { state = 2; memcpy(name, to, 3); memcpy(name + 4, to, 3); Log("test: %s instead of mission 1", to); } }
+static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { InsteadOf((char*)sc + 2); strncpy_s(g_scene, (char*)sc, _TRUNCATE); const char* at = strstr((char*)sc + 2, "\\M"); g_mission = at && at[2] >= '0' && at[2] <= '9'; if (g_mission) for (const char* k = at; *k; k++) if (!_strnicmp(k, "premission", 10) || !_strnicmp(k, "postmission", 11) || !_strnicmp(k, "_News", 5)) g_mission = false;      // briefing and weapons before a mission, results and newspaper after it are menus
     g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); if (sc[1]) MemLine("before the level is left"); g_memDue = true; LetGo("level change"); PlayersWant(); } oSceneChange(t, e); }
 // ---- everything that happens to a player from outside (hits, bites, orders) must find him as the current 47 ----
 typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand; static float Health(u8* p);      // ZHitman3 slot 0x164 (ClassCommand)
@@ -607,6 +620,7 @@ static int ByRef(u32 ref) { for (int i = 1; i <= g_n; i++) if (P[i].ref == ref) 
 struct About { int own;      // while this exists, everything is about player i. During his own turn he already is the current 47, but the scripts' saved name is not his yet.
     Cur was; u8* first; u32 saved[16]; bool on; About(int i) { on = i >= 1 && i <= g_n && (Current().ptr != P[i].geom || (g_slot0 && Slot0() != P[i].geom) || (g_nNames47 && *g_names47[0] != P[i].ref) || (g_owns && Opt(O_WARN) && g_ownOf != i)); if (!on) return; own = g_ownOf; OwnSwap(i); was = Current(); first = Slot0(); if (g_slot0) Slot0() = P[i].geom; Current().ptr = P[i].geom; Current().ref = P[i].ref; for (int k = 0; k < g_nNames47; k++) { saved[k] = *g_names47[k]; *g_names47[k] = P[i].ref; } }
     ~About() { if (!on) return; OwnSwap(own); Current() = was; Slot0() = first; for (int k = 0; k < g_nNames47; k++) *g_names47[k] = saved[k]; } };
+static void RangeAs(int i, u8* a, void* e, void* who) { static int on = Ini("rangeas", 1); About me(on ? i : 0); oRange(a, e, who); }
 static struct Bar { float goal, tense, value, worn; } g_bar[MAXP + 1];      // suspicion bar; worn: how far somebody has seen through his clothes
 // Clothes (guide: ZClothTracker): the game keeps one list of who is inspecting "Hitman's" clothes (game data +0x699C), measures the distance to the current 47 and reports him. So a disguised player 2 was
 // judged by where player 1 stood, and player 1 was blamed. Now every player has his own list: the game makes one when the place is empty.
@@ -701,6 +715,7 @@ static bool Rather(Guard* g, int i, DWORD now) {      // does he leave the playe
 static bool Angry(Guard* g) { return g->mad && g->mad == g->who; }      // still after his man, whom he may have lost
 static struct SetOff { void* script; int who; DWORD at; } g_setOff[64]; static int g_setOffs;      // hScriptMsg
 static void ClothForget() { memset(g_cloth, 0, sizeof g_cloth); memset(g_gate, 0, sizeof g_gate); memset(g_may, 0, sizeof g_may); g_mays = 0; memset(g_setOff, 0, sizeof g_setOff); }
+static int g_searchOf; static void* g_searchBy; static bool Searching(void* t) { u32 f = *(u32*)(GameData() + 0x69A0); return f && f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(t, 0); }      // whom the guard at the gate is searching (m_rActorFriskingHM)
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
     if (msg == 0x921 && data) ContractHit((u8*)t, data);
     if (g_gateBox && msg != 0x91F && msg != 0x922) { static int told; if (told++ < 100) Log("gate %p: order %lx to guard %p (%s) about player %d", g_gateBox, msg, t, GeomName((u8*)t), data && Readable(data, 4) ? ByRef(data[0]) : 0); }
@@ -722,6 +737,10 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
     if (msg == 0x91F && g_memory && !g_atGate && !g_zoneOf && !g_inTurn && data && Readable(data, 40) && (i = ByRef(data[5])) != 0 && i != g->who) {
         bool busy = (g->grudge && (g->sees >> g->who & 1)) || Angry(g) || g->talks; static int told; if (told++ < 200) Log("guard %p is told about player %d (kind %lu, level %lu, clothes %lx) while after player %d%s", t, i, data[0], data[6], data[7], g->who, busy ? ", stays with him" : "");
         if (!busy) { Turn2(g, i, sender); g->last[i] = now; About a(i); return oSend(t, e, msg, data, sender); } if (data[0] == 36 && data[7]) g->known[i] = data[7]; if (data[0] == 36 || data[0] == 17) return 0; }      // busy: he only remembers the description (36: "lost him"); a call for help against another one (17, guide: ZFightController) goes to somebody who is free
+    // A guard who searches somebody finishes that first. When any player walked out of the gate's area the game told "the guard who is searching" (+0x69A0) to stop (0x84E, guide: StopFollowFriskTarget), also while he was searching another one: that one was
+    // never searched again and counted as an intruder further on. The same if somebody in the wrong clothes came along. He now waits: the gate asks again (mark 0x10 off). gateturn=0: the old fault back.
+    if (g_atGate && g_searchOf && g_searchOf <= g_n && g_searchOf != g_atGate && g_searchBy == t && Searching(t) && !Gone(g_searchOf)) { static int on = Ini("gateturn", 1), told; if (told++ < 60) Log("gate: guard %p is searching player %d, order %lx because of player %d %s", t, g_searchOf, msg, g_atGate, on ? "waits" : "goes through"); if (on) { if (msg != 0x84E && g_gateBox) g_gateBox[0x1D8] &= ~0x10; return 0; } }
+    if (g_atGate && msg == 0x846) g_searchOf = g_atGate, g_searchBy = t;
     if (g_atGate) { i = g_atGate; if (g->who != i) { if ((g->grudge && (g->sees >> g->who & 1)) || Angry(g)) {      // busy with an offender. The gate has already noted "this guard is searching somebody" (+0x69A0); left like that, no gate would ever search anybody again
             if (msg == 0x846) { *(u32*)(GameData() + 0x69A0) = 0; if (g_gateBox) g_gateBox[0x1D8] &= ~0x10; } return 0; } Turn2(g, i, sender); } g->last[i] = now; About a(i); return oSend(t, e, msg, data, sender); }      // a gate tells him to search player i
     if (g_zoneOf) { if (g->who != g_zoneOf && !(g->grudge && (g->sees >> g->who & 1)) && !Angry(g)) Turn2(g, g_zoneOf, sender); About a(g->who); return oSend(t, e, msg, data, sender); }      // somebody busy with an offender hears it too, but stays with his man
@@ -1133,6 +1152,10 @@ static void WhoTest() {
 static void CamRecord(int side) {
     static int on = Ini("camrecord", 1); u8* e = g_cam ? EntryOf(CamGeom()) : 0; if (!e) return; float x[12]; GetXf(CamGeom(), x); float* r = (float*)(e + 0x48); bool late = fabsf(r[9] - x[9]) + fabsf(r[10] - x[10]) + fabsf(r[11] - x[11]) > 0.5f; static int said[2]; if (late && said[g_mapOf != 0]++ < 6) Log("camera record of view %d is late: at %.0f %.0f %.0f instead of %.0f %.0f %.0f, map %d; axes %.2f %.2f %.2f and %.2f %.2f %.2f", side, r[9], r[10], r[11], x[9], x[10], x[11], g_mapOf, r[0], r[1], r[2], x[0], x[1], x[2]);
     if (on && late) memcpy(r, x, sizeof x);
+    // the second camera of some scopes has such a record too, and two players may look through one at the same time
+    u8* c = ScopeCam(); if (!c || !(*(u32*)(c + 0x2C) & 0x20) || !(e = EntryOf(c))) return; GetXf(c, x); r = (float*)(e + 0x48); late = fabsf(r[9] - x[9]) + fabsf(r[10] - x[10]) + fabsf(r[11] - x[11]) > 0.5f; static int told; if (late && told++ < 20) Log("scope record of view %d is late: at %.0f %.0f %.0f instead of %.0f %.0f %.0f", side, r[9], r[10], r[11], x[9], x[10], x[11]);
+    if (g_shot) { float* q = (float*)(c + 0x164); Log("  scope of view %d: angle %.3f, picture %.3f %.3f %.3f %.3f aspect %.3f, room %lx %lx, record at %.0f %.0f %.0f", side, *(float*)(c + 0x40), q[0], q[1], q[2], q[3], q[4], *(u32*)(c + 0x15C), *(u32*)(c + 0x180), r[9], r[10], r[11]); }
+    static int fix = Ini("scoperecord", 1); if (fix && late) memcpy(r, x, sizeof x);
 }
 #include "lod.h"
 static void EnterView(int side) {
