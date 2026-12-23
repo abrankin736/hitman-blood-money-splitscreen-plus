@@ -59,6 +59,7 @@ Commands (Git Bash, from `P/tools`):
 - Bots: `bot=2` walk and look, `bot=3` random buttons incl. inventory, map, pause and briefing (`grab=1`: also uses every action the game offers), `bot=4` one player hits out (`attacker=`),
   `bot=5` weapons and pick-up, `bot=6` inventory (`rights=n` items to the right), `bot=7` pause menu, map and briefing, `bot=8` restart by controller, `bot=9` sniper rifles (needs `give=2`).
   `bot=10` errands, `bot=11` menu keys, `bot=12` everybody hunts, `bot=13` staged guard test, `bot=14` one player visits every zone (settings in NOTES.md).
+  `bot=15` plays a small script, `play=`: steps at the top of `src/play.h`; use `tools/play.sh <run> <mission> <players> <seconds> '<script>'`. `tools/gates.sh` tries search gates.
 - `tools/all.sh <name> <seconds> ["M00 M02 ..."] [settings]` plays every mission in turn with four random players; `tools/black.py <run>` counts black pictures.
 - `tools/finish.sh` plays mission 1 to its end and on into the next mission; `tools/saveload.sh` saves and loads.
 - `give=1` a different gun for each player, `give=2` a different sniper rifle for each player.
@@ -95,6 +96,10 @@ Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owne
 - Players 2-4 are drawn, lit and hit wherever they go, also if player 1 was moving when they appeared (sweep7, m13f).
 - Weapon crate, human shield, closet, metal detector and rescue button by every player that was tried (box2, shield2, shield5, closet4, met3, stick1).
 - The small event picture is in every player's own view (pip2, pip4).
+- Search gates: every player is judged by his own clothes, searched one after the other, let through (gate14, gate15, M02).
+- All four ride one lift (lift3). Strangling through the hatch from the roof of a lift, camera only in his view (roof9). The hideout (hide4).
+- M10 way out: "Escape" shows only for those who stand at the exit, and works if any player has the diamonds (exit3).
+- M11: the woman with the swords, the bartender's pistol duel and the woman with the knife, each against player 3, scenes and conversations in his view (eve3, eve5, duel12, duel14, angel1).
 - Ten restarts cost no memory (mem4). The launcher boots to the profile screen and sees the owner's two controllers.
 
 How it works, for whoever changes it:
@@ -103,8 +108,8 @@ How it works, for whoever changes it:
 - **Draw records** live for a frame, but the game cleans up after every pass. `hCleanup` waits until the last view, or the camera's own record is gone in view 3.
 - **`0x475F90` animates only the first 47 it finds.** `hAnimate` does all of them.
 - **"Is he in first person?" `0x5F1030` (table entry 0x540)** reads the camera, which all 47s share. `hFirst` answers per player.
-- **Guards**: each has one player he deals with (`Guard`), who is the current 47 and the scripts' saved name (`About`) while his code and scripts run. He changes over when the
-  old one was out of sight for 3 s or another does worse.
+- **Guards**: each has one player he deals with (`Guard`), who is the current 47 and the scripts' saved name (`About`) while his code and scripts run. He changes over when
+  another does worse, not in the middle of a conversation. How long he stays angry is the game's own rule (NOTES.md, "The untested list"), not a number of ours.
 - **Items, doors, switches** remember only two people each. Their near / out-of-range marks are kept per player.
 - **Things that exist once and are switched per view**: mask camera of scopes and binoculars (`MaskView`), second camera and blur of some rifles (`ScopeView`), map cameras (`MapView`).
   The mask camera must stay in the window's list with 2 or more players: taking it out and back within a frame crashed at `0x4B0267` (bino2).
@@ -116,17 +121,18 @@ How it works, for whoever changes it:
 
 Not proven, or known to be missing. Details in NOTES.md, last section.
 
-1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
+1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, sound, readability of the display in the 2x2 grid (since enlarged to 160 %).
 2. Players can hurt each other (duel1). Decided by the owner on 23 December: it stays like that.
 3. The launcher was started once, up to the profile screen. From there on only the tests have gone the same way.
 4. Last mission (M13): about 40 fps with four views, less in the thick of it (34-37 while everybody shoots).
-5. Not tried: saving with two pistols in the hands, strangling from the roof of a lift, a ride in a lift, the hideout, the M11 duel and the M10 way out with somebody else carrying the diamonds, being searched and let through at a gate.
+5. Not tried: saving with two pistols in the hands (idea: buy the "dual" upgrade in the menu, start M01, draw, save, load).
 6. A pistol pair handed out by the test settings in M01 crashes, with one player too (dp1). The regular pair in M13 works for all four.
 7. Weapons in a mission's weapon crate exist once for the whole team; the owner wants it so.
 8. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
 9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails: 27 s in all with one player, 32 s with four; that is the game's own rule.
 10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
 11. A mission's saves last only while it is played; that is the game's own rule.
+12. Only one guard in the whole level gives warnings at a time (script variable `Alllevels_Guard_savedTrespassResponder`). Two players trespassing in different places get one warning guard between them. One per player would be possible; ask the owner.
 
 ## 6. Dead ends worth knowing
 - The camera's room is **not** the cause of the vanishing (`rooms=0` is just as good).

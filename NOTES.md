@@ -216,3 +216,19 @@ Guide first again. Addresses are PC, found by matching the guide's names and con
 - **Memory**: ten restarts with four players, 1159 to 1149 MB left (mem4). **SDL** costs no speed (spda0-spdd0).
 - **Launcher** started for real: asks, boots to the profile screen with the owner's two profiles, sees the DualSense and the Switch 2 Pro. Its time limit was 4 hours, now 24.
 - **More test settings**: `sweep=ms gx= gz= gsx= gsz= gnx= gnz= gy=` everybody on a grid of places, who is missing; `shield=1` (bot=10, give=1); `gun= gun2= gun3= gun4=` item type per player; `give=3 throw=1` things to throw; `draw=s` players 2-4 draw; `sticks=s sticksof=player`; `piptest=s pipof= piptype=`; `gaps=1`; `first=player` for errands.
+
+## The untested list (2026-12-23)
+Tested with `bot=15` (`tools/play.sh`), as a rule with player 3 or 4, and compared with a one-player run where something looked wrong.
+- **How long guards hunt: the game's own rule** (guide: Alllevels_Human HuntTargetState and StandDownState, DifficultySettings.xml). Out of sight a guard knows for 5 s where 47 is, longer within 1000 units in the same clothes; then he searches hiding places nearby;
+  then he is on alert for 20/30/45/60 s (Rookie to Professional); then EnterIdle sets his alarm to neutral. The mod keeps him on his player until that happens (`Guard.mad`, tension at actor +0x92C). gate5 before: he lost player 3 and shot innocent player 1. gate8 after: player 1 unharmed.
+- **Search gates** (guide ZFriskBox). In his suit 47 is searched and let through at M02 ElevatorFriskBox (seen: s2, gate14, gate15). By the gates' own judgement (step `judge`, no guard involved) the same holds for one gate each in M08 and M12 and four in M11; "something is missing with these clothes" at M08 Stair/DoorGuardBox, M09 mansion, M10 VIP; forbidden elsewhere.
+  One is searched, the others wait and are searched after him (gate15). While a guard searches he does not turn to somebody equally bad. M05, M09 and M10 refuse alike with one and with four players.
+- **Trespassing by two at once**: each guard takes the worse one, if equal the nearer one. Only one guard per level warns, up to three times over about 30 s (tres1).
+- **Lift**: all four ride together (lift3); strangling from the roof (roof9) with the camera only in his view.
+- **M10 way out** (exit3): offered to player 2 and 4 only while they stood there, taken by player 4 while player 3 had the case; mission ended.
+- **M11.** Eve fights with swords only if 47 comes to the VIP room in the CIA agent's clothes (`HM3AS_GuestMale_01_CIA`) and stays; otherwise she shoots. eve3: works for player 3. eve4: with player 4 beside him in his suit she held the agent's conversation with player 4.
+  Now whoever talks to a player finishes that first unless somebody becomes dangerous (`Guard.talks`), and Eve talks to the one dressed as the agent (`TalkWith` in talk.h; eve5). Her blow takes 55-75 health; one player dies as fast (eve6).
+  Bartender: challenge, walk, conversation, scene, duel, all for player 3 (duel12, duel14). Guards who come in through the door: the same with one player (duel15); it is because the bot is dropped into a forbidden room. Knife woman: flirts, locks the door, kills player 3 in her scene (angel1).
+- **Display in the 2x2 grid** was too small to read; it is drawn at 160 % there (`hud=`).
+- **Test traps**: 0x5A0D50 moves people only, with a thing it crashes (use `take`); names also match placeholders that are not awake (use `NAME$`); a player dropped inside a gate or a forbidden room gets shot in the original too.
+- **Not done**: saving with two pistols in the hands.
