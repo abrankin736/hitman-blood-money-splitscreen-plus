@@ -120,6 +120,8 @@ static bool OnTable(); static void ReadPad(Pad& p, int player) {
         ClaimPads(); int i = g_dev[player]; p.on = false; if (i >= 0) { Raw r = RawOf(i); if (r.ok) { p.on = true; p.lx = r.lx; p.ly = r.ly; p.rx = r.rx; p.ry = r.ry; b = r.b; } }
         static bool said[5]; if (p.on != said[player]) { said[player] = p.on; Log("player %d's controller %s", player, p.on ? "connected" : "gone"); }
     }
+    { static int at = Ini("draw", 0); float t = (GetTickCount() - g_botStart) / 1000.0f; if (at && g_n >= g_want && player > 1 && t > at + player && t < at + player + .12f) b |= XINPUT_GAMEPAD_X; }      // test: players 2 to 4 draw what they used last
+    { static int at = Ini("sticks", 0), of = Ini("sticksof", 3); float t = (GetTickCount() - g_botStart) / 1000.0f; if (at && g_n >= of && player == of && t > at && t < at + 1.4f) b |= XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB; }      // test: that player holds both sticks in
     static DWORD both[5]; static bool called[5]; const u32 STICKS = XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB; if ((b & STICKS) == STICKS) { DWORD t = GetTickCount(); if (!both[player]) both[player] = t; else if (t - both[player] > 1000 && !called[player]) { called[player] = true; g_call = player; } b &= ~STICKS; } else both[player] = 0, called[player] = false;      // rescue button, see gather.h
     float push = sqrtf(p.lx * p.lx + p.ly * p.ly); p.run = push > 0.85f; if (push > 0) { p.lx /= push; p.ly /= push; }      // direction from the stick, walk or run from how far
     p.was = p.now; p.now = b; p.tap = b & ~p.was; p.rel = p.was & ~b; p.fast = p.held = 0; DWORD t = GetTickCount();

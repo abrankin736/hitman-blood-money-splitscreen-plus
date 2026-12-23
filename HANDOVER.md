@@ -91,7 +91,11 @@ Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owne
 - Players 4000-11000 apart: everybody in sight is drawn, 60 fps on M02 and M05 (far4, far5, sp1, sp2).
 - Controllers through SDL 3; unplug and plug in again keeps the player (sdl1, with pretend pads).
 - The launcher asks for the number of players; a wrong number and just Enter (= 4) were both tried.
-- M03 and M06 load and run with 4 players, 75 s of random buttons (lv_M03, lv_M06).
+- All 14 missions load and run with 4 players and random buttons for at least 60 s (mash_M02-M13, m00c).
+- Players 2-4 are drawn, lit and hit wherever they go, also if player 1 was moving when they appeared (sweep7, m13f).
+- Weapon crate, human shield, closet, metal detector and rescue button by every player that was tried (box2, shield2, shield5, closet4, met3, stick1).
+- The small event picture is in every player's own view (pip2, pip4).
+- Ten restarts cost no memory (mem4). The launcher boots to the profile screen and sees the owner's two controllers.
 
 How it works, for whoever changes it:
 - **Swapping.** One `Player` record each. While something runs "for" a player, he is the current 47 (`+0xA40` and `+0xA44`), and camera, menu state and display state are his.
@@ -114,13 +118,13 @@ Not proven, or known to be missing. Details in NOTES.md, last section.
 
 1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
 2. **Can players hurt each other?** They can (duel1). The owner has not decided whether that should stay.
-3. The launcher itself has not been started since it goes through the main menu; the tests take the same way.
+3. The launcher was started once, up to the profile screen. From there on only the tests have gone the same way.
 4. Last mission (M13): about 40 fps with four views, less in the thick of it (34-37 while everybody shoots).
-5. The rescue button itself (only its function was tested); saving with two pistols in the hands; an armed player 2-4 in a metal detector; strangling from the roof of a lift.
-6. Lift ride, weapon box with a gun in the hand, closet for player 4, hideout.
+5. Not tried: saving with two pistols in the hands, strangling from the roof of a lift, a ride in a lift, the hideout, the M11 duel and the M10 way out with somebody else carrying the diamonds, being searched and let through at a gate.
+6. A pistol pair handed out by the test settings in M01 crashes, with one player too (dp1). The regular pair in M13 works for all four.
 7. Weapons in a mission's weapon crate exist once for the whole team; the owner wants it so.
 8. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
-9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails; that is the game's own rule.
+9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails: 27 s in all with one player, 32 s with four; that is the game's own rule.
 10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
 11. A mission's saves last only while it is played; that is the game's own rule.
 

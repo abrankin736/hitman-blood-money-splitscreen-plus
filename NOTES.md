@@ -194,3 +194,25 @@ Guide first again. Addresses are PC, found by matching the guide's names and con
 - **Lifts** (guide elevator.cpp) ask for the one Hitman only to shake his controller, and for who called; nothing to change.
 - **More test settings**: `bot=14` puts player `tour=` into every zone in turn (`stay=` ms, `tourfrom=`, `tourname=` text in the name), `lightlog=1`, `shadowlog=1`, `relight=1..3`, `poke=ADDR:value,...` (writes into the game's own debug switches).
 - **`tools/all.sh <name> <seconds> ["M00 M02 ..."] [settings]`** plays every mission in turn with four random players. Its first long run did nothing at all: it handed its own first two words on as settings. A run without a RESULT line has not run.
+
+## Early morning: every mission with random buttons, frozen rooms, small leftovers (2026-12-23)
+- **Long run** `mash` (all 13 missions, 4 players, random buttons, 75 s each): no crash, saves unchanged, average 49-59 fps, lowest 31 (M02), M13 52. It found two things: M00 needs its first text box confirmed (only the test bot did not do that), and M13:
+- **Players 2-4 vanished and could not be hit outside the room they appeared in: the mod's own fault, fixed** (`moved=1`). Copying player 1's group also copies the mark "is in the list of moved objects" (0x20000000 at base +0x3C) if he is just moving.
+  The copy is not in that list (0x7F4AA8: refs from +4, count +0x204), so the engine (guide ZEngineGeomControl::GeomMoved) never noticed that he moves: rooms, lights, place for hits and security zone stayed as at the start.
+  M06, M10, M11 and M13 were affected, the others only when player 1 moved at that moment. The mark is now removed unless the part really is in the list (removing it always gave the engine check 460c8c).
+  sweep4: missing at 14 of 30 places. sweep7: at none. Hits in M13 before: only player 1. After (m13f): 15 / 2 / 21 / 16.
+- **Search gates** (guide ZFriskBox): "searched, may pass" is noted per suit, and all players share the suit object. Players 2-4 now have their own notes (`g_may`), and a guard who is too busy to search no longer blocks the gate for good. gate2: refusals are per player. "Searched and let through" was not seen.
+- **M13**: the level script tells every guard every few seconds to fight player 1 by name; each now fights the player he deals with. The order itself was not seen in the test runs; the spread of the hits (above) is what was observed.
+- **Scripts of things** (checkpoint, radio, cameras) go on in the name of whoever set them off (m12t: all by player 4). **M12 metal detector**: player 4 unarmed: nothing (met2); armed: the guards go for player 4 (met3).
+- **Things to combine** (+0x1058) are copied to players 2-4. No mission tried had any (0 in M01, M04, M13).
+- **M11 blades, M10 exit with the diamonds**: written after the guide, missions load and play, the scenes themselves were **not** reached by the bot.
+- **Event picture** (`pip=1`; guide ZHM3CameraEventCameraClass, SetViewPort 0x5E7B00): it is in every player's own view; with two views it moves into the visible half. pip4, pip2; speed unchanged.
+- **Thrown knives** belong to the thrower (knife1). The crash at 435acb when a Bowie or throwing knife kills somebody in M01 also happens to one player alone (kn40, kn200): those knives do not exist in that mission, `give=3` conjures them up. Same with `gun=3` (pistol pair) in M01: dp1.
+- **Weapon crate** (box2): all four put their gun in, and are offered what others put in. It is only offered with a gun in the right hand (guide CanUseWeaponStorage). The two engine checks 64ae6b/64afb9 also come with one player (box1).
+- **Human shield**: all four, hold and let go (shield2, shield5). **Closet**: player 4 (closet4). **Rescue button**: both sticks of player 3 bring player 4 back from under the map (stick1).
+- **Saving with a two-handed gun in the hands** (pair1): place, clothes, gun in hand, 20 of 20 things. With the pistol pair: not testable here (M13 does not allow saving, see above for M01).
+- **Nothing else missing on players 2-4** (`gaps=1`: fields filled for player 1, empty for the copy): only running values.
+- **Death to "Mission failed"**: 27 s with one player (die1), 32 s with four (die4). The game's own pace: last stand, fall, 7 s more, all in slow motion.
+- **Memory**: ten restarts with four players, 1159 to 1149 MB left (mem4). **SDL** costs no speed (spda0-spdd0).
+- **Launcher** started for real: asks, boots to the profile screen with the owner's two profiles, sees the DualSense and the Switch 2 Pro. Its time limit was 4 hours, now 24.
+- **More test settings**: `sweep=ms gx= gz= gsx= gsz= gnx= gnz= gy=` everybody on a grid of places, who is missing; `shield=1` (bot=10, give=1); `gun= gun2= gun3= gun4=` item type per player; `give=3 throw=1` things to throw; `draw=s` players 2-4 draw; `sticks=s sticksof=player`; `piptest=s pipof= piptype=`; `gaps=1`; `first=player` for errands.
