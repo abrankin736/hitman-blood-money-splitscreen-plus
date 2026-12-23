@@ -134,14 +134,14 @@ static bool PadAxis(Pad& p, const char* n, float* v) {
     if (!strcmp(n, "MoveVer")) *v = p.ly; else if (!strcmp(n, "MoveHor")) *v = p.lx; else if (!strcmp(n, "Stick1v")) *v = -p.ly; else if (!strcmp(n, "Stick1h")) *v = p.lx; else if (!strcmp(n, "Analog_Horizontal")) *v = p.lx; else if (!strcmp(n, "Analog_Vertical")) *v = -p.ly; else if (!strcmp(n, "StatUp")) *v = p.ry; else if (!strcmp(n, "StatLeft")) *v = p.rx; else if (!strcmp(n, "StatInA")) *v = p.ly;
     else if (!strncmp(n, "MapC", 4) || !strncmp(n, "MapM", 4)) { float x = !strcmp(n, "MapCameraRight") ? p.lx : !strcmp(n, "MapCameraLeft") ? -p.lx : !strcmp(n, "MapCameraUp") ? p.ly : !strcmp(n, "MapCameraDown") ? -p.ly : !strcmp(n, "MapMoveUp") ? p.ry : !strcmp(n, "MapMoveDown") ? -p.ry : 0; *v = x > 0 ? x * dt : 0; } else if (!strcmp(n, "TurnHor")) *v = p.rx * fabsf(p.rx) * 14 * g_turnSpeed * dt; else if (!strcmp(n, "TurnVer")) *v = -p.ry * fabsf(p.ry) * 9 * g_turnSpeed * dt; else return false; return true;      // these two are mouse steps per frame
 }
-enum Kind { HOLD, TAP, FAST, LONGPRESS, RELEASE };
+enum Kind { HOLD, TAP, FAST, LONGPRESS, RELEASE, HELD };      // LONGPRESS: once, after a quarter of a second. HELD: from then on until it is let go (guide: actions_new.cpp, eHOLDDOWN)
 // The original console layout (Open Blood Money, pcpadbindings.cpp) on an Xbox pad, with bumpers and triggers changed over so that the right trigger fires.
 // cross = A, circle = B, square = X, triangle = Y. Running has no button: push the stick all the way.
 static const u32 P_A = XINPUT_GAMEPAD_A, P_B = XINPUT_GAMEPAD_B, P_X = XINPUT_GAMEPAD_X, P_Y = XINPUT_GAMEPAD_Y, P_LS = XINPUT_GAMEPAD_LEFT_THUMB, P_RS = XINPUT_GAMEPAD_RIGHT_THUMB, P_LB = XINPUT_GAMEPAD_LEFT_SHOULDER, P_RB = XINPUT_GAMEPAD_RIGHT_SHOULDER,
     P_UP = XINPUT_GAMEPAD_DPAD_UP, P_DOWN = XINPUT_GAMEPAD_DPAD_DOWN, P_LEFT = XINPUT_GAMEPAD_DPAD_LEFT, P_RIGHT = XINPUT_GAMEPAD_DPAD_RIGHT;
 static const struct { const char* name; u32 b; Kind k; } MAP[] = {
     { "FireWeapon", B_RT, HOLD }, { "FireWeapon2", P_LEFT | P_RIGHT, HOLD }, { "ReloadWeapon", P_RB, TAP }, { "CrouchSneak", B_LT, HOLD }, { "CancelExit", P_Y, TAP }, { "UseAction", P_A, FAST }, { "PickupItem", P_B, FAST },
-    { "DropItem", P_Y, TAP }, { "DropBody", P_Y, TAP }, { "ThrowItem", P_LS, LONGPRESS }, { "ToggleCamera", P_RS, TAP }, { "CameraZoomIn", P_UP, TAP }, { "CameraZoomOut", P_DOWN, TAP },
+    { "DropItem", P_Y, TAP }, { "DropBody", P_Y, TAP }, { "ThrowItem", P_LS, HELD }, { "ToggleCamera", P_RS, TAP }, { "CameraZoomIn", P_UP, TAP }, { "CameraZoomOut", P_DOWN, TAP },
     // read by the menus and the HUD, which only ask on player 1's behalf for now
     { "Holster", P_X, FAST }, { "InventoryMenuOpen", P_X, LONGPRESS }, { "InventoryMenuClose", P_X, RELEASE }, { "ScopeHolster", P_X, TAP }, { "PickupFast", P_B, FAST }, { "PickupMenuOpen", P_B, LONGPRESS }, { "PickupMenuClose", P_B, RELEASE },
     { "ActionMenuFast", P_A, FAST }, { "ActionMenuOpen", P_A, LONGPRESS }, { "ActionMenuClose", P_A, RELEASE }, { "ContainerMenuClose", P_A, RELEASE }, { "IngameMenu", XINPUT_GAMEPAD_START, TAP }, { "Briefing", XINPUT_GAMEPAD_BACK, TAP }, { "Map", P_LB, TAP },
@@ -155,6 +155,6 @@ static const struct { const char* name; u32 b; Kind k; } MAP[] = {
     { "Menu", P_B | XINPUT_GAMEPAD_START, TAP }, { "MapPrev", P_LEFT | P_UP, TAP }, { "MapNext", P_RIGHT | P_DOWN, TAP }, { "MapSelect", P_A, TAP }, { "MapLegend", P_Y, TAP } };
 static bool PadButton(Pad& p, const char* n) {
     if (g_bot == 2 && g_player == 1 && !strcmp(n, "IngameMenu")) { static int fired, when = Ini("menu", 0); int t = (GetTickCount() - g_botStart) / 1000; if (when && t >= when && t < when + 3 && fired == 0) { fired = 1; Log("bot opens the menu"); return true; } }
-    if (!strcmp(n, "Run")) return p.run; for (auto& m : MAP) if (!strcmp(n, m.name)) switch (m.k) { case HOLD: return (p.now & m.b) != 0; case TAP: return (p.tap & m.b) != 0; case FAST: return (p.fast & m.b) != 0; case LONGPRESS: return (p.held & m.b) != 0; case RELEASE: return (p.rel & m.b) != 0; }
+    if (!strcmp(n, "Run")) return p.run; for (auto& m : MAP) if (!strcmp(n, m.name)) switch (m.k) { case HOLD: return (p.now & m.b) != 0; case TAP: return (p.tap & m.b) != 0; case FAST: return (p.fast & m.b) != 0; case LONGPRESS: return (p.held & m.b) != 0; case RELEASE: return (p.rel & m.b) != 0; case HELD: { DWORD t = GetTickCount(); for (int k = 0; k < 18; k++) if ((p.now & m.b & 1u << k) && t - p.since[k] >= 250) return true; return false; } }
     return false;
 }
