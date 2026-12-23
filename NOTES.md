@@ -389,3 +389,28 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 - `SliderText`: a slider with a word for every step (`ToggleTextItem`), for example player number, colour, controller. `ToggleTextSimple`: No/Yes. `HM3ToggleOption`: switches in place.
 - `Slider ... Option="MouseSensitivity" Text="Options/TurnSpeed"`, `Option="Vibration"`, `Option="AutoAim"`: rows of the console versions, hidden on the PC by `<Platform>`. Their words are in the text table.
 - `GUIList ... Interface="ButtonConfigurationList"` with `NewButton` ("press a new button"): the page for the keys, a pattern for the controller's buttons.
+
+## 23 December, night: three pages in the Options menu, names, installing (step 2 of PLAN.md)
+
+**How the pages are made** (`options.h`, `menu.h`, `names.h`). `hParse` adds windows to the game's own menu text while it is read (menus 3/8 pause, 4/9 main menu), built from the same rows the game uses: `HM3ToggleOption` boxes, `SliderText` sliders. One list (`OPTION[]`) holds page, key, text, default and words; `options.ini` beside the DLL keeps what was chosen. A `splitscreen.ini` overrules it (tests), and tests write to `options_test.ini`.
+
+**What the PC program taught us**
+- A menu has only 12 pictures for ticks (observed: the 13th ticked box crashed at 0x564F13; the lookup 0x564EC0 returns nothing, its only caller asked for the size of nothing). `hPicture` copes with that, our boxes do without the "Disabled" picture, and long pages have sub-pages ("Names and colours", "Allowed ways to kill").
+- A row is written once when the page opens (0x562550, row +0x94 name of the text). `NameShown` writes it again after a name was typed.
+- 47 gets a hit as message +0xF68 of his own object ("ProjectileHit"; 0x600760): place, shot, weapon, owner. An explosion names the bomb. That is where friendly fire is switched off.
+
+**A serious fault that no test could show:** without a settings file players 2-4 never appeared. `spawn` was read in two places with two defaults (60 and 0), and every test sets it. An installed copy has no settings file. Found by `bare`, a run without any test setting. Now one function (`SpawnAfter`). **Lesson: always make one run the way a player starts it.**
+
+| Run | What | Result |
+|---|---|---|
+| bare | mission 4 without any setting | four views, names over the heads, defaults right |
+| cp4, cp5 | every page, main menu and pause menu | open, all ticks there, the row shows the new name |
+| np2 | 2 players, 4 chosen in the menu, restart | 4 of 4 players in the level |
+| ff1, ff0 | player 2 shoots at player 1 | on: 100 to 62 health in 9 s. Off: "player 2 hit player 1: does not count"; the 18 he lost came from guards (named in the log) |
+| cway | race with only wire and bomb allowed | five rounds, only these two were drawn |
+| coff2 | race switched off in a mission | map starts again, all four back |
+| nam1 | name typed with the stick | works; not tried with a keyboard |
+
+**Installing** (`install/`, `tools/package.sh`): two .bat files with the PowerShell script inside, tried on a made-up game folder in six cases (install, update, remove, remove with one changed file, not installed, somebody else's SDL3.dll, another version of the game). **Not run on the owner's real game**, that is the owner's to do. DXVK 3.2.1 needs a driver with Vulkan 1.4 (its release notes for 3.0 and its wiki page "Driver support"; the read-me said 1.3 at first, which was a guess). Its d3d9.dll is the official file.
+
+**Test runs and a busy PC:** the game needs 30 s to start, or 60 when the PC works on something else. `run_test.py` now gives a run that much longer, counted from the first level change. Speed must not be judged from such runs.
