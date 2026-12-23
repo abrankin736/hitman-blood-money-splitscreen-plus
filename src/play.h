@@ -30,6 +30,7 @@ static u8* Named(const char* want, bool person, float* pos, int log = 0) {
         if (found++ == nth) { first = g; break; } }
     if (log) { Log("  %d objects called '%s'", found, n); return 0; } if (first && pos) WorldPos(first, pos); return first;
 }
+static bool ActWear(int who, const char* name) { static u32 own[MAXP + 1]; if (!own[who]) own[who] = SuitOf(who); u8* g = name ? Named(name, false, 0) : 0; u32 ref = g ? IdOf(*(u8**)(g + 4)) : name ? 0 : own[who]; if (!ref) return false; int was = SwitchTo(who); Dress(who, ref, false, 0, 0); SwitchTo(was); Log("acts: player %d wears '%s' now", who, Suit(who)); return true; }
 // The gate's own questions (0x5CF980, guide: ZFriskBox::InitiateFrisk), in its order: ignored clothes, forbidden clothes, clothes that need something with them, everybody else.
 static void Judge(int i) {
     u8* p = P[i].geom; u32 suit = ((u32(__fastcall*)(void*, void*))0x4E50F0)(*(u8**)(p + 0xFD0), 0);
