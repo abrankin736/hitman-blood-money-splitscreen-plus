@@ -11,6 +11,7 @@
 #include <math.h>
 #include <initializer_list>
 #include <string>
+#include <vector>
 typedef unsigned char u8; typedef DWORD u32;
 
 static int g_slot0; static volatile bool g_loading; static HMODULE g_self; static char g_dir[MAX_PATH]; static FILE* g_log; static DWORD g_t0;
