@@ -54,5 +54,10 @@ def png(f):      # the mod saves bmp because that is quick; they are kept as png
     os.remove(f)
 from PIL import Image; from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(4) as ex: list(ex.map(png, glob.glob(game + r'\shot_*.bmp')))
-for f in glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): shutil.move(f, os.path.join(out, os.path.basename(f)))
+for f in glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'):
+    for left in range(20, -1, -1):      # just after the end the file can still be held for a moment
+        try: shutil.move(f, os.path.join(out, os.path.basename(f))); break
+        except OSError as e:
+            if not left: print('FAIL: could not take', os.path.basename(f), e)
+            time.sleep(.25)
 print(sorted(os.listdir(out))[:40])

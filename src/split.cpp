@@ -28,9 +28,16 @@ static void** VT_DrawFrame = (void**)(0x764F14 + 16 * 4);       // ZRenderDrawD3
 static void** VT_SetViewport = (void**)(0x7628EC + 65 * 4);      // ZRenderWintelD3D[65](x,y,w,h)
 static u32* P_DeviceHolder = (u32*)0x909F0C;                      // -> object, device at +4
 
-static bool Readable(const void* p, size_t n) {
+// Asking Windows is slow, and it is asked for every key of every player: 3 % of the time. A page that could be read counts as readable for the rest of the same frame (and of the same 16 ms).
+static int g_abOld;      // test ab=: see AbTest
+static bool Asked(const void* p, size_t n) {
     MEMORY_BASIC_INFORMATION m; if (!VirtualQuery(p, &m, sizeof m) || m.State != MEM_COMMIT || (m.Protect & (PAGE_NOACCESS | PAGE_GUARD))) return false;
     return (u8*)p + n <= (u8*)m.BaseAddress + m.RegionSize;
+}
+static bool Readable(const void* p, size_t n) {
+    static __declspec(thread) struct { u32 page; LONG frame; DWORD tick; } known[256]; static int keep = -1; if (keep < 0) { char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); keep = GetPrivateProfileIntA("test", "askonce", 1, f); }
+    u32 page = (u32)p >> 12; if (!keep || (g_abOld & 8) || !n || ((u32)p + n - 1) >> 12 != page) return Asked(p, n); auto& k = known[(page ^ page >> 8) & 255]; DWORD t = GetTickCount();
+    if (k.page == page && k.frame == g_frame && k.tick == t) return true; if (!Asked(p, n)) return false; k.page = page; k.frame = g_frame; k.tick = t; return true;
 }
 static const char* ClassName(void* o) {      // MSVC RTTI name of an object
     __try { u32 vt = *(u32*)o; if (vt < 0x750000 || vt > 0x9C0000) return "?"; u32 col = *(u32*)(vt - 4), td = *(u32*)(col + 12); return (const char*)(td + 8); }
@@ -927,6 +934,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "turns.h"
 #include "upgrades.h"
 #include "music.h"
+#include "vbuf.h"
 #include "play.h"
 static void GuardHooks() {
     static const u8 vis[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x0C }; void **send = (void**)(0x795334 + 0x120), **upd = (void**)(0x795334 + 0x15C), **sch = (void**)0x77B2B0; g_guardFix = Ini("guards", 1);
@@ -946,7 +954,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)
@@ -1000,7 +1008,8 @@ static void __fastcall hCleanup(void* t, void* e) {
     u8* draw = (u8*)t; u32 n = *(u32*)(draw + 0x27F84); bool last = g_pass == g_views; if (g_pass == 1) { memset(g_used, 0, sizeof g_used); g_usedN = 0; }
     for (u32 i = 0; i < n; i++) { u8* r = *(u8**)(draw + 0x27F88 + i * 4); unsigned short& f = *(unsigned short*)(r + 0x30); Used* u = FindUsed(r, f & 1); if (!u) continue;
         if (last) { f |= 1; r[0x29] |= u->lod; continue; } if (!(f & 1)) continue; Void1_t reset = (*(Void1_t**)r)[0x1C / 4];
-        if ((u32)reset != 0x476AD0) { reset(r, 0); continue; } u->lod |= r[0x29]; f &= 0xFE8E; *(u32*)(r + 0x78) = 0; r[0x28] |= r[0x29]; r[0x29] = 0; }      // what 0x476AD0 does, without deleting detail levels
+        static int people = Ini("keeppeople", 1); if ((u32)reset == 0x4783C0 && people && !(g_abOld & 2)) { *(u32*)(r + 0xA4) = 0x7E967699; ((Void1_t)0x477170)(r, 0); } else if ((u32)reset != 0x476AD0) { reset(r, 0); continue; }      // people have a cleaner of their own: these two things and then the usual one. Called in every view it threw away whoever was not in sight there, to be built again in the next view: 300 models a frame in a fight (keeppeople=0)
+        u->lod |= r[0x29]; f &= 0xFE8E; *(u32*)(r + 0x78) = 0; r[0x28] |= r[0x29]; r[0x29] = 0; }      // what 0x476AD0 does, without deleting detail levels
     if (last) oCleanup(t, e);
 }
 // Check: at the end of every view, was the player's own 47 drawn (mark 1 in his record)? g_gone counts views in third person without him, per player.
@@ -1112,6 +1121,7 @@ static void __fastcall hAnimate(void* t, void* e, u32* list) {
         bool is47 = ((*(Type_t**)geom)[0x34 / 4](geom, 0) & *(u32*)0x99B358) == *(u32*)0x99B354; if (is47 == !pass) ((One_t)0x4752B0)(t, 0, &at); }
 }
 static bool KeepLight() { static int on = Ini("keeplight", 1); return on != 0; }
+static unsigned short Stay() { static int holes = Ini("keepholes", 1); return (KeepLight() ? 0x30 : 0) | (holes && !(g_abOld & 4) ? 0x400 : 0); }      // marks of a drawing record that are not put back before the next view
 static int MinViews() { static int n = Ini("views", 0); return n; }
 static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls(); TenseLine(); HideLine();
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
@@ -1121,7 +1131,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
     IDirect3DDevice9* d = Device(); if (d) HookDevice(d);
     if (!n++) LogStack(_AddressOfReturnAddress());
     if (g_verbose) { Log("---- DrawFrame"); __try { DumpDraw((u8*)t, (u8*)rend); } __except (1) { Log(" dump failed"); } }
-    Slim(g_two, g_views); Poke(); u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
+    Slim(g_two, g_views); Poke(); VbLine(); AbTest(); u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
     static double last, sum, worst; static int cnt, win; static bool was;
     if (g_ab) {                                   // A/B timing: whole frames, only while the mission camera draws
         double nw = Ms(); bool on = cam.geom && g_frame > 60 && !g_shot;
@@ -1141,7 +1151,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
                 Cam c2 = MainCamera(draw, false); if (c2.geom != cam.geom || !CamerasReady(draw)) { static int no; if (no++ < 20) Log("view %d: camera %p not ready (was %p), old picture stays", v + 1, c2.geom, cam.geom); continue; }
                 float* rec = (float*)(c2.entry + 0x48); if (c2.entry != cam.entry) { static int nw; if (nw++ < 20) Log("view %d: new camera record %p (was %p)", v + 1, c2.entry, cam.entry); cam.entry = c2.entry; have = false; } if (!have) { memcpy(keep, rec, sizeof keep); have = true; }
                 g_side = v % g_n + 1; if (P[g_side].own) memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep); else { memcpy(rec, keep, sizeof keep); Turn(rec); } g_turn = P[g_side].own ? 0 : cam.geom;      // more views than players (views= in the ini) only to measure speed
-                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; u32 up = 0, dn = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); unsigned short back = KeepLight() ? (fl[i] & ~0x30) | (f & 0x30) : fl[i]; up |= f & ~fl[i]; dn |= fl[i] & ~f; if (f != back) { cleared++; f = back; } }      // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only (otherwise walls went black after shots)
+                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; u32 up = 0, dn = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); const unsigned short stay = Stay(); unsigned short back = (fl[i] & ~stay) | (f & stay); up |= f & ~fl[i]; dn |= fl[i] & ~f; if (f != back) { cleared++; f = back; } }      // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
                 if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m, m2, cleared, up, dn);
                 g_pass = v + 1; EnterView(g_side); Relight(draw, v + 1); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
