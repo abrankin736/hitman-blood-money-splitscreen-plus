@@ -1022,10 +1022,16 @@ static void WhoTest() {
     for (int i = 1; i <= g_n; i++) { u8* e = EntryOf(P[i].geom); char b[400]; int k = 0; b[0] = 0; if (e && *(u8**)(e + 0x44)) for (int j = 0; j < *(unsigned short*)(e + 0x32) && k < 360; j++) { u8* part = (*(u8***)(e + 0x44))[j]; k += sprintf_s(b + k, sizeof b - k, " %x", part ? part[0xC] : 0); }
         float* c = CamXf(1); float w[3]; WorldPos(P[i].geom, w); Log("  who %d: p%d bones %p state %p, %.0f from the camera, override %x, detail bits of the parts:%s", m, i, *(u8**)(*(u8**)(P[i].geom + 0x6C) + 0x294), *(u8**)(*(u8**)(P[i].geom + 0x6C) + 0x298), sqrtf((w[0] - c[9]) * (w[0] - c[9]) + (w[1] - c[10]) * (w[1] - c[10]) + (w[2] - c[11]) * (w[2] - c[11])), e ? *(u32*)(e + 0x80) : 0, b); }
 }
+// The camera has a drawing record like everything else (matrix at +0x48, place at +0x6C). Detail levels, and "is the camera inside this body?" (0x478B80: then it is not drawn), are worked out from the place in it.
+// With a map open the game has switched its camera off, and the record then takes over a move one view late: player 1 in first person with the map open was missing in player 2's view, which was still asked from inside his head.
+static void CamRecord(int side) {
+    static int on = Ini("camrecord", 1); u8* e = g_cam ? EntryOf(CamGeom()) : 0; if (!e) return; float x[12]; GetXf(CamGeom(), x); float* r = (float*)(e + 0x48); bool late = fabsf(r[9] - x[9]) + fabsf(r[10] - x[10]) + fabsf(r[11] - x[11]) > 0.5f; static int said[2]; if (late && said[g_mapOf != 0]++ < 6) Log("camera record of view %d is late: at %.0f %.0f %.0f instead of %.0f %.0f %.0f, map %d; axes %.2f %.2f %.2f and %.2f %.2f %.2f", side, r[9], r[10], r[11], x[9], x[10], x[11], g_mapOf, r[0], r[1], r[2], x[0], x[1], x[2]);
+    if (on && late) memcpy(r, x, sizeof x);
+}
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
-    ScopeView(side); RedView(side); MapView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
+    ScopeView(side); RedView(side); MapView(side); CamRecord(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
     if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
@@ -1048,6 +1054,17 @@ static bool g_askAll;      // test (askall=1): the old fault back, to see that t
 static bool __fastcall hFirst(u8* geom, void* e) { int i = g_n < 2 || g_askAll ? 0 : IndexOf(geom); if (!i || i == (Viewer() ? Viewer() : g_player)) return oFirst(geom, e); return Viewer() ? false : geom[0x104C] != 0; }
 // Check: how far the furthest bone of a freshly animated 47 is from his middle (bones: 0x30 bytes each, place at +0x24, relative to him). More than 300 = stretched.
 static float g_reach[MAXP + 1]; static int g_stretched[MAXP + 1];
+// A bone can also sit in its place and still be drawn out itself (rows of its matrix longer than 1): the skin on it then goes far away. And two tables are shared by all 47s: the resting pose (model +4, 0x1C a bone) and the bone definitions (table entry 0x288, 0x40 a bone).
+// Reported: a line from the mouth of every 47 at once.
+static void Bones2(u8* geom, int i) {
+    u8* model = *(u8**)(geom + 0x6C); float* b = *(float**)(model + 0x294); int n = *(int*)(model + 0x1FC); if (!b || n < 2 || n > 256) return; static int said, bent[256];
+    for (int k = 1; k < n; k++) for (int r = 0; r < 3; r++) { float* v = b + k * 12 + r * 3, l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); if (!(l < 1.3f) && bent[k]++ < 3 && said++ < 60) Log("BONE DRAWN OUT p%d in view %d: bone %d of %d, row %d is %.2f long; %.2f %.2f %.2f / %.2f %.2f %.2f / %.2f %.2f %.2f at %.1f %.1f %.1f", i, g_side, k, n, r, l, b[k * 12], b[k * 12 + 1], b[k * 12 + 2], b[k * 12 + 3], b[k * 12 + 4], b[k * 12 + 5], b[k * 12 + 6], b[k * 12 + 7], b[k * 12 + 8], b[k * 12 + 9], b[k * 12 + 10], b[k * 12 + 11]); }
+    static struct Copy { u8 *of[2], *was[2]; int n; } copy[MAXP + 1]; static DWORD at[MAXP + 1]; DWORD now = GetTickCount(); if (now - at[i] < 1000) return; at[i] = now; Copy& c = copy[i];
+    u8* cur[2] = { *(u8**)(model + 4), ((u8*(__fastcall*)(void*, void*))(*(u32**)geom)[0x288 / 4])(geom, 0) }; const int size[2] = { 0x1C, 0x40 }; for (int j = 0; j < 2; j++) { u32 len = n * size[j]; if (!cur[j] || !Readable(cur[j], len)) continue;
+        if (c.of[j] != cur[j] || c.n != n || !c.was[j]) { free(c.was[j]); c.was[j] = (u8*)malloc(len); memcpy(c.was[j], cur[j], len); c.of[j] = cur[j]; static int first; if (first++ < 12) Log("bones: p%d %s at %p, %d bones", i, j ? "definitions" : "resting pose", cur[j], n); continue; }
+        if (memcmp(c.was[j], cur[j], len)) { for (u32 k = 0; k < len; k += 4) if (*(u32*)(c.was[j] + k) != *(u32*)(cur[j] + k) && said++ < 60) Log("BONE TABLE CHANGED p%d: %s, bone %lu +%lx: %f -> %f (%lx)", i, j ? "definitions" : "resting pose", k / size[j], k % size[j], *(float*)(c.was[j] + k), *(float*)(cur[j] + k), *(u32*)(cur[j] + k)); memcpy(c.was[j], cur[j], len); } }
+    c.n = n;
+}
 static void Reach(u8* geom, int i) {
     u8* model = *(u8**)(geom + 0x6C); float* b = *(float**)(model + 0x294); int n = *(int*)(model + 0x1FC); if (!b || n < 2 || n > 256) return; float far2 = 0;
     for (int k = 2; k < n; k++) { float x = b[k * 12 + 9] - b[12 + 9], y = b[k * 12 + 10] - b[12 + 10], z = b[k * 12 + 11] - b[12 + 11], d = x * x + y * y + z * z; if (!(d <= far2)) far2 = d; }
@@ -1056,7 +1073,7 @@ static void Reach(u8* geom, int i) {
 static int g_anim[MAXP + 1][MAXP + 1], g_animFirst[MAXP + 1];      // how often each body was animated, per view (0 = outside the views)
 static void __cdecl AnimDone(u8* geom) {
     if (!g_bendInit || g_n < 2) { for (auto& b : g_bend) *(int*)(b + 0x38) = -1; g_bendInit = true; } if (g_n < 2) { ((void(__cdecl*)())0x46EEB0)(); return; }
-    int i = IndexOf(geom); if (i) Reach(geom, i); g_anim[i][g_side]++; g_animFirst[i] = Viewer() ? g_body[i].bones : geom[0x104C]; if (!i) return; *(int*)(g_bend[i] + 0x38) = -1; if (Viewer() ? i == Viewer() && g_body[i].bones : geom[0x104C]) { *(int*)(g_bend[i] + 0x38) = 1; Bend(i, 0); }
+    int i = IndexOf(geom); if (i) { Reach(geom, i); Bones2(geom, i); } g_anim[i][g_side]++; g_animFirst[i] = Viewer() ? g_body[i].bones : geom[0x104C]; if (!i) return; *(int*)(g_bend[i] + 0x38) = -1; if (Viewer() ? i == Viewer() && g_body[i].bones : geom[0x104C]) { *(int*)(g_bend[i] + 0x38) = 1; Bend(i, 0); }
 }
 static __declspec(naked) void hAnimDone() { __asm { push esi } __asm { call AnimDone } __asm { add esp, 4 } __asm { ret } }      // esi = the body that has just been animated
 static void Seen() {
@@ -1064,6 +1081,17 @@ static void Seen() {
     if (i == g_mapOf) return;      // his view shows the map
     g_gone[i]++; static int said; if (++gap[i] > 30 && said++ < 12) { float* c = CamXf(i); float w[3]; WorldPos(P[i].geom, w); float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, front, right, up; FromCamera(i, d, front, right, up); Log("GONE p%d is not in his own view: record %p flags %x, base flags %lx, %.0f in front, %.0f right, %.0f up of the camera, camera room %lx", i, e, e ? *(unsigned short*)(e + 0x30) : 0, *(u32*)(*(u8**)(P[i].geom + 4) + 0x3C), front, right, up, *(u32*)(CamGeom() + 0x15C)); }
 }
+// Test hidelog=1: "is this part of him hidden in this view?" (0x5EAB30, table entry 0xE8; guide: ZHitman3::WantViewPrimHide), asked for player 1: who asks, in which view, how often yes and no.
+typedef u32(__fastcall* Hide_t)(u8*, void*, u32, u32); static Hide_t oHide; static struct { void* from; int side, first, yes, no; } g_hides[64];
+static u32 __fastcall hHide(u8* geom, void* e, u32 lod, u32 first) { u32 r = oHide(geom, e, lod, first); if (IndexOf(geom) == 1) for (auto& h : g_hides) { if (!h.from) h.from = _ReturnAddress(), h.side = g_side, h.first = first & 255; if (h.from == _ReturnAddress() && h.side == g_side && h.first == (int)(first & 255)) { (r & 255 ? h.yes : h.no)++; break; } } return r; }
+typedef void(__fastcall* Parts_t)(u8*, void*, u32, u32, u32, u32, u32, u32); static struct { int side; u32 level, mask, kind, layer, asks, flags; int n; } g_parts[96];
+static void __fastcall hParts(u8* rec, void* e, u32 out, u32 mask, u32 kind, u32 asks, u32 p6, u32 first) {
+    if (rec == EntryOf(P[1].geom)) for (auto& q : g_parts) { u32 f = *(unsigned short*)(rec + 0x30); if (!q.n) q = { g_side, rec[0x29], mask & 255, kind, rec[0x2D], asks & 255, f, 0 }; if (q.side == g_side && q.level == rec[0x29] && q.mask == (mask & 255) && q.kind == kind && q.layer == rec[0x2D] && q.asks == (asks & 255) && q.flags == f) { q.n++; break; } }
+    ((Parts_t)0x476840)(rec, e, out, mask, kind, asks, p6, first); }
+typedef void(__fastcall* Level_t)(u8*, void*, float*); static Level_t oLevel;      // which detail level (s[7]: a bit) for the camera at s[1]: none at all when the camera is behind both of the planes at +0x94
+static void __fastcall hLevel(u8* rec, void* e, float* s) { oLevel(rec, e, s); static DWORD at; static int left; if (GetTickCount() - at > 1000) at = GetTickCount(), left = 6; if (rec != EntryOf(P[1].geom) || !g_side || left < 1) return; left--; float* c = CamXf(g_side); float* q = *(float**)(rec + 0x94); u8* cam = CamGeom();
+    Log("  level p1 in view %d: %lx, asked from %.0f %.0f %.0f, camera of this view %.0f %.0f %.0f, planes %p: %.2f %.2f %.2f %.1f / %.2f %.2f %.2f %.1f; his place %.0f %.0f %.0f", g_side, *(u32*)(s + 7), s[1], s[2], s[3], c[9], c[10], c[11], q, q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : 0, q ? q[3] : 0, q ? q[4] : 0, q ? q[5] : 0, q ? q[6] : 0, q ? q[7] : 0, *(float*)(rec + 0x6C), *(float*)(rec + 0x70), *(float*)(rec + 0x74)); (void)cam; }
+static void HideLine() { static DWORD at; DWORD now = GetTickCount(); if (!oHide || now - at < 1000) return; at = now; char b[900] = ""; int k = 0; for (auto& h : g_hides) if (h.from && k < 850) k += sprintf_s(b + k, sizeof b - k, " %p view %d%s: hidden %d shown %d |", h.from, h.side, h.first ? " first" : "", h.yes, h.no); memset(g_hides, 0, sizeof g_hides); Log("hide p1:%s", b); for (auto& q : g_parts) if (q.n) Log("  parts p1 view %d: level %lx of %lx, kind %lx, layer %lx of %lx, flags %lx, %d times", q.side, q.level, q.mask, q.kind, q.layer, q.asks, q.flags, q.n); memset(g_parts, 0, sizeof g_parts); }
 static void AnimLine() { char b[800]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(b + k, sizeof b - k, " p%d: %d/%d/%d/%d/%d first %d bones flag %d switch %d reach %.0f stretched %d gone %d of %d |", i, g_anim[i][0], g_anim[i][1], g_anim[i][2], g_anim[i][3], g_anim[i][4], g_animFirst[i], P[i].geom[0x104C], *(int*)(g_bend[i] + 0x38), g_reach[i], g_stretched[i], g_gone[i], g_views2[i]); g_reach[i] = 0; memset(g_anim[i], 0, sizeof g_anim[i]); } Log("animated outside/in view 1/2/3/4:%s", b); }
 // Bodies in view are animated by 0x475F90: it looks for the first 47 in the list, animates him and stops looking; then come all the others that are no 47. A second 47 in the same
 // view was never animated: he slid along or stood with his arms out. Here every 47 gets his turn. (0x99B354/58: type number and mask of the class.)
@@ -1074,7 +1102,7 @@ static void __fastcall hAnimate(void* t, void* e, u32* list) {
 }
 static bool KeepLight() { static int on = Ini("keeplight", 1); return on != 0; }
 static int MinViews() { static int n = Ini("views", 0); return n; }
-static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls(); TenseLine();
+static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls(); TenseLine(); HideLine();
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
     if (now - ft > 5000) { char l[200]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(l + k, sizeof l - k, " p%d %d times, health %.0f;", i, P[i].huds, Health(P[i].geom)); P[i].huds = 0; } if (k) Log("display drawn:%s", l);
         MEMORYSTATUSEX ms = { sizeof ms }; GlobalMemoryStatusEx(&ms); Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB", fn * 1000.0 / (now - ft), g_views, twice, cost[0] / fn, twice ? cost[1] / twice / (g_views - 1) : 0.0, (u32)(ms.ullAvailVirtual >> 20)); ft = now; fn = twice = 0; cost[0] = cost[1] = 0; }
@@ -1140,6 +1168,7 @@ static void Install() {
     if (!PatchCall(0x470677, 0x46E0B0, hBend) || !PatchCall(0x4B13FF, 0x46E0B0, hBend) || !PatchCall(0x475983, 0x46EEB0, hAnimDone) || !PatchCall(0x4761FE, 0x475F90, hAnimate)) Log("first person bone calls not found: function differs");
     g_slot0 = Ini("slot0", 1); g_compare = Ini("compare", 0); g_who = Ini("who", 0); g_askAll = Ini("askall", 0) != 0; g_viewPics = Ini("viewpics", g_compare); g_bot = Ini("bot", 0); if (!HookInput()) Log("input functions differ, input left alone");
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
+    if (Ini("hidelog", 0)) { oHide = (Hide_t)PatchSlot((void**)(VT_HITMAN + 0xE8), hHide); PatchCall(0x4B1A04, 0x476840, hParts); oLevel = (Level_t)PatchSlot((void**)(0x7651FC + 0x3C), hLevel); }
     { void** f = (void**)(VT_HITMAN + 0x540); if ((u32)*f == 0x5F1030) oFirst = (First_t)PatchSlot(f, hFirst); else Log("first person question differs"); }
     { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
