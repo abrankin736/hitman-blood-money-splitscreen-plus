@@ -168,7 +168,7 @@ static void MatchEvents(u8* a, u8* b) {
         if (j == nb) { Log("  %-44s missing on the copy", name); continue; }
         char d[400] = ""; int k = 0, m = 0; for (int o = 0x10; o < 0xC0; o += 4) if (Readable(ea[i] + o, 4) && Readable(eb[j] + o, 4) && *(u32*)(ea[i] + o) && !*(u32*)(eb[j] + o) && m++ < 24) k += sprintf_s(d + k, sizeof d - k, " +%x=%x", o, *(u32*)(ea[i] + o));
         Log("  %-44s empty on the copy:%s", name, d);
-        if (strstr(name, "ZPostFilterAnimEvent")) { for (int o = 0x8C; o <= 0xA8; o += 4) if (!*(u32*)(eb[j] + o)) *(u32*)(eb[j] + o) = *(u32*)(ea[i] + o); Log("    tables shared with player 1"); }
+        if (strstr(name, "ZPostFilterAnimEvent")) { for (int o = 0x8C; o <= 0xA8; o += 4) *(u32*)(eb[j] + o) = *(u32*)(ea[i] + o); /* always: a new event has leftovers there, not zeros (guide: m_PostFilterFrames) */ Log("    tables shared with player 1"); }
         eb[j] = eb[--nb];
     }
 }
@@ -272,6 +272,7 @@ static void MoveFirst(int want) {
     typedef void*(__fastcall* Up_t)(void*, void*); typedef void(__fastcall* SetXf_t)(void*, void*, float*, float*); u8* pg = (u8*)((Up_t)0x4326B0)(*(void**)(P[1].geom + 4), 0); if (!pg) { Log("test: player 1's group unknown"); return; } float m[9], gp[3], w[3]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp); if (int by = Ini("by", 0)) NearThing(by, gp); else NearSomebody(want, gp); (*(SetXf_t**)pg)[37](pg, 0, m, gp); WorldPos(P[1].geom, w); Log("test: player 1 moved to %.0f %.0f %.0f", w[0], w[1], w[2]);
 }
 static void EmptyBox(u8* b);
+static bool KeptPlace(int who, float* m, float* pos, float* own);
 static bool Spawn(int who) {
     Log("---- player %d", who); ScanGameData("before", 0); u8* g_p1 = P[1].geom; if (!g_p1) { Log("no 47 found"); return false; } g_links = P[who].links; char hero[16]; sprintf_s(hero, "Hero%d", who);
     static const int PLACE[MAXP + 1][2] = { { 0, 0 }, { 0, 0 }, { 1, 0 }, { 0, -1 }, { 1, -1 } };      // where he appears: times dx, dz
@@ -310,8 +311,8 @@ static bool Spawn(int who) {
     Log("handlers made: highest %d, %p %p %p", *(int*)(c + 0x658), *(void**)(c + 0x5D4), *(void**)(c + 0x5D8), *(void**)(c + 0x5EC));
     MatchEvents(g_p1, c);
     float gp[3]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp); gp[0] += PLACE[who][0] * Ini("dx", 100); gp[2] += PLACE[who][1] * Ini("dz", 100); ((GetXf_t)0x4E5E40)(top, 0, m, gp);
-    if (int at = Ini("at", 0)) NearSomebody(at * (who - 1), gp);
-    (*(SetXf_t**)grp)[37](grp, 0, m, gp); bool ok = (*(Init_t**)grp)[16](grp, 0);
+    if (int at = Ini("at", 0)) NearSomebody(at * (who - 1), gp); float own[12]; bool kept = KeptPlace(who, m, gp, own); if (kept) ((GetXf_t)0x4E5E40)(top, 0, m, gp);      // the level comes from a save: where he was then
+    (*(SetXf_t**)grp)[37](grp, 0, m, gp); if (kept) (*(SetXf_t**)c)[37](c, 0, own, own + 9); bool ok = (*(Init_t**)grp)[16](grp, 0);
     WorldPos(c, w); Log("setup returned %d, 47 stage %d, camera %p, at %.0f %.0f %.0f", ok, c[0xE], *(void**)(c + 0xB50), w[0], w[1], w[2]); ScanGameData("after setup", 0); if (!ok) return false;
     // Borrowed camera until he has his own. After setup, not before: setup points the linked camera at its new owner.
     if (!*(void**)(c + 0xB50)) *(void**)(c + 0xB50) = *(void**)(g_p1 + 0xB50);
@@ -324,10 +325,10 @@ static bool Spawn(int who) {
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders(), TestArm(), TestGive(), Errand();
-static void AnimLine(); static void FindSaved(); static void GuardLine();
+static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(); static void GuardLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
-    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); FindSaved(); } }
-    TestArm(); TestGive(); Errand(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; if (now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); FindSaved(); SaveBack(); } }
+    TestArm(); TestGive(); TestDiffer(); Errand(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); }
     oRenderFrame(t, e);
 }
@@ -376,13 +377,13 @@ static bool WindowsUp() {
 }
 static bool WindowButton(Pad& q, const char* w) { Pad fresh = q; u32 old = g_stale[&q - g_pad]; fresh.now &= ~old; fresh.tap &= ~old; return PadButton(fresh, w) || (!strcmp(w, "ZW_CANCEL") && (UiState() & 4) && (fresh.tap & XINPUT_GAMEPAD_START)); }      // Start also closes the pause menu (with the keyboard Esc does both)
 static float __fastcall hAxis(void* h, void* e) {
-    const char* w = *(const char**)h; if (g_want > 1 && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
+    const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
     if (Alone()) return oAxis(h, e); const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
 static bool __fastcall hButton(void* h, void* e) {
-    const char* w = *(const char**)h; if (g_want > 1 && Readable((void*)w, 8) && WindowName(w)) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
+    const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
     if (Alone()) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     static int fp = Ini("fp", 0), fps = Ini("fpat", 2); if (fp & (1 << (g_player - 1)) && !strcmp(n, "ToggleCamera") && (int)(GetTickCount() - g_botStart) > fps * 1000) { fp &= ~(1 << (g_player - 1)); Log("test: player %d presses the camera button", g_player); return true; }
@@ -765,6 +766,7 @@ static bool Detour(u32 at, const u8* want, int n, void* to, void** old) {      /
     DWORD o; VirtualProtect(f, n, PAGE_EXECUTE_READWRITE, &o); f[0] = 0xE9; *(u32*)(f + 1) = (u32)to - at - 5; memset(f + 5, 0x90, n - 5); VirtualProtect(f, n, o, &o); FlushInstructionCache(GetCurrentProcess(), f, n); return true;
 }
 static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] != 0xE8 || *(int*)(c + 1) + at + 5 != want) return false; DWORD o; VirtualProtect(c, 5, PAGE_EXECUTE_READWRITE, &o); *(int*)(c + 1) = (int)to - (int)(at + 5); VirtualProtect(c, 5, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 5); return true; }
+#include "saves.h"
 static void GuardHooks() {
     static const u8 vis[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x0C }; void **send = (void**)(0x795334 + 0x120), **upd = (void**)(0x795334 + 0x15C), **sch = (void**)0x77B2B0; g_guardFix = Ini("guards", 1);
     if ((u32)*send != 0x4E6C50 || (u32)*upd != 0x63DA70 || (u32)*sch != 0x549A30 || !Detour(0x52DA30, vis, 7, hVisible, (void**)&oVisible)) { g_guardFix = 0; Log("guard code differs, guards left alone"); return; }
@@ -778,7 +780,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     static const u8 rng[] = { 0x83, 0xEC, 0x08, 0x8B, 0x44, 0x24, 0x0C }; if (Ini("near", 1) && !Detour(0x52BDA0, rng, 7, hRange, (void**)&oRange)) Log("range check differs");
