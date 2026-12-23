@@ -1,6 +1,6 @@
 # Handover: Hitman Blood Money split screen
 
-State of the end of 2026-12-22. Read this first, then `NOTES.md` (history, run results, dead ends).
+State of the night of 2026-12-23. Read this first, then `NOTES.md` (history, run results, dead ends).
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that;
 **plan** = not written yet; **unknown** = nobody has checked.
@@ -34,9 +34,11 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 
 | What | Where |
 |---|---|
-| The mod | `P\src\split.cpp`, `P\src\pads.h` (controllers, bot) |
+| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots) |
 | Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen, tags `stage*` |
-| Launcher for the owner | `P\play_two_view_test.bat` |
+| Launcher for the owner | `P\play_two_view_test.bat`: starts the game normally, main menu first |
+| Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
+| Controller library | `W\game\SDL3.dll` (official release 3.4.22, win32-x86; without it the mod uses its older way) |
 | Test copy of the game | `W\game` (log and ini there while running) |
 | Run results | `W\out\runs\<run>` |
 | The guide, read only | `W\out\guide\open-blood-money` (commit 502fcd8) |
@@ -56,6 +58,8 @@ Commands (Git Bash, from `P/tools`):
 - Do not build while the game is open (it locks the dll). The game stops drawing when its window is not in front.
 - Bots: `bot=2` walk and look, `bot=3` random buttons incl. inventory, map, pause and briefing (`grab=1`: also uses every action the game offers), `bot=4` one player hits out (`attacker=`),
   `bot=5` weapons and pick-up, `bot=6` inventory (`rights=n` items to the right), `bot=7` pause menu, map and briefing, `bot=8` restart by controller, `bot=9` sniper rifles (needs `give=2`).
+  `bot=10` errands, `bot=11` menu keys, `bot=12` everybody hunts, `bot=13` staged guard test (settings in NOTES.md).
+- `tools/finish.sh` plays mission 1 to its end and on into the next mission; `tools/saveload.sh` saves and loads.
 - `give=1` a different gun for each player, `give=2` a different sniper rifle for each player.
 - Other ini settings: `seed=n`, `kill=s victim=n`, `restart=s`, `pad1..pad4=0/1`, `turn=%`,
   `fp=bits` who goes to first person, `at=distance` others start next to a real person that far away, `viewpics=1` a picture per view, `who=1` hides bodies in turn,
@@ -75,6 +79,11 @@ Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owne
 - Map per player, in his own view, the others play on; one map at a time (map2, coll1). Pause menu, briefing and restart from every controller (pm2, rs2).
 - Doors: used by all four, also two at the same door (grab3, grab6; player 4 in long1).
 - Five minutes of random buttons, menus and doors with 4 players: no errors, nobody stuck, nobody missing, 55-60 fps (long1).
+- **On to the next mission** with 4 players: results, newspaper (controller works), saved profile, briefing, M03 (end5).
+- **Statistics** of every player on the results page, one rating for all, kept with saves (stat1, save9).
+- Shots of players 2-4 do full damage (hunt12); before, half of them did nothing.
+- Two offenders at once: a guard takes the worse one, if equal the nearer one, and stays with him (ai1-ai5).
+- Controllers through SDL 3; unplug and plug in again keeps the player (sdl1, with pretend pads).
 - The launcher asks for the number of players; a wrong number and just Enter (= 4) were both tried.
 - M03 and M06 load and run with 4 players, 75 s of random buttons (lv_M03, lv_M06).
 
@@ -98,12 +107,12 @@ How it works, for whoever changes it:
 Not proven, or known to be missing. Details in NOTES.md, last section.
 
 1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
-2. **The way on after a mission**: the newspaper only reacts to Enter on the keyboard, not to a controller; the next mission after it, and the written profile, have not been seen.
-3. The launcher starts mission 1 directly, so there is no profile, no saving and no next mission. A start through the main menu is missing.
+2. **Can players hurt each other?** They can (duel1). The owner has not decided whether that should stay.
+3. The launcher itself has not been started since it goes through the main menu; the tests take the same way.
 4. Last mission (M13): wall and benches turn black in some views; 20-43 fps with four views.
 5. M02 after the breath change; the rescue button itself (only its function was tested); saving with two pistols in the hands.
 6. Light switch, lift ride, weapon box with a gun in the hand, closet for player 4, hideout.
-7. Weapons lying in a mission's weapon crate exist once, not once per player.
+7. Weapons in a mission's weapon crate exist once for the whole team; the owner wants it so.
 8. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
 9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails; that is the game's own rule.
 10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.

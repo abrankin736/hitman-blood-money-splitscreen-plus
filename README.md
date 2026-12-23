@@ -32,6 +32,12 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | Start, Back | pause menu, briefing |
 | Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
 
+## Controllers
+
+The mod uses [SDL 3](https://github.com/libsdl-org/SDL) if `SDL3.dll` lies beside `dinput8.dll` in the game folder: take the official
+`win32-x86` release (tested with 3.4.22, zlib licence). Without it, Xbox, PlayStation and Switch 2 Pro pads work through the older built-in way.
+A controller that loses its connection gets its player back when it returns.
+
 ## Building and testing
 
 - Visual Studio 2022 Build Tools (32-bit C++), Python 3 with `capstone` for the analysis scripts.

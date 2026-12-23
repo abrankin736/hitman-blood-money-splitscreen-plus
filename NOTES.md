@@ -158,3 +158,20 @@ Guide first for everything here; addresses were only looked up to match its name
 - **Playing mission 1 to its end** (`bash tools/finish.sh <run>`, end1, end2): targets killed by the test, player 3 takes the plane, cut scene in one picture, statistics ("Silent Assassin", $550,000), then `M01_News`. No crash. NOT seen: anything after the newspaper.
   It says "press Enter"; button A did nothing in 20 tries. The test profile's Profile.pro was not written up to that point.
 - **Not explained**: in M13 the white wall and some benches turn black in some views after a while (lv_M13g, shots 9-11). Not known whether the game does that with one player too. M13 runs at 20-43 fps with four views.
+
+## Night of 2026-12-23
+Guide first again. Addresses are PC, found by matching the guide's names and constants.
+- **From mission to mission** (`bash tools/finish.sh`, end5): mission 1 ended, results, newspaper, profile saved, `saveandcontinue`, briefing, M03 with 4 of 4 players and four views. The newspaper reacts to a controller now (bot=11 key `!` = A every 3 s until the level changes).
+- **Launcher** starts the game normally, through its main menu, with the saves folder `W\home`; tests use `W\home_test`, reset from the backup before each run.
+- **Statistics per player** (`stats.h`, table 0x9B2538, results row hook in table slot 0x7A4CC4): what changes during a player's turn is his. The results page shows "P1 0 P2 1 P3 1 P4 0 ALL 2" and one rating for all (stat1). Bodies found, witnesses and camera are team-only.
+  Shots and hits can happen outside the shooter's turn (later rounds of a burst, bullets in flight): `hRound` (0x62DDE0) and `hHit` (0x63CE60) credit the owner of the gun. Kept with saves (save9: test numbers 1-4 and 10-40 came back).
+- **Players 2-4 did no damage with about half their hits.** `About()` was skipped when the current 47 was already right, but during a player's own turn only `+0xA40` is his, not the scripts' `..._savedHitman`. The script `Alllevels_Basefunc_on_actordamage` ignores 90 % of damage from anybody else.
+  Now both are compared. hunt12: 31 hits, none without effect; one player alone: 18, none (solo33). This also concerns everything else guards are told during the turns of players 2-4.
+- **Whom does a guard take?** (staged with bot=13, ai1-ai5) Two equally bad: the nearer one; order does not matter; he does not waver. An attacker beats somebody only armed. If his man disappears he chases him and leaves the others alone, even a trespasser. One shoots, three behave: all 113 guard lines name the shooter, only he is hurt.
+- **Players can hurt each other** (duel1, about 2-5 % per MP5 bullet), and stray guard bullets hit bystanding players. Left as it is; the owner decides.
+- **SDL 3** (`sdl.h`): used if the official `SDL3.dll` lies beside the mod (libsdl-org release 3.4.22, win32-x86, zlib licence, sha256 of the zip e6b549ab...), else the old XInput and winmm way. A pad that is unplugged and comes back keeps its player; after 3 s without a pad he can take another free one.
+  sdl1: DualSense found by SDL; pretend pads (`sdltest=1`) unplugged and back. The Switch 2 Pro is not known to SDL 3.4.22 here and still goes the old way.
+- **Camera matrix**: the ROWS are the camera's axes: 0 = along the view, 1 = up, 2 = right. A body looks along its first row, backwards.
+- **Collision masks** (guide ECollisionMask): background 2, shot 4, sight 0x20, hero 0x40, camera 0x80, NPC 0x100.
+- **More test settings**: `bot=12` everybody hunts (`hunters=` bits, `rounds=`, `apart=`, `duel=player`), `bot=13` staged guard test (`d1..d4=` distances, `flee=` who, `fleeat=` s, `fleeto=` distance, `looksbad= from= how=1 attacks/2 armed/3 off limits until=`, `looksbad2=...`), `gun=` player 1's gun, `sdl=0`, `sdltest=1`, `differ=1`.
+- **Slow runs** (2-3 fps) that night were another program using the graphics card, not the mod: a bot=2 control run was as slow.
