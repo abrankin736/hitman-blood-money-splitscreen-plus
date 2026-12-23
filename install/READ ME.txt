@@ -29,7 +29,8 @@ Play
   - Options > Enhancements: things that also help with one player.
   - Options > Graphics > Render options > Screen resolution now lists every
     size your screen can do. Choose a high one: with four players everybody
-    has a quarter of the screen.
+    has a quarter of the screen. The display in a mission grows with it
+    (Enhancements > In-game display size); the menus stay small for now.
 
 Remove
   Double-click "Remove split screen.bat". The game is then as before. Your

@@ -146,6 +146,9 @@ static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views 
     }
     return best;
 }
+// Size of the display. The game lays it out in dots, so at 2560x1440 it is tiny. Every piece is made bigger where it is handed to the draw buffer (hSprites). The menus are made for 1024x768 and only moved to the middle of a bigger screen; they are drawn another way and still have the game's own size (tries: NOTES.md).
+static bool ScaleUi();
+static float UiScale() { int* s = (int*)(*(u8**)0x81F820 + 0x84); float k = min(s[0] / 1024.0f, s[1] / 768.0f); return k > 1 && ScaleUi() ? k : 1; }
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
 typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
 static bool CamerasReady(u8* draw) {      // the game's own walk, which crashes (0x4B0267) on a camera that is on but has no draw record yet
@@ -898,6 +901,7 @@ typedef void(__fastcall* Menu_t)(void*, void*, void*, void*, void*, void*);
 template<u32 F> static void __fastcall hMenu(void* t, void* e, void* a, void* b, void* c, void* d) { if (g_side < 2 || g_uiOf == g_side) ((Menu_t)F)(t, e, a, b, c, d); }
 // Everything on the display ends in this one Draw(buffer, camera, matrix, position). Side by side only the middle half of the picture is kept, so what lies outside is moved in.
 static Menu_t oDraw; static bool g_inHud; static int g_drawDepth;
+typedef void*(__fastcall* Sprites_t)(void*, void*, u32, void*, const float*, const float*, u32, u32, u32); static Sprites_t oSprites; static void* __fastcall hSprites(void*, void*, u32, void*, const float*, const float*, u32, u32, u32);
 static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float* pos) {
     float q[3], w = 0; if (g_inHud && !g_drawDepth && pos) { w = (float)*(int*)(*(u8**)0x81F820 + 0x84); memcpy(q, pos, 12); if (q[0] < w / 4) q[0] += w / 4; else if (q[0] > w * 3 / 4) q[0] -= w / 4; pos = q; }
     g_drawDepth++; oDraw(t, e, a, b, c, pos); g_drawDepth--;
@@ -924,26 +928,27 @@ static void KeyLabels(u8* o, int i) {
 }
 // In the 2x2 grid every picture is halved, letters are then 7 dots high at 1920x1080. Everything on the display goes through one function of the draw buffer (slot 4, guide: ZDrawBuffer::DrawSpriteArray) with a size matrix and a place in front of the camera;
 // there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at depth +0x8C4: +0x8BC, +0x8C0 of the display.
-typedef void*(__fastcall* Sprites_t)(void*, void*, u32, void*, const float*, const float*, u32, u32, u32); static Sprites_t oSprites; static float g_zoom; static float* g_edge;
+ static float g_zoom, g_edgeX = 1; static float* g_edge;
 static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local, u32 mask) {
     if (g_zoom <= 1 || !(local & 0xFF) || !m || !p || !g_edge || !g_edge[2]) return oSprites(t, e, prim, arr, m, p, prio, local, mask);
     // Health and alarm bar, compass line and crosshair have a size of their own (guide: SSpriteArrayElementRaw::fScale, +0x5C behind the 12 bytes of the list) that the matrix does not change: so a bigger copy, one per view, because the picture is only drawn later.
     static const int OWN[] = { 0x314, 0x3AC, 0x43C, 0x63C }; static u8 copy[MAXP + 1][4][0x80]; u8* osd = (u8*)g_edge - 0x8BC; u32 at = (u32)((u8*)arr - osd); if (at >= 0x4BC && at < 0x63C) return oSprites(t, e, prim, arr, m, p, prio, local, mask);      // these three fill the picture of a security camera
     for (int k = 0; k < 4; k++) if (at == (u32)OWN[k] && g_pass >= 0 && g_pass <= MAXP) { u8* c = copy[g_pass][k]; memcpy(c, arr, 0x80); for (int j = 0; j < 3; j++) if (*(u8**)(c + j * 4) == (u8*)arr + 12) *(u8**)(c + j * 4) = c + 12; *(float*)(c + 0x68) *= g_zoom; *(float*)(c + 0x6C) *= g_zoom; arr = c; break; }
     float q[3] = { p[0], p[1], p[2] }, b[9]; for (int k = 0; k < 9; k++) b[k] = m[k] * g_zoom;
-    for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
+    for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]) * (k ? 1 : g_edgeX), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
 }
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*); static Hud_t oHud;      // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     u8* o = (u8*)t; P[g_side].huds++; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, crop = two && g_views == 2;
-    static float big = Ini("hud", 160) / 100.0f; bool grid = two && !crop && big > 1; static int lines; static u8* linesOf; int want = crop ? W / 2 - 96 : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
+    static float hud = Ini("hud", 160) / 100.0f; float big = UiScale() * (two && !crop ? hud : 1); bool grid = big > 1; static int lines; static u8* linesOf; int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
     if (lines != want) { lines = want; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, want); } }      // subtitles
-    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); if (!two) return oHud(t, e, buf, cam);
+    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); auto zoom = [&] { if (!grid) return; void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_edgeX = crop ? 0.5f : 1; g_zoom = big; } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } };
+    if (!two) { zoom(); bool r = oHud(t, e, buf, cam); g_zoom = 0; return r; }
     if (g_side > 1) ((Void1_t)0x661140)(o, 0);      // compass: reads the camera, which is this player's during his view
     ((void(__fastcall*)(void*, void*, int))0x661860)(o, 0, (int)max(0.0f, Health(P[g_side].geom))); if (g_guardFix) ShowBar(o, g_side);
     static const int LEFT[] = { 0x40, 0x394, 0x3A0, 0x42C, 0x1B0, 0x1C4, 0x1D8, 0x1EC }, RIGHT[] = { 0x80, 0x8C, 0x10C, 0x118, 0x124, 0x130, 0x144, 0x150 }; float keep[16]; int n = 0, by = crop ? W / 4 : 0;
     for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
-    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } if (grid) { void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_zoom = big; } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } } g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
+    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
 }
 // ---- test orders (ini: kill=seconds after the others appear, victim=player, restart=seconds) ----
 static void TestArm() { static bool done; if (done || !Ini("arm", 0) || g_n < 2 || GetTickCount() - g_botStart < 2000) return; done = true; static const int T[] = { 0, 2, 5, 0, 7 };      // every player but the third gets something else in his box (display only)

@@ -79,6 +79,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Simpler shadows when slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
 | Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs |
+| In-game display size | Scaled to screen | health, weapon, compass and prompts grow with the resolution; "Original" keeps the game's own size. Menus are not scaled yet |
 
 **Resolutions:** Graphics > Render options > Screen resolution lists every size the graphics driver offers from 800x600 up. The game itself only knows 16 sizes from 2006 and leaves out 2560x1440 and all ultrawide ones, for example.
 

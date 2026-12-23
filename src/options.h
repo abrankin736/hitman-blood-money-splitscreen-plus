@@ -2,7 +2,7 @@
 // steps: empty = a box to tick; * = something that is done when it is chosen (a name to type); otherwise a slider with a word for every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the place in the list.
 enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_WAYS, PG_N }; static const char* const PAGE[PG_N] = { "Split screen", "Contracts", "Enhancements", "Names and colours", "Allowed methods" };
 static const int UNDER[PG_N] = { -1, -1, -1, PG_SPLIT, PG_RACE };      // opened from which page (-1: from the game's own options). At most eight boxes on one page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
-enum { O_PLAYERS, O_PAD1, O_REVIVE, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_CONTRACT, O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_INVERT, O_SLIM, O_LOD, O_RANK, O_NAME, O_NAMELAST = O_NAME + 3, O_COLOUR, O_COLOURLAST = O_COLOUR + 3, O_TAGS, O_RECORDS, O_N };
+enum { O_PLAYERS, O_PAD1, O_REVIVE, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_CONTRACT, O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_INVERT, O_SLIM, O_LOD, O_RANK, O_UISCALE, O_NAME, O_NAMELAST = O_NAME + 3, O_COLOUR, O_COLOURLAST = O_COLOUR + 3, O_TAGS, O_RECORDS, O_N };
 #define COLOURWORDS "Blue|Green|Yellow|Orange|Purple|Pink|White|Red"
 static int g_naming; static void NameStart(int i), NamesLoad();      // names.h: whose name is being changed
 static struct Option { int page; const char *key, *text; int on; const char* steps; } g_opt[O_N] = {
@@ -29,6 +29,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_EXTRA, "slim", "Simpler shadows when slow", 0, "" },
     { PG_EXTRA, "lod", "Simpler distant models", 0, "" },
     { PG_EXTRA, "rank", "Show current rank", 1, "" },
+    { PG_EXTRA, "uiscale", "In-game display size", 1, "Original|Scaled to screen" },
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
     { PG_NAMES, "colour1", "Colour of player 1", 0, COLOURWORDS }, { PG_NAMES, "colour2", "Colour of player 2", 1, COLOURWORDS }, { PG_NAMES, "colour3", "Colour of player 3", 2, COLOURWORDS }, { PG_NAMES, "colour4", "Colour of player 4", 3, COLOURWORDS },
     { PG_NAMES, "tags", "Show names", 1, "" },

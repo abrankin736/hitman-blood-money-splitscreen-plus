@@ -472,3 +472,16 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 
 **A crash of our own, found and fixed the same evening:** the first build with the rank for one player crashed as soon as players 2 to 4 appeared (the text of a player who was not counted yet). `check.py` had called those runs ok, because a game that ends by itself leaves no exception in the log. Now `run_test.py` writes "GAME ENDED BY ITSELF, code ..." into the log and `check.py` fails on it (run chk). **Look at the length of play too, not only at RESULT.**
 `run_test.py ... full=1` starts in full screen; the owner's own game is set to that.
+
+| Run | What | Result |
+|---|---|---|
+| ex_M08 ... ex_M12 | the same for the later missions | marked, 2 points in each. M12 needed a second start (the first gave no new log, probably the time limit of the script) |
+| fs2, fs3, fs4 | resolution row in full screen | value changes; 1920x1440 -> 2560x1440 accepted, in use and written into the game's ini |
+| old1 | First to kill (`racerules=1`) | the kill ends the round, no marking, restart, next target |
+| rk1 | four players shooting | a different rank for each and one for the team |
+| uw1 | 2560x1080 | not stretched. Display was small there; scaled since, not looked at again |
+| ui2, ui4 | display scaled, 2560x1440, two and four players | right size, in the right corners |
+
+**Size of the interface.** The owner's real complaint was this, not the missing sizes: the game draws everything in dots. `UiScale()` = the smaller of width/1024 and height/768, option "In-game display size" (`uiscale`, Original or Scaled to screen).
+- *In-game display:* done, with one, two and four players (`hHud`, `hSprites`).
+- *Menus:* **open.** Seen: they are laid out for 1024x768; their own cameras stand at ((W-1024)/2, (H-768)/2, 0), rows 0 0 1 / 0 1 0 / 1 0 0, +0xA4 = 2.414 = cot 22.5 degrees. Tried without success: +0xA4 or the matrix in the draw record (no effect, it is read again), longer axes in `hGetXf` (acts, but text grows by about the third power and drifts), moving that camera along z (no size change), the display's way through `hDraw`/`hSprites` (menus never come through it). The owner does not want cameras touched. Next: find what the menus' windows call to draw (guide: `ZWINOBJ::Draw`, PC class table) and scale place and size there; the mouse has to follow (guide: `menuportoverridesdl.cpp`).

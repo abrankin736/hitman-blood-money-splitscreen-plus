@@ -126,7 +126,8 @@ How it works, for whoever changes it:
 ## 5. Open
 
 **Evening of 23 December (newest):** contracts have a new normal type "Kill and escape", every screen resolution can be chosen, the rank so far is shown to each player, shorter words in menus and on screen. Newest part of NOTES.md: "23 December, evening"; rules in `CONTRACTS.md`. The repo is called `hitman-blood-money-splitscreen-plus` now. `tools/package.sh` also makes a zip for sending.
-- Order from here: `PLAN.md`, step 6 (joining and leaving during a mission), then 4 (speed, on a quiet PC), 7 (extras), contracts for one player.
+- **Open, wanted by the owner: menus at high resolutions are tiny.** The display inside a mission is scaled (option "In-game display size"), the menus are not. What was tried stands in NOTES.md, same section.
+- Order from here: the menus' size, then `PLAN.md`, step 6 (joining and leaving during a mission), then 4 (speed, on a quiet PC), 7 (extras), contracts for one player.
 
 **State before that, 23 December 2026, late night: steps 1 to 3 and 5 of PLAN.md are built, merged into `main`.** Newest part of NOTES.md: "23 December, late night".
 - From the owner's first session with four players, fixed and tested with the bot, **the owner has not tried them yet**: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).

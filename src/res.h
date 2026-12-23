@@ -12,4 +12,5 @@ static int* __fastcall hModes(u8*, void*) {
 // The words behind the size: the game knows four shapes ("16:9"), put into the text at 0x6952C2. Ours are worked out from the size, so 3440x1440 says 21:9.
 static void __cdecl hModeText(void* out, const char* form, int w, int h, const char*) { static const struct { float r; const char* t; } S[] = { { 4 / 3.0f, "4:3" }, { 1.25f, "5:4" }, { 16 / 9.0f, "16:9" }, { 1.6f, "16:10" }, { 64 / 27.0f, "21:9" }, { 32 / 9.0f, "32:9" }, { 1.5f, "3:2" } }; const char* best = 0; float off = 0.03f, r = (float)w / h; for (auto& s : S) if (fabsf(s.r / r - 1) < off) off = fabsf(s.r / r - 1), best = s.t;
     auto put = (void(__cdecl*)(void*, const char*, ...))0x5A4400; if (best) put(out, form, w, h, best); else put(out, "%ix%i", w, h); }
+static bool ScaleUi() { return OptNum(O_UISCALE) == 1; }
 static void ResHook() { if (!PatchCall(0x6952C2, 0x5A4400, hModeText)) Log("resolutions: the words are made in another way"); void** s = (void**)(0x7628EC + 0x164); if ((u32)*s == 0x482E70 && *(int*)0x7F5D68 == 800) PatchSlot(s, hModes); else Log("resolutions: the program looks different"); }
