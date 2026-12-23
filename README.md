@@ -23,7 +23,7 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | Left trigger | sneak |
 | A, held | use what is offered, list of everything that can be done |
 | B, held | pick up, list of what lies here |
-| X, held | draw or put away the weapon, inventory |
+| X, held | draw or put away the weapon, inventory in your own part of the screen (D-pad left or right chooses, letting go takes; choosing the rifle case unpacks it) |
 | Y | drop |
 | D-pad left or right | second use of the item, such as the scope |
 | D-pad up, down | zoom |
@@ -31,6 +31,11 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | Left bumper | map (left stick moves it, right stick zooms, B closes it) |
 | Start, Back | pause menu, briefing |
 | Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
+
+## Options
+
+Options > Split screen, in the main menu and in the pause menu: a warning guard for every player, guards share out the players, slow motion when somebody is dying,
+dying players can be saved (press the action button beside them and stay for three seconds), inventory in your own part of the screen.
 
 ## Controllers
 

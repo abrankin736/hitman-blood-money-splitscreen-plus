@@ -34,7 +34,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 
 | What | Where |
 |---|---|
-| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow) |
+| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow), `options.h` and `menu.h` (options and their page in the game's menus), `dying.h` (last stand, saving), `inv.h` (own inventory), `overlay.h` (text in the game's lettering) |
 | Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen, tags `stage*` |
 | Launcher for the owner | `P\play_two_view_test.bat`: starts the game normally, main menu first |
 | Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
@@ -76,7 +76,10 @@ Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owne
 - First person: no stretched bodies, whoever is in first person. Nobody missing from his own view, 2500 to 7500 apart (x5, x15, n1).
 - Guards deal with the player they really see. Whichever player looks bad is the one they shoot; others are hit by stray bullets only (g8-g13, ai1-ai5).
 - The game itself fails the mission when any player dies ("Agent 47 died", restart / load / quit): player 1 mash_M13, player 2 grab6, player 3 mash2, player 4 aud4.
-- Weapons, pick-up list, action list: per player, each with a different gun (ai5). Inventory from every controller (it fills the screen while open).
+- Weapons, pick-up list, action list: per player, each with a different gun (ai5). Inventory: a list in the player's own part of the screen, several open at once, the game runs on (inv2, look3).
+- Options page "Split screen" in the game's own Options, main menu and pause menu (menu1-menu6).
+- A dying player can be saved by a partner; nobody else is slowed down (dy1-dy9, look5). A warning guard for every player (warn0-warn4); guards share out the players (split1-split3).
+- Everybody starts with player 1's equipment, upgrades and rifle case included (pair11, case4).
 - Binoculars, scopes, zoom and blur only in the view of the player who uses them (bino3, snip4).
 - Map per player, in his own view, the others play on; one map at a time (map2, coll1). Pause menu, briefing and restart from every controller (pm2, rs2).
 - Doors: used by all four, also two at the same door (grab3, grab6; player 4 in long1).
@@ -125,16 +128,15 @@ Not proven, or known to be missing. Details in NOTES.md, last section.
 2. Players can hurt each other (duel1). Decided by the owner on 23 December: it stays like that.
 3. The launcher was started once, up to the profile screen. From there on only the tests have gone the same way.
 4. Last mission (M13): about 40 fps with four views, less in the thick of it (34-37 while everybody shoots).
-5. Not tried: saving with two pistols in the hands (idea: buy the "dual" upgrade in the menu, start M01, draw, save, load).
-6. A pistol pair handed out by the test settings in M01 crashes, with one player too (dp1). The regular pair in M13 works for all four.
+5. Not tried: saving with two pistols in the hands; keyboard and mouse with the own inventory list.
+6. Custom weapons given by the test settings crash (no model loaded); chosen in the menu they work. Test them through the main menu (NOTES.md, last section).
 7. Weapons in a mission's weapon crate exist once for the whole team; the owner wants it so.
-8. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
-9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails: 27 s in all with one player, 32 s with four; that is the game's own rule.
+8. One map at a time; the pause menu covers the whole screen.
+9. With saving switched off, a player at 0 health lives on for about 12 s (long1), then the mission fails: the game's own rule. With it, 20 s.
 10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
 11. A mission's saves last only while it is played; that is the game's own rule.
-12. Only one guard in the whole level gives warnings at a time (script variable `Alllevels_Guard_savedTrespassResponder`). Two players trespassing in different places get one warning guard between them. One per player would be possible; ask the owner.
-13. **Where the mod's guard rules differ from the game's** (audit, NOTES.md last section): pistol range fixed at 500 instead of by difficulty, left hand ignored, lockpicking seen from any distance, civilians mind trespassing and climbing.
-    Only matters when a guard compares two players. All tests ran on whatever difficulty the test profile has; no other one was ever tried.
+12. **Contracts mode**: idea of the owner, researched, nothing built. See `CONTRACTS.md`; wait for the owner's answer.
+13. Other difficulties than Rookie: only the weapon ranges were tried (diff1-diff3c).
 14. **Rules of our own**, because the game has none for several players: how a guard chooses between two equally bad ones, who hears what, who owns a kill. List in the same section.
 
 ## 6. Dead ends worth knowing
