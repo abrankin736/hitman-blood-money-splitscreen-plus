@@ -6,6 +6,7 @@ static struct { u8* geom; float speed, time; } g_stand[MAXP + 1]; static struct 
 static bool Dying(int i) { return P[i].geom[0x13F4] && !(*(u32*)(P[i].geom + 0x3D8) & 0x40000); }      // 0x40000: dead already
 static float DyingLeft(int i) { u8* g = P[i].geom; float speed = *(float*)(g + 0x1404); return (*(int*)(g + 0x13F8) / 1024.0f + *(float*)(g + 0x1408) - *(int*)(*(u8**)0x81F820 + 0x48) / 1024.0f) / (speed > 0 ? speed : 1); }
 static bool Fit(int i) { return Health(P[i].geom) > 0 && !P[i].geom[0x13F4] && !(*(u32*)(P[i].geom + 0x3D8) & 0x40000); }
+static bool OthersLive(int but) { if (!OptNum(O_FAILS) || ContractOn()) return false; for (int i = 1; i <= g_n; i++) if (i != but && !Gone(i)) return true; return false; }      // option "Mission fails": they carry on without him
 static float Between(int a, int b) { float p[3], q[3]; WorldPos(P[a].geom, p); WorldPos(P[b].geom, q); return sqrtf((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2])); }
 // The red picture darkens in step with the last stand; its event is made for one last stand of 2 s and never goes back to its start (guide: ActivateAnim leaves the frame numbers alone, Seek 0x537B00 sets them). So: as slow as our time is longer, and placed at how long the first of the dying has been at it.
 static void RedFrame() {
@@ -27,9 +28,9 @@ static void DyingFrame() {      // once a frame
             Log("player %d has saved player %d: health %.0f, game speed %.2f", by, i, Health(P[i].geom), *(float*)(*(u8**)0x81F820 + 0xB28)); } }
     RedFrame(); }
 static void DyingText(int W, int H) {
-    if (g_n < 2 || !Opt(O_REVIVE) || Paused() || ContractOn()) return;
+    if (g_n < 2 || !(Opt(O_REVIVE) || OptNum(O_FAILS)) || Paused() || ContractOn()) return;
     float s = OvScale(H) * 1.2f;
     for (int v = 1; v <= g_n; v++) {      // in every view: his own state, or one line for each who is dying
         RECT r = PartOf(v, W, H); char t[600] = ""; int k = 0; if (Dying(v)) { int by = g_save[v].by; r.top += (r.bottom - r.top) * 30 / 100; if (by) sprintf_s(t, "%s is reviving you: %d", Who(by), (int)ceilf(SAVE_TAKES - g_save[v].done)); else sprintf_s(t, "You are down. Wait for a revive: %d", (int)ceilf(max(0.0f, DyingLeft(v)))); OvNotice(r, s, t, 0xFFFF6050); continue; }
-        if (!Fit(v)) continue; bool call = false; for (int i = 1; i <= g_n; i++) if (Dying(i)) { int by = g_save[i].by; if (by == v) k += sprintf_s(t + k, sizeof t - k, "Saving %s, stay close: %d\n", Who(i), (int)ceilf(SAVE_TAKES - g_save[i].done)); else if (by) k += sprintf_s(t + k, sizeof t - k, "%s is being saved by %s\n", Who(i), Who(by)); else { call = true; k += sprintf_s(t + k, sizeof t - k, "%s is dying, %d seconds left\n", Who(i), (int)ceilf(max(0.0f, DyingLeft(i)))); } }
+        if (Gone(v)) { if (OthersLive(v)) { r.top += (r.bottom - r.top) * 30 / 100; OvNotice(r, s, "You are dead. The others carry on.", 0xFFFF6050); } continue; } if (!Fit(v)) continue; bool call = false; for (int i = 1; i <= g_n; i++) if (Dying(i)) { int by = g_save[i].by; if (by == v) k += sprintf_s(t + k, sizeof t - k, "Saving %s, stay close: %d\n", Who(i), (int)ceilf(SAVE_TAKES - g_save[i].done)); else if (by) k += sprintf_s(t + k, sizeof t - k, "%s is being saved by %s\n", Who(i), Who(by)); else { call = true; k += sprintf_s(t + k, sizeof t - k, "%s is dying, %d seconds left\n", Who(i), (int)ceilf(max(0.0f, DyingLeft(i)))); } }
         if (call) k += sprintf_s(t + k, sizeof t - k, "Go there and press the action button"); r.top += (r.bottom - r.top) * 14 / 100; if (k && t[k - 1] == '\n') t[k - 1] = 0; if (k) OvNotice(r, s, t, 0xFFFFD060); } }

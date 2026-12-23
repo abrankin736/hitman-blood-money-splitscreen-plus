@@ -5,13 +5,16 @@ static struct { bool on; bool(__cdecl* Init)(u32); bool(__cdecl* SetHint)(const 
     const char*(__cdecl* GetGamepadName)(void*); unsigned short(__cdecl* GetGamepadVendor)(void*); unsigned short(__cdecl* GetGamepadProduct)(void*); bool(__cdecl* GamepadConnected)(void*); void(__cdecl* UpdateGamepads)(); short(__cdecl* GetGamepadAxis)(void*, int); bool(__cdecl* GetGamepadButton)(void*, int);
     u32(__cdecl* AttachVirtualJoystick)(const SdlDesc*); bool(__cdecl* DetachVirtualJoystick)(u32); void*(__cdecl* OpenJoystick)(u32); bool(__cdecl* SetJoystickVirtualAxis)(void*, int, short); bool(__cdecl* SetJoystickVirtualButton)(void*, int, bool); } SDL;
 static struct { void* pad; u32 id; WORD vid, pid; } g_sdl[8];
+static bool(__cdecl* SdlRumble)(void*, unsigned short, unsigned short, u32);
 static bool SdlStart() {
-    if (!Ini("sdl", 1)) return false; char p[MAX_PATH]; sprintf_s(p, "%s\\SDL3.dll", g_dir); HMODULE m = LoadLibraryA(p); if (!m) { Log("controllers: no SDL3.dll here, Windows' own ways are used"); return false; }
+    if (!Ini("sdl", 1)) return false; if (Ini("steamlist", 0) == 0) SetEnvironmentVariableA("SDL_GAMECONTROLLER_IGNORE_DEVICES", 0), SetEnvironmentVariableA("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", 0);      // Steam puts nearly every make there (445, all Xbox pads) as soon as it runs, and SDL then does not show them. If Steam hands over a copy of its own as well, that is a twin (pads.h). steamlist=1: leave it (test)
+    char p[MAX_PATH]; sprintf_s(p, "%s\\SDL3.dll", g_dir); HMODULE m = LoadLibraryA(p); if (!m) { Log("controllers: no SDL3.dll here, Windows' own ways are used"); return false; }
     bool all = true;
 #define GET(f) all &= (*(void**)&SDL.f = (void*)GetProcAddress(m, "SDL_" #f)) != 0
     GET(Init); GET(SetHint); GET(SetMainReady); GET(GetError); GET(free); GET(GetGamepads); GET(OpenGamepad); GET(CloseGamepad); GET(GetGamepadName); GET(GetGamepadVendor); GET(GetGamepadProduct); GET(GamepadConnected); GET(UpdateGamepads); GET(GetGamepadAxis); GET(GetGamepadButton);
     GET(AttachVirtualJoystick); GET(DetachVirtualJoystick); GET(OpenJoystick); GET(SetJoystickVirtualAxis); GET(SetJoystickVirtualButton);
 #undef GET
+    *(void**)&SdlRumble = (void*)GetProcAddress(m, "SDL_RumbleGamepad");
     if (!all) { Log("controllers: this SDL3.dll is another version, Windows' own ways are used"); return false; }
     SDL.SetMainReady(); SDL.SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1"); SDL.SetHint("SDL_JOYSTICK_THREAD", "1"); SDL.SetHint("SDL_NO_SIGNAL_HANDLERS", "1");      // it has no window of its own here
     if (!SDL.Init(0x2000)) { Log("controllers: SDL does not start (%s), Windows' own ways are used", SDL.GetError()); return false; } SDL.on = true; Log("controllers: SDL ready"); return true;
@@ -28,10 +31,14 @@ static void SdlRead(DWORD t) {
         EnterCriticalSection(&g_rawLock); g_raw[12 + j] = r; LeaveCriticalSection(&g_rawLock); }
 }
 // Test (sdltest=1, bot=0, pad1=1): SDL makes four pretend controllers. Each presses A once, then all walk. Pad 2 is unplugged from second 9 to 13 while walking; pad 3 for good at 16, and another make is plugged in at 19.
+static bool __cdecl SdlFelt(void* p, unsigned short l, unsigned short r) { static int said; if (said++ < 300) Log("sdltest: pad %d shakes %.2f %.2f", (int)p, l / 65535.0f, r / 65535.0f); return true; }
 static void SdlTest() {
     static int on = Ini("sdltest", 0); if (!on || g_n < g_want) return; float t = (GetTickCount() - g_botStart) / 1000.0f; static struct { u32 id; void* j; } v[5]; static bool in[5];
     auto plug = [&](int p, bool want, WORD vid, const char* name) { if (want == in[p]) return; in[p] = want; if (!want) { SDL.DetachVirtualJoystick(v[p].id); v[p] = {}; Log("sdltest: pad %d unplugged", p); return; }
-        SdlDesc d = {}; d.version = sizeof d; d.type = 1; d.vendor = vid; d.product = (WORD)(0x100 + p); d.axes = 6; d.buttons = 15; d.name = name; v[p].id = SDL.AttachVirtualJoystick(&d); v[p].j = v[p].id ? SDL.OpenJoystick(v[p].id) : 0; Log("sdltest: pad %d plugged in: %s", p, v[p].j ? "good" : SDL.GetError()); if (v[p].j) for (int k = 4; k < 6; k++) SDL.SetJoystickVirtualAxis(v[p].j, k, -32768); };
-    plug(1, true, 0x1234, "Pretend pad one"); plug(2, t < 9 || t > 13, 0x1234, "Pretend pad two"); plug(3, t < 16, 0x1234, "Pretend pad three"); plug(4, true, 0x1234, "Pretend pad four"); plug(0, t > 19, 0x4321, "Another make");
-    for (int p = 0; p < 5; p++) if (v[p].j) { float a = p ? 2 + p * .5f : 21; SDL.SetJoystickVirtualButton(v[p].j, 0, t > a && t < a + .15f); SDL.SetJoystickVirtualAxis(v[p].j, 1, t > (p ? 5 : 22) ? -32767 : 0); }
+        SdlDesc d = {}; d.version = sizeof d; d.type = 1; d.vendor = vid; d.product = vid == 0x045E ? 0x0B13 : (WORD)(0x100 + p); d.axes = 6; d.buttons = 15; d.name = name; d.fn[2] = (void*)SdlFelt; d.user = (void*)p; v[p].id = SDL.AttachVirtualJoystick(&d); v[p].j = v[p].id ? SDL.OpenJoystick(v[p].id) : 0; Log("sdltest: pad %d plugged in: %s", p, v[p].j ? "good" : SDL.GetError()); if (v[p].j) for (int k = 4; k < 6; k++) SDL.SetJoystickVirtualAxis(v[p].j, k, -32768); };
+    // sdltest=1, later: at 26 pad 4 asks for the controllers anew, they are given in the order 4, 1, another make, 2; at 37 pad 2 is taken away for good, at 41 a new pad 3 comes and presses at 44. sdltest=2: all four press in the same moment, then one after the other. sdltest=3: pad 2 is pad 1 once more, 20 ms late. sdltest=4: as 1 to 4 one after the other, but Xbox pads by their numbers, which stand on Steam's list.
+    if (on > 1) { for (int p = 1; p <= (on == 3 ? 2 : 4); p++) { plug(p, true, on == 4 ? 0x045E : 0x1234, "Pretend pad"); if (!v[p].j) continue; auto in_ = [&](float a) { return t > a && t < a + .15f; }; bool a = on != 3 ? (on == 2 && in_(2)) || in_(4 + p) : p == 1 ? in_(2) || in_(5) || in_(8) || in_(11) : in_(2.02f) || in_(5.02f) || in_(8.02f) || in_(11.02f); SDL.SetJoystickVirtualButton(v[p].j, 0, a); SDL.SetJoystickVirtualAxis(v[p].j, 1, on != 3 && t > 12 ? -32767 : 0); } return; }
+    plug(1, true, 0x1234, "Pretend pad one"); plug(2, t < 9 || t > 13 && t < 37, 0x1234, "Pretend pad two"); plug(3, t < 16 || t > 41, 0x1234, "Pretend pad three"); plug(4, true, 0x1234, "Pretend pad four"); plug(0, t > 19, 0x4321, "Another make");
+    static bool felt; if (!felt && t > 7) { felt = true; for (int p = 1; p <= 4; p++) Shake(p, p == 1 ? 1 : p == 2 ? 3 : p == 3 ? 7 : 12); }      // a shot, a shotgun, an explosion, a fall from high up: each on his own pad
+    for (int p = 0; p < 5; p++) if (v[p].j) { float a = p ? 2 + p * .5f : 21; float again = p == 4 ? 30 : p == 1 ? 31 : p == 0 ? 32 : p == 2 ? 33 : 44; bool menus = p == 4 && t > 26 && t < 27.4f; SDL.SetJoystickVirtualButton(v[p].j, 0, (t > a && t < a + .15f) || (t > again && t < again + .15f)); SDL.SetJoystickVirtualButton(v[p].j, 4, menus); SDL.SetJoystickVirtualButton(v[p].j, 6, menus); SDL.SetJoystickVirtualAxis(v[p].j, 1, t > (p ? 5 : 22) && (t < 25 || t > 36) ? -32767 : 0); }
 }

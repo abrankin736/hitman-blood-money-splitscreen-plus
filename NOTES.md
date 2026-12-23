@@ -496,3 +496,27 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 | um7 | main menu, profile page, 2560x1440 full screen | right size, centred |
 | um8 | pause, map, briefing | pause and briefing right, map too big -> left out |
 | bare3 | mission 4 without any setting, 2560x1440 full screen | four players, 58 frames per second |
+
+## 23 December, night: first evening with four real players, controllers, pipes
+
+The owner played the 9 pm package (e892c68) on another PC with several controllers. Reports: all controllers moved player 1; a crash after a restart and a death; everybody teleported when somebody climbed a pipe; the suspicion bar ran past its end.
+
+- **Pipes (observed, fixed)**: what a 47 climbs is one value for the whole game (guide: `ZHM3MovementGuideTools::m_pActiveGuide`, `m_pPreviousGuide`; PC 0x9AFB24, 0x9AFB28) and the drain pipe's `WantControl` (PC 0x6251F0) only asks whether there is one and whether it is a pipe. So all players were put on it. Now swapped per player in `SwitchTo`, with `g_SuperDuperInputVect` behind it (0x9AFB2C). `guides=0` = as before. Ladders, ledges and fences use the same value (derived, only pipes were tried).
+- **Suspicion bar (observed, fixed)**: the end at 100 was missing when the clothes are seen through by more than 100 (guide: `ZOSD::UpdateDisguiseBar`). Test `worn=180`.
+- **Two people pressing in the same moment (observed, fixed)**: the second pad was taken for a copy of the first and ignored for good. Now a "copy" that is pressed alone for more than 70 ms is a pad of its own.
+- **Controllers stood still for 0.19 s every three seconds (observed, fixed)**: `joyGetDevCaps` takes about 25 ms for every joystick that is not there, eight in a row on the controllers' thread. It has a thread of its own now, one question at a time.
+- **All controllers moving player 1 (derived, not proven)**: Steam Input as keyboard and mouse. Beside that, Steam puts 445 makes on a list in the process's environment (`SDL_GAMECONTROLLER_IGNORE_DEVICES`, all Xbox pads among them) as soon as the game starts with Steam running, and SDL leaves out what stands there. The mod clears it now. Pretend pads are not affected by the list, so only a real Xbox pad can show the difference. Behind it: if Windows has more Xbox pads than SDL shows, they are read the direct way (`XRead`).
+- **Swapping controllers** (`src/swap.h`, wish of the owner): View and Menu held for a second, F8, or Options > Enhancements > Controllers > Assign controllers. Whoever has no controller is told so in his view.
+- **Crash after a restart: not found.** Died and restarted three times in a row in M03 and hanging on a pipe in M04 without one. The log of the other PC is needed; from now on the log before the last is kept as `splitscreen_before.log`.
+- "Mission fails: if everyone dies" is on no menu page yet (three faults, run dead1). `fails=1` in a test.
+
+| Run | What | Result |
+|---|---|---|
+| swap1, final1 | `sdltest=1`: four pads, unplugged, replaced, given out anew | right each time; swap1 lost two presses (the 0.19 s), final1 none |
+| swap2 | `sdltest=2`: all four press at once | one gets a player, the others at their next press |
+| swap3 | `sdltest=3`: the same pad twice, 20 ms apart | stays ignored |
+| swap4a, swap4b | `sdltest=4`: numbers of Xbox pads, with and without Steam's list | four players each: **says nothing** about real pads |
+| pipe4_g0, pipe4_g1 | M04, player 2 climbs, old and new | old: all four on the pipe; new: only player 2 |
+| crash1 | death, failed, restart | **no use:** the question "are you sure" was not answered |
+| crash2 | killed and restarted three times, M03 | no crash; bar with `worn=180` never above 100 |
+| crash3_g0, crash3_g1 | restart while somebody hangs on a pipe | no crash either way |

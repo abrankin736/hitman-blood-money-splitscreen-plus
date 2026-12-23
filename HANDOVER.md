@@ -125,6 +125,11 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
+**Night of 23 December (newest): the owner plays with four real people on another PC.** Newest part of NOTES.md: "23 December, night". Fixed from their reports: pipes, suspicion bar, controllers (Steam Input, two presses at once, short freezes), swapping controllers. Built, but not yet tried by them: that, and vibration, own buttons, pointing, names on the map, contracts deaths.
+- **Open: crash after a restart and a death.** Not found with the bot. Ask for `splitscreen.log` or `splitscreen_before.log` of that PC.
+- **Open: cut scenes inside a mission play for everybody** (seen by them in M03, Curtains Down); they want them only for the player who set them off.
+- Open: "Mission fails: if everyone dies" (three faults, off the menu until then), marked player dying in contracts (die3), choosing a button on the page "Controller buttons".
+
 **Evening of 23 December (newest):** contracts have a new normal type "Kill and escape", every screen resolution can be chosen, the rank so far is shown to each player, shorter words in menus and on screen. Newest part of NOTES.md: "23 December, evening"; rules in `CONTRACTS.md`. The repo is called `hitman-blood-money-splitscreen-plus` now. `tools/package.sh` also makes a zip for sending.
 - Menus and display grow with the resolution (option "Interface size"). Open: clicking with a real mouse was not tried, some pages were not looked at (NOTES.md, same section).
 - Order from here: these, then `PLAN.md`, step 4 (speed, on a quiet PC), 7 (extras), contracts for one player.

@@ -26,7 +26,7 @@ What was tested and what was not is in `HANDOVER.md`. The older idea, contracts 
 3. Everybody gets what the way needs (fiber wire, poison syringe, knife, bomb with remote). If the mission does not know the thing, another way is drawn.
 4. Right way: one point. Wrong way, or nobody's doing: no point. Either way a new target follows.
 5. After every target the map starts again. Option "Keep the map" leaves it as it is.
-6. A player who goes down is back where he started after five seconds, with full health. If somebody dies for good all the same, the map starts again and nobody gets a point.
+6. A player who goes down is back where he started after five seconds, with full health, and nobody can die for good (`hDie`): a deadly fall or an order to die only puts him down. If all are down at the same moment, the map starts again and nobody gets a point. In "Kill and escape" it also starts again when the marked player goes down.
 7. After five minutes (`contracttime`) any way counts.
 8. Points to win: slider in the options, 1 to 20, normally 5. The winner is shown for 15 seconds, then a new race begins.
 

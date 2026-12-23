@@ -10,7 +10,10 @@ Install
   2. Double-click "Install split screen.bat". It finds the game by itself,
      makes a copy of your saves and adds three files. None of the game's
      own files is changed.
-  3. Start the game from Steam as always.
+  3. In Steam, right-click the game > Properties > Controller > "Disable
+     Steam Input". Otherwise Steam may turn every controller into a
+     keyboard and mouse, and then they all move player 1.
+  4. Start the game from Steam as always.
 
 Play
   - Options > Split screen: number of players, names and colours, friendly
@@ -19,14 +22,23 @@ Play
   - Controllers: everybody presses any button on his own one, player 2
     first, then 3, then 4. Player 1 uses keyboard and mouse, or a
     controller too if you choose it (then he presses first).
+  - Controllers can be plugged in, taken away and swapped at any time. To
+    give them out anew, hold the two small middle buttons (View and Menu)
+    for a second, or press F8: everybody then presses a button in turn.
+    Also under Options > Enhancements > Controllers. A player without a
+    controller is told so in his own part of the screen.
   - Options > Contracts, for 2 to 4 players. Everybody gets the same random
     target and the method to use. Whoever makes the kill is marked and has
     to reach the exit; from then on the others can shoot him. Escaping
     gives 1 point, or 2 with the rank Silent Assassin or Professional. If
     the marked player goes down, nobody scores. Then the map restarts.
+    Anybody else who goes down is back after five seconds.
     "Type: First to kill" is the simple race: the kill itself scores.
   - Your rank so far is shown above your health.
-  - Options > Enhancements: things that also help with one player.
+  - Left bumper: map, with everybody's name. Hold it to point at something
+    for the others (player 1 on the keyboard: F or middle mouse button).
+  - Options > Enhancements: things that also help with one player. Under
+    "Controllers" there are look speed, vibration and your own buttons.
   - Options > Graphics > Render options > Screen resolution now lists every
     size your screen can do. Choose a high one: with four players everybody
     has a quarter of the screen. Menus and display grow with it.

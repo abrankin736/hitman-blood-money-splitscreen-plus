@@ -28,7 +28,8 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | D-pad left or right | second use of the item, such as the scope |
 | D-pad up, down | zoom |
 | Left stick held down, right stick pressed | throw, first person |
-| Left bumper | map (left stick moves it, right stick zooms, B closes it) |
+| Left bumper | map with everybody's name in his colour (left stick moves it, right stick zooms, B closes it) |
+| Left bumper held; F or the middle mouse button on the keyboard | points at whoever or whatever you look at: a mark in your colour for eight seconds, for everybody |
 | Start, Back | pause menu, briefing |
 | Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
 
@@ -74,8 +75,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 |---|---|---|
 | Inventory without pausing | on | a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
-| Controller look speed | 100 % | 50 to 200 % |
-| Invert controller look | off | controllers only |
+| Controllers | | a page of its own: look speed, inverted look, vibration (shots, hits, blows, explosions, landings and the heartbeat, with the strengths of the console versions) and, behind "Controller buttons", other buttons for each player |
 | Simpler shadows when slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
 | Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs |
@@ -88,6 +88,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 For 2 to 4 players (Options > Contracts), in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
 He or she has to die in the way on the screen: gun, shot to the head, fiber wire, poison syringe, knife in hand, something thrown, accident or bomb.
 Friendly fire is off until then. Whoever makes the kill is marked, friendly fire is on, and he has to reach the exit: 1 point, or 2 with the rank Silent Assassin or Professional. If he goes down first, nobody scores.
+Anybody else who goes down is back at the start five seconds later; only when all are down at once the map restarts.
 Then the map restarts with a new target, until somebody has enough points. With "Type: First to kill" the kill itself gives the point and nobody has to escape.
 Everybody gets the tool that is needed. Nothing is written into your profile.
 
@@ -112,6 +113,11 @@ In fights with four players it made 35 to 44 frames a second out of 26 to 29; in
 The mod uses [SDL 3](https://github.com/libsdl-org/SDL) if `SDL3.dll` lies beside `dinput8.dll` in the game folder: take the official
 `win32-x86` release (tested with 3.4.22, zlib licence). Without it, Xbox, PlayStation and Switch 2 Pro pads work through the older built-in way.
 A controller that loses its connection gets its player back when it returns.
+
+Controllers can change hands at any time: hold View and Menu (the two small buttons in the middle) for a second on any controller, or press F8, or choose Options > Enhancements > Controllers > "Assign controllers".
+Everybody then presses a button in turn, player 1 first (or Enter for keyboard and mouse). A player without a controller is told so in his own view.
+
+**Turn Steam Input off for this game** (Steam > the game > Properties > Controller). It can turn every controller into a keyboard and mouse, and those belong to player 1.
 
 ## Building and testing
 
