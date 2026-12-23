@@ -558,9 +558,10 @@ static void __fastcall hUpdate(void* t, void* e) {
 static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player: who has his own copy, and whose is in the game's objects now
 static bool g_two; static bool Paused();      // this frame shows several views
 static void ClothForget();
-static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(); static void MapClose(); static void ZonesForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void LetGo(const char* why) {
-    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); EarsForget(); LightsForget(); MeshForget();
-    ClothForget(); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
+static void *g_inHand[MAXP + 1], *g_hadLast[MAXP + 1];      // what each has in his hand, and had last
+static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(); static void MapClose(); static void ZonesForget(); static void BombsForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void LetGo(const char* why) {
+    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); BombsForget(); EarsForget(); LightsForget(); MeshForget();
+    ClothForget(); memset(g_inHand, 0, sizeof g_inHand); memset(g_hadLast, 0, sizeof g_hadLast); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
@@ -845,7 +846,7 @@ static void __fastcall hGui(u8* t, void* e) {
     if (g_mapAway || (busy && g_mapOf > 1 && g_n > 1)) { g_mapAway = false; MapClose(); }
     if (!busy) for (int i = 2; i <= g_n; i++) if (UiMake(i)) {
         int was = SwitchTo(i); UiSwap(i); MarksFor(i); g_inTurn = true; for (int k = 2; k < 5; k++) (*(Frame_t**)o[k])[0x6C / 4](o[k], 0); oGui(t, e); Lists(i); g_inTurn = false; if (*(unsigned short*)(t + 0x50) & 1) { g_base = i; g_invOpen = true; Log("player %d opens the inventory", i); return; } UiSwap(1); SwitchTo(was); MarksFor(was); }
-    if (!busy) MarksFor(1); oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; Lists(1); static void *held[MAXP + 1], *last[MAXP + 1]; for (int i = 1; i <= g_n; i++) { void* h = InHand(i); if (h) last[i] = h; if (h == held[i]) continue; held[i] = h; Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing"); } DropLine(last);
+    if (!busy) MarksFor(1); oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; Lists(1); for (int i = 1; i <= g_n; i++) { void* h = InHand(i); if (h) g_hadLast[i] = h; if (h == g_inHand[i]) continue; g_inHand[i] = h; Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing"); } DropLine(g_hadLast);
 }
 static void UiDraw(u8* o) {      // before a view is drawn: the symbols and the drop hint are shared, so set them for this player
     static u32 frame; static int pass; if (frame == g_frame && pass == g_pass) return; frame = g_frame; pass = g_pass; typedef void(__fastcall* Alpha_t)(void*, void*, int);
@@ -936,6 +937,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "overlay.h"
 #include "dying.h"
 #include "contracts.h"
+#include "bombs.h"
 #include "exits.h"
 #include "inv.h"
 #include "menu.h"
@@ -965,7 +967,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); SaveHooks(); StatsHooks(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 }; if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");
     { u8* c = (u8*)0x604A4D; static const u8 was[] = { 0x75, 0x01, 0xCC, 0x8B, 0xCE, 0xE8 }; if (memcmp(c - 2, was, 6)) Log("breath check differs"); else { DWORD o; VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o); *c = 0x90; VirtualProtect(c, 1, o, &o); FlushInstructionCache(GetCurrentProcess(), c, 1); } }      // cold missions: a supply of breath clouds that is too small for four stops the game's own check; one of them goes without (guide: AllocBreathEmitter)

@@ -30,10 +30,10 @@ static void LightsHook() { SelfHook(); if (Ini("shadowlog", 0) && !PatchCall(0x4
 static void Poke() { static char s[200]; static bool read; if (!read) { read = true; char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "poke", "", s, sizeof s, f); if (*s) Log("poke %s", s); } for (char* p = s; *p;) { u32 a = strtoul(p, &p, 16); if (*p == ':') *(u32*)a = strtoul(p + 1, &p, 16); if (*p) p++; } }
 // Test: relight=1 has the lights of every object worked out again in every view (entry +0x30: 0x10 has lights to work out, 0x20 also for materials that are not marked as changed), 2: only for the further views, 3: only for the first.
 static void Relight(u8* draw, int view) { static int on = Ini("relight", 0); if (!on || (on == 2 && view == 1) || (on == 3 && view > 1)) return; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) return; for (u32 i = 0; i < m; i++) *(unsigned short*)(*(u32*)(draw + 0x27F88 + i * 4) + 0x30) |= 0x30; }
-// Shadows of a body on itself (folds in the clothes) take a quarter of the drawing time in crowded places and are hardly seen in a quarter-size picture. With three or four views they are left out from the moment the game
-// falls below 50 frames per second for two seconds, until the next level (the game's own switch 0x90C854). selfshadow=1: always drawn, 0: never with several views.
+// Shadows of a body on itself (folds in the clothes) take a quarter of the drawing time in crowded places. selfshadow=1: always drawn, as in the original (the owner wants no savings that can be seen). 2: with three or four views they are
+// left out from the moment the game falls below 50 frames per second for two seconds, until the next level (the game's own switch 0x90C854); everybody gets a little darker then. 0: never with several views.
 static double Ms(); static bool g_slim; static void Slim(bool several, int views) {
-    static int mode = Ini("selfshadow", 2); if (mode == 1) return; static double last; static float slow; double now = Ms(); float ms = (float)(now - last); last = now; int& off = *(int*)0x90C854;
+    static int mode = Ini("selfshadow", 1); if (mode == 1) return; static double last; static float slow; double now = Ms(); float ms = (float)(now - last); last = now; int& off = *(int*)0x90C854;
     if (!several || views < 3) { slow = 0; if (off) off = 0; return; } if (ms < 200) slow = ms > 20.5f ? slow + ms : max(0.0f, slow - 2 * ms); if (!g_slim && (mode == 0 || slow > 2000)) { g_slim = true; Log("too slow: bodies no longer cast shadows on themselves"); } off = g_slim;
 }
 static void LightsForget() { g_slim = false; }
