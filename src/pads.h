@@ -92,8 +92,8 @@ static u32 KeyList() {
 static bool OnTable(); static void ReadPad(Pad& p, int player) {
     u32 b = 0; p.lx = p.ly = p.rx = p.ry = 0;
     if (g_bot) {
-        p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
-        if (player == 2 && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
+        p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3 && g_n >= player) Mash(p, player, t, b);
+        if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
         if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }

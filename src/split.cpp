@@ -389,7 +389,7 @@ static bool WindowButton(Pad& q, const char* w) { Pad fresh = q; u32 old = g_sta
 static int State(u8* p); static bool OnTable() { u8* now = (u8*)Current().ptr; return now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; }
 static float __fastcall hAxis(void* h, void* e) {
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
-    if (Alone()) { float v = oAxis(h, e), a; if (g_want > 1 && Readable((void*)w, 8) && !strncmp(w, "Move", 4) && OnTable()) for (int i = 1; i <= g_want; i++) { Pad& q = PadOf(i); if (q.on && PadAxis(q, w, &a) && fabsf(a) > fabsf(v)) v = a; } return v; }      // last mission: everybody's stick helps to wake him up
+    if (Alone()) { float v = oAxis(h, e), a; if ((g_want > 1 || g_bot > 1) && Readable((void*)w, 8) && !strncmp(w, "Move", 4) && OnTable()) for (int i = 1; i <= g_want; i++) { Pad& q = PadOf(i); if (q.on && PadAxis(q, w, &a) && fabsf(a) > fabsf(v)) v = a; } return v; }      // last mission: everybody's stick helps to wake him up
     const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
@@ -950,6 +950,7 @@ static void __fastcall hAnimate(void* t, void* e, u32* list) {
     for (int pass = 0; pass < 2; pass++) for (u32 i = 1; i <= list[0]; i++) { u32** at = (u32**)(list + i); u8* base = (*(Base_t**)*at)[0x28 / 4](*at, 0); u8* geom = *(u8**)(base + 0x60);
         bool is47 = ((*(Type_t**)geom)[0x34 / 4](geom, 0) & *(u32*)0x99B358) == *(u32*)0x99B354; if (is47 == !pass) ((One_t)0x4752B0)(t, 0, &at); }
 }
+static bool KeepLight() { static int on = Ini("keeplight", 1); return on != 0; }
 static int MinViews() { static int n = Ini("views", 0); return n; }
 static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
@@ -959,7 +960,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     IDirect3DDevice9* d = Device(); if (d) HookDevice(d);
     if (!n++) LogStack(_AddressOfReturnAddress());
     if (g_verbose) { Log("---- DrawFrame"); __try { DumpDraw((u8*)t, (u8*)rend); } __except (1) { Log(" dump failed"); } }
-    u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
+    Poke(); u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
     static double last, sum, worst; static int cnt, win; static bool was;
     if (g_ab) {                                   // A/B timing: whole frames, only while the mission camera draws
         double nw = Ms(); bool on = cam.geom && g_frame > 60 && !g_shot;
@@ -968,7 +969,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
         last = nw; was = on;
     }
     if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base); oDrawFrame(t, e, rend); if (mine) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base); Relight(draw, 1); oDrawFrame(t, e, rend); if (mine) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
@@ -979,9 +980,9 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                 Cam c2 = MainCamera(draw, false); if (c2.geom != cam.geom || !CamerasReady(draw)) { static int no; if (no++ < 20) Log("view %d: camera %p not ready (was %p), old picture stays", v + 1, c2.geom, cam.geom); continue; }
                 float* rec = (float*)(c2.entry + 0x48); if (c2.entry != cam.entry) { static int nw; if (nw++ < 20) Log("view %d: new camera record %p (was %p)", v + 1, c2.entry, cam.entry); cam.entry = c2.entry; have = false; } if (!have) { memcpy(keep, rec, sizeof keep); have = true; }
                 g_side = v % g_n + 1; if (P[g_side].own) memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep); else { memcpy(rec, keep, sizeof keep); Turn(rec); } g_turn = P[g_side].own ? 0 : cam.geom;      // more views than players (views= in the ini) only to measure speed
-                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); if (f != fl[i]) { cleared++; f = fl[i]; } }
-                if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d", v + 1, m, m2, cleared);
-                g_pass = v + 1; EnterView(g_side); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; u32 up = 0, dn = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); unsigned short back = KeepLight() ? (fl[i] & ~0x30) | (f & 0x30) : fl[i]; up |= f & ~fl[i]; dn |= fl[i] & ~f; if (f != back) { cleared++; f = back; } }      // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only (otherwise walls went black after shots)
+                if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m, m2, cleared, up, dn);
+                g_pass = v + 1; EnterView(g_side); Relight(draw, v + 1); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
             g_side = 0; g_turn = 0; cost[1] += Ms() - b; if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
             if (g_shot && g_viewPics) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
