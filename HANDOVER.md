@@ -91,7 +91,7 @@ Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owne
 - Players 4000-11000 apart: everybody in sight is drawn, 60 fps on M02 and M05 (far4, far5, sp1, sp2).
 - Controllers through SDL 3; unplug and plug in again keeps the player (sdl1, with pretend pads).
 - The launcher asks for the number of players; a wrong number and just Enter (= 4) were both tried.
-- All 14 missions load and run with 4 players and random buttons for at least 60 s (mash_M02-M13, m00c).
+- All 13 missions load and run with 4 players and random buttons (mash_M02-M13 and m00c 75 s each; M01 many times).
 - Players 2-4 are drawn, lit and hit wherever they go, also if player 1 was moving when they appeared (sweep7, m13f).
 - Weapon crate, human shield, closet, metal detector and rescue button by every player that was tried (box2, shield2, shield5, closet4, met3, stick1).
 - The small event picture is in every player's own view (pip2, pip4).
