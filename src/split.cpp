@@ -338,11 +338,11 @@ static bool Spawn(int who) {
 }
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
-static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void DyingFrame(), MenuFrame(), Overlay(IDirect3DDevice9*, IDirect3DSurface9*, int, int), TestOrders(), TestArm(), TestGive(), Errand();
+static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void DyingFrame(), MenuFrame(), InvFrame(), Overlay(IDirect3DDevice9*, IDirect3DSurface9*, int, int), TestOrders(), TestArm(), TestGive(), Errand();
 static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players); static void GuardLine(); static void WarnLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); StatsStart(g_n); FindSaved(); SaveBack(); } }
-    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); MenuFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); InvFrame(); MenuFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); WarnLine(); }
     oRenderFrame(t, e);
 }
@@ -395,7 +395,7 @@ static bool WindowButton(Pad& q, const char* w) { Pad fresh = q; u32 old = g_sta
 // Last mission (guide: ZHM3MovementOnTable, state 24; ZHM3LevelControlM13::FrameUpdate): 47 lies on the table and wakes up when his stick changes direction often enough. The others appear when he is up.
 static int State(u8* p); static bool OnTable() { u8* now = (u8*)Current().ptr; return now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; }
 static DWORD g_acted[MAXP + 1];      // when each player last pressed the action button (dying.h)
-static bool MenuEats();
+static bool MenuEats(), InvKey(const char*, bool);
 static float __fastcall hAxis(void* h, void* e) {
     if (g_want > 1 && MenuEats()) return 0;
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
@@ -412,7 +412,7 @@ static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { stati
     bool common = !strcmp(n, "IngameMenu") || !strcmp(n, "Briefing"); if (g_player != 1 && common) return false; if (!strcmp(n, "Map") && g_mapOf && g_mapOf != g_player) return false;      // opened through player 1
     bool v = g_player == 1 && g_bot < 2 ? oButton(h, e) : false; if (g_player == 1 && !g_invOpen && (common || (g_frame - g_lastUpd > 3 && (!strncmp(n, "Menu", 4) || !strcmp(n, "Accept") || !strcmp(n, "Enter") || !strcmp(n, "Back"))))) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); v = v || (q.on && PadButton(q, n)); } v = v || (p.on && PadButton(p, n));
     if (common) { static const char* later; static LONG at; if (v && g_mapOf) { v = false; if (g_mapOf != 1) { later = n; at = g_frame; g_mapAway = true; } } else if (later == n && !g_mapOf) { v = g_frame - at < 30; later = 0; } }      // somebody reads the map: it is put away first, the menu opens a moment later
-    if (v && (!strcmp(n, "UseAction") || !strcmp(n, "ActionMenuFast"))) g_acted[g_player] = GetTickCount(); return v;
+    if (v && (!strcmp(n, "UseAction") || !strcmp(n, "ActionMenuFast"))) g_acted[g_player] = GetTickCount(); return InvKey(n, v);
 }
 // ---- a camera per player ----
 // 47's camera is one event object (47+0xB50) with eight camera modes of fixed size hanging off it. The game object always holds the contents of the
@@ -914,6 +914,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "hunt.h"
 #include "overlay.h"
 #include "dying.h"
+#include "inv.h"
 #include "menu.h"
 #include "play.h"
 static void GuardHooks() {

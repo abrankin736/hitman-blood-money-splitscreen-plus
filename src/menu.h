@@ -17,6 +17,6 @@ static void MenuDraw(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {
 }
 static void MenuBox(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { if (!g_menu.open) return; int line = H / 18, h = line * (O_N + 4), top = (H - h) / 2; RECT r = { W * 20 / 100, top, W * 80 / 100, top + h }; d->ColorFill(rt, &r, 0xFF26282B); }
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {      // on the finished picture
-    if (!d || !rt || g_n < 2) return; bool dying = false; for (int i = 1; i <= g_n; i++) dying |= P[i].geom[0x13F4] != 0; if (!dying && !(UiState() & 4)) return; if (!OvReady(d, H)) return;
-    IDirect3DSurface9 *was = 0, *depth = 0; d->GetRenderTarget(0, &was); d->SetRenderTarget(0, rt); MenuBox(d, rt, W, H); bool mine = SUCCEEDED(d->BeginScene()); static int said; if (said++ < 1) Log("text of our own: first drawn, scene %s", mine ? "ours" : "the game's"); DyingText(W, H); MenuDraw(d, rt, W, H); if (mine) d->EndScene(); if (was) { d->SetRenderTarget(0, was); was->Release(); }
+    if (!d || !rt || g_n < 2) return; bool dying = false; for (int i = 1; i <= g_n; i++) dying |= P[i].geom[0x13F4] != 0; if (!dying && !InvAny() && !(UiState() & 4)) return; if (!OvReady(d, H)) return;
+    IDirect3DSurface9 *was = 0, *depth = 0; d->GetRenderTarget(0, &was); d->SetRenderTarget(0, rt); MenuBox(d, rt, W, H); bool mine = SUCCEEDED(d->BeginScene()); static int said; if (said++ < 1) Log("text of our own: first drawn, scene %s", mine ? "ours" : "the game's"); DyingText(W, H); InvText(W, H); MenuDraw(d, rt, W, H); if (mine) d->EndScene(); if (was) { d->SetRenderTarget(0, was); was->Release(); }
 }
