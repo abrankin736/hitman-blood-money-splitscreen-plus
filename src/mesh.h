@@ -5,7 +5,8 @@ static const u32 PIECES = 0xA000; static struct Span { u8 *at, *was; u32 len; } 
 static struct Named { u8* at; u32 id; } g_named[PIECES]; static int g_namedN;
 static struct { u8 *at, *was; u32 now; DWORD since; } g_meshDoubt[64]; static int g_meshDoubts; static u32 g_meshLive[64]; static int g_meshLiveN; static void MeshForget() { if (!g_meshReady) return; EnterCriticalSection(&g_meshCs); for (int k = 0; k < g_spans; k++) VirtualFree(g_span[k].was, 0, MEM_RELEASE); if (g_spans) Log("templates: let go after %d rounds", g_meshRound); g_spans = g_meshDoubts = g_meshLiveN = 0; g_meshSet = 0; LeaveCriticalSection(&g_meshCs); }
 static int MeshPiece(u8* at) { int a = 0, b = g_namedN - 1; while (a < b) { int m = (a + b + 1) / 2; if (g_named[m].at <= at) a = m; else b = m - 1; } return a; }
-static void MeshSay(u8* at, u8* was) { static int said; if (said++ > 80) return; int a = MeshPiece(at); Named& n = g_named[a]; u32* h = (u32*)n.at;
+static void MeshSay(u8* at, u8* was) { static int said; int a = MeshPiece(at); if (a + 1 >= g_namedN || said++ > 80) return;      // nobody knows where the last piece ends: what lies behind it belongs to something else (fin5, ex2)
+    Named& n = g_named[a]; u32* h = (u32*)n.at;
     Log("TEMPLATE CHANGED: piece %lx +%lx (%lu bytes): %08lx -> %08lx, as numbers %g -> %g; the piece starts %08lx %08lx %08lx %08lx", n.id, (u32)(at - n.at), a + 1 < g_namedN ? (u32)(g_named[a + 1].at - n.at) : 0, *(u32*)was, *(u32*)at, *(float*)was, *(float*)at, h[0], h[1], h[2], h[3]); }
 // Some pieces are alive (blinking lamps, moving points). Damage stays: only what is still changed in the same way after four seconds is reported; a piece whose numbers go on changing or change back is left alone from then on. So are colours (both numbers opaque and light): small pictures of the display.
 
