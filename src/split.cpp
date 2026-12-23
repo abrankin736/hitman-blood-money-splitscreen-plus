@@ -26,6 +26,9 @@ static int Ini(const char* k, int d) {
     char p[MAX_PATH]; sprintf_s(p, "%s\\splitscreen.ini", g_dir); int v = GetPrivateProfileIntA("test", k, NONE, p); AcquireSRWLockExclusive(&lock); if (n < 400 && strlen(k) < 28) { strcpy_s(got[n].key, k); got[n].v = v; MemoryBarrier(); n = n + 1; } ReleaseSRWLockExclusive(&lock); return v == NONE ? d : v;
 }
 
+// spawn=: after how many frames of play the others appear (0 = never, test). One place for it: with two defaults the players 2-4 never came when there was no settings file.
+static int SpawnAfter() { return Ini("spawn", 60); }
+
 // ---- addresses, valid for this build only (checked in CheckBuild) ----
 static const char* BUILD = (const char*)0x7552C0;
 static void** VT_DrawFrame = (void**)(0x764F14 + 16 * 4);       // ZRenderDrawD3D[16](renderer)
@@ -561,7 +564,7 @@ static void ClothForget();
 static void *g_inHand[MAXP + 1], *g_hadLast[MAXP + 1];      // what each has in his hand, and had last
 static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(); static void MapClose(); static void ZonesForget(); static void BombsForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void LetGo(const char* why) {
     Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); BombsForget(); EarsForget(); LightsForget(); MeshForget();
-    ClothForget(); memset(g_inHand, 0, sizeof g_inHand); memset(g_hadLast, 0, sizeof g_hadLast); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
+    ClothForget(); memset(g_inHand, 0, sizeof g_inHand); memset(g_hadLast, 0, sizeof g_hadLast); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = SpawnAfter();
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
 static void PlayersWant() { int n = max(1, min(MAXP, OptNum(O_PLAYERS))); if (n != g_want) { Log("players wanted: %d instead of %d", n, g_want); g_want = n; } PadsWant(); }      // the page can change the number at any time; it counts from the next start of a level
@@ -1184,7 +1187,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
         }
         Overlay(d, rt, s.Width, s.Height);
         if (g_plain && --g_plain == 0) { g_shotNo--; SaveSurf(rt, "plain"); g_shotNo++; } else if (g_shot && g_two && g_compare) g_plain = 4;
-        if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !Ini("spawn", 0))) { SaveSurf(rt, "target"); g_saved = true; static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
+        if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !SpawnAfter())) { SaveSurf(rt, "target"); g_saved = true; static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
         if (bb) bb->Release(); rt->Release();
     }
     if (g_shot && !oScPresent) { g_shot = false; g_shotNo++; } g_verbose = false; InterlockedIncrement(&g_frame);
@@ -1202,7 +1205,7 @@ static void Install() {
     static bool done; if (done) return; done = true; g_t0 = GetTickCount();
     if (!Readable(BUILD, 32) || strncmp(BUILD, "blood-build3-20060601-26089", 27)) { Log("unknown game build, standing down"); return; }
     if ((u32)*VT_DrawFrame != 0x4B0030 || (u32)*VT_SetViewport != 0x488B00) { Log("unexpected function tables %p %p, standing down", *VT_DrawFrame, *VT_SetViewport); return; }
-    OptLoad(); g_mode = Ini("mode", 1); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 60); g_want = max(1, min(MAXP, OptNum(O_PLAYERS))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 0) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); AmbientHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
+    OptLoad(); g_mode = Ini("mode", 1); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = SpawnAfter(); g_want = max(1, min(MAXP, OptNum(O_PLAYERS))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 0) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); AmbientHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");

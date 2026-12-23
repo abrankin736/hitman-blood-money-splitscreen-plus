@@ -33,14 +33,17 @@ def wins():
         return True
     u.EnumWindows(cb, 0); return r
 try:
-    while p.poll() is None and time.time() - t0 < secs:
+    late = None      # the seconds are meant for a start of about 30 s; when the PC is busy the game needs a minute, and the run gets that much longer
+    while p.poll() is None and time.time() - t0 < secs + (90 if late is None else late):
         w = wins()
         q = W.DWORD(); u.GetWindowThreadProcessId(u.GetForegroundWindow(), C.byref(q)); fr = q.value == p.pid
         if fr != front: print('%.1fs game window %s' % (time.time() - t0, 'in front' if fr else 'NOT in front')); front = fr
         if w != seen: print('%.1fs' % (time.time() - t0), w); seen = w
         if any(x[0] == '#32770' for x in w): print('dialog, stopping'); break
         try:
-            if 'DONE' in open(game + r'\splitscreen.log', errors='replace').read(): time.sleep(.5); print('got all shots at %.1fs' % (time.time() - t0)); break
+            log = open(game + r'\splitscreen.log', errors='replace').read()
+            if late is None and 'level change: loaded' in log: late = max(0, time.time() - t0 - 32)
+            if 'DONE' in log: time.sleep(.5); print('got all shots at %.1fs' % (time.time() - t0)); break
         except OSError: pass
         time.sleep(.2)
     print('exit code', p.poll(), 'after %.1fs' % (time.time() - t0))

@@ -25,5 +25,8 @@ Remove
   Double-click "Remove split screen.bat". The game is then as before. Your
   saves are not touched.
 
-Only for the Steam version. Needs a graphics card that can do Vulkan 1.3.
+Only for the Steam version. Needs a graphics driver with Vulkan 1.4, so
+update the driver first if yours is old. If the game does not start after
+the installation, delete "d3d9.dll" from the game's folder: the split
+screen works without it, only slower.
 Uses SDL 3 and DXVK, see the licences in the folder "files".
