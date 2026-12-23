@@ -10,12 +10,19 @@ static int TalkerOf(u8* t, u8* one, u8* two) {      // whose turn it is; if that
     int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (now > 1) return now; if (a > 1 || b > 1) return max(a, b); if (!a && !b) return 1; float at[3], p[3]; if (t[0x54] & 0x40) memcpy(at, t + 0x58, 12); else WorldPos(a ? two : one, at);
     WorldPos(P[1].geom, p); float own = Gap(p, at), best = own; int who = 1; for (int i = 2; i <= g_n; i++) { WorldPos(P[i].geom, p); float d = Gap(p, at); if (d < best) best = d, who = i; } return own > 600 && best < own / 2 ? who : 1;
 }
+// Who talks to a player finishes that before he turns to somebody else (Rather). Eve in M11 waits for the CIA agent (guide: M11_M11_Partyarranger, requiredSuit): she talks to the one who wears his clothes, not to the one beside him who should not be there.
+static Guard* g_talkGuard;
+static void TalkWith(u8* actor, const char* s) {
+    g_talkGuard = 0; if (!g_guardFix || !actor || !Readable(actor, 4) || *(u32*)actor != 0x795334) return; Guard* g = GuardOf(actor); if (!g) return;
+    if (s && strstr(s, "/Arranger")) for (int k = 1; k <= g_n; k++) if (k != g_talker && strstr(Suit(k), "_CIA") && !strstr(Suit(g_talker), "_CIA") && Away(g, k) < 1000 && Health(P[k].geom) > 0) { Log("she takes player %d for the agent, not player %d", k, g_talker); g_talker = k; }
+    if (g->who != g_talker) Turn2(g, g_talker, 0); g->talks = g_talker; g->hush = 0; g_talkGuard = g;
+}
 typedef void(__fastcall* Talk_t)(void*, void*, u8*, u8*, const char*, const char*, const char*, int, int, int, int, int);
 static void __fastcall hTalk(u8* t, void*, u8* one, u8* two, const char* s, const char* s1, const char* s2, int from, int b1, int b2, int b3, int b4) {
-    int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (g_n > 1) { g_talker = TalkerOf(t, one, two); if (a) one = P[g_talker].geom; else if (b) two = P[g_talker].geom; Log("conversation '%.40s': player %d (it was the turn of %d, named %d/%d)", s ? s : "-", g_talker, now, a, b); }
+    int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (g_n > 1) { g_talker = TalkerOf(t, one, two); if (a || b) TalkWith(a ? two : one, s); if (a) one = P[g_talker].geom; else if (b) two = P[g_talker].geom; Log("conversation '%.40s': player %d (it was the turn of %d, named %d/%d)", s ? s : "-", g_talker, now, a, b); }
     AsPlayer(g_talker, [&] { ((Talk_t)0x644E00)(t, 0, one, two, s, s1, s2, from, b1, b2, b3, b4); });
 }
-static void __fastcall hTalkFrame(u8* t, void* e) { if (g_n < 2 || !(t[0x54] & 1)) { oTalkFrame(t, e); return; } AsPlayer(g_talker, [&] { oTalkFrame(t, e); }); if (!(t[0x54] & 1)) Log("conversation of player %d is over", g_talker); }
+static void __fastcall hTalkFrame(u8* t, void* e) { if (g_n < 2 || !(t[0x54] & 1)) { oTalkFrame(t, e); return; } AsPlayer(g_talker, [&] { oTalkFrame(t, e); }); if (!(t[0x54] & 1)) { Log("conversation of player %d is over", g_talker); if (g_talkGuard) g_talkGuard->hush = GetTickCount(); g_talkGuard = 0; } }
 static int __fastcall hTalkCommand(u8* t, void* e, u32 msg, void* data) { int r = 0; AsPlayer(g_n > 1 && (t[0x54] & 1) ? g_talker : 0, [&] { r = oTalkCommand(t, e, msg, data); }); return r; }
 
 typedef bool(__fastcall* Act_t)(void*, void*); static Act_t oLift[4]; static int g_lifter = 1;      // only one can lie on the roof of a lift at a time; two lifts at once would share the name

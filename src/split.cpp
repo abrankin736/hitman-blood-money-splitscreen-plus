@@ -543,7 +543,7 @@ typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t o
 // The engine tells a guard which 47 he sees, but his code then works with "the current 47" and his scripts with one saved name (Alllevels_Perceptionconverter_savedHitman, ..Actor and
 // Alllevels_Baseboid_savedHitman): always player 1. So others were ignored (the distance was measured to player 1: guide ZHM3Actor::VerifyPlayerVisible) and player 1 was blamed.
 // Here every guard has one player he deals with, and that player is "the current 47" and the saved name while the guard's code and scripts run.
-struct Guard { u8* geom; int who, sees, grudge, mad; float alarm; DWORD last[MAXP + 1], look, since; };      // since: when he took up with his player      // grudge: the worst he has seen his player do
+struct Guard { u8* geom; int who, sees, grudge, mad, talks; float alarm; DWORD last[MAXP + 1], look, since, hush; };      // since: when he took up with his player      // grudge: the worst he has seen his player do
 // How long a guard stays after one player is the game's own rule (guide: Alllevels_Human, HuntTargetState and StandDownState; times in its DifficultySettings.xml): out of sight he knows for 5 s where his man is (HuntTargetTrackTime, the same on
 // every difficulty), then he searches the hiding places near there, then he stands on alert for 20/30/45/60 s (StandDownTime), and going back to his routine sets his alarm to 0 (Alllevels_Guard_EnterIdle: SetAlertLevel(Neutral)).
 // So nothing is timed here: mad = the player who made him tense, until his own script has calmed down. (gate5: he searched player 3, lost him, and three seconds later shot at player 1, who had done nothing.)
@@ -613,6 +613,7 @@ static float Away(Guard* g, int i) { float a[3], b[3]; WorldPos(P[i].geom, a); W
 static bool Nearer(Guard* g, int i, DWORD now) { if (u32 f = *(u32*)(GameData() + 0x69A0)) if (f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(g->geom, 0)) return false;      // he is searching his man at a gate (m_rActorFriskingHM)
     DWORD t = now - g->since; if (t >= 500 && t < 3000) return false; return Away(g, i) < Away(g, g->who) * (t < 500 ? 1.0f : 0.6f); }
 static bool Rather(Guard* g, int i, DWORD now) {      // does he leave the player he deals with for player i, whom he sees?
+    if (g->talks && g->talks == g->who && Bad(i, g) < 4 && (!g->hush || now - g->hush < 4000)) return false;      // in the middle of a conversation (talk.h; between two sentences too) only for somebody dangerous
     DWORD gone = g->sees >> g->who & 1 ? 0 : g->last[g->who] ? now - g->last[g->who] : ~0u; int his = Bad(i, g);
     int mine = Bad(g->who, g); if (gone < TRACK && his == mine && his >= 3 && his >= g->grudge) return Nearer(g, i, now); if (gone < TRACK) return his > mine && his >= g->grudge;      // with his man in sight only for somebody worse, and as bad as the worst his man has done
     return g->mad != g->who || his; }      // while he hunts him, for anybody who does something wrong; once he has calmed down, for anybody
