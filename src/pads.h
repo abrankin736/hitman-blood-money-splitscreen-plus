@@ -81,11 +81,11 @@ static void Mash(Pad& p, int player, float t, u32& b) {
         const char* w = MASH[m.pick].name; if (!strcmp(w, "inventory")) { b = in > 0.3f && in < 1.9f ? XINPUT_GAMEPAD_X : 0; int k = (int)(m.hold * 10) % 6; for (int j = 0; j < k; j++) if (in > 0.8f + j * .2f && in < 0.88f + j * .2f) b |= XINPUT_GAMEPAD_DPAD_RIGHT; }      // some items further on, then taken
         if (MASH[m.pick].b & (XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK)) b = (in > 0.3f && in < 0.4f) || (in > 1.6f && in < 1.7f) ? MASH[m.pick].b : 0; }      // opened and closed again
 }
-// bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back, a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change, ! = press A every three seconds until the level changes
-static volatile LONG g_changes;
+// bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back, a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change, ! = press A every three seconds until the level changes, P = pack a weapon (pack=). After the last one play= goes on, if there is one
+static volatile LONG g_changes; static bool g_keysDone; static void Packed();
 static u32 KeyList() {
     static char k[200]; static int at = -1, seen; static DWORD next, down; static u32 b; DWORD t = GetTickCount(); if (at < 0) { char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "keys", "", k, sizeof k, f); at = 0; next = t + 2000; }
-    if ((int)(down - t) > 0) return b; if ((int)(next - t) > 0 || !k[at]) return 0; char c = k[at];
+    if ((int)(down - t) > 0) return b; if ((int)(next - t) > 0) return 0; if (!k[at]) { g_keysDone = true; return 0; } char c = k[at]; if (c == 'P') { Packed(); at++; return 0; }
     if (c == '*' && g_n < g_want) return 0; if (c == '/') { if (g_changes == seen) return 0; } if (c == '!' && g_changes == seen) { b = XINPUT_GAMEPAD_A; down = t + 100; next = t + 3000; return b; } seen = g_changes; at++; static const struct { char c; u32 b; } K[] = { { 'U', XINPUT_GAMEPAD_DPAD_UP }, { 'D', XINPUT_GAMEPAD_DPAD_DOWN }, { 'L', XINPUT_GAMEPAD_DPAD_LEFT }, { 'R', XINPUT_GAMEPAD_DPAD_RIGHT },
         { 'A', XINPUT_GAMEPAD_A }, { 'B', XINPUT_GAMEPAD_B }, { 'X', XINPUT_GAMEPAD_X }, { 'Y', XINPUT_GAMEPAD_Y }, { 'S', XINPUT_GAMEPAD_START }, { 'K', XINPUT_GAMEPAD_BACK } };
     b = 0; for (auto& q : K) if (q.c == c) b = q.b; next = t + (c >= '0' && c <= '9' ? (c - '0') * 1000 : 900); if (b) down = t + 100; Log("keys: '%c' (%d of %d)%s", c, at, (int)strlen(k), k[at] ? "" : ", that was the last"); return b;
@@ -95,7 +95,7 @@ static bool OnTable(); static void ReadPad(Pad& p, int player) {
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3 && g_n >= player) Mash(p, player, t, b); else if (g_bot == 3 && player == 1) { int k = (int)(t * 2); b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0; }      // the training mission starts with a text box that somebody has to confirm
         if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
-        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 15) PlayPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
+        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 15) PlayPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player); if (g_bot == 11 && g_keysDone) PlayPad(p, player, b);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
         // bot=6: inventory. One player after the other (six seconds each) holds the holster button, goes one or two items on and lets go; then all once more.
