@@ -1,0 +1,30 @@
+// Things that "Hitman" starts and the game finishes later. They always work with the current 47: started in player 4's turn they locked player 4, but filmed, released and finished player 1. Now each belongs to one player from start to end.
+//  Conversations (guide: ZHM3DialogControl, PC table 0x796ACC): StartDialog 0x644E00, FrameUpdate 0x6457D0, Command 0x6450B0. +0x30/+0x34 the two who talk, +0x54 bit 0 running, bit 6 "put Hitman at +0x58 first".
+//  Strangling from the roof of a lift (guide: ZHM3ActorStrangleInElevator, PC table 0x796460): Execute, CallBack, Update, Terminate.
+template<class F> static void AsPlayer(int i, F f) {      // the whole turn: camera, menus, weapon box and the scripts' names
+    if (g_n < 2 || i < 1 || i > g_n) { f(); return; } Cur cur = Current(); u8* first = Slot0(); int was = g_player, ui = g_uiOf; UiSwap(i); SwitchTo(i); { About a(i); f(); } if (!g_n) return; UiSwap(ui); SwitchTo(was); Current() = cur; Slot0() = first;
+}
+static int g_talker = 1; static Void1_t oTalkFrame; static Command_t oTalkCommand;
+static float Gap(const float* a, const float* b) { float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return sqrtf(x * x + y * y + z * z); }
+static int TalkerOf(u8* t, u8* one, u8* two) {      // whose turn it is; if that says player 1: the 47 named, or whoever stands where the conversation takes place
+    int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (now > 1) return now; if (a > 1 || b > 1) return max(a, b); if (!a && !b) return 1; float at[3], p[3]; if (t[0x54] & 0x40) memcpy(at, t + 0x58, 12); else WorldPos(a ? two : one, at);
+    WorldPos(P[1].geom, p); float own = Gap(p, at), best = own; int who = 1; for (int i = 2; i <= g_n; i++) { WorldPos(P[i].geom, p); float d = Gap(p, at); if (d < best) best = d, who = i; } return own > 600 && best < own / 2 ? who : 1;
+}
+typedef void(__fastcall* Talk_t)(void*, void*, u8*, u8*, const char*, const char*, const char*, int, int, int, int, int);
+static void __fastcall hTalk(u8* t, void*, u8* one, u8* two, const char* s, const char* s1, const char* s2, int from, int b1, int b2, int b3, int b4) {
+    int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (g_n > 1) { g_talker = TalkerOf(t, one, two); if (a) one = P[g_talker].geom; else if (b) two = P[g_talker].geom; Log("conversation '%.40s': player %d (it was the turn of %d, named %d/%d)", s ? s : "-", g_talker, now, a, b); }
+    AsPlayer(g_talker, [&] { ((Talk_t)0x644E00)(t, 0, one, two, s, s1, s2, from, b1, b2, b3, b4); });
+}
+static void __fastcall hTalkFrame(u8* t, void* e) { if (g_n < 2 || !(t[0x54] & 1)) { oTalkFrame(t, e); return; } AsPlayer(g_talker, [&] { oTalkFrame(t, e); }); if (!(t[0x54] & 1)) Log("conversation of player %d is over", g_talker); }
+static int __fastcall hTalkCommand(u8* t, void* e, u32 msg, void* data) { int r = 0; AsPlayer(g_n > 1 && (t[0x54] & 1) ? g_talker : 0, [&] { r = oTalkCommand(t, e, msg, data); }); return r; }
+
+typedef bool(__fastcall* Act_t)(void*, void*); static Act_t oLift[4]; static int g_lifter = 1;      // only one can lie on the roof of a lift at a time; two lifts at once would share the name
+template<int K> static bool __fastcall hLift(void* t, void* e) { if (K == 0) { int i = IndexOf(Current().ptr); g_lifter = i ? i : 1; if (g_n > 1) Log("player %d strangles somebody in a lift", g_lifter); } bool r = false; AsPlayer(g_lifter, [&] { r = oLift[K](t, e); }); return r; }
+// The game counts how often a 47's controls were locked (+0x5A0). Unlocked once too often he could never move again after the next lock (guide: ZPlayer::EnableControls).
+static Void1_t oUnlock; static void __fastcall hUnlock(u8* t, void* e) { if (g_n > 1 && *(int*)(t + 0x5A0) <= 0) { static int said; if (said++ < 50) Log("player %d was unlocked without being locked, ignored", IndexOf(t)); return; } oUnlock(t, e); }
+static void TalkHook() {
+    static int on = Ini("talk", 1); if (!on) return; static const u32 CALLS[] = { 0x6AA183, 0x6AA1D3, 0x6AA223, 0x6AA2F6 }; for (u32 c : CALLS) if (!PatchCall(c, 0x644E00, hTalk)) Log("conversation start at %lx differs", c);
+    struct { u32 slot, want; void* to; void** old; const char* name; } H[] = { { 0x796ACC + 0x6C, 0x6457D0, hTalkFrame, (void**)&oTalkFrame, "conversation" }, { 0x796ACC + 0x70, 0x6450B0, hTalkCommand, (void**)&oTalkCommand, "conversation orders" }, { 0x796460 + 8, 0x643160, hLift<0>, (void**)&oLift[0], "lift strangling" },
+        { 0x796460 + 0xC, 0x6418F0, hLift<1>, (void**)&oLift[1], "lift strangling" }, { 0x796460 + 0x10, 0x643320, hLift<2>, (void**)&oLift[2], "lift strangling" }, { 0x796460 + 0x14, 0x640240, hLift<3>, (void**)&oLift[3], "lift strangling" } };
+    for (auto& h : H) if (*(u32*)h.slot == h.want) *h.old = PatchSlot((void**)h.slot, h.to); else Log("%s code differs, left alone", h.name); oUnlock = (Void1_t)PatchSlot((void**)(VT_HITMAN + 0x314), hUnlock);
+}
