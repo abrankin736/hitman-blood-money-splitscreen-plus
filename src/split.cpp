@@ -128,7 +128,7 @@ struct Player { u8 *geom, *grp; u32 ref;          // his 47, the group that is m
     u8 scope[0x2C]; u32 scopeOn; float scopeXf[12];      // the enlarged picture in the middle of some scopes (ScopeCopy)
     float lens[2]; u32 frame[6]; u8 mask[0x70];                 // viewing angle and near distance of his camera, and his scope / binocular / keyhole mask (MaskCopy)
     u8 box[92];                                   // his weapon box and crosshair while it is not his turn (BoxCopy)
-    u32 guide[4]; };                              // the pipe, ladder, ledge or fence he is on, and the one before; what his stick says for the camera (SwitchTo)
+    u32 guide[4]; float zoneAt[3]; };                              // the pipe, ladder, ledge or fence he is on, and the one before; what his stick says for the camera (SwitchTo)
 static Player P[MAXP + 1]; static int g_n, g_want;      // [1..g_n] are in the level; g_want: how many there should be
 static int g_side;                                // whose view is being drawn (0 = none)
 static int g_views = 1, g_pass;      // how many views this frame shows, and which one is being drawn now (0 = none)
@@ -531,7 +531,9 @@ static void RedView(int side) {      // side 0: after the view. Only while someb
 static int SwitchTo(int who) {          // returns whose turn it was
     int was = g_player; if (who == was) return was; if (was >= 1 && was <= g_n && who >= 1 && who <= g_n) { BoxCopy(P[was].box, true); BoxCopy(P[who].box, false);
         // What a 47 climbs is one value for the whole game (guide: ZHM3MovementGuideTools::m_pActiveGuide and m_pPreviousGuide, PC 0x9AFB24 and 28; g_SuperDuperInputVect behind it), and "is there one that is a pipe" is all his code asks (PC 0x6251F0): as soon as one player climbed a pipe, all the others were put on it.
-        static u32* const G = (u32*)0x9AFB24; static int own = Ini("guides", 1); if (own) { memcpy(P[was].guide, G, 16); memcpy(G, P[who].guide, 16); } } g_player = who; Current() = { P[who].geom, P[who].ref }; if (g_slot0 && Slot0()) Slot0() = P[who].geom;
+        static u32* const G = (u32*)0x9AFB24; static int own = Ini("guides", 1); if (own) { memcpy(P[was].guide, G, 16); memcpy(G, P[who].guide, 16); }
+        // Where the room he is in was last looked up is one place for all (guide: ZHitman3::UpdateClearance, vLastPosition; PC 0x5F4420, 0x9AF8F8): looked up again after 50 units, so somebody who walked close to another player kept his old room, and with it the wrong answer to "may he be here?".
+        static float* const Z = (float*)0x9AF8F8; static int zone = Ini("zoneat", 1); if (zone) { memcpy(P[was].zoneAt, Z, 12); memcpy(Z, P[who].zoneAt, 12); } } g_player = who; Current() = { P[who].geom, P[who].ref }; if (g_slot0 && Slot0()) Slot0() = P[who].geom;
     if (P[who].own && g_camOf != who) { u8* geom = CamGeom(); GetXf(geom, P[g_camOf].xf); MaskCopy(P[g_camOf], true); ScopeCopy(P[g_camOf], true); CamCopy(P[g_camOf].cam, true); CamCopy(P[who].cam, false); MaskCopy(P[who], false); ScopeCopy(P[who], false); SetXf(geom, P[who].xf); g_camOf = who; } FilmTurn(who); return was;
 }
 static void StartCam(int who) {      // he starts with a copy of player 1's camera, moved to him
@@ -636,11 +638,11 @@ static void __fastcall hCloth(void* t, void* e) {
 }
 // Gates where people are searched (guide: ZFriskBox) also know only the current 47. Their notes about him (inside, coming in or out, dealt with, case looked at) are kept per player.
 static int g_zoneOf, g_loud = 1;      // g_zoneOf: a place this player just came to sends messages (zones.h); g_loud: who shot last
-static struct Gate { u8* box; unsigned short is[MAXP + 1]; } g_gate[24]; static int g_atGate; static u8* g_gateBox; static Void1_t oGate; static const unsigned short GATE = 0x47F;
+static int g_searchOf; static struct Gate { u8* box; unsigned short is[MAXP + 1]; } g_gate[24]; static int g_atGate; static u8* g_gateBox; static Void1_t oGate; static const unsigned short GATE = 0x47F;
 static void __fastcall hGate(u8* t, void* e) {
     if (g_n < 2 || !g_guardFix) { g_gateBox = t; oGate(t, e); g_gateBox = 0; return; } Gate* q = 0; for (auto& x : g_gate) if (x.box == t || !x.box) { q = &x; break; } if (!q) { oGate(t, e); return; }
     unsigned short& now = *(unsigned short*)(t + 0x1D8); if (!q->box) { q->box = t; for (auto& v : q->is) v = 0; q->is[1] = now & GATE; }
-    for (int i = 1; i <= g_n; i++) { unsigned short was = q->is[i]; now = (now & ~GATE) | was; g_atGate = i; g_gateBox = t; { About a(i); oGate(t, e); } g_atGate = 0; g_gateBox = 0; q->is[i] = now & GATE; if ((q->is[i] ^ was) & 0x7F) Log("gate %p: player %d %s%s%s%s", t, i, q->is[i] & 0x20 ? "coming in " : "", q->is[i] & 0x40 ? "going out " : "", q->is[i] & 8 ? "inside " : "outside ", q->is[i] & 0x10 ? "dealt with" : ""); }
+    for (int i = 1; i <= g_n; i++) { unsigned short was = q->is[i]; now = (now & ~GATE) | was; g_atGate = i; g_gateBox = t; if (!*(u32*)(GameData() + 0x69A0)) g_searchOf = 0; { About a(i); oGate(t, e); } g_atGate = 0; g_gateBox = 0; q->is[i] = now & GATE; if ((q->is[i] ^ was) & 0x7F) Log("gate %p: player %d %s%s%s%s", t, i, q->is[i] & 0x20 ? "coming in " : "", q->is[i] & 0x40 ? "going out " : "", q->is[i] & 8 ? "inside " : "outside ", q->is[i] & 0x10 ? "dealt with" : ""); }
     now = (now & ~GATE) | q->is[1];
 }
 static Command_t oGateMsg; static int __fastcall hGateMsg(void* t, void* e, u32 msg, void* data) { int i = 0; static int told; if (told++ < 100) Log("gate %p: message %lx", t, msg); if (g_n > 1 && g_guardFix && data && Readable(data, 8)) { i = ByRef(((u32*)data)[0]); if (!i) i = ByRef(((u32*)data)[1]); } About a(i); return oGateMsg(t, e, msg, data); }
@@ -715,7 +717,7 @@ static bool Rather(Guard* g, int i, DWORD now) {      // does he leave the playe
 static bool Angry(Guard* g) { return g->mad && g->mad == g->who; }      // still after his man, whom he may have lost
 static struct SetOff { void* script; int who; DWORD at; } g_setOff[64]; static int g_setOffs;      // hScriptMsg
 static void ClothForget() { memset(g_cloth, 0, sizeof g_cloth); memset(g_gate, 0, sizeof g_gate); memset(g_may, 0, sizeof g_may); g_mays = 0; memset(g_setOff, 0, sizeof g_setOff); }
-static int g_searchOf; static void* g_searchBy; static bool Searching(void* t) { u32 f = *(u32*)(GameData() + 0x69A0); return f && f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(t, 0); }      // whom the guard at the gate is searching (m_rActorFriskingHM)
+static void* g_searchBy; static bool Searching(void* t) { u32 f = *(u32*)(GameData() + 0x69A0); return f && f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(t, 0); }      // whom the guard at the gate is searching (m_rActorFriskingHM)
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
     if (msg == 0x921 && data) ContractHit((u8*)t, data);
     if (g_gateBox && msg != 0x91F && msg != 0x922) { static int told; if (told++ < 100) Log("gate %p: order %lx to guard %p (%s) about player %d", g_gateBox, msg, t, GeomName((u8*)t), data && Readable(data, 4) ? ByRef(data[0]) : 0); }
@@ -1157,6 +1159,14 @@ static void CamRecord(int side) {
     if (g_shot) { float* q = (float*)(c + 0x164); Log("  scope of view %d: angle %.3f, picture %.3f %.3f %.3f %.3f aspect %.3f, room %lx %lx, record at %.0f %.0f %.0f", side, *(float*)(c + 0x40), q[0], q[1], q[2], q[3], q[4], *(u32*)(c + 0x15C), *(u32*)(c + 0x180), r[9], r[10], r[11]); }
     static int fix = Ini("scoperecord", 1); if (fix && late) memcpy(r, x, sizeof x);
 }
+// Reported: "when players shove the same person at the same time or close to it, they can't interact with anything afterwards".
+// A shove gets two calls from its movement: at the contact and at the end. Which of the two it is, the game keeps in one switch for everybody (guide: ZHitmanActionPushActor::CallBack, static bFirst; PC 0x605DE0, 0x800C29): the contact of the second player counted as his end, and the end of the first as a contact, so his shove never ended.
+// Now everybody has his own switch, set back when a shove begins. shoveflag=0: the old fault back.
+typedef bool(__fastcall* Shove_t)(u8*, void*); static Shove_t oShove, oShoveCall; static u8 g_shove[MAXP + 1];
+static bool __fastcall hShove(u8* a, void* e) { int i = IndexOf(*(u8**)(a + 0xC)); g_shove[i] = 1; if (i) Log("player %d shoves somebody", i); return oShove(a, e); }
+static bool __fastcall hShoveCall(u8* a, void* e) {
+    static int own = Ini("shoveflag", 1); int i = IndexOf(*(u8**)(a + 0xC)); u8& f = *(u8*)0x800C29; if (!i || !own) { bool r = oShoveCall(a, e); if (i) Log("shove of player %d: %s", i, r ? "contact" : "over"); return r; }
+    u8 was = f; f = g_shove[i]; bool r = oShoveCall(a, e); g_shove[i] = f; f = was; Log("shove of player %d: %s", i, r ? "contact" : "over"); return r; }
 // What lies inside the picture is found with six planes kept in the camera (guide: ZCAMERA::SetCam6ClipPlanes; PC 0x4E3830, table entry 0x234), worked out from its viewing angle and the shape of its picture. The game does that once a frame (0x4B16BD), before anything is drawn: for player 1.
 // Reported: "weird culling" in first person (a wider angle than his: walls and ceilings missing along the edges, white behind), and in Flatline "the ceiling goes white whenever another player is in the cutscene" (black bars make a flat picture: the others lost what is above and below it).
 // So the planes are worked out again for every view. viewplanes=0: the old fault back.
@@ -1311,7 +1321,7 @@ static void Install() {
     oRenderFrame = (RenderFrame_t)PatchSlot(VT_RenderFrame, hRenderFrame);
     if (Ini("hidelog", 0)) { oHide = (Hide_t)PatchSlot((void**)(VT_HITMAN + 0xE8), hHide); PatchCall(0x4B1A04, 0x476840, hParts); oLevel = (Level_t)PatchSlot((void**)(0x7651FC + 0x3C), hLevel); }
     { void** f = (void**)(VT_HITMAN + 0x540); if ((u32)*f == 0x5F1030) oFirst = (First_t)PatchSlot(f, hFirst); else Log("first person question differs"); }
-    { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } if (*(u32*)0x78D190 == 0x4E3830) oPlanes = (Planes_t)PatchSlot((void**)0x78D190, hPlanes); else Log("camera table differs"); oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
+    { void** c = (void**)(0x764F14 + 0xB8); if ((u32)*c == 0x475DA0) oCleanup = (Void1_t)PatchSlot(c, hCleanup); else Log("record clean-up function differs"); } if (*(u32*)0x79074C == 0x60DF70 && *(u32*)0x790750 == 0x605DE0) { oShove = (Shove_t)PatchSlot((void**)0x79074C, hShove); oShoveCall = (Shove_t)PatchSlot((void**)0x790750, hShoveCall); } else Log("shove table differs"); if (*(u32*)0x78D190 == 0x4E3830) oPlanes = (Planes_t)PatchSlot((void**)0x78D190, hPlanes); else Log("camera table differs"); oSetViewport = (SetViewport_t)PatchSlot(VT_SetViewport, hSetViewport); oDrawFrame = (DrawFrame_t)PatchSlot(VT_DrawFrame, hDrawFrame);
 }
 extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE h, DWORD v, REFIID r, void** o, IUnknown* u) {
     typedef HRESULT(WINAPI* F)(HINSTANCE, DWORD, REFIID, void**, IUnknown*); static F f;
