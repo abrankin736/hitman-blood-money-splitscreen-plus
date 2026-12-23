@@ -16,7 +16,7 @@ elif not s: bad += 1; print('FAIL the extra players never appeared')
 else: print('extra players after %.0f s, then %.0f s of play; fps lowest %s, average %s' % (s[0] / 1000, (t[-1] - s[-1]) / 1000, min(fps, default='-'), '%.0f' % (sum(fps) / len(fps)) if fps else '-'))
 # characters' turns (turnlog=1, on in t.sh): the first seconds after the level has started do not count
 w = [(int(m.group(1)), int(m.group(2))) for l in L for m in [re.match(r'\[ *(\d+) f.*turns: .*longest wait (\d+) ms', l)] if m]; w = [x[1] for x in w if x[0] > (s[-1] if s else 0) + 6000]
-if w: slow = max(w) > 4000 or sorted(w)[len(w) // 2] > 1000; bad += slow; print('%scharacters wait for their turn: longest %d ms, usually %d ms (one player, the game's own turn time, M03 with shooting: longest 1625, usually 297; with the old fault 20156 and 4891)' % ('FAIL ' if slow else '', max(w), sorted(w)[len(w) // 2]))
+if w: slow = max(w) > 4000 or sorted(w)[len(w) // 2] > 1000; bad += slow; print('%scharacters wait for their turn: longest %d ms, usually %d ms (one player on the original turn time, M03 with shooting: longest 1625, usually 297; with the old fault 20156 and 4891)' % ('FAIL ' if slow else '', max(w), sorted(w)[len(w) // 2]))
 fall = sorted(int(m.group(1)) for l in L for m in [re.search(r'is dead (\d+) ms after the last hit', l)] if m)
 if fall: print('%d people shot; from the last hit to the fall: middle %d ms, longest %d ms (a long one can also be somebody who lived on and died of something else)' % (len(fall), fall[len(fall) // 2], fall[-1]))
 for l in L:
