@@ -53,7 +53,14 @@ Options > Split screen, in the main menu and in the pause menu. The choice is ke
 A race for 2 to 4 players, in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
 He or she has to die in the way on the screen: gun, shot to the head, fiber wire, poison syringe, knife in hand, something thrown, accident or bomb.
 Whoever does it first gets a point. The wrong way gives nobody a point. Then the map starts again with a new target, until somebody has enough points.
-Everybody gets the tool that is needed. Nothing is written into your profile. Details: `CONTRACTS.md`.
+Everybody gets the tool that is needed. Nothing is written into your profile.
+
+- **Fiber wire:** sneak up from behind with the wire in hand, hold the right trigger and let go when you are close.
+- **Poison syringe:** from behind, close, look at the target, right trigger.
+- **Bomb:** take the mine in hand and put it down with Y. Then the detonator, within about 25 m of the bomb, right trigger. It takes a few seconds.
+- **Something thrown:** hold the left stick down with the knife or tool in hand.
+
+Details: `CONTRACTS.md`.
 
 ## Faster with DXVK
 
@@ -73,7 +80,7 @@ A controller that loses its connection gets its player back when it returns.
 ## Building and testing
 
 - Visual Studio 2022 Build Tools (32-bit C++), Python 3 with `capstone` for the analysis scripts.
-- `tools/build.bat` builds the DLL and copies it into a separate test copy of the game, never into the Steam folder.
+- `tools/make.sh` (or `tools/build.bat`) builds the DLL and copies it into a separate test copy of the game, never into the Steam folder. `make.sh` ends with BUILD OK or BUILD FAILED.
 - `tools/br.sh <run> <seconds> [settings]` builds, runs the test copy and collects the log and pictures.
 - The folder paths at the top of these scripts are fixed to one PC and need changing elsewhere.
 

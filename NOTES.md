@@ -355,3 +355,18 @@ The shadows on oneself also brighten a body a little (heads 173 instead of 151).
 `turnms, turnlog, vals=2, prof/proffrom/profsec, alarmloop, musicleft, musicall, soundclock, tenselog, hidelog, camrecord, partlayer, selflog, askonce, keeppeople, keepholes, vbuf, rangelock, locklog, ab/abms, meshwatch/meshtest, survey, upgradesonce, lod`. `NOBUILD=1` in front of a run script uses the finished build, so the source can be worked on meanwhile.
 New script steps (`bot=15`): `race N`, `behind NAME distance`, `mishap NAME`, `press rt 1.5 0.4` (walking meanwhile), `@target` as a name.
 **The game does not start without Steam** ("Problem starting up Steam", exit after 0.4 s).
+
+## 23 December, night: finishing the open tests (step 1 of PLAN.md)
+
+**Contracts.** Observed in M01:
+- Poison syringe (ct19, player 1): works, point for the right player. Conditions (guide: `ZHitman3::CanSyringe`, zhitman3weaponscontrol.cpp): the camera has to point at the victim, he is the nearest one within reach in front, looks away (more than 90 degrees), and the last attack is over a second ago. So a script needs `behind @target 60 0.1; turn @target; press rt 0.4`.
+- A syringe kills with the damage type of the wire (guide: `SendDamageCommand`, STRANGULATE). `WayMet` now tells them apart by the weapon.
+- Remote bomb (ct19, ct20): put down with **drop** (Y), not with the trigger; then the detonator within 2500 units (5000 with the upgrade) and the trigger; a few seconds later it explodes. **A real fault came out: the bomb of player 2 was player 1's**, for the race, the statistics and everything that asks who "the" 47 is, because a bomb explodes in its own turn. `bombs.h`: every 47 has a list of his bombs (+0x12B8 number, +0x12BC three of them); the bomb's turn (0x650B00) and orders (0x650000) run as the one who has it in his list.
+- An explosion names the bomb itself as the owner of the weapon, so `ContractHit` asks `BombOf`.
+
+**Two checks were wrong, not the game** (rc1_M03): "GONE" while a player falls (the hunting bot had put player 4 down below the floor, he fell for 11 s; now left out in state 7), and "characters wait" for a script that somebody else had put to sleep (+0x18 set from outside; the sleepers' queue is linked as well, so +8 is not 0).
+
+**Groundwork for step 2** (read in the menus' text and the guide, nothing built yet). The game's menus already have what the three pages need:
+- `SliderText`: a slider with a word for every step (`ToggleTextItem`), for example player number, colour, controller. `ToggleTextSimple`: No/Yes. `HM3ToggleOption`: switches in place.
+- `Slider ... Option="MouseSensitivity" Text="Options/TurnSpeed"`, `Option="Vibration"`, `Option="AutoAim"`: rows of the console versions, hidden on the PC by `<Platform>`. Their words are in the text table.
+- `GUIList ... Interface="ButtonConfigurationList"` with `NewButton` ("press a new button"): the page for the keys, a pattern for the controller's buttons.

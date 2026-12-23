@@ -1112,7 +1112,7 @@ static void __cdecl AnimDone(u8* geom) {
 static __declspec(naked) void hAnimDone() { __asm { push esi } __asm { call AnimDone } __asm { add esp, 4 } __asm { ret } }      // esi = the body that has just been animated
 static void Seen() {
     int i = Viewer(); if (!i || !g_cam || *(int*)(g_cam + 0xD0) != 1 || g_body[i].bones) return; u8* e = EntryOf(P[i].geom); g_views2[i]++; static int gap[MAXP + 1]; if (e && (*(unsigned short*)(e + 0x30) & 1)) { gap[i] = 0; return; }
-    if (i == g_mapOf) return;      // his view shows the map
+    if (i == g_mapOf || State(P[i].geom) == 7) return;      // his view shows the map; he falls (test bots are sometimes put down below the floor)
     g_gone[i]++; static int said; if (++gap[i] > 30 && said++ < 12) { float* c = CamXf(i); float w[3]; WorldPos(P[i].geom, w); float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, front, right, up; FromCamera(i, d, front, right, up); Log("GONE p%d is not in his own view: record %p flags %x, base flags %lx, %.0f in front, %.0f right, %.0f up of the camera, camera room %lx", i, e, e ? *(unsigned short*)(e + 0x30) : 0, *(u32*)(*(u8**)(P[i].geom + 4) + 0x3C), front, right, up, *(u32*)(CamGeom() + 0x15C)); }
 }
 // Test hidelog=1: "is this part of him hidden in this view?" (0x5EAB30, table entry 0xE8; guide: ZHitman3::WantViewPrimHide), asked for player 1: who asks, in which view, how often yes and no.

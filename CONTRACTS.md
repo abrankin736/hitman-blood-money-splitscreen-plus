@@ -22,12 +22,12 @@ Nobody can leave and the mission cannot be won or lost while it runs, so **no mo
 |---|---|
 | gun | the last hit was a bullet from a gun |
 | shot to the head | the same, and the bullet hit bone 1 |
-| fiber wire | damage kind 4 or 16, or the wire was the weapon |
-| poison syringe | damage kind 13, or the syringe was the weapon |
+| fiber wire | damage kind 4 or 16 and no syringe, or the wire was the weapon |
+| poison syringe | the poison syringe was the weapon (its damage kind is the same as the wire's) |
 | knife or tool in hand | a close-combat weapon that is still in the attacker's hand |
 | thrown | the weapon is not in the attacker's hand any more |
 | accident | the game has marked the death as an accident; nothing else counts then |
-| bomb | damage kind 7, or a bomb was the weapon |
+| bomb | damage kind 7, or a bomb was the weapon; the point goes to whoever put it down (`src/bombs.h`) |
 
 ## Where it comes from
 
