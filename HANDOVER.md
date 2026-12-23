@@ -125,10 +125,13 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**State on 23 December 2026, night: step 1 of PLAN.md is done, merged into `main`.** Newest part of NOTES.md: "23 December, night".
+**State on 23 December 2026, late night: steps 1 to 3 and 5 of PLAN.md are built, merged into `main`.** Newest part of NOTES.md: "23 December, late night".
 - From the owner's first session with four players, fixed and tested with the bot, **the owner has not tried them yet**: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
 - New since then and tested: contracts race in every mission, everybody at the exit, sounds of places, options page. The two savings that can be seen (`lod`, `selfshadow`) are off, as the owner wants.
-- Step 2 (three pages in the options menu, names and colours, installing) is on branch `menus`.
+- Step 2: three pages in the options menu (Split screen, Contracts, Enhancements), names and colours, install and remove files. The owner has not installed it yet. Still missing on the pages: button layout, vibration, text size, preparing models while loading.
+- Step 3: every person remembers every player. Not staged yet: running on a harder difficulty, changed clothes, a report over the radio, civilians. A one-player run of the same scene for comparison is missing too (all guards are called 'Ground' inside, so `stageguard=` picks a wrong one).
+- Step 5: statistics under each name.
+- Next: step 4 (speed; needs a PC that is not busy), 6 (joining and leaving), 7 (extras), contracts for one player.
 - Open: the lines from the heads. Never seen in a test; `src/mesh.h` (`meshwatch=1`) watches for them.
 
 Not proven, or known to be missing. Details in NOTES.md, last section.
