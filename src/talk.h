@@ -22,7 +22,19 @@ typedef bool(__fastcall* Act_t)(void*, void*); static Act_t oLift[4]; static int
 template<int K> static bool __fastcall hLift(void* t, void* e) { if (K == 0) { int i = IndexOf(Current().ptr); g_lifter = i ? i : 1; if (g_n > 1) Log("player %d strangles somebody in a lift", g_lifter); } bool r = false; AsPlayer(g_lifter, [&] { r = oLift[K](t, e); }); return r; }
 // The game counts how often a 47's controls were locked (+0x5A0). Unlocked once too often he could never move again after the next lock (guide: ZPlayer::EnableControls).
 static Void1_t oUnlock; static void __fastcall hUnlock(u8* t, void* e) { if (g_n > 1 && *(int*)(t + 0x5A0) <= 0) { static int said; if (said++ < 50) Log("player %d was unlocked without being locked, ignored", IndexOf(t)); return; } oUnlock(t, e); }
+// The small extra picture when something happens (bomb, body, security camera; guide: ZHM3CameraEventCameraClass, PC table 0x78DD24, game data +0x6974). It takes the right or lower third of the picture. Every view is a whole picture of its own, so it is
+// in each player's view; but of two views side by side only the middle half is shown: there it moves in. SetViewPort (0x5E7B00) puts it in place.
+static void __fastcall hPipPlace(u8* t, void* e, float x0, float y0, float x1, float y1) {
+    static int on = Ini("pip", 1); if (on && g_n == 2 && g_views == 2) { void* w = *(void**)(*(u8**)0x81F820 + 0x97C); float W = (float)((int(__fastcall*)(void*, void*))(*(void***)w)[0xB8 / 4])(w, 0); x0 = W / 4 + x0 / 2; x1 = W / 4 + x1 / 2; }
+    ((void(__fastcall*)(void*, void*, float, float, float, float))0x5E7B00)(t, 0, x0, y0, x1, y1); }
+// Test piptest=s: after s seconds such a picture of the nearest person, for player pipof=, of kind piptype= (guide: eEventCameraType), for eight seconds.
+static int People(u8** o, int max); static void PipTest() {
+    static int at = Ini("piptest", 0), of = Ini("pipof", 1), type = Ini("piptype", 3), id; if (!at || g_n < g_want || g_n < of) return; DWORD t = GetTickCount() - g_botStart; u8* c = *(u8**)(GameData() + 0x6974); if (!c || t < (DWORD)at * 1000) return;
+    static bool shown; static DWORD last; if (!shown) { shown = true; static u8* o[600]; int n = People(o, 600); u8* best = 0; float a[3], w[3], most = 1e12f; WorldPos(P[of].geom, a); for (int k = 0; k < n; k++) { WorldPos(o[k], w); float d = (w[0] - a[0]) * (w[0] - a[0]) + (w[1] - a[1]) * (w[1] - a[1]) * 4 + (w[2] - a[2]) * (w[2] - a[2]); if (d < most) most = d, best = o[k]; }
+        if (best) { About b(of); id = ((int(__fastcall*)(void*, void*, void*, int, void*, void*, void*, int))(*(void***)c)[0x26C / 4])(c, 0, best, type, 0, 0, 0, 0); } Log("test: extra picture of %p for player %d, number %d, on %d, wanted in the options %d", best, of, id, c[0x1BC], c[0x1BD]); last = GetTickCount(); return; }
+    if (id && GetTickCount() - last > 8000) { Log("test: extra picture away"); ((void(__fastcall*)(void*, void*, int))(*(void***)c)[0x270 / 4])(c, 0, id); id = 0; } }
 static void TalkHook() {
+    for (u32 a : { 0x5E8791u, 0x5E893Du }) if (!PatchCall(a, 0x5E7B00, hPipPlace)) Log("extra picture: code differs at %lx", a);
     static int on = Ini("talk", 1); if (!on) return; static const u32 CALLS[] = { 0x6AA183, 0x6AA1D3, 0x6AA223, 0x6AA2F6 }; for (u32 c : CALLS) if (!PatchCall(c, 0x644E00, hTalk)) Log("conversation start at %lx differs", c);
     struct { u32 slot, want; void* to; void** old; const char* name; } H[] = { { 0x796ACC + 0x6C, 0x6457D0, hTalkFrame, (void**)&oTalkFrame, "conversation" }, { 0x796ACC + 0x70, 0x6450B0, hTalkCommand, (void**)&oTalkCommand, "conversation orders" }, { 0x796460 + 8, 0x643160, hLift<0>, (void**)&oLift[0], "lift strangling" },
         { 0x796460 + 0xC, 0x6418F0, hLift<1>, (void**)&oLift[1], "lift strangling" }, { 0x796460 + 0x10, 0x643320, hLift<2>, (void**)&oLift[2], "lift strangling" }, { 0x796460 + 0x14, 0x640240, hLift<3>, (void**)&oLift[3], "lift strangling" } };

@@ -70,7 +70,7 @@ static void MashPos(int player, float* pos); static int MashState(int player); s
 static void Mash(Pad& p, int player, float t, u32& b) {
     auto& m = g_mash[player]; static u32 seed = Ini("seed", 1) * 7919 + 1; auto rnd = [&]() { seed = seed * 1103515245 + 12345; return (seed >> 16) & 0x7FFF; }; int phase = (int)(t / 2.5f); float in = t - phase * 2.5f;
     if (phase != m.phase) { bool was = m.phase & 1; m.phase = phase; float now[3]; MashPos(player, now);
-        if (was) { float d = sqrtf((now[0] - m.from[0]) * (now[0] - m.from[0]) + (now[2] - m.from[2]) * (now[2] - m.from[2])); m.tries++; m.fails = d < 20 ? m.fails + 1 : 0; Log("mash p%d %-10s %.1fs then walked %.0f, state %d%s", player, MASH[m.pick].name, m.hold, d, MashState(player), m.fails >= 3 ? " STUCK" : ""); if (m.fails == 3) m.stuck++; }
+        if (was) { float d = sqrtf((now[0] - m.from[0]) * (now[0] - m.from[0]) + (now[2] - m.from[2]) * (now[2] - m.from[2])); m.tries++; m.fails = d < 20 && MashState(player) != 19 ? m.fails + 1 : 0; Log("mash p%d %-10s %.1fs then walked %.0f, state %d%s", player, MASH[m.pick].name, m.hold, d, MashState(player), m.fails >= 3 ? " STUCK" : ""); if (m.fails == 3) m.stuck++; }
         if (phase & 1) memcpy(m.from, now, 12); else { m.pick = rnd() % (sizeof MASH / sizeof *MASH); m.hold = 0.1f + rnd() % 15 * 0.1f; m.dx = rnd() % 3 - 1.0f; m.dy = rnd() % 3 - 1.0f; } }
     // grab=1: whatever he can do he does at once ("use"), at most every five seconds
     static int grab = Ini("grab", 0); static struct { float at; bool told; char what[120]; } g[5]; auto& q = g[player]; if (grab) { char w[120]; if (t - q.at > 5 && Offered(player, w)) { q.at = t; q.told = false; strcpy_s(q.what, w); Log("grab p%d: %s", player, w); }
@@ -92,7 +92,7 @@ static u32 KeyList() {
 static bool OnTable(); static void ReadPad(Pad& p, int player) {
     u32 b = 0; p.lx = p.ly = p.rx = p.ry = 0;
     if (g_bot) {
-        p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3 && g_n >= player) Mash(p, player, t, b);
+        p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3 && g_n >= player) Mash(p, player, t, b); else if (g_bot == 3 && player == 1) { int k = (int)(t * 2); b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0; }      // the training mission starts with a text box that somebody has to confirm
         if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
         if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
