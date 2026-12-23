@@ -125,12 +125,11 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**State on 23 December 2026, evening, branch `turns` (not merged into main yet).** Newest part of NOTES.md: "23 December, evening".
+**State on 23 December 2026, night: step 1 of PLAN.md is done, merged into `main`.** Newest part of NOTES.md: "23 December, night".
 - From the owner's first session with four players, fixed and tested with the bot, **the owner has not tried them yet**: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
-- New since then: contracts race, everybody at the exit, sounds of places, detail levels in small views. What of it was seen in a run is in NOTES.md.
-- **Left to test** (Steam was closed in the middle of it): race with poison syringe and bomb; race in every mission (`all.sh rc1 ...`, only M01 and M02 done); that `ambient.h` acts (`ambientlog=1`); detail levels (`ab=32`); a picture of the options page with the slider; with DXVK the end of a mission (`finish.sh`), the options page and 1 or 2 players.
-- Then: merge into main, tag.
-- Open: the lines from the heads. Never seen in a test; `src/mesh.h` (`meshwatch=1`) watches for them, its filter for harmless changes of opacity is new.
+- New since then and tested: contracts race in every mission, everybody at the exit, sounds of places, options page. The two savings that can be seen (`lod`, `selfshadow`) are off, as the owner wants.
+- Step 2 (three pages in the options menu, names and colours, installing) is on branch `menus`.
+- Open: the lines from the heads. Never seen in a test; `src/mesh.h` (`meshwatch=1`) watches for them.
 
 Not proven, or known to be missing. Details in NOTES.md, last section.
 

@@ -364,7 +364,26 @@ New script steps (`bot=15`): `race N`, `behind NAME distance`, `mishap NAME`, `p
 - Remote bomb (ct19, ct20): put down with **drop** (Y), not with the trigger; then the detonator within 2500 units (5000 with the upgrade) and the trigger; a few seconds later it explodes. **A real fault came out: the bomb of player 2 was player 1's**, for the race, the statistics and everything that asks who "the" 47 is, because a bomb explodes in its own turn. `bombs.h`: every 47 has a list of his bombs (+0x12B8 number, +0x12BC three of them); the bomb's turn (0x650B00) and orders (0x650000) run as the one who has it in his list.
 - An explosion names the bomb itself as the owner of the weapon, so `ContractHit` asks `BombOf`.
 
-**Two checks were wrong, not the game** (rc1_M03): "GONE" while a player falls (the hunting bot had put player 4 down below the floor, he fell for 11 s; now left out in state 7), and "characters wait" for a script that somebody else had put to sleep (+0x18 set from outside; the sleepers' queue is linked as well, so +8 is not 0).
+**Checks that were wrong, not the game:**
+- "GONE" while a player falls (rc1_M03: the hunting bot had put player 4 below the floor, he fell for 11 s). Left out in state 7.
+- "Characters wait 13 to 20 s" (rc1_M03, rc1_M06): the old measurement followed remembered scripts, whose memory had been used again. It now walks the game's 16 real queues (`turns.h`). M03 with everybody shooting, four players (turn8): longest 969 ms, usually 250 (one player on the original turn time: 1625 and 297). 20 people shot, they fall 31 ms after the last hit (middle), 47 at most.
+- "WRONG TARGET" and "TEMPLATE CHANGED" in fin5: the cut scene at the end has no players' cameras; the last piece of the template table has no known end, so what changes behind it belongs to something else.
+- The hunting bot stood empty-handed after a restart (rst1), because the test gave the weapons only once. Now after every start of a level.
+
+**Who can be drawn.** Observed in M10: Scientist, Sheik, their guards and Kemal wait at 0 -600 0 until the story brings them in (the owner: "He arrives later on in the map"). They are fastened to something (base flag 0x200000). `NotHere` leaves out everybody who is hidden, inactive, not drawn or fastened; they can be drawn once they have arrived (m10c). A target who leaves the map is replaced after 3 s if nobody is within 10 m.
+
+**Results, end of step 1** (4 players unless noted):
+
+| Run | What | Result |
+|---|---|---|
+| rc1_M02 to rc1_M12 | race in every mission | no crash, 41 to 57 frames per second on average |
+| fin5 | end of mission 1 with DXVK, results page, newspaper, mission 3 | whole chain works, figures of all four on the results page |
+| one, two | 1 and 2 players with DXVK, M04 | 59.8 and 59 frames per second |
+| rst1, rst2 | the map starts again after a point | all four back, memory stays at about 906 MB free |
+| optp, optm2 | options page in the pause menu and the main menu | rows line up, the slider works, the race starts when it is switched on in a mission |
+| ct19 to ct22 | syringe, bomb | point for the right player |
+
+Not proven: a point for a **pushed** target. In acc3 the armed target was disarmed instead (the game's own move against somebody with a gun), in acc4 a gang member whose post that railing is came between them. One start of the game (first turn8) ended without a log and without a Windows error report; the same run worked afterwards. Cause unknown.
 
 **Groundwork for step 2** (read in the menus' text and the guide, nothing built yet). The game's menus already have what the three pages need:
 - `SliderText`: a slider with a word for every step (`ToggleTextItem`), for example player number, colour, controller. `ToggleTextSimple`: No/Yes. `HM3ToggleOption`: switches in place.
