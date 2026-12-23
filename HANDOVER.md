@@ -117,7 +117,7 @@ How it works, for whoever changes it:
 Not proven, or known to be missing. Details in NOTES.md, last section.
 
 1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
-2. **Can players hurt each other?** They can (duel1). The owner has not decided whether that should stay.
+2. Players can hurt each other (duel1). Decided by the owner on 23 December: it stays like that.
 3. The launcher was started once, up to the profile screen. From there on only the tests have gone the same way.
 4. Last mission (M13): about 40 fps with four views, less in the thick of it (34-37 while everybody shoots).
 5. Not tried: saving with two pistols in the hands, strangling from the roof of a lift, a ride in a lift, the hideout, the M11 duel and the M10 way out with somebody else carrying the diamonds, being searched and let through at a gate.
