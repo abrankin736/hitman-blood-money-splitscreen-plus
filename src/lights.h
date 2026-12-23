@@ -33,7 +33,7 @@ static void Relight(u8* draw, int view) { static int on = Ini("relight", 0); if 
 // Shadows of a body on itself (folds in the clothes) take a quarter of the drawing time in crowded places. selfshadow=1: always drawn, as in the original (the owner wants no savings that can be seen). 2: with three or four views they are
 // left out from the moment the game falls below 50 frames per second for two seconds, until the next level (the game's own switch 0x90C854); everybody gets a little darker then. 0: never with several views.
 static double Ms(); static bool g_slim; static void Slim(bool several, int views) {
-    static int mode = Ini("selfshadow", 1); if (mode == 1) return; static double last; static float slow; double now = Ms(); float ms = (float)(now - last); last = now; int& off = *(int*)0x90C854;
+    static int test = Ini("selfshadow", -1); int mode = test >= 0 ? test : Opt(O_SLIM) ? 2 : 1; if (mode == 1) { if (g_slim) g_slim = false, *(int*)0x90C854 = 0; return; } static double last; static float slow; double now = Ms(); float ms = (float)(now - last); last = now; int& off = *(int*)0x90C854;
     if (!several || views < 3) { slow = 0; if (off) off = 0; return; } if (ms < 200) slow = ms > 20.5f ? slow + ms : max(0.0f, slow - 2 * ms); if (!g_slim && (mode == 0 || slow > 2000)) { g_slim = true; Log("too slow: bodies no longer cast shadows on themselves"); } off = g_slim;
 }
 static void LightsForget() { g_slim = false; }

@@ -335,7 +335,7 @@ static bool Spawn(int who) {
     Log("handlers made: highest %d, %p %p %p", *(int*)(c + 0x658), *(void**)(c + 0x5D4), *(void**)(c + 0x5D8), *(void**)(c + 0x5EC));
     for (int o = 0x5C0; o < 0x658; o += 4) if (u8* mv = *(u8**)(c + o)) if (Readable(mv, 4) && *(u32*)mv == 0x7943FC) mv[0x4E4] = 1;      // he does not have to get up from the table of the last mission (guide: ZHM3MovementOnTable::m_bDone)
     MatchEvents(g_p1, c);
-    float gp[3]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp); { float to[3]; Beside(who, PLACE[who][0] * (float)Ini("dx", 100), PLACE[who][1] * (float)Ini("dz", 100), to); for (int k = 0; k < 3; k++) gp[k] += to[k] - w[k]; }      // only where there is floor and nothing in between: in mission 9 two of them fell off the map
+    float gp[3]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp); { float to[3]; Beside(who, PLACE[who][0] * (float)Ini("dx", 120), PLACE[who][1] * (float)Ini("dz", 120), to); for (int k = 0; k < 3; k++) gp[k] += to[k] - w[k]; }      // only where there is floor and nothing in between: in mission 9 two of them fell off the map
     ((GetXf_t)0x4E5E40)(top, 0, m, gp);
     if (int at = Ini("at", 0)) NearSomebody(at * (who - 1), gp); float own[12]; bool kept = KeptPlace(who, m, gp, own); if (kept) ((GetXf_t)0x4E5E40)(top, 0, m, gp);      // the level comes from a save: where he was then
     (*(SetXf_t**)grp)[37](grp, 0, m, gp); if (kept) (*(SetXf_t**)c)[37](c, 0, own, own + 9); bool ok = (*(Init_t**)grp)[16](grp, 0);
@@ -419,9 +419,9 @@ static float __fastcall hAxis(void* h, void* e) {
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5)) v = 0; }      // the game would let any pad drive player 1
     float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
 }
-static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { static bool first = true; if (first) { first = false; g_skipFilms = Ini("skip", 0); }
+static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { g_skipFilms = OptNum(O_FILMS);
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4))) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
-    if (Alone()) { const char* c = *(const char**)h; static int skip = Ini("skip", 0); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
+    if (Alone()) { const char* c = *(const char**)h; int skip = OptNum(O_FILMS); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
     static int fp = Ini("fp", 0), fps = Ini("fpat", 2); if (fp & (1 << (g_player - 1)) && !strcmp(n, "ToggleCamera") && (int)(GetTickCount() - g_botStart) > fps * 1000) { fp &= ~(1 << (g_player - 1)); Log("test: player %d presses the camera button", g_player); return true; }
     bool common = !strcmp(n, "IngameMenu") || !strcmp(n, "Briefing"); if (g_player != 1 && common) return false; if (!strcmp(n, "Map") && g_mapOf && g_mapOf != g_player) return false;      // opened through player 1
@@ -564,7 +564,8 @@ static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractO
     ClothForget(); memset(g_inHand, 0, sizeof g_inHand); memset(g_hadLast, 0, sizeof g_hadLast); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
-static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); } oSceneChange(t, e); }
+static void PlayersWant() { int n = max(1, min(MAXP, OptNum(O_PLAYERS))); if (n != g_want) { Log("players wanted: %d instead of %d", n, g_want); g_want = n; } PadsWant(); }      // the page can change the number at any time; it counts from the next start of a level
+static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); LetGo("level change"); PlayersWant(); } oSceneChange(t, e); }
 // ---- everything that happens to a player from outside (hits, bites, orders) must find him as the current 47 ----
 typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand; static float Health(u8* p);      // ZHitman3 slot 0x164 (ClassCommand)
 // ---- guards ----
@@ -582,6 +583,7 @@ static struct Own { u32* at; u32 of[MAXP + 1]; } g_own[8]; static int g_owns, g_
 static void OwnSwap(int i) { if (i == g_ownOf || !Opt(O_WARN)) return; for (int k = 0; k < g_owns; k++) { g_own[k].of[g_ownOf] = *g_own[k].at; *g_own[k].at = g_own[k].of[i]; } g_ownOf = i; }
 static void Unwarn(u32 guard, int from, int to) {      // he changes over in the middle of a warning: his script will clear the new player's place at its end, so the old one's has to be cleared here
     if (!Opt(O_WARN)) return; for (int k = 0; k < g_owns; k += 2) { u32 &a = from == g_ownOf ? *g_own[k].at : g_own[k].of[from], &b = to == g_ownOf ? *g_own[k].at : g_own[k].of[to]; if (a == guard) { a = 0; if (!b) b = guard; } } }
+static u8* GeomOf(u32 ref); static int BombOf(u8* bomb);
 static int ByRef(u32 ref) { for (int i = 1; i <= g_n; i++) if (P[i].ref == ref) return i; return 0; }
 struct About { int own;      // while this exists, everything is about player i. During his own turn he already is the current 47, but the scripts' saved name is not his yet.
     Cur was; u8* first; u32 saved[16]; bool on; About(int i) { on = i >= 1 && i <= g_n && (Current().ptr != P[i].geom || (g_slot0 && Slot0() != P[i].geom) || (g_nNames47 && *g_names47[0] != P[i].ref) || (g_owns && Opt(O_WARN) && g_ownOf != i)); if (!on) return; own = g_ownOf; OwnSwap(i); was = Current(); first = Slot0(); if (g_slot0) Slot0() = P[i].geom; Current().ptr = P[i].geom; Current().ref = P[i].ref; for (int k = 0; k < g_nNames47; k++) { saved[k] = *g_names47[k]; *g_names47[k] = P[i].ref; } }
@@ -756,6 +758,8 @@ static void HitBy(int i, u32* data) {      // for the log: who hurt player i, an
 }
 static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
     int i = g_n > 1 ? IndexOf(t) : 0; if (!i) return oCommand(t, e, msg, data);
+    if (!Opt(O_HURT) && (short)msg == *(short*)((u8*)t + 0xF68) && Readable(data, 24) && ((u32*)data)[2] && ((u32*)data)[3]) {      // "ProjectileHit" (guide: SHitInfo: place, shot, weapon, owner; PC 0x600760). An explosion names the bomb as its owner. His own bomb still hurts him
+        u32 ref = ((u32*)data)[3]; int by = ByRef(ref); if (!by) if (u8* b = GeomOf(ref)) by = BombOf(b); if (by && by != i) { static DWORD last; if (GetTickCount() - last > 500) { last = GetTickCount(); Log("player %d hit player %d: does not count", by, i); } return 0; } }
     float h = Health((u8*)t); int was = SwitchTo(i), ui = g_uiOf; if (g_mapOf) UiSwap(i); int r = oCommand(t, e, msg, data); if (g_mapOf || g_uiOf != ui) UiSwap(ui); SwitchTo(was);      // a hit closes the map: his own, not somebody else's (guide: TakeDamage)
     if (P[i].geom && Health(P[i].geom) != h) Log("player %d was hurt: health %.0f -> %.0f, state %d", i, h, Health(P[i].geom), State(P[i].geom)), HitBy(i, (u32*)data); return r;
 }
@@ -1197,7 +1201,7 @@ static void Install() {
     static bool done; if (done) return; done = true; g_t0 = GetTickCount();
     if (!Readable(BUILD, 32) || strncmp(BUILD, "blood-build3-20060601-26089", 27)) { Log("unknown game build, standing down"); return; }
     if ((u32)*VT_DrawFrame != 0x4B0030 || (u32)*VT_SetViewport != 0x488B00) { Log("unexpected function tables %p %p, standing down", *VT_DrawFrame, *VT_SetViewport); return; }
-    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); g_want = max(1, min(MAXP, Ini("players", 2))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); OptLoad(); if (g_want > 1) MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); AmbientHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
+    OptLoad(); g_mode = Ini("mode", 1); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 60); g_want = max(1, min(MAXP, OptNum(O_PLAYERS))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 0) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); AmbientHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");
