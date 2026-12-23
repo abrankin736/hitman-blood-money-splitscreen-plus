@@ -127,7 +127,7 @@ How it works, for whoever changes it:
 
 **Evening of 23 December (newest):** contracts have a new normal type "Kill and escape", every screen resolution can be chosen, the rank so far is shown to each player, shorter words in menus and on screen. Newest part of NOTES.md: "23 December, evening"; rules in `CONTRACTS.md`. The repo is called `hitman-blood-money-splitscreen-plus` now. `tools/package.sh` also makes a zip for sending.
 - Menus and display grow with the resolution (option "Interface size"). Open: clicking with a real mouse was not tried, some pages were not looked at (NOTES.md, same section).
-- Order from here: these, then `PLAN.md`, step 6 (joining and leaving during a mission), then 4 (speed, on a quiet PC), 7 (extras), contracts for one player.
+- Order from here: these, then `PLAN.md`, step 4 (speed, on a quiet PC), 7 (extras), contracts for one player.
 
 **State before that, 23 December 2026, late night: steps 1 to 3 and 5 of PLAN.md are built, merged into `main`.** Newest part of NOTES.md: "23 December, late night".
 - From the owner's first session with four players, fixed and tested with the bot, **the owner has not tried them yet**: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
@@ -136,7 +136,8 @@ How it works, for whoever changes it:
 - Step 3: every person remembers every player. Not staged yet: running on a harder difficulty, changed clothes, a report over the radio, civilians. A one-player run of the same scene for comparison is missing too (all guards are called 'Ground' inside, so `stageguard=` picks a wrong one).
 - Step 5: statistics under each name, tested.
 - Not proven: the penalty for the wrong way in contracts; the reason for suspicion of somebody sneaking stays empty with several players (the reaction itself is right).
-- Next: step 4 (speed; needs a PC that is not busy), 6 (joining and leaving), 7 (extras), contracts for one player.
+- Step 6 (joining and leaving during a mission) is BENCHED by the owner (23 December). It is on the branch `join`, compiled but never run.
+- Next, to be chosen by the owner: step 4 (speed; needs a PC that is not busy), 7 (extras), contracts for one player.
 - Open: the lines from the heads. Never seen in a test; `src/mesh.h` (`meshwatch=1`) watches for them.
 
 Not proven, or known to be missing. Details in NOTES.md, last section.

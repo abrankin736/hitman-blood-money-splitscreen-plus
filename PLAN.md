@@ -34,7 +34,8 @@ Savings that cost quality are off by default: detail levels (`lod=0`), shadows o
 ## 5. Statistics per person (BUILT)
 For missions and for contracts, kept under each name. Names on the results page.
 
-## 6. Joining and leaving during a mission
+## 6. Joining and leaving during a mission (BENCHED by the owner, 23 December: not needed at the moment)
+Written and compiled, never run, on the branch `join` only (commit 008680e; how it works and what to test: NOTES.md there, last section). Not in `main`, not in the package. Do not go on with it unless the owner asks.
 
 ## 7. Extras
 Names and colours over partners, all players on the map, pointing (a button marks a person or place for the others), choice of methods, wrong-method penalty, friendly fire switch, look speed per player, vibration.
