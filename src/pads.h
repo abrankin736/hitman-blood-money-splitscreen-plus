@@ -86,7 +86,7 @@ static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, 
     { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" },
     { XINPUT_GAMEPAD_X, "inventory" }, { XINPUT_GAMEPAD_LEFT_SHOULDER, "map" }, { XINPUT_GAMEPAD_START, "pause menu" }, { XINPUT_GAMEPAD_BACK, "briefing" } };
 static struct { int phase, pick, fails, stuck, tries; float hold, dx, dy, from[3]; } g_mash[5];
-static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what); static u32 ErrandPad(int player); static void HuntPad(Pad& p, int player, u32& b), PlayPad(Pad& p, int player, u32& b);
+static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what); static u32 ErrandPad(int player); static void HuntPad(Pad& p, int player, u32& b), FightPad(Pad& p, int player, u32& b), PlayPad(Pad& p, int player, u32& b);
 static void Mash(Pad& p, int player, float t, u32& b) {
     auto& m = g_mash[player]; static u32 seed = Ini("seed", 1) * 7919 + 1; auto rnd = [&]() { seed = seed * 1103515245 + 12345; return (seed >> 16) & 0x7FFF; }; int phase = (int)(t / 2.5f); float in = t - phase * 2.5f;
     if (phase != m.phase) { bool was = m.phase & 1; m.phase = phase; float now[3]; MashPos(player, now);
@@ -114,7 +114,7 @@ static bool OnTable(); static void ReadPad(Pad& p, int player) {
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3 && g_n >= player) Mash(p, player, t, b); else if (g_bot == 3 && player == 1) { int k = (int)(t * 2); b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0; }      // the training mission starts with a text box that somebody has to confirm
         if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
-        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 15) PlayPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player); if (g_bot == 11 && g_keysDone) PlayPad(p, player, b);
+        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 15) { FightPad(p, player, b); PlayPad(p, player, b); } if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player); if (g_bot == 11 && g_keysDone) PlayPad(p, player, b);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
         // bot=6: inventory. One player after the other (six seconds each) holds the holster button, goes one or two items on and lets go; then all once more.

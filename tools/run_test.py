@@ -3,7 +3,7 @@ usage: python -I run_test.py <run name> <seconds> [scene=...] [key=value for spl
 import sys, os, time, glob, shutil, subprocess, ctypes as C
 from ctypes import wintypes as W
 R = r'C:\Users\Aidan\Documents\Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen'; game = R + r'\game'; STEAM = r'C:\Program Files (x86)\Steam'
-name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768'); intro = kv.pop('intro', '1') != '0'; full = kv.pop('full', '0') == '1'; extra = [k for k in ('DisableAudio', 'EnableCheats') if kv.pop(k, '0') == '1']      # lines for the game's own ini
+name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768'); intro = kv.pop('intro', '1') != '0'; full = kv.pop('full', '0') == '1'; extra = [k for k in ('DisableAudio', 'EnableCheats') if kv.pop(k, '0') == '1'] + ['Antialias ' + v for v in [kv.pop('aa', '')] if v]      # lines for the game's own ini
 out = os.path.join(R, 'out', 'runs', name); os.makedirs(out, exist_ok=True)
 for f in glob.glob(out + r'\shot_*.png') + glob.glob(out + r'\sheet.jpg'): os.remove(f)      # a repeated run starts clean
 for f in glob.glob(game + r'\shot_*.*') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): os.remove(f)

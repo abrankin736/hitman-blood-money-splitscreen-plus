@@ -25,6 +25,11 @@ static void SwapWatch() {      // once a frame
     static bool was; bool is = KeysHere() && (GetAsyncKeyState(VK_F8) & 0x8000); if (is && !was) SwapStart(); was = is; }
 static int PadMissing(int p) {      // 1: he has none yet, 2: his is gone. Player 1 can always use the keyboard, he is only told when his is gone
     static DWORD gone[MAXP + 1]; if (g_bot || !g_wants[p] || g_naming) { gone[p] = 0; return 0; } int d = g_dev[p]; if (d < 0) return p > 1; if (RawOf(d).ok) { gone[p] = 0; return 0; } DWORD t = GetTickCount(); if (!gone[p]) gone[p] = t; return t - gone[p] > 500 ? 2 : 0; }
+// The same screen by itself at the start of a mission (wish of the players: nobody should have to hold buttons for it), if somebody has no controller yet and one is free. Once a mission: not again after a restart.
+static void SwapAtStart() {
+    static char done[80]; static DWORD since; DWORD t = GetTickCount(); if (!Opt(O_SWAPSTART) || g_want < 2 || g_n < g_want || g_naming || Paused() || (g_bot && !Ini("sdltest", 0))) { since = 0; return; } if (!strcmp(done, g_scene)) return;
+    if (!since) since = t; if (t - since < 700) return; strcpy_s(done, g_scene); int miss = 0, spare = 0; for (int p = 2; p <= g_n; p++) miss += g_dev[p] < 0 || !RawOf(g_dev[p]).ok; for (int i = 0; i < DEVS; i++) spare += RawOf(i).ok && g_twin[i] < 0 && !PadTaken(i);
+    Log("controllers at the start of '%s': %d players without one, %d free", g_scene, miss, spare); if (miss && spare) SwapStart(); }
 static bool PadsAsk() { if (g_n < 2 || Paused()) return false; for (int p = 1; p <= g_n; p++) if (PadMissing(p)) return true; return false; }
 static void PadsText(int W, int H) {
     if (!PadsAsk() || !g_two) return; bool spare = false; for (int i = 0; i < DEVS; i++) spare |= RawOf(i).ok && !PadTaken(i);

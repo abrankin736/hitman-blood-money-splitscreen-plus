@@ -2,7 +2,7 @@
 // steps: empty = a box to tick; * = something that is done when it is chosen (a name to type); otherwise a slider with a word for every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the place in the list.
 enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_WAYS, PG_PADS, PG_BUTTONS, PG_N }; static const char* const PAGE[PG_N] = { "Split screen", "Contracts", "Enhancements", "Names and colours", "Allowed methods", "Controllers", "Controller buttons" };
 static const int UNDER[PG_N] = { -1, -1, -1, PG_SPLIT, PG_RACE, PG_EXTRA, PG_PADS };      // opened from which page (-1: from the game's own options). At most eight boxes on one page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
-enum { O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_CONTRACT, O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_INVERT, O_SHAKE, O_SWAP, O_SLIM, O_LOD, O_RANK, O_UISCALE, O_RED, O_NAME, O_NAMELAST = O_NAME + 3, O_COLOUR, O_COLOURLAST = O_COLOUR + 3, O_TAGS, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N };
+enum { O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_CONTRACT, O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_INVERT, O_SHAKE, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_RANK, O_UISCALE, O_RED, O_NAME, O_NAMELAST = O_NAME + 3, O_COLOUR, O_COLOURLAST = O_COLOUR + 3, O_TAGS, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N };
 #define COLOURWORDS "Blue|Green|Yellow|Orange|Purple|Pink|White|Red"
 static int g_naming; static void NameStart(int i), NamesLoad(), BtnLoad();      // names.h: whose name is being changed
 static struct Option { int page; const char *key, *text; int on; const char* steps; } g_opt[O_N] = {
@@ -15,6 +15,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SPLIT, "hurt", "Friendly fire", 1, "" },
     { PG_SPLIT, "warn", "Warning guard for each player", 1, "" },
     { PG_SPLIT, "share", "Guards split between players", 1, "" },
+    { PG_SPLIT, "ownfilm", "Cutscene only for its player", 1, "" },
     { PG_RACE, "contracts", "Contracts mode", 0, "" },
     { PG_RACE, "racerules", "Type", 0, "Kill and escape|First to kill" },
     { PG_RACE, "racepoints", "Points to win", 5, "1|2|3|5|7|10|15|20" },
@@ -29,6 +30,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PADS, "inverty", "Invert look", 0, "" },
     { PG_PADS, "shake", "Vibration", 1, "" },
     { PG_PADS, "swap", "Assign controllers", 0, "!" },
+    { PG_PADS, "swapstart", "Assign at mission start", 1, "" },
     { PG_EXTRA, "slim", "Simpler shadows when slow", 0, "" },
     { PG_EXTRA, "lod", "Simpler distant models", 0, "" },
     { PG_EXTRA, "rank", "Show current rank", 1, "" },
