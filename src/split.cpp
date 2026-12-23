@@ -525,8 +525,8 @@ static void __fastcall hUpdate(void* t, void* e) {
 static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player: who has his own copy, and whose is in the game's objects now
 static bool g_two;      // this frame shows several views
 static void ClothForget();
-static void MapClose(); static void ZonesForget(); static void EarsForget(); static void UiSwap(int who); static void LetGo(const char* why) {
-    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); EarsForget();
+static void MapClose(); static void ZonesForget(); static void EarsForget(); static void LightsForget(); static void UiSwap(int who); static void LetGo(const char* why) {
+    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); EarsForget(); LightsForget();
     ClothForget(); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; g_spawnAt = Ini("spawn", 0);
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
@@ -960,7 +960,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     IDirect3DDevice9* d = Device(); if (d) HookDevice(d);
     if (!n++) LogStack(_AddressOfReturnAddress());
     if (g_verbose) { Log("---- DrawFrame"); __try { DumpDraw((u8*)t, (u8*)rend); } __except (1) { Log(" dump failed"); } }
-    Poke(); u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
+    Slim(g_two, g_views); Poke(); u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
     static double last, sum, worst; static int cnt, win; static bool was;
     if (g_ab) {                                   // A/B timing: whole frames, only while the mission camera draws
         double nw = Ms(); bool on = cam.geom && g_frame > 60 && !g_shot;
