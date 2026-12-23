@@ -1,0 +1,13 @@
+// Text of our own on the finished picture (options menu, dying players). The game loads d3dx9_27 for itself; its font object is used here. Boxes are plain fills, so no drawing state of the game is touched.
+struct Font_ { virtual HRESULT __stdcall QueryInterface(REFIID, void**) = 0; virtual ULONG __stdcall AddRef() = 0; virtual ULONG __stdcall Release() = 0; virtual HRESULT __stdcall GetDevice(void**) = 0; virtual HRESULT __stdcall GetDescA(void*) = 0; virtual HRESULT __stdcall GetDescW(void*) = 0;
+    virtual BOOL __stdcall GetTextMetricsA_(void*) = 0; virtual BOOL __stdcall GetTextMetricsW_(void*) = 0; virtual HDC __stdcall GetDC_() = 0; virtual HRESULT __stdcall GetGlyphData(UINT, void**, RECT*, POINT*) = 0; virtual HRESULT __stdcall PreloadCharacters(UINT, UINT) = 0; virtual HRESULT __stdcall PreloadGlyphs(UINT, UINT) = 0;
+    virtual HRESULT __stdcall PreloadTextA(LPCSTR, INT) = 0; virtual HRESULT __stdcall PreloadTextW(LPCWSTR, INT) = 0; virtual INT __stdcall Draw(void* sprite, LPCSTR, INT, RECT*, DWORD, D3DCOLOR) = 0; virtual INT __stdcall DrawW(void*, LPCWSTR, INT, RECT*, DWORD, D3DCOLOR) = 0; };
+static Font_* g_font[3]; static IDirect3DDevice9* g_fontDev; static int g_fontH;
+static void OvDrop() { for (auto& f : g_font) if (f) { f->Release(); f = 0; } g_fontDev = 0; }      // before the device is reset
+static bool OvReady(IDirect3DDevice9* d, int H) {      // three sizes: small, normal, title
+    if (g_fontDev == d && g_fontH == H) return g_font[0] != 0; OvDrop(); g_fontDev = d; g_fontH = H; typedef HRESULT(WINAPI* Make)(IDirect3DDevice9*, INT, UINT, UINT, UINT, BOOL, DWORD, DWORD, DWORD, DWORD, LPCSTR, Font_**);
+    HMODULE x = GetModuleHandleA("d3dx9_27.dll"); Make make = x ? (Make)GetProcAddress(x, "D3DXCreateFontA") : 0; bool ok = make != 0; static const int PART[] = { 40, 30, 22 }; for (int k = 0; k < 3 && ok; k++) ok = SUCCEEDED(make(d, -H / PART[k], 0, FW_BOLD, 1, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, "Arial", &g_font[k]));
+    if (!ok) { Log("no text of our own: font not made"); for (auto& f : g_font) if (f) { f->Release(); f = 0; } } return ok; }
+static void OvText(int size, RECT r, const char* t, D3DCOLOR c, DWORD how) { if (!g_font[size]) return; RECT s = { r.left + 2, r.top + 2, r.right + 2, r.bottom + 2 }; g_font[size]->Draw(0, t, -1, &s, how, 0xFF000000); g_font[size]->Draw(0, t, -1, &r, how, c); }
+// the part of the screen a player looks at
+static RECT PartOf(int i, int W, int H) { if (!g_two || g_views < 2) return { 0, 0, W, H }; int v = i - 1, w = W / 2, h = H / 2; if (g_views == 2) return { v * w, 0, v * w + w, H }; return { v % 2 * w, v / 2 * h, v % 2 * w + w, v / 2 * h + h }; }
