@@ -90,7 +90,7 @@ static void DumpDraw(u8* draw, u8* rend) {     // what the draw object holds thi
 typedef HRESULT(STDMETHODCALLTYPE* Present_t)(IDirect3DDevice9*, const RECT*, const RECT*, HWND, const RGNDATA*);
 typedef HRESULT(STDMETHODCALLTYPE* Reset_t)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 static Present_t oPresent; static Reset_t oReset; static bool g_shot; static const int MAXP = 4; static IDirect3DSurface9* g_view[MAXP]; static int g_viewN; static IDirect3DDevice9* g_viewDev;      // the game has four player slots, so four is the most
-static void DropViews() { for (auto& v : g_view) if (v) { v->Release(); v = 0; } g_viewDev = 0; }
+static void DropKept(); static void DropViews() { DropKept(); for (auto& v : g_view) if (v) { v->Release(); v = 0; } g_viewDev = 0; }
 static HRESULT STDMETHODCALLTYPE hPresent(IDirect3DDevice9* d, const RECT* a, const RECT* b, HWND w, const RGNDATA* r) {
     if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb))) { if (!g_saved) SaveSurf(bb, "present"); bb->Release(); } g_saved = g_shot = false; g_shotNo++; }
     return oPresent(d, a, b, w, r);
@@ -514,7 +514,7 @@ static void ScopeView(int side) {      // side 0: after the views
 // The red picture of a dying 47 (guide: ZPostFilterAnimEvent, 47+0x1414): the event sends two strengths (+0x30, +0x5C) with the message UpdatePostFilter to the filter all views share (+0x88). Only player 1 has such an event (it is found by name when the level loads); the others borrow it (dying.h).
 static bool Red(int i) { u8* g = P[i].geom; return g[0x1418] && (g[0x13F4] || (*(u32*)(g + 0x3D8) & 0x40000)); }
 static void RedView(int side) {      // side 0: after the view. Only while somebody is dying; other uses of the filter (waking up in the last mission) stay in every view
-    static u8* off; static float keep[2]; u8* a = g_n > 1 ? *(u8**)(P[1].geom + 0x1414) : 0; bool any = false; for (int i = 1; i <= g_n; i++) any |= Red(i); if (a != off && off) off = 0; bool hide = a && any && side && !Red(side); if (!a || hide == (off != 0)) return;
+    static u8* off; static float keep[2]; u8* a = g_n > 1 || (g_n == 1 && (!Opt(O_RED) || off)) ? *(u8**)(P[1].geom + 0x1414) : 0; bool any = false; for (int i = 1; i <= g_n; i++) any |= Red(i); if (a != off && off) off = 0; bool hide = a && any && side && (!Red(side) || !Opt(O_RED)); if (!a || hide == (off != 0)) return;
     float *x = (float*)(a + 0x30), *y = (float*)(a + 0x5C); if (hide) { keep[0] = *x; keep[1] = *y; *x = *y = 0; off = a; } else { *x = keep[0]; *y = keep[1]; off = 0; }
     u8* geom = *(u32*)(a + 0x88) ? ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)(a + 0x88)) : 0; u32 set = *(unsigned short*)0x99ED70, now = *(unsigned short*)0x99EDAC; if (!geom || !set || !now) return; auto send = [&](u32 id, void* data) { ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)geom)[0x120 / 4])(geom, 0, id, data, 0); };
     send(set, x); send(set, y); send(now, 0); if (g_shot) Log("  red picture %s for the view of p%d (%.2f %.2f)", hide ? "off" : "on again", side, keep[0], keep[1]);
@@ -1025,13 +1025,13 @@ static void GuardHooks() {
     if (memcmp((void*)0x5CE1D0, p6, 6) || memcmp((void*)0x5CE310, p6, 6) || memcmp((void*)0x5CE390, p6, 6) || memcmp((void*)0x5CE250, p5, 5)) Log("gate notes differ, left alone");
     else { Detour(0x5CE1D0, p6, 6, hMay, (void**)&oMay); Detour(0x5CE310, p6, 6, hUnpass, (void**)&oUnpass); Detour(0x5CE390, p6, 6, hPass, (void**)&oPass); Detour(0x5CE250, p5, 5, hDeny, (void**)&oDeny); }
 }
-static void PartHook();
+static void PartHook(); static void KeepHook();
 static bool HookInput() {
     static const u8 ax[] = { 0x51, 0x56, 0x57, 0x8B, 0xF9 }, bt[] = { 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x0D, 0xC4, 0xBA, 0x8A, 0x00 }; void **slot = (void**)(VT_HITMAN + 0x15C), **cam = (void**)(0x78C99C + 0x6C);
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); KeepHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     { void** v = (void**)0x7619AC; if ((u32)v[4] == 0x4751D0) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); else Log("draw buffer differs: interface not scaled"); }      // ZDrawBufferSimple
     { static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C }; if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs"); }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
@@ -1140,6 +1140,7 @@ static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
 static int Viewer() { return g_side ? g_side : g_pass ? g_base : 0; }      // whose view is being drawn (0 = none; one full view, as while a menu is open, is the base player's)
+#include "keep.h"
 static u8 g_bend[MAXP + 1][0x3C]; static bool g_bendInit;
 static void Bend(int i, int v) {
     int& set = *(int*)(g_bend[i] + 0x38); if (g_shot && (set != -1 || g_body[i].bones)) Log("  bend p%d: %d -> %d (in view %d)", i, set, v, g_side); if (set == -1 || set == v) return; u8*& slot0 = *(u8**)(GameData() + 0xA20); u8* was = slot0; slot0 = P[i].geom;
@@ -1203,6 +1204,7 @@ static void __fastcall hAnimate(void* t, void* e, u32* list) {
 static bool KeepLight() { static int on = Ini("keeplight", 1); return on != 0; }
 static unsigned short Stay() { static int holes = Ini("keepholes", 1); return (KeepLight() ? 0x30 : 0) | (holes && !(g_abOld & 4) ? 0x400 : 0); }      // marks of a drawing record that are not put back before the next view
 static int MinViews() { static int n = Ini("views", 0); return n; }
+static void WipeTest() { static int on = Ini("wipetest", 0); IDirect3DSurface9* rt = 0; IDirect3DDevice9* d = on ? Device() : 0; if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) { HRESULT h = d->ColorFill(rt, 0, 0xFFFF00FF); if (g_shot) Log("pink before the view: %lx", h); rt->Release(); } }      // test: pink that is still there afterwards = a place the game does not draw
 static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls(); TenseLine(); HideLine();
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
     if (now - ft > 5000) { char l[200]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(l + k, sizeof l - k, " p%d %d times, health %.0f;", i, P[i].huds, Health(P[i].geom)); P[i].huds = 0; } if (k) Log("display drawn:%s", l);
@@ -1220,7 +1222,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
         last = nw; was = on;
     }
     if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base); Relight(draw, 1); oDrawFrame(t, e, rend); if (mine) LeaveView(); g_pass = 0; double b = Ms(); cost[0] += b - a;
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base); else if (cam.geom && g_n == 1) RedView(1); Relight(draw, 1); WipeTest(); oDrawFrame(t, e, rend); if (mine) LeaveView(); else if (cam.geom && g_n == 1) RedView(0); g_pass = 0; double b = Ms(); cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
@@ -1233,7 +1235,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
                 g_side = v % g_n + 1; if (P[g_side].own) memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep); else { memcpy(rec, keep, sizeof keep); Turn(rec); } g_turn = P[g_side].own ? 0 : cam.geom;      // more views than players (views= in the ini) only to measure speed
                 u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; u32 up = 0, dn = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); const unsigned short stay = Stay(); unsigned short back = (fl[i] & ~stay) | (f & stay); up |= f & ~fl[i]; dn |= fl[i] & ~f; if (f != back) { cleared++; f = back; } }      // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
                 if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m, m2, cleared, up, dn);
-                g_pass = v + 1; EnterView(g_side); Relight(draw, v + 1); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+                g_pass = v + 1; EnterView(g_side); Relight(draw, v + 1); WipeTest(); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
             g_side = 0; g_turn = 0; cost[1] += Ms() - b; if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
             if (g_shot && g_viewPics) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
