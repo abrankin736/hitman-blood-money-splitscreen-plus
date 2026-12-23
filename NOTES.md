@@ -129,3 +129,32 @@ Guide = Open Blood Money; names from there, addresses checked on PC. Fields of t
 - mash2 (180 s, 4 players, 58 fps): every menu closed again; player 3 died, "Mission failed" followed.
 - long1 (300 s, 4 players, `bot=3 grab=1`): RESULT ok. Player 2 was at 0 health from 286 s and dead at 298 s; the run ended at 299 s, so the failure screen was not reached there.
   In mash2 it came: 0 health at 96 s or before, dead at 109 s, one full view for good from 132 s, with menus pausing the game in between.
+
+## The "not checked yet" list (2026-12-22 night to 12-23)
+Guide first for everything here; addresses were only looked up to match its names.
+- **Disguises**: judged per player. The clothes tracker (game data +0x699C) is one object; each player has his own list (`g_cloth`), swapped into it while his code runs.
+- **Bullets**: same steps of 3, 6 and 12 % per hit seen on players 1-4 (run damage).
+- **Closets, body containers, search gates**: work per player (er_closet for 1-3, er_body and er_gate for 1-4). Lift: the button is offered to all four; riding not shown. Weapon box: only offered with a gun in the hand (guide: CanUseWeaponStorage).
+- **Guards choose on the game's own scale** (guide: Alllevels_Perceptionconverter): threatening = dragging a body, changing clothes, past a gate unsearched, visibly armed, attacking, human shield, picking a lock off limits;
+  suspicious = off limits, climbing, picking a lock, in a closet, running or sneaking too long. A guard leaves his man only for somebody worse; a tie stays with the first. 0x2000000 (weapons not allowed) is always set in the suit, so it is not "armed"
+  (my old ranking took it for that). Runs g8-g13.
+- **Object tables** (guide: ZFixedSizeMemoryManagerBase): +4 step, +8 places, +0xC data, +0x10 short ids. Objects `*(*0x8B90C0 + 0xC)`, step 112; events `*(*0x8B90B8 + 4)`. Negative id = free. Base: +0x3C control, +0x50 parent, +0x5C/+0x5E previous/next, +0x60 object, +0x6C name.
+  Group: +0x3C first, +0x40 last.
+- **Saving** (`ZEngineDataBase::SaveGame` 0x45E770, slots of ZSavePC table 0x7A188C: 0x44 save, 0x48 load, 0x70 which). Loading makes objects that are not in the mission file anew but empty: an extra player's tie crashed at 0x57FE01 (load3).
+  So the others are left out for the moment of saving (`HideOthers`), with everything they own: an item is not in his group, it names its owner at +0x58 (guide: m_rItemOwner); without that 0x464390 (load5). One player alone loads fine (load6).
+  After loading they are made again from player 1 and get place, clothes, health, items and bullets back (`GiveBack`, from memory, per slot). load10: all four back, two disguised, three with a gun of their own. If nothing is kept for a slot, they are copies beside player 1.
+  Accessories +0xFDC (3 x object, bone), count +0xFF4, bloody +0x1344. CInventory: AddItem 0x5C4C00, RemoveItem 0x5C4F80, RemoveAll 0x5C5400, GiveItem 0x5C4830; ZItemAmmo count +0x84; ZItemWeapon magazine +0x94, chamber +0x98; ForceRHandItem = slot 0x510 of 47.
+- **Copy of the colour-filter event**: its tables (+0x8C..+0xA8) are now always taken from player 1. A new event has leftovers there, not zeros, once memory is reused (load9, 0x5355B4).
+- **The game keeps a mission's saves only while it is played** (m_bKeepSave); after quitting the slots read "Empty save file" (load1, load2).
+- **Test copy has its own user folder** `W\home` (USERPROFILE is set for the game's process only), so tests save there and never into the live profiles.
+- **bot=11 keys=...** presses through menus with pad 1: U D L R A B X Y, S start, K back, digit = wait seconds, `*` = until all players are in, `/` = until the level changes. `tools/saveload.sh` has the way from the main menu into mission 1.
+- **Things borrowed from a supply** (guide: ZAllocMany, here `HMB_Breath` in mission 2) cannot be copied one by one: 0x4FF147, no extra players at all (lv_M02). Left out of the copy.
+- **Other missions**, four players, about a minute each (lv_*): M00, M02, M04, M05, M08-M13 load and play. Fixed on the way:
+  - M09: players were put beside the walkway and fell off the map. `Beside()` (gather.h) looks for floor and free way first, else player 1's own spot. Rescue button F9 / both sticks for 1 s (`Gather`): only the function was tested (lv_M09b, rescue=14), not the button itself.
+  - M02: the breath supply is too small for four; its check at 0x604A4D is switched off in memory, one of them goes without a cloud. Run again only as lv_M02b, before that change.
+  - M13: player 1 lies on the table (state 24) and the others wait until he is up; everybody's stick counts for the bar (lv_M13c). The bots do not shoot back, player 1 dies after 25 s and "Mission failed" follows.
+- **Starting weapons**: the game gives them to player 1 only (guide: PostInit2, m_BeginningItems), so players 2-4 were unarmed in M13. `Share()` (saves.h) gives everybody what only player 1 has (lv_M13g: all 18/36, picture checked).
+  Two pistols are ONE item, `Custom_Pistol_PICKUP`; the two in the hands are made from it: DualWeaponsEquip 0x604270 (ref, unequip, at once), IsDualWeapon 0x5EBD30, right/left hand weapon = slots 0x4CC/0x4C8. Saving with a pair in the hands uses the same code but was not run.
+- **Playing mission 1 to its end** (`bash tools/finish.sh <run>`, end1, end2): targets killed by the test, player 3 takes the plane, cut scene in one picture, statistics ("Silent Assassin", $550,000), then `M01_News`. No crash. NOT seen: anything after the newspaper.
+  It says "press Enter"; button A did nothing in 20 tries. The test profile's Profile.pro was not written up to that point.
+- **Not explained**: in M13 the white wall and some benches turn black in some views after a while (lv_M13g, shots 9-11). Not known whether the game does that with one player too. M13 runs at 20-43 fps with four views.

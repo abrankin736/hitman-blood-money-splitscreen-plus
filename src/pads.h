@@ -86,11 +86,12 @@ static u32 KeyList() {
         { 'A', XINPUT_GAMEPAD_A }, { 'B', XINPUT_GAMEPAD_B }, { 'X', XINPUT_GAMEPAD_X }, { 'Y', XINPUT_GAMEPAD_Y }, { 'S', XINPUT_GAMEPAD_START }, { 'K', XINPUT_GAMEPAD_BACK } };
     b = 0; for (auto& q : K) if (q.c == c) b = q.b; next = t + (c >= '0' && c <= '9' ? (c - '0') * 1000 : 900); if (b) down = t + 100; Log("keys: '%c' (%d of %d)%s", c, at, (int)strlen(k), k[at] ? "" : ", that was the last"); return b;
 }
-static void ReadPad(Pad& p, int player) {
+static bool OnTable(); static void ReadPad(Pad& p, int player) {
     u32 b = 0; p.lx = p.ly = p.rx = p.ry = 0;
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3) Mash(p, player, t, b);
-        if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11 && player == 1) b = KeyList();
+        if (player == 2 && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
+        if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
         // bot=6: inventory. One player after the other (six seconds each) holds the holster button, goes one or two items on and lets go; then all once more.
@@ -116,6 +117,7 @@ static void ReadPad(Pad& p, int player) {
         ClaimPads(); int i = g_dev[player]; p.on = false; if (i >= 0) { Raw r = RawOf(i); if (r.ok) { p.on = true; p.lx = r.lx; p.ly = r.ly; p.rx = r.rx; p.ry = r.ry; b = r.b; } }
         static bool said[5]; if (p.on != said[player]) { said[player] = p.on; Log("player %d's controller %s", player, p.on ? "connected" : "gone"); }
     }
+    static DWORD both[5]; static bool called[5]; const u32 STICKS = XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB; if ((b & STICKS) == STICKS) { DWORD t = GetTickCount(); if (!both[player]) both[player] = t; else if (t - both[player] > 1000 && !called[player]) { called[player] = true; g_call = player; } b &= ~STICKS; } else both[player] = 0, called[player] = false;      // rescue button, see gather.h
     float push = sqrtf(p.lx * p.lx + p.ly * p.ly); p.run = push > 0.85f; if (push > 0) { p.lx /= push; p.ly /= push; }      // direction from the stick, walk or run from how far
     p.was = p.now; p.now = b; p.tap = b & ~p.was; p.rel = p.was & ~b; p.fast = p.held = 0; DWORD t = GetTickCount();
     for (int k = 0; k < 18; k++) { u32 m = 1u << k; if (p.tap & m) p.since[k] = t; DWORD d = t - p.since[k]; if ((p.rel & m) && d < 250) p.fast |= m; static DWORD fired[5][18]; if ((b & m) && d >= 250 && fired[player][k] != p.since[k]) { fired[player][k] = p.since[k]; p.held |= m; } }

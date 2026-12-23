@@ -30,6 +30,7 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | Left stick held down, right stick pressed | throw, first person |
 | Left bumper | map (left stick moves it, right stick zooms, B closes it) |
 | Start, Back | pause menu, briefing |
+| Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
 
 ## Building and testing
 

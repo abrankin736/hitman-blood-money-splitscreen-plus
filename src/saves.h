@@ -2,7 +2,7 @@
 // in the mission file anew, but empty; an extra player's tie then crashes the game (0x57FE01, run load3). So the extra players are left out: a save made by four players is an ordinary save of one. What they had is
 // kept here, per slot, and given back after loading. In memory only: the game itself throws a mission's saves away when it is left (guide: ZHM3SaveBase, m_bKeepSave).
 struct Owned { u32 tmpl; int kind, ammo, mag; bool chamber, hand; };      // kind 1 ammunition, 2 weapon, 0 other; tmpl: the item's template in the mission (the same object after loading)
-struct Kept { bool on; float grp[12], own[12], health; Owned item[60]; int items; u32 suit, hat[6]; char hats; bool bloody; }; static Kept g_kept[8][MAXP + 1]; static int g_slot = -1, g_load = -1, g_loaded = -1;      // slot in use; slot asked for; slot the running level came from
+struct Kept { bool on, both; int left, right; float grp[12], own[12], health; Owned item[60]; int items; u32 suit, hat[6]; char hats; bool bloody; }; static Kept g_kept[8][MAXP + 1]; static int g_slot = -1, g_load = -1, g_loaded = -1;      // slot in use; slot asked for; slot the running level came from
 // Both lists are tables with a use counter per place (guide: ZFixedSizeMemoryManagerBase: +4 size of a place, +8 places, +0xC data, +0x10 counters); a place whose counter is negative is free and is not saved.
 struct Table { u32 x, step, n; u8* data; short* id; };
 static Table* Geoms() { return *(Table**)(*(u8**)0x8B90C0 + 0xC); } static Table* EventsTable() { return *(Table**)(*(u8**)0x8B90B8 + 4); }
@@ -34,12 +34,34 @@ static void Belongings(const char* when) { for (int i = 1; i <= g_n; i++) { char
     for (int k = 0; k < n && strlen(t) < 540; k++) sprintf_s(t + strlen(t), sizeof t - strlen(t), count[k] > 1 ? " %.40s x%d" : " %.40s", names[k], count[k]); Log("%s: player %d has%s", when, i, t); } }
 static bool IsKind(u8* o, u32 table) { u32 id = 0, mask = 0; ((void(__fastcall*)(void*, void*, u32*, u32*))*(void**)table)(0, 0, &id, &mask); return (((u32(__fastcall*)(void*, void*))(*(void***)o)[0x34 / 4])(o, 0) & mask) == id; }      // table: address of slot 0x38 in the class's function table
 static void* InventoryOf(int i) { return ((void*(__fastcall*)(void*, void*, void*))(*(u32**)P[i].geom)[0x100 / 4])(P[i].geom, 0, (void*)0x78945C); }
+// What he carries. A pair of pistols is one item, "Custom_Pistol_PICKUP"; the two in his hands are made from it (guide: ZHitman3::IsDualWeapon, DualWeaponsEquip), so they are not items of their own.
+static void Things(int i, Kept& k) {
+    void* h = InHand(i); u8* p = P[i].geom; auto held = [&](int slot) { return (*(u8*(__fastcall***)(void*, void*))p)[slot / 4](p, 0); }; u8 *right = held(0x4CC), *left = held(0x4C8); bool pair = false; k.items = 0; k.both = false; EachItem([&](u8* b, u8* o, int who) { if (who != i || k.items >= 60) return; bool gun = IsKind(o, 0x771B64 + 0x38);
+        if (gun && ((bool(__fastcall*)(void*, void*, void*))0x5EBD30)(p, 0, o)) { if (o == right) k.right = *(int*)(o + 0x94); if (o == left) k.left = *(int*)(o + 0x94); return; } if (gun && strstr(GeomName(o), "_PICKUP")) pair = true;
+        Owned& w = k.item[k.items++]; memset(&w, 0, sizeof w); w.tmpl = *(u32*)(o + 0x50); w.hand = o == h; if (IsKind(o, 0x771EA4 + 0x38)) w.kind = 1, w.ammo = *(int*)(o + 0x84); else if (gun) w.kind = 2, w.mag = *(int*)(o + 0x94), w.chamber = o[0x98] != 0; });
+    auto one = [&](u8* o) { return o && Readable(o, 0x9C) && IsKind(o, 0x771B64 + 0x38) && ((bool(__fastcall*)(void*, void*, void*))0x5EBD30)(p, 0, o); }; k.both = pair && one(right) && one(left);
+}
+static int Hand(int i, Kept& k) {      // his turn, references unlocked. The ammunition last, so that its number stays as it was; then the pair is taken in both hands
+    u8* p = P[i].geom; void* inv = InventoryOf(i); int given = 0; u8 *pair = 0, *ammo[60] = {}; if (!inv) return 0;
+    for (int pass = 1; pass <= 2; pass++) for (int j = 0; j < k.items; j++) { Owned& w = k.item[j]; if ((w.kind == 1) != (pass == 2) || !GeomOf(w.tmpl)) continue; u8* o = ((u8*(__fastcall*)(void*, void*, u32))0x5C4C00)(inv, 0, w.tmpl); if (!o) continue; given++;
+        if (w.kind == 1) *(int*)(o + 0x84) = w.ammo, ammo[j] = o; if (w.kind == 2) *(int*)(o + 0x94) = w.mag, o[0x98] = w.chamber; if (w.hand) (*(void(__fastcall***)(void*, void*, void*, int))p)[0x510 / 4](p, 0, o, 0); if (w.kind == 2 && strstr(GeomName(o), "_PICKUP")) pair = o; }      // ForceRHandItem
+    if (k.both && pair) ((bool(__fastcall*)(void*, void*, u32, bool, bool))0x604270)(p, 0, IdOf(*(u8**)(pair + 4)), false, true);
+    if (k.both && pair) {      // the function shares the bullets out by what this player last had in each hand, which a new one has not: set them as they were
+        u8* o[2] = { (*(u8*(__fastcall***)(void*, void*))p)[0x4CC / 4](p, 0), (*(u8*(__fastcall***)(void*, void*))p)[0x4C8 / 4](p, 0) }; if (o[0] && o[1]) { *(int*)(o[0] + 0x94) = k.right; *(int*)(o[1] + 0x94) = k.left; for (int j = 0; j < k.items; j++) if (ammo[j]) *(int*)(ammo[j] + 0x84) = k.item[j].ammo; for (int j = 0; j < k.items; j++) if (k.item[j].kind == 2 && k.item[j].tmpl == *(u32*)(pair + 0x50)) *(int*)(pair + 0x94) = k.item[j].mag; } }
+    // his display shows what he holds (guide: ZHM3OSD::ActionGetItem; the kind from the template, GetHM3ItemType)
+    for (int j = 0; j < k.items; j++) { Owned& w = k.item[j]; u8* t = GeomOf(w.tmpl); if (w.kind == 2 && t && Osd() && (w.hand || (k.both && pair && w.tmpl == *(u32*)(pair + 0x50)))) ((void(__fastcall*)(void*, void*, int))0x660470)(Osd(), 0, (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0)); }
+    return given;
+}
+// The game hands the weapons a mission starts with to player 1 only (guide: PostInit2, m_BeginningItems). Whatever he has more of than another player, that player gets too.
+static void Share(int i) {
+    static Kept one, his; Things(1, one); Things(i, his); int n = 0; for (int j = 0; j < one.items; j++) { int need = 0, has = 0; for (int q = 0; q <= j; q++) need += one.item[q].tmpl == one.item[j].tmpl; for (int q = 0; q < his.items; q++) has += his.item[q].tmpl == one.item[j].tmpl; if (has < need) one.item[n++] = one.item[j]; }
+    one.items = n; if (!n) return; int was = SwitchTo(i); u8* sys = *(u8**)0x81F820; bool locked = sys[0x953] != 0; if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0); int given = Hand(i, one); if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0x8 / 4])(sys, 0); SwitchTo(was); Log("player %d gets %d of %d things that only player 1 had", i, given, n);
+}
 static void Keep(int slot) {
     if (slot < 0 || slot >= 8) return; for (int i = 1; i <= MAXP; i++) memset(&g_kept[slot][i], 0, sizeof(Kept));
     for (int i = 2; i <= g_n; i++) { Kept& k = g_kept[slot][i]; u8* p = P[i].geom; k.on = true; ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, k.grp, k.grp + 9); ((GetXf_t)0x4E5370)(p, 0, k.own, k.own + 9);
         k.health = *(float*)(p + 0xFA4); u8* s = *(u8**)(p + 0xFD0); k.suit = s && Readable(s, 8) ? IdOf(*(u8**)(s + 4)) : 0; k.hats = max(0, min(3, *(char*)(p + 0xFF4))); memcpy(k.hat, p + 0xFDC, sizeof k.hat); k.bloody = p[0x1344] != 0;      // guide: m_aAccessoryGeoms, m_iNumAccessoryGeoms, m_bBloodyDress
-        void* h = InHand(i); EachItem([&](u8* b, u8* o, int who) { if (who != i || k.items >= 60) return; Owned& w = k.item[k.items++]; w.tmpl = *(u32*)(o + 0x50); w.hand = o == h;
-            if (IsKind(o, 0x771EA4 + 0x38)) w.kind = 1, w.ammo = *(int*)(o + 0x84); else if (IsKind(o, 0x771B64 + 0x38)) w.kind = 2, w.mag = *(int*)(o + 0x94), w.chamber = o[0x98] != 0; });
+        void* h = InHand(i); Things(i, k);
         Log("save: slot %d, player %d at %.0f %.0f %.0f, health %.0f, wears '%s', %d accessories, in his hand '%s', %d things", slot, i, k.grp[9], k.grp[10], k.grp[11], k.health, Suit(i), k.hats, h ? GeomName((u8*)h) : "nothing", k.items); }
 }
 static bool KeptPlace(int who, float* m, float* pos, float* own) { if (g_load < 0 || g_load >= 8 || !g_kept[g_load][who].on) return false; Kept& k = g_kept[g_load][who]; memcpy(m, k.grp, 36); memcpy(pos, k.grp + 9, 12); memcpy(own, k.own, 48); return true; }
@@ -50,8 +72,7 @@ static void GiveBack(int i, Kept& k) {
     p[0xFF4] = 0; u8* s = *(u8**)(p + 0xFD0); u32 now = s && Readable(s, 8) ? IdOf(*(u8**)(s + 4)) : 0; if (GeomOf(k.suit) && (now != k.suit || k.hats || k.bloody != (p[0x1344] != 0))) Dress(i, k.suit, k.bloody, k.hat, k.hats);
     void* inv = InventoryOf(i); int given = 0; if (inv) {      // guide: CInventory::RemoveAll, AddItem (makes the item when it is handed a template)
         u32 mine[80]; int n = 0; EachItem([&](u8* b, u8* o, int who) { if (who == i && n < 80) mine[n++] = IdOf(b); }); for (int j = 0; j < n; j++) { u8* o = GeomOf(mine[j]); if (!o) continue; ((void(__fastcall*)(void*, void*, u32))0x5C4F80)(inv, 0, mine[j]); (*(void(__fastcall***)(void*, void*))o)[0x298 / 4](o, 0); }
-        for (int pass = 1; pass <= 2; pass++) for (int j = 0; j < k.items; j++) { Owned& w = k.item[j]; if ((w.kind == 1) != (pass == 2) || !GeomOf(w.tmpl)) continue; u8* o = ((u8*(__fastcall*)(void*, void*, u32))0x5C4C00)(inv, 0, w.tmpl); if (!o) continue; given++;      // the ammunition last, so that its number stays as it was
-            if (w.kind == 1) *(int*)(o + 0x84) = w.ammo; if (w.kind == 2) *(int*)(o + 0x94) = w.mag, o[0x98] = w.chamber; if (w.hand) (*(void(__fastcall***)(void*, void*, void*, int))p)[0x510 / 4](p, 0, o, 0); } }      // ForceRHandItem
+        given = Hand(i, k); }
     if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0x8 / 4])(sys, 0); float x[12]; ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, x, x + 9); void* h = InHand(i);
     Log("load: player %d is back at %.0f %.0f %.0f, health %.0f, wears '%s', %d accessories, in his hand '%s', %d of %d things", i, x[9], x[10], x[11], *(float*)(p + 0xFA4), Suit(i), *(char*)(p + 0xFF4), h ? GeomName((u8*)h) : "nothing", given, k.items); SwitchTo(was);
 }
@@ -77,5 +98,5 @@ static void SaveHooks() {
 }
 // Called when all players are in the level.
 static void SaveBack() {
-    if (g_want < 2) return; int from = g_load; g_load = -1; if (from < 0 || from >= 8) return; Belongings("copied from player 1"); for (int i = 2; i <= g_n; i++) if (g_kept[from][i].on) { __try { GiveBack(i, g_kept[from][i]); } __except (1) { Log("load: giving things back to player %d failed", i); } } Belongings("after loading");
+    if (g_want < 2) return; int from = g_load; g_load = -1; if (from < 0 || from >= 8) { for (int i = 2; i <= g_n; i++) __try { Share(i); } __except (1) { Log("sharing player 1's things with player %d failed", i); } Belongings("at the start"); return; } Belongings("copied from player 1"); for (int i = 2; i <= g_n; i++) if (g_kept[from][i].on) { __try { GiveBack(i, g_kept[from][i]); } __except (1) { Log("load: giving things back to player %d failed", i); } } else __try { Share(i); } __except (1) { Log("sharing player 1's things with player %d failed", i); } Belongings("after loading");
 }

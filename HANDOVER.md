@@ -95,17 +95,19 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-Not proven, or known to be missing. Nothing here is known to crash.
+Not proven, or known to be missing. Details in NOTES.md, last section.
 
 1. **Never played by a person.** Real controllers for players 2-4, feel of the sticks, readability of the small display in the 2x2 grid.
-2. Clothes: whether a disguise is judged per player for players 2-4 has not been checked.
-3. Containers (boxes to put items or bodies in), closets and switches: the list is per player in the code, but no run has used one.
-4. How much damage players 2-4 take from a bullet compared with player 1.
-5. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
-6. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails; that is the game's own rule.
-7. Missions other than M01, M03 and M06; playing a mission to its end; saving with several 47s.
-8. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
-9. Text objects of the lists may stay in memory after a restart (memory looked stable over several restarts, rs2).
+2. **The way on after a mission**: the newspaper only reacts to Enter on the keyboard, not to a controller; the next mission after it, and the written profile, have not been seen.
+3. The launcher starts mission 1 directly, so there is no profile, no saving and no next mission. A start through the main menu is missing.
+4. Last mission (M13): wall and benches turn black in some views; 20-43 fps with four views.
+5. M02 after the breath change; the rescue button itself (only its function was tested); saving with two pistols in the hands.
+6. Light switch, lift ride, weapon box with a gun in the hand, closet for player 4, hideout.
+7. Weapons lying in a mission's weapon crate exist once, not once per player.
+8. Two full-screen things at once are not possible: one map at a time, inventory and pause menu cover the whole screen.
+9. The slow motion shortly before a death slows everybody down; the game has one clock. A player at 0 health lives on for about 12 s (long1), then the mission fails; that is the game's own rule.
+10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
+11. A mission's saves last only while it is played; that is the game's own rule.
 
 ## 6. Dead ends worth knowing
 - The camera's room is **not** the cause of the vanishing (`rooms=0` is just as good).
