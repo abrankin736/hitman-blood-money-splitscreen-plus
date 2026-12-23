@@ -1074,7 +1074,7 @@ static void __fastcall hAnimate(void* t, void* e, u32* list) {
 }
 static bool KeepLight() { static int on = Ini("keeplight", 1); return on != 0; }
 static int MinViews() { static int n = Ini("views", 0); return n; }
-static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls();
+static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls(); TenseLine();
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
     if (now - ft > 5000) { char l[200]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(l + k, sizeof l - k, " p%d %d times, health %.0f;", i, P[i].huds, Health(P[i].geom)); P[i].huds = 0; } if (k) Log("display drawn:%s", l);
         MEMORYSTATUSEX ms = { sizeof ms }; GlobalMemoryStatusEx(&ms); Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB", fn * 1000.0 / (now - ft), g_views, twice, cost[0] / fn, twice ? cost[1] / twice / (g_views - 1) : 0.0, (u32)(ms.ullAvailVirtual >> 20)); ft = now; fn = twice = 0; cost[0] = cost[1] = 0; }
@@ -1133,7 +1133,7 @@ static void Install() {
     static bool done; if (done) return; done = true; g_t0 = GetTickCount();
     if (!Readable(BUILD, 32) || strncmp(BUILD, "blood-build3-20060601-26089", 27)) { Log("unknown game build, standing down"); return; }
     if ((u32)*VT_DrawFrame != 0x4B0030 || (u32)*VT_SetViewport != 0x488B00) { Log("unexpected function tables %p %p, standing down", *VT_DrawFrame, *VT_SetViewport); return; }
-    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); g_want = max(1, min(MAXP, Ini("players", 2))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); OptLoad(); if (g_want > 1) MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
+    g_mode = Ini("mode", 0); g_shotMs = Ini("shotMs", 0); g_logFrames = Ini("detail", 0); g_ab = Ini("ab", 0); g_spawnAt = Ini("spawn", 0); g_want = max(1, min(MAXP, Ini("players", 2))); for (auto& p : P) p.seen[0] = p.seen[1] = 99; AddVectoredExceptionHandler(1, Recorder); g_yaw = Ini("yaw", 40) * 0.0174533f; Log("build ok, mode %d, %d players wanted", g_mode, g_want); OptLoad(); if (g_want > 1) MenuHooks(); TurnHook(); UpgradesHook(); MusicHook(); TenseHook(); ProfileStart(); g_mainThread = GetCurrentThreadId(); if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
     if (!HookGetXf()) { Log("camera helper differs, standing down"); return; }
     if ((u32)*VT_RenderFrame != 0x468AC0) { Log("frame function differs, standing down"); return; }
     if (Ini("sync", 1) && !PatchCall(0x4B5951, 0x4B4110, hPasses)) Log("shadow pass call not found");
