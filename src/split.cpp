@@ -488,6 +488,14 @@ static void ScopeView(int side) {      // side 0: after the views
     if (mine) { u8* m = *(u8**)(g_cam + 0x9C); if (m && *(u8**)(m + 0x7C)) g_blur = *(u8**)(m + 0x7C); }
     static bool was; if (!any && !was) return; was = any; Blur(side ? mine : any, !any);
 }
+// The red picture of a dying 47 (guide: ZPostFilterAnimEvent, 47+0x1414): the event sends two strengths (+0x30, +0x5C) with the message UpdatePostFilter to the filter all views share (+0x88). Only player 1 has such an event (it is found by name when the level loads); the others borrow it (dying.h).
+static bool Red(int i) { u8* g = P[i].geom; return g[0x1418] && (g[0x13F4] || (*(u32*)(g + 0x3D8) & 0x40000)); }
+static void RedView(int side) {      // side 0: after the view. Only while somebody is dying; other uses of the filter (waking up in the last mission) stay in every view
+    static u8* off; static float keep[2]; u8* a = g_n > 1 ? *(u8**)(P[1].geom + 0x1414) : 0; bool any = false; for (int i = 1; i <= g_n; i++) any |= Red(i); if (a != off && off) off = 0; bool hide = a && any && side && !Red(side); if (!a || hide == (off != 0)) return;
+    float *x = (float*)(a + 0x30), *y = (float*)(a + 0x5C); if (hide) { keep[0] = *x; keep[1] = *y; *x = *y = 0; off = a; } else { *x = keep[0]; *y = keep[1]; off = 0; }
+    u8* geom = *(u32*)(a + 0x88) ? ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)(a + 0x88)) : 0; u32 set = *(unsigned short*)0x99ED70, now = *(unsigned short*)0x99EDAC; if (!geom || !set || !now) return; auto send = [&](u32 id, void* data) { ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)geom)[0x120 / 4])(geom, 0, id, data, 0); };
+    send(set, x); send(set, y); send(now, 0); if (g_shot) Log("  red picture %s for the view of p%d (%.2f %.2f)", hide ? "off" : "on again", side, keep[0], keep[1]);
+}
 static int SwitchTo(int who) {          // returns whose turn it was
     int was = g_player; if (who == was) return was; if (was >= 1 && was <= g_n && who >= 1 && who <= g_n) { BoxCopy(P[was].box, true); BoxCopy(P[who].box, false); } g_player = who; Current() = { P[who].geom, P[who].ref }; if (g_slot0 && Slot0()) Slot0() = P[who].geom;
     if (P[who].own && g_camOf != who) { u8* geom = CamGeom(); GetXf(geom, P[g_camOf].xf); MaskCopy(P[g_camOf], true); ScopeCopy(P[g_camOf], true); CamCopy(P[g_camOf].cam, true); CamCopy(P[who].cam, false); MaskCopy(P[who], false); ScopeCopy(P[who], false); SetXf(geom, P[who].xf); g_camOf = who; } return was;
@@ -1005,11 +1013,11 @@ static void WhoTest() {
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
-    ScopeView(side); MapView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
+    ScopeView(side); RedView(side); MapView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
     if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
-static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(g_base); MaskView(0); ScopeView(0); MapView(0); }
+static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); }
 // In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
