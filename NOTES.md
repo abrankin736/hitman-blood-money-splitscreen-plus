@@ -414,3 +414,35 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 **Installing** (`install/`, `tools/package.sh`): two .bat files with the PowerShell script inside, tried on a made-up game folder in six cases (install, update, remove, remove with one changed file, not installed, somebody else's SDL3.dll, another version of the game). **Not run on the owner's real game**, that is the owner's to do. DXVK 3.2.1 needs a driver with Vulkan 1.4 (its release notes for 3.0 and its wiki page "Driver support"; the read-me said 1.3 at first, which was a guess). Its d3d9.dll is the official file.
 
 **Test runs and a busy PC:** the game needs 30 s to start, or 60 when the PC works on something else. `run_test.py` now gives a run that much longer, counted from the first level change. Speed must not be judged from such runs.
+
+## 23 December, late night: every person remembers every player (step 3 of PLAN.md), the last long waits, statistics (step 5)
+
+**What the original remembers about its one 47** (guide, addresses confirmed on the PC): actor +0x99C seen since, +0x9A0 running since, +0x9A4 at a gate, +0x9A8 sneaking since, +0x9D8 marks; in the script's own values: dress [6], level [0xE] (3 suspicious, 4 threatening), reason [0x12] (4 sneaking, 5 trespassing, 6 running, 7 attacking), target [0x13]. Whoever is both target and in the remembered clothes is attacked on sight, for good. Limits: running 6 s, 1.5 s within 300; sneaking 3 s.
+
+**What was wrong with several players:** there is one such block for each person. Turning to player 2 wiped what he knew about player 1.
+
+**Now** (`split.cpp`: `Track`, `Known`, `TrackTo`, `Notice`, `Turn2`, `hSend`; `memory=0` is the old behaviour, for comparing): each person keeps the block and the clothes for each player, and swaps them when he turns to somebody else. A report over the radio is noted for the player it is about. When his script has chosen its own enemy (a shot he heard, a call for help), he deals with that player (`wants`). The dead are left alone. No limit and no rule of the game was changed.
+
+**The last long waits explained** (`turns.h`, guide: `DoesPriorityRun`, PC 0x466610). Characters wait in 16 queues. Each round the first queue that is not empty gets 256 shares, the next 128 and so on, in whole numbers: from the **tenth** one that is not empty on, the share is 0. One player alone gets there seldom (waits of 1.3 to 3.3 s), four players spread the people over up to 12 queues (12 to 16 s). `TurnFeed` gives each of these queues one turn in every frame, only with 2 or more players (`tail=0`: off). Earlier notes called such a wait a measuring error; that was wrong.
+
+**Staged scenes** (`bot=13`, `hunt.h`): `acts='sec player what; ...'` in order of time, with attack, arm, trespass, run, sneak, calm, die, wear NAME, own, out, in N. With one player the same scene shows how the original does it. Use M03; in M01 everybody trespasses.
+
+**Statistics** (`records.h`): `records.ini` beside the DLL, one part for each name. Added up when a level is left; the mission itself counts at the results page, a race when it is won. Table: Options, Split screen, "Statistics of the players". Tests write to `records_test.ini`.
+
+| Run | What | Result |
+|---|---|---|
+| again0 (`memory=0`) | player 1 attacks and leaves, player 2 attacks and leaves, player 1 comes back | the guard sees him and does nothing; one character waited 15.4 s |
+| again1 | the same with the memory | he recognises player 1 and attacks |
+| again2 | the same with memory, own enemy and `TurnFeed` | the guard follows the one who did it, not the player he happened to deal with; nobody waited over 1 s |
+| again1p | one player, for comparison | **no use:** another guard, who saw nothing |
+| sneak1p | one player sneaks 10 s near a guard | alarm 60, then 70, calm again (level 3, reason 4) |
+| sneak0 (`memory=0`) | player 3 sneaks, the guard dealt with player 2 before | nothing happens |
+| sneak1 | the same with the memory | alarm 60, then 70, calm again, as with one player. **Open:** the reason stays 0 instead of 4 |
+| dead1 | players 1 and 2 attack, player 1 dies | he goes on with player 2 and leaves the innocent player 3 alone |
+| cway2 | race with four hunters, M03 | longest wait 0.77 s (cway before: 16.4), people fall within 31 ms |
+| rec1 | race to 2 points, players called Anna and Ben | points, race and win stand under the right name |
+| rec2 | mission 1 finished with four players | mission and kills under each name, names on the results page |
+| rec4, rec5 | table in the main menu | opens, closes, readable |
+| bare2 | final build, mission 4 without any setting | four players, about 60 frames per second |
+
+**Not proven:** that the wrong way really costs a point (`racefine`). In rec1 the bot's artificial kill belonged to nobody, in pen2 nobody shot, in cway2 only one round was finished. A menu-only run always ends with "the extra players never appeared"; that is no fault.

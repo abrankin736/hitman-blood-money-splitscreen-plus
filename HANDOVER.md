@@ -130,7 +130,8 @@ How it works, for whoever changes it:
 - New since then and tested: contracts race in every mission, everybody at the exit, sounds of places, options page. The two savings that can be seen (`lod`, `selfshadow`) are off, as the owner wants.
 - Step 2: three pages in the options menu (Split screen, Contracts, Enhancements), names and colours, install and remove files. The owner has not installed it yet. Still missing on the pages: button layout, vibration, text size, preparing models while loading.
 - Step 3: every person remembers every player. Not staged yet: running on a harder difficulty, changed clothes, a report over the radio, civilians. A one-player run of the same scene for comparison is missing too (all guards are called 'Ground' inside, so `stageguard=` picks a wrong one).
-- Step 5: statistics under each name.
+- Step 5: statistics under each name, tested.
+- Not proven: the penalty for the wrong way in contracts; the reason for suspicion of somebody sneaking stays empty with several players (the reaction itself is right).
 - Next: step 4 (speed; needs a PC that is not busy), 6 (joining and leaving), 7 (extras), contracts for one player.
 - Open: the lines from the heads. Never seen in a test; `src/mesh.h` (`meshwatch=1`) watches for them.
 
