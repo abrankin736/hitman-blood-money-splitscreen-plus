@@ -7,7 +7,8 @@ enum { B_LT = 0x10000, B_RT = 0x20000 };
 static Pad g_pad[5]; static bool g_wants[5]; static float g_turnSpeed;      // [player]: may he use a pad? (pad1..pad4 in the ini; 0 = none)
 // Every pad the PC shows: 0-3 are Xbox-type pads (XInput), 4-11 anything else Windows lists as a joystick and whose layout is known here, 12-19 what SDL finds (sdl.h; then 0-3 are not read, and of 4-11 only what SDL does not know).
 // A player gets a pad by pressing a button on it. All pads are read on a thread of their own, because asking for an absent one can take long.
-struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 20; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS];
+struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 20; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS]; static u8 g_make[DEVS];      // whose letters are on its buttons: 0 Xbox, 1 PlayStation, 2 Nintendo
+
 typedef DWORD(WINAPI* XGet_t)(DWORD, XINPUT_STATE*); static XGet_t XGet;
 static float Dead(float f) { float a = fabsf(f); return a < 0.24f ? 0 : (f < 0 ? -1 : 1) * (a > 1 ? 1 : (a - 0.24f) / 0.76f); }
 enum Layout { L_NONE, L_SWITCH2, L_SONY };
@@ -27,7 +28,7 @@ static DWORD WINAPI PadThread(void*) {
             if (i < 4) { XINPUT_STATE s; if (!XGet || XGet(i, &s)) retry[i] = t + 2000; else { r.ok = true; r.lx = Dead(s.Gamepad.sThumbLX / 32767.0f); r.ly = Dead(s.Gamepad.sThumbLY / 32767.0f); r.rx = Dead(s.Gamepad.sThumbRX / 32767.0f); r.ry = Dead(s.Gamepad.sThumbRY / 32767.0f);
                 r.raw = s.Gamepad.wButtons; r.b = s.Gamepad.wButtons | (s.Gamepad.bLeftTrigger > 60 ? B_LT : 0) | (s.Gamepad.bRightTrigger > 60 ? B_RT : 0); } }
             else {
-                int j = i - 4; if (!lay[i]) { JOYCAPSA c; if (joyGetDevCapsA(j, &c, sizeof c) || (sdl && SdlHas(c.wMid, c.wPid)) || !(lay[i] = LayoutOf(c.wMid, c.wPid))) { retry[i] = t + 3000; continue; } for (float& f : reach[i]) f = 0.62f; fails[i] = 0; Log("controller %d: %s", i, lay[i] == L_SWITCH2 ? "Nintendo Switch 2 Pro" : "PlayStation type"); }
+                int j = i - 4; if (!lay[i]) { JOYCAPSA c; if (joyGetDevCapsA(j, &c, sizeof c) || (sdl && SdlHas(c.wMid, c.wPid)) || !(lay[i] = LayoutOf(c.wMid, c.wPid))) { retry[i] = t + 3000; continue; } for (float& f : reach[i]) f = 0.62f; fails[i] = 0; g_make[i] = lay[i] == L_SWITCH2 ? 2 : 1; Log("controller %d: %s", i, lay[i] == L_SWITCH2 ? "Nintendo Switch 2 Pro" : "PlayStation type"); }
                 JOYINFOEX q = { sizeof q, JOY_RETURNALL }; if (joyGetPosEx(j, &q)) { retry[i] = t + 500; if (++fails[i] > 4) lay[i] = L_NONE; } else {
                     r.ok = true; fails[i] = 0; r.raw = q.dwButtons; bool sw = lay[i] == L_SWITCH2; const u32* map = sw ? BTN_SWITCH2 : BTN_SONY; for (int k = 0; k < (sw ? 21 : 12); k++) if (q.dwButtons & (1u << k)) r.b |= map[k];
                     if (!sw && q.dwPOV != JOY_POVCENTERED) { DWORD a = q.dwPOV; if (a >= 31500 || a <= 4500) r.b |= XINPUT_GAMEPAD_DPAD_UP; if (a >= 4500 && a <= 13500) r.b |= XINPUT_GAMEPAD_DPAD_RIGHT; if (a >= 13500 && a <= 22500) r.b |= XINPUT_GAMEPAD_DPAD_DOWN; if (a >= 22500 && a <= 31500) r.b |= XINPUT_GAMEPAD_DPAD_LEFT; }
@@ -66,7 +67,7 @@ static const struct { u32 b; const char* name; } MASH[] = { { B_RT, "attack" }, 
     { B_LT, "sneak" }, { XINPUT_GAMEPAD_RIGHT_THUMB, "camera" }, { XINPUT_GAMEPAD_LEFT_THUMB, "throw" }, { XINPUT_GAMEPAD_X, "holster" },
     { XINPUT_GAMEPAD_X, "inventory" }, { XINPUT_GAMEPAD_LEFT_SHOULDER, "map" }, { XINPUT_GAMEPAD_START, "pause menu" }, { XINPUT_GAMEPAD_BACK, "briefing" } };
 static struct { int phase, pick, fails, stuck, tries; float hold, dx, dy, from[3]; } g_mash[5];
-static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what); static u32 ErrandPad(int player); static void HuntPad(Pad& p, int player, u32& b);
+static void MashPos(int player, float* pos); static int MashState(int player); static bool MapMine(int player); static bool Offered(int player, char* what); static u32 ErrandPad(int player); static void HuntPad(Pad& p, int player, u32& b), PlayPad(Pad& p, int player, u32& b);
 static void Mash(Pad& p, int player, float t, u32& b) {
     auto& m = g_mash[player]; static u32 seed = Ini("seed", 1) * 7919 + 1; auto rnd = [&]() { seed = seed * 1103515245 + 12345; return (seed >> 16) & 0x7FFF; }; int phase = (int)(t / 2.5f); float in = t - phase * 2.5f;
     if (phase != m.phase) { bool was = m.phase & 1; m.phase = phase; float now[3]; MashPos(player, now);
@@ -94,7 +95,7 @@ static bool OnTable(); static void ReadPad(Pad& p, int player) {
     if (g_bot) {
         p.on = true; float t = (GetTickCount() - g_botStart) / 1000.0f; if (g_bot == 2) { auto& s = BOT[BotIndex(player)]; p.lx = s.lx; p.ly = s.ly; p.rx = s.rx; p.ry = s.ry; b = s.b; } if (g_bot == 3 && g_n >= player) Mash(p, player, t, b); else if (g_bot == 3 && player == 1) { int k = (int)(t * 2); b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0; }      // the training mission starts with a text box that somebody has to confirm
         if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;      // last mission: player 2 shakes player 1 awake
-        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
+        if (g_bot == 12) HuntPad(p, player, b); if (g_bot == 15) PlayPad(p, player, b); if (g_bot == 10) b = ErrandPad(player); if (g_bot == 11) b = (player == 1 ? KeyList() : 0) | ErrandPad(player);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the guards go for?
         if (g_bot == 4) { static int who = Ini("attacker", 2); if (player == who && t > 3 && t - (int)t < 0.25f) b = B_RT; }
         // bot=6: inventory. One player after the other (six seconds each) holds the holster button, goes one or two items on and lets go; then all once more.

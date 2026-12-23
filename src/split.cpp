@@ -339,10 +339,10 @@ static bool Spawn(int who) {
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static bool TrySpawn(int who) { __try { return Spawn(who); } __except (1) { Log("spawn failed with an exception"); return false; } }
 static void PlayerLines(); static void BotMeasure(); extern int g_bot; static void TestOrders(), TestArm(), TestGive(), Errand();
-static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), EarsLine(), StatsStart(int players); static void GuardLine();
+static void AnimLine(); static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players); static void GuardLine();
 static void __fastcall hRenderFrame(void* t, void* e) {
     if (g_spawnAt && g_alive >= g_spawnAt) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); StatsStart(g_n); FindSaved(); SaveBack(); } }
-    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); EarsLine(); Gather(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); }
     oRenderFrame(t, e);
 }
@@ -805,16 +805,32 @@ static void BoxTexts(u8* o, int i) {      // name and bullets of the current pla
     char path[256], n[32]; sprintf_s(path, "AllLevels/Items/%s/Shortname", ((const char*(__cdecl*)(int))0x648CA0)(g_boxType[i])); void* res = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98); typedef const char*(__fastcall* Res_t)(void*, void*, const char*, const char*);
     if (const char* name = (**(Res_t**)res)(res, 0, "", path)) put(0x30, name); if (wd[0xA1]) { sprintf_s(n, "%d/%d", *(int*)(wd + 0x98), *(int*)(wd + 0x9C)); put(0x8C, n); }
 }
+// The keys beside "pick up", "do" and "drop" (OSD +0x1C0, +0x1E8, +0x1D4; guide: m_rButtonSymbolChar_PcOnly) are plain texts: +0x40, outline +0x44, +0x48 = needs the wide frame. The game writes the keyboard's names (0x66D9E0). Who plays with a controller
+// sees the button of his own make there. Written at the start of a view, like the weapon's name, and only if the last view had other ones.
+static void KeyLabels(u8* o, int i) {
+    static u32 frame, at; static int pass, shown; static u8* last; if (frame == g_frame && pass == g_pass) return; frame = g_frame; pass = g_pass; static int pretend = Ini("make", -1); int dev = g_dev[i], make = pretend >= 0 ? (i + pretend) % 4 : dev >= 0 ? 1 + g_make[dev] : i > 1 || g_bot ? 1 : 0;
+    if (last != o) { last = o; shown = 0; at = 0; } if (make == shown && (!make || g_frame - at < 30)) return; at = g_frame; static const char* N[4][3] = { {}, { "B", "A", "Y" }, { "O", "X", "TRI" }, { "A", "B", "X" } };      // keyboard, Xbox, PlayStation, Nintendo
+    static const int AT[3] = { 0x1C0, 0x1E8, 0x1D4 }; if (make != shown) { static int said; if (said++ < 12) Log("prompts of player %d: %s", i, !make ? "keyboard" : make == 1 ? "Xbox" : make == 2 ? "PlayStation" : "Nintendo"); }
+    for (int k = 0; k < 3; k++) { u8* m = *(u8**)(o + AT[k]); if (!m || !*(u8**)(m + 0x40) || !*(u8**)(m + 0x44)) continue; if (!make) { ((Void1_t)0x66D9E0)(m, 0); continue; } typedef void(__fastcall* Text_t)(void*, void*, const char*); m[0x48] = N[make][k][1] != 0; for (int q : { 0x40, 0x44 }) { u8* x = *(u8**)(m + q); (*(Text_t**)x)[0x240 / 4](x, 0, N[make][k]); } } shown = make;
+}
+// In the 2x2 grid every picture is halved, letters are then 7 dots high at 1920x1080. Everything on the display goes through one function of the draw buffer (slot 4, guide: ZDrawBuffer::DrawSpriteArray) with a size matrix and a place in front of the camera;
+// there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at depth +0x8C4: +0x8BC, +0x8C0 of the display.
+typedef void*(__fastcall* Sprites_t)(void*, void*, u32, void*, const float*, const float*, u32, u32, u32); static Sprites_t oSprites; static float g_zoom; static float* g_edge;
+static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local, u32 mask) {
+    if (g_zoom <= 1 || !(local & 0xFF) || !m || !p || !g_edge || !g_edge[2]) return oSprites(t, e, prim, arr, m, p, prio, local, mask); float q[3] = { p[0], p[1], p[2] }, b[9]; for (int k = 0; k < 9; k++) b[k] = m[k] * g_zoom;
+    for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
+}
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*); static Hud_t oHud;      // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
-    u8* o = (u8*)t; P[g_side].huds++; static bool wide = true; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, crop = two && g_views == 2;
-    if (wide == crop) { wide = !crop; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, crop ? W / 2 - 96 : W - 48); } }      // subtitles
-    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (!two) return oHud(t, e, buf, cam);
+    u8* o = (u8*)t; P[g_side].huds++; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, crop = two && g_views == 2;
+    static float big = Ini("hud", 160) / 100.0f; bool grid = two && !crop && big > 1; static int lines; static u8* linesOf; int want = crop ? W / 2 - 96 : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
+    if (lines != want) { lines = want; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, want); } }      // subtitles
+    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); if (!two) return oHud(t, e, buf, cam);
     if (g_side > 1) ((Void1_t)0x661140)(o, 0);      // compass: reads the camera, which is this player's during his view
     ((void(__fastcall*)(void*, void*, int))0x661860)(o, 0, (int)max(0.0f, Health(P[g_side].geom))); if (g_guardFix) ShowBar(o, g_side);
     static const int LEFT[] = { 0x40, 0x394, 0x3A0, 0x42C, 0x1B0, 0x1C4, 0x1D8, 0x1EC }, RIGHT[] = { 0x80, 0x8C, 0x10C, 0x118, 0x124, 0x130, 0x144, 0x150 }; float keep[16]; int n = 0, by = crop ? W / 4 : 0;
     for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
-    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
+    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } if (grid) { void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_zoom = big; } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } } g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
 }
 // ---- test orders (ini: kill=seconds after the others appear, victim=player, restart=seconds) ----
 static void TestArm() { static bool done; if (done || !Ini("arm", 0) || g_n < 2 || GetTickCount() - g_botStart < 2000) return; done = true; static const int T[] = { 0, 2, 5, 0, 7 };      // every player but the third gets something else in his box (display only)
@@ -843,6 +859,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "talk.h"
 #include "lights.h"
 #include "hunt.h"
+#include "play.h"
 static void GuardHooks() {
     static const u8 vis[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x0C }; void **send = (void**)(0x795334 + 0x120), **upd = (void**)(0x795334 + 0x15C), **sch = (void**)0x77B2B0; g_guardFix = Ini("guards", 1);
     if ((u32)*send != 0x4E6C50 || (u32)*upd != 0x63DA70 || (u32)*sch != 0x549A30 || !Detour(0x52DA30, vis, 7, hVisible, (void**)&oVisible)) { g_guardFix = 0; Log("guard code differs, guards left alone"); return; }

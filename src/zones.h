@@ -4,7 +4,7 @@
 //  ZHFlow::FlowInstanceCollision (0x5ADF20): the crowd makes room for everybody; it runs away from whoever shot last. ZSecurityCamera::Command (0x5BBFC0): about the player it sees.
 static struct Zone { u8* t; int who; u8 is[MAXP + 1]; } g_zone[1024]; static int g_zones; static Zone* g_multi; static Void1_t oSecure, oMetal, oInside, oMulti, oRoom, oFlow, oFlowPush; static Command_t oTape;
 static Zone* ZoneOf(void* t) { u32 h = ((u32)t >> 4) * 2654435761u >> 22; for (int k = 0; k < 1024; k++, h = (h + 1) & 1023) { if (g_zone[h].t == t) return &g_zone[h]; if (!g_zone[h].t) { if (g_zones > 900) return 0; g_zones++; g_zone[h].t = (u8*)t; g_zone[h].who = 1; return &g_zone[h]; } } return 0; }
-static void ZonesForget() { memset(g_zone, 0, sizeof g_zone); g_zones = 0; g_multi = 0; g_loud = 1; }
+static void EscapeForget(); static void ZonesForget() { memset(g_zone, 0, sizeof g_zone); g_zones = 0; g_multi = 0; g_loud = 1; EscapeForget(); }
 static bool ZonesOn() { static int on = Ini("zones", 1); return on && g_n > 1; }
 static const char* ZoneName(u8* t) { u8* g = *(u8**)(t + 0x24); return g ? GeomName(g) : "-"; }
 static void ZoneSays(u8* t, const char* what, int i, bool in) { static int said; if (said++ < 400) Log("zone %s '%s': player %d %s", what, ZoneName(t), i, in ? "is in" : "has left"); }
@@ -41,7 +41,18 @@ static void __fastcall hBlade(void* t, void* e, void* item, void* actor, float l
 // A thrown knife (guide: ZKnifeThrower::FrameUpdate, PC 0x5BE5A0; who threw it: +0x3C) says "Hitman did it" when it hits: that has to be the one who threw it.
 static Void1_t oKnife; static void __fastcall hKnife(u8* t, void* e) { int i = ZonesOn() ? ByRef(*(u32*)(t + 0x3C)) : 0; static u8* last; if (i && t != last) { last = t; Log("knife thrown by player %d", i); } About a(i); oKnife(t, e); }
 // The way out of M10 (guide: ZHM3LevelControlM10::Command, PC 0x6C3D60; case with the diamonds +0x5F0, message "mission complete" +0x5F4): the diamonds only counted if the player who pressed "Escape" carried them himself. Now any player may.
-static Command_t oOut10; static int __fastcall hOut10(u8* t, void* e, u32 msg, void* data) { int i = 0; if (ZonesOn() && (msg & 0xFFFF) == *(unsigned short*)(t + 0x5F4)) { u8* c = ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)(t + 0x5F0)); if (c) i = IndexOf(((void*(__fastcall*)(void*, void*))(*(void***)c)[0x280 / 4])(c, 0)); Log("way out: the diamonds are with player %d", i); } About a(i); return oOut10(t, e, msg, data); }
+// "Escape" itself (+0x600, messages 0x8F3 on, 0x8F4 off) is an action that the game hangs on the one Hitman, the first time somebody stands at the exit or when the last target dies. With several players it stayed with whoever was the current 47
+// at that moment, wherever he was, and nobody else got it. Now everybody has his own, and it shows while he stands in the exit area himself (guide: ZAction::Show 0x52B140, Hide 0x52A580).
+static u8* g_escape[MAXP + 1]; static bool g_escapeOn; static signed char g_escapeSeen[MAXP + 1]; static Command_t oOut10;
+static void EscapeForget() { memset(g_escape, 0, sizeof g_escape); g_escapeOn = false; }
+static bool AtExit(int i) { bool any = false; for (auto& z : g_zone) if (z.t && Readable(z.t, 0x28) && strstr(ZoneName(z.t), "ExitAreas")) { any = true; if (Within(z.t, i)) return true; } if (!any) { static bool said; if (!said) { said = true; Log("way out: no exit area known"); } return true; } return false; }
+static void ExitsShow() { static DWORD at; DWORD now = GetTickCount(); if (!g_escapeOn || g_n < 2 || now - at < 200) return; at = now; for (int i = 1; i <= g_n; i++) if (g_escape[i]) { bool in = AtExit(i); if (g_escapeSeen[i] == (in ? 1 : 0)) continue; g_escapeSeen[i] = in; Log("way out: %s for player %d", in ? "offered" : "not offered", i); ((Void1_t)(in ? 0x52B140 : 0x52A580))(g_escape[i], 0); } }
+static int __fastcall hOut10(u8* t, void* e, u32 msg, void* data) {
+    int i = 0; u32 m = msg & 0xFFFF; u8*& own = *(u8**)(t + 0x600);
+    if (ZonesOn() && (m == 0x8F3 || m == 0x8F4)) { int r = 0; if (!g_escape[1]) g_escape[1] = own; for (int k = 1; k <= g_n; k++) { own = g_escape[k]; { About a(k); r = oOut10(t, e, msg, data); } g_escape[k] = own; } own = g_escape[1]; g_escapeOn = m == 0x8F3; memset(g_escapeSeen, -1, sizeof g_escapeSeen); Log("way out: %s, actions %p %p %p %p", g_escapeOn ? "open" : "closed", g_escape[1], g_escape[2], g_escape[3], g_escape[4]); return r; }
+    if (ZonesOn() && m == *(unsigned short*)(t + 0x5F4)) { u8* c = ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)(t + 0x5F0)); if (c) i = IndexOf(((void*(__fastcall*)(void*, void*))(*(void***)c)[0x280 / 4])(c, 0)); Log("way out: the diamonds are with player %d", i); }
+    About a(i); return oOut10(t, e, msg, data);
+}
 static void ZonesHook() {
     if (*(u32*)(0x7AEF44 + 0x70) == 0x6C3D60) oOut10 = (Command_t)PatchSlot((void**)(0x7AEF44 + 0x70), hOut10); else Log("M10 code differs");
     if (!PatchCall(0x6C75FF, 0x6C72B0, hBlade) || !PatchCall(0x6C7623, 0x6C72B0, hBlade)) Log("blades: code differs"); if (*(u32*)(0x78898C + 0x6C) == 0x5BE5A0) oKnife = (Void1_t)PatchSlot((void**)(0x78898C + 0x6C), hKnife); else Log("knife code differs");
