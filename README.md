@@ -32,25 +32,55 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | Start, Back | pause menu, briefing |
 | Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
 
+## Install
+
+`tools/package.sh` puts a folder together in `out/package` (outside the repo): "Install split screen.bat", "Remove split screen.bat", a read-me and the three files `dinput8.dll`, `SDL3.dll` and `d3d9.dll` (DXVK).
+The player double-clicks the first one. It finds the Steam version, copies the saves to a second folder in Documents and adds the three files; none of the game's own files is changed. The second one takes them out again.
+No settings file is needed: everything is chosen in the game.
+
 ## Options
 
-Options > Split screen, in the main menu and in the pause menu. The choice is kept.
+In the game's own Options menu, in the main menu and in the pause menu. The choice is kept in `options.ini` beside the mod.
+
+**Split screen**
 
 | Option | At first | What it does |
 |---|---|---|
+| Players | 4 | 1 to 4, from the next start of a mission |
+| Player 1 plays with | keyboard and mouse | or a controller; then player 1 presses a button first |
+| Dying players can be saved | on | press the action button beside them and stay for three seconds |
+| Slow motion when somebody is dying | off | as in the game with one player; it slows everybody down |
+| Everybody must be at the exit to leave | off | "Escape" is refused until all players are within 10 m of whoever presses it |
+| Players can hurt each other | on | off: shots and explosions of the others do nothing to a player; his own bomb still does |
 | A warning guard for every player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards share out the players | on | guards who fight spread over the players instead of all taking the same one |
-| Slow motion when somebody is dying | off | as in the game with one player; it slows everybody down |
-| Dying players can be saved | on | press the action button beside them and stay for three seconds |
-| Inventory in your own part of the screen | on | a list for each player; the others play on |
-| Everybody must be at the exit to leave | off | "Escape" is refused until all players are within 10 m of whoever presses it |
-| Contracts: race for random targets | off | see below |
-| Contracts: next target on the same map | off | no restart of the map between two targets |
-| Contracts: points to win | 5 | 1 to 20 |
+| Names and colours | | a page of its own: a name for everybody (typed, or put together with the stick), a colour, names over the other players |
+
+**Contracts** (see below)
+
+| Option | At first | What it does |
+|---|---|---|
+| Race for random targets | off | switches the race on, also in the middle of a mission |
+| Points to win | 5 | 1 to 20 |
+| Next target on the same map | off | no restart of the map between two targets |
+| After this time any way counts | 5 minutes | 1 to 20 minutes |
+| The wrong way costs a point | off | otherwise it only gives no point |
+| Allowed ways to kill | all | a page of its own with the eight ways |
+
+**Enhancements** (also with one player)
+
+| Option | At first | What it does |
+|---|---|---|
+| Inventory without pausing the game | on | a list in your own part of the screen; the others play on |
+| Skip films and cut scenes | off | |
+| Look speed of the controllers | 100 % | 50 to 200 % |
+| Look up and down inverted | off | controllers only |
+| Faster: simpler shadows when it gets slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
+| Faster: simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
 
 ## Contracts
 
-A race for 2 to 4 players, in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
+A race for 2 to 4 players (Options > Contracts), in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
 He or she has to die in the way on the screen: gun, shot to the head, fiber wire, poison syringe, knife in hand, something thrown, accident or bomb.
 Whoever does it first gets a point. The wrong way gives nobody a point. Then the map starts again with a new target, until somebody has enough points.
 Everybody gets the tool that is needed. Nothing is written into your profile.

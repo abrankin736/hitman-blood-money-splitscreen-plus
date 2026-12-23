@@ -1,11 +1,12 @@
 // What the players can switch on and off themselves, on three pages of the game's own Options menu (menu.h). Kept in options.ini beside the dll, because splitscreen.ini is written anew by every test run; a test can force one with its key in splitscreen.ini.
 // steps: empty = a box to tick; * = something that is done when it is chosen (a name to type); otherwise a slider with a word for every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the place in the list.
-enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_N }; static const char* const PAGE[PG_N] = { "Split screen", "Contracts", "Enhancements", "Names and colours" };      // the last one is opened from the first
+enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_WAYS, PG_N }; static const char* const PAGE[PG_N] = { "Split screen", "Contracts", "Enhancements", "Names and colours", "Allowed ways to kill" };
+static const int UNDER[PG_N] = { -1, -1, -1, PG_SPLIT, PG_RACE };      // opened from which page (-1: from the game's own options). At most eight boxes on one page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
 enum { O_PLAYERS, O_PAD1, O_REVIVE, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_CONTRACT, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_INVERT, O_SLIM, O_LOD, O_NAME, O_NAMELAST = O_NAME + 3, O_COLOUR, O_COLOURLAST = O_COLOUR + 3, O_TAGS, O_N };
 #define COLOURWORDS "Blue|Green|Yellow|Orange|Purple|Pink|White|Red"
 static int g_naming; static void NameStart(int i), NamesLoad();      // names.h: whose name is being changed
 static struct Option { int page; const char *key, *text; int on; const char* steps; } g_opt[O_N] = {
-    { PG_SPLIT, "players", "Players (from the next start of a mission)", 2, "1|2|3|4" },
+    { PG_SPLIT, "players", "Players (from the next start of a mission)", 4, "1|2|3|4" },
     { PG_SPLIT, "pad1", "Player 1 plays with", 0, "Keyboard and mouse|Controller" },
     { PG_SPLIT, "revive", "Dying players can be saved", 1, "" },
     { PG_SPLIT, "slowmo", "Slow motion when somebody is dying", 0, "" },
@@ -18,8 +19,8 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RACE, "samemap", "Next target on the same map", 0, "" },
     { PG_RACE, "racetime", "After this time any way counts", 5, "1 minute|2 minutes|3 minutes|5 minutes|10 minutes|20 minutes" },
     { PG_RACE, "racefine", "The wrong way costs a point", 0, "" },
-    { PG_RACE, "way1", "Way: gun", 1, "" }, { PG_RACE, "way2", "Way: shot to the head", 1, "" }, { PG_RACE, "way3", "Way: fiber wire", 1, "" }, { PG_RACE, "way4", "Way: poison syringe", 1, "" },
-    { PG_RACE, "way5", "Way: knife or tool in hand", 1, "" }, { PG_RACE, "way6", "Way: something thrown", 1, "" }, { PG_RACE, "way7", "Way: accident", 1, "" }, { PG_RACE, "way8", "Way: bomb", 1, "" },
+    { PG_WAYS, "way1", "Gun", 1, "" }, { PG_WAYS, "way2", "Shot to the head", 1, "" }, { PG_WAYS, "way3", "Fiber wire", 1, "" }, { PG_WAYS, "way4", "Poison syringe", 1, "" },
+    { PG_WAYS, "way5", "Knife or tool in the hand", 1, "" }, { PG_WAYS, "way6", "Something thrown", 1, "" }, { PG_WAYS, "way7", "Accident", 1, "" }, { PG_WAYS, "way8", "Bomb", 1, "" },
     { PG_EXTRA, "owninv", "Inventory without pausing the game", 1, "" },
     { PG_EXTRA, "skip", "Skip films and cut scenes", 0, "" },
     { PG_EXTRA, "turn", "Look speed of the controllers", 100, "50 %|75 %|100 %|125 %|150 %|200 %" },
