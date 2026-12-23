@@ -1,6 +1,6 @@
 # Handover: Hitman Blood Money split screen
 
-State of the night of 2026-12-23. Read this first, then `NOTES.md` (history, run results, dead ends).
+State of the evening of 2026-12-23. Read this first, then `NOTES.md` (history, run results, dead ends).
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that;
 **plan** = not written yet; **unknown** = nobody has checked.
@@ -13,6 +13,8 @@ Labels: **observed** = seen in a run or read directly in the program or guide; *
   byte-matched decompilation of the PS2 version: names and logic carry over, offsets have to be checked in the PC game.
 - Up to 4 controllers; player 1 may use keyboard and mouse.
 - Goal: 4 players, the number is a setting (`players=1..4`). The mission fails when anyone dies. All missions.
+- **Contracts race** (23 December): a random person is the target and has to die in a given way, first one gets a point, up to a limit; the map starts again after every target. The mission's own targets can be drawn too. The red diamond over the target is enough, no colouring of bodies.
+- An option that everybody has to be at the exit before anybody can leave.
 
 ## 2. Rules
 
@@ -34,7 +36,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 
 | What | Where |
 |---|---|
-| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow), `options.h` and `menu.h` (options and their page in the game's menus), `dying.h` (last stand, saving), `inv.h` (own inventory), `overlay.h` (text in the game's lettering) |
+| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow), `options.h` and `menu.h` (options and their page in the game's menus), `dying.h` (last stand, saving), `inv.h` (own inventory), `contracts.h` (the race, rules in `CONTRACTS.md`), `exits.h` (everybody at the exit), `music.h`, `ambient.h` (sounds of places), `lod.h` (detail in small views), `vbuf.h` and `prof.h` (speed), `overlay.h` (text in the game's lettering) |
 | Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen, tags `stage*` |
 | Launcher for the owner | `P\play_two_view_test.bat`: starts the game normally, main menu first |
 | Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
@@ -52,6 +54,7 @@ Commands (Git Bash, from `P/tools`):
 - Build, run, show the log: `TAIL=80 bash br.sh <run> <seconds> scene='M01\M01_main.gms' res=1280x720 mode=1 yaw=0 spawn=60 dx=120 bot=2 shotMs=5000 shots=12`
   The intro takes about 22 s and loading varies (once 67 s), so allow about 95 s.
 - Usual short test: `bash tools/t.sh <run> <players> [seconds] [settings]` (no intro or sound, may stay in the background), then `check.py` runs by itself.
+- **The game needs Steam running** ("Problem starting up Steam", the run ends after 0.4 s). Do not start the owner's Steam yourself; ask.
 - **The game cannot start while the PC is locked** ("Unable to create device", crash at 48f874 in frame 0). Not a fault of the mod.
 - Decompile: `bash ghidra/gh.sh dec out.c 5fff90 63e850` - addresses **without** `0x`; with it the script fails and leaves an empty file.
 - `hbm.py`: `Img(path)` gives `dis`, `vt`, `u`, `names`, `starts`. `names47.py` names 47's virtual functions.
@@ -122,10 +125,12 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**State on 23 December 2026, branch `turns` (not merged into main yet).** The owner's first session with four players brought eight reports; causes and measurements are at the end of NOTES.md.
-- Fixed and tested with the bot, the owner has not tried them yet: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
-- Open: the lines from the heads. Never seen in a test; `src/mesh.h` (off) is an unfinished watcher.
-- Not done: menus of our own and 1/2 players with DXVK, mission end with DXVK (`tools/finish.sh`), README and the list of settings.
+**State on 23 December 2026, evening, branch `turns` (not merged into main yet).** Newest part of NOTES.md: "23 December, evening".
+- From the owner's first session with four players, fixed and tested with the bot, **the owner has not tried them yet**: frozen characters, holding to throw, 90 bullets, music stopping, invisible 47 with the map open, lighting in first person, frame rate (with DXVK in the test copy).
+- New since then: contracts race, everybody at the exit, sounds of places, detail levels in small views. What of it was seen in a run is in NOTES.md.
+- **Left to test** (Steam was closed in the middle of it): race with poison syringe and bomb; race in every mission (`all.sh rc1 ...`, only M01 and M02 done); that `ambient.h` acts (`ambientlog=1`); detail levels (`ab=32`); a picture of the options page with the slider; with DXVK the end of a mission (`finish.sh`), the options page and 1 or 2 players.
+- Then: merge into main, tag.
+- Open: the lines from the heads. Never seen in a test; `src/mesh.h` (`meshwatch=1`) watches for them, its filter for harmless changes of opacity is new.
 
 Not proven, or known to be missing. Details in NOTES.md, last section.
 
@@ -140,7 +145,7 @@ Not proven, or known to be missing. Details in NOTES.md, last section.
 9. With saving switched off, a player at 0 health lives on for about 12 s (long1), then the mission fails: the game's own rule. With it, 20 s.
 10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
 11. A mission's saves last only while it is played; that is the game's own rule.
-12. **Contracts mode**: idea of the owner, researched, nothing built. See `CONTRACTS.md`; wait for the owner's answer.
+12. Contracts made by playing (as in the newer games) are an idea for later, see the end of `CONTRACTS.md`. The race is built.
 13. Other difficulties than Rookie: only the weapon ranges were tried (diff1-diff3c).
 14. **Rules of our own**, because the game has none for several players: how a guard chooses between two equally bad ones, who hears what, who owns a kill. List in the same section.
 

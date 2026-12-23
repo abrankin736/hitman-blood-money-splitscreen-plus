@@ -329,3 +329,29 @@ The shadows on oneself also brighten a body a little (heads 173 instead of 151).
 **Round through all missions with this build and DXVK** (rg1_*, four random players, 44 s each): all twelve run, lowest 45.9 fps (M06). Two reports were the check's own: M03 counted the pause menu as waiting (`check.py` now leaves pauses out), M12 said STUCK after three tries in 17 s; repeated for 47 s of play (ms2_M12) player 1 walked on nine of ten tries.
 
 **Lines from the heads: still open.** In the owner's picture only the four 47s have the line, all from the same point in the same direction, nobody else. Derived, not proven: one damaged point in the template all 47s are built from. Never seen in a test run. `mesh.h` is meant to watch that template (`meshwatch=1`, `meshlog=1`), but it does not find it yet (`MeshTake` returns early, reason not looked into); it is off.
+
+## 23 December, evening: contracts race, everybody at the exit, sounds of places, detail levels
+
+**Contracts race** (`contracts.h`, rules in CONTRACTS.md). Observed, all in M01 unless noted:
+- Gun (ct2), shot to the head (ct10: three points in a row, winner's banner, new race), fiber wire (ct7), knife in hand (ct8), thrown (ct12, ct13: the level's own hammer and kitchen knife, by players 2 and 3), accident (ct11: the game's own mark set by the script, not a real accident).
+- Wrong way = no point (rc1_M02: a gun where a knife was wanted). A player who goes down is back after five seconds with full health (rc1_M02, ct2).
+- The map starts again between two rounds with all four players (ct1, ct2, ct11). The mission's own targets are drawn (ct11: DonChileanSon in M01; rc1_M02: PornBoss).
+- **Crash with thrown knives** at 435acb (kn40, kn200, knife1, ct9): when a thrown knife kills, it stays in the body, and the game asks its template for the first part to see how it is turned (guide: knifethrower.cpp, `m_pGroupFirst`, `GetMat`). A knife whose model is not in the mission has no parts. `hKnifeMat` answers "not turned"; one harmless engine check at 64afb9 is left (its size is asked for). It can only happen with the test setting `give=3`.
+- So a tool is only handed out if its template has parts in this mission (`HasModel`). Blades with a model: M01 kitchen knife, hammer, extinguisher; M02 kitchen knife, nail file. If a mission has none of ours, another way is drawn.
+- With `samemap=1` a dead target of an earlier round was taken for one of the mission's own; fixed (`g_c.last`).
+
+**Everybody at the exit** (`exits.h`, option `together`, off at first). All missions call the way out "Escape" (action type 6); M10 adds it to 47 himself, same name. ex2 (M01): player 3 alone is refused, everybody is told who is missing; with all four within 10 m the mission's own ending plays.
+
+**Sounds of places** (`ambient.h`). Three kinds ask for one listener: indoors/outdoors (0x5AA5A0), areas (0x5469A0), lines (0x545650). **Every new 47 makes himself the listener** (guide: `ZGameData::SetPlayer`, called for index 0), so since the third stage it was the last one made, player 4, and not player 1. `ManyListen` puts it back and logs it. `ambientlog=1` counts who asks.
+
+**Music** runs its update as the player whose place counts, because missions ask for the clothes and the case of "the" 47 there (M02, M04, M05, M06, M09, M10, M12). Player 1 only, left as it is: dancing after 30 s without moving (M06), dance (M09), music on top of the lift (M10).
+
+**Settings were read from the disk in every frame**: `arm`, `give`, `differ` (test helpers, also in a normal game) and the time limit of the race. `Ini` now remembers every answer.
+
+**Detail levels** (`lod.h`). The game's own table by distance (guide: `SetLOD`), PC 0x4767EC (things) and 0x478BF9 (people), render object +0x10 and +0x110. In the 2x2 grid it is read at twice the distance, because everything is half as large. The finest level keeps its range, a zoomed view keeps the usual table. `lod=0` old, 1 people, 2 things, 3 both; `ab=32` compares.
+
+**More settings for tests** (all in splitscreen.ini through the run scripts):
+`contracts, samemap, racepoints` or `points, way` (one digit, or one per round: 367), `contracttime` seconds, `racewho=a,b` parts of names for the first rounds, `racestory` percent, `contractlist=1`, `together=1`, `ambient=0`, `ambientlog=1`, `dumpmenu=1` (the menus' texts as files), `aim=` height the hunting bot aims at (125 chest, 168 head), `gun=`..`gun4=` item numbers,
+`turnms, turnlog, vals=2, prof/proffrom/profsec, alarmloop, musicleft, musicall, soundclock, tenselog, hidelog, camrecord, partlayer, selflog, askonce, keeppeople, keepholes, vbuf, rangelock, locklog, ab/abms, meshwatch/meshtest, survey, upgradesonce, lod`. `NOBUILD=1` in front of a run script uses the finished build, so the source can be worked on meanwhile.
+New script steps (`bot=15`): `race N`, `behind NAME distance`, `mishap NAME`, `press rt 1.5 0.4` (walking meanwhile), `@target` as a name.
+**The game does not start without Steam** ("Problem starting up Steam", exit after 0.4 s).
