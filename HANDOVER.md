@@ -71,18 +71,18 @@ Commands (Git Bash, from `P/tools`):
 
 Observed in runs with the bot, mostly on M01, 4 players unless noted. **The owner has not played any of this yet.** Runs are named in brackets; see `NOTES.md`.
 
-- 1-4 players, each with his own 47, camera, controller, health, compass, suspicion bar, weapon box and crosshair. Two side by side, three or four in a 2x2 grid.
+- 1-4 players, each with his own 47, camera, controller, health, compass, suspicion bar, weapon box and crosshair. Two side by side, three or four in a 2x2 grid (reg1_p1, reg1_p2, reg1_M02).
 - Speed: 58 fps at 1920x1080 standing together (d4hd). Spread over the level at 1280x720: 36 on average, lowest 23.
-- First person: no stretched bodies, whoever is in first person. Nobody missing from his own view, 2500 to 7500 apart.
-- Guards deal with the player they really see. Whichever player looks bad is the one they shoot; others are hit by stray bullets only.
-- The game itself fails the mission when any player dies ("Agent 47 died", restart / load / quit).
-- Weapons, pick-up list, action list: per player, each with a different gun. Inventory from every controller (it fills the screen while open).
+- First person: no stretched bodies, whoever is in first person. Nobody missing from his own view, 2500 to 7500 apart (x5, x15, n1).
+- Guards deal with the player they really see. Whichever player looks bad is the one they shoot; others are hit by stray bullets only (g8-g13, ai1-ai5).
+- The game itself fails the mission when any player dies ("Agent 47 died", restart / load / quit): player 1 mash_M13, player 2 grab6, player 3 mash2, player 4 aud4.
+- Weapons, pick-up list, action list: per player, each with a different gun (ai5). Inventory from every controller (it fills the screen while open).
 - Binoculars, scopes, zoom and blur only in the view of the player who uses them (bino3, snip4).
 - Map per player, in his own view, the others play on; one map at a time (map2, coll1). Pause menu, briefing and restart from every controller (pm2, rs2).
 - Doors: used by all four, also two at the same door (grab3, grab6; player 4 in long1).
 - Five minutes of random buttons, menus and doors with 4 players: no errors, nobody stuck, nobody missing, 55-60 fps (long1).
 - **On to the next mission** with 4 players: results, newspaper (controller works), saved profile, briefing, M03 (end5).
-- **Statistics** of every player on the results page, one rating for all, kept with saves (stat1, save9).
+- **Statistics** of every player on the results page, one rating for all, kept with saves (stat1, save9). Kills, shots, hits and head shots were seen counting for all four; close combat only for player 3, accidents only for player 4, covers blown for nobody yet.
 - Shots of players 2-4 do full damage (hunt12); before, half of them did nothing.
 - Two offenders at once: a guard takes the worse one, if equal the nearer one, and stays with him (ai1-ai5).
 - Each player hears what is around him, not what is around player 1 (ears1-ears4; nobody has listened to it yet).
@@ -133,6 +133,9 @@ Not proven, or known to be missing. Details in NOTES.md, last section.
 10. 3D pictures of items at the top edge when a gun was given by the test settings; also with one player, so probably the test's fault.
 11. A mission's saves last only while it is played; that is the game's own rule.
 12. Only one guard in the whole level gives warnings at a time (script variable `Alllevels_Guard_savedTrespassResponder`). Two players trespassing in different places get one warning guard between them. One per player would be possible; ask the owner.
+13. **Where the mod's guard rules differ from the game's** (audit, NOTES.md last section): pistol range fixed at 500 instead of by difficulty, left hand ignored, lockpicking seen from any distance, civilians mind trespassing and climbing.
+    Only matters when a guard compares two players. All tests ran on whatever difficulty the test profile has; no other one was ever tried.
+14. **Rules of our own**, because the game has none for several players: how a guard chooses between two equally bad ones, who hears what, who owns a kill. List in the same section.
 
 ## 6. Dead ends worth knowing
 - The camera's room is **not** the cause of the vanishing (`rooms=0` is just as good).

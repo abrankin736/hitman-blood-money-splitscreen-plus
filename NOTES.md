@@ -232,3 +232,34 @@ Tested with `bot=15` (`tools/play.sh`), as a rule with player 3 or 4, and compar
 - **Display in the 2x2 grid** was too small to read; it is drawn at 160 % there (`hud=`).
 - **Test traps**: 0x5A0D50 moves people only, with a thing it crashes (use `take`); names also match placeholders that are not awake (use `NAME$`); a player dropped inside a gate or a forbidden room gets shot in the original too.
 - **Not done**: saving with two pistols in the hands.
+
+## Audit: taken from the game, or made up? (2026-12-23)
+Asked for by the owner. Read: the guard, zone, talk, hearing, light, statistics, controller and placing code against the guide; the points marked PC also in the unpacked PC program. Nothing in the mod was changed.
+
+**From the game, checked**
+- What counts as suspicious or threatening (flags in `Bad`), guide. The suspicion bar: 0.998, +-0.5, colours at 50 and 75, guide and PC 0x65F8D0.
+- Alarm levels 0 / 30 / 60 / 100, guide SetTension, PC 0x6369D0. Above 10 the guide's code stops the calming down, so our "10 or less = calm" is the game's own line.
+- 5 s and 20/30/45/60 s: difficultysettings.xml of the PC game.
+- Two-handed weapons seen up to 3000; the fibre wire only when tightened, PC 0x632050.
+- Statistics: every counter in `COUNTER` is the right field of the guide's sStatStruct; total kills are added up as in ZMissionBreakDown.
+- Death to "Mission failed": seen for each player number (mash_M13, grab6, mash2, aud4). aud4: 22 s.
+
+**Differs from the game** (`Armed`, `Bad`; used only to compare players, the game's own check still runs for the player a guard deals with)
+- One-handed weapon: the game takes 500 x SmallWeaponVisibleMultiplier: guards, targets, police 1.0/1.0/2.0/2.5, civilians 0.4/0.8/1.2/1.6 (Rookie to Professional). Hideable weapons at most 500. We: always 500. PC 0x632050; settings through 0x69D000, +0x68 civilians, +0x6C guards.
+- The left hand counts too (PC 0x6321EA). We look at the right hand only.
+- Lockpicking is noticed within 3000, by civilians 800 (PC 0x6322D0). We: at any distance.
+- Civilians do not mind trespassing or climbing (guide, PERCEPTION_FLAG_CIVILIAN_PERCEPTION). We: everybody does.
+- The bar is held at 60 at most while the game says so (m_bClampTension, set by the fight controller). We ignore that.
+- Several listeners: the guide's RenderFrameMulti takes the nearest camera within a sound's reach. We measure from the bodies, with factors of our own (0.85, 0.6, reach x 1.5).
+
+**Made up, because the game has one player only**
+- Two equally bad players: the nearer one in the first 0.5 s, after that only if he is nearer than 60 %, at most every 3 s; looked at every 250 ms. An attack counts 5.
+- A conversation may pause 4 s; M13 "fight Hitman": 10 s and 60 %; things keep who set them off for 8 s; who a talker means: 600 units; Eve: 1000 units and "_CIA" in the clothes' name.
+- A kill belongs to whoever hurt the victim last. Display 160 %. Shadows on oneself off above 20.5 ms for 2 s. Stick dead zone 0.24, run above 0.85, places beside player 1.
+
+**My mistakes found on the way**
+- Alllevels_Perceptionconverter_ComputePerceptionPriority is NOT a choice of target. It sets how often a person's script gets its turn (SF.SetPriority). The game has no rule for choosing between two players.
+- "Statistics of every player" was more than was seen: covers blown never counted for anybody, close combat and accidents for one player each.
+- Six claims in HANDOVER section 4 named no run; they do now.
+
+**Never tested**: any other difficulty than the test profile's.
