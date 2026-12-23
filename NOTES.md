@@ -292,3 +292,6 @@ The list is drawn with the measures and colours of the game's inventory window (
 - New bot steps: `inv N s [all]`, `pick TYPE s`, `give TYPE rounds` (top of `src/play.h`).
 
 **Not tried:** keyboard and mouse with the own list; saving with the pair in hand; packing the rifle again.
+
+**Round through all missions with the finished state** (reg_M00-reg_M13, reg2_M08, reg2_p1; four random players 30 s each, one player in M01): no crash, saves unchanged, lowest 35-49 fps.
+In M03, M08 and M09 the check first said `STUCK`: the bot had the briefing or the map open. It no longer counts while the game is stopped.
