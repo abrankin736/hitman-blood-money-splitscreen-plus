@@ -34,8 +34,35 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 
 ## Options
 
-Options > Split screen, in the main menu and in the pause menu: a warning guard for every player, guards share out the players, slow motion when somebody is dying,
-dying players can be saved (press the action button beside them and stay for three seconds), inventory in your own part of the screen.
+Options > Split screen, in the main menu and in the pause menu. The choice is kept.
+
+| Option | At first | What it does |
+|---|---|---|
+| A warning guard for every player | on | the guard who tells you off first comes for each player, not only for one |
+| Guards share out the players | on | guards who fight spread over the players instead of all taking the same one |
+| Slow motion when somebody is dying | off | as in the game with one player; it slows everybody down |
+| Dying players can be saved | on | press the action button beside them and stay for three seconds |
+| Inventory in your own part of the screen | on | a list for each player; the others play on |
+| Everybody must be at the exit to leave | off | "Escape" is refused until all players are within 10 m of whoever presses it |
+| Contracts: race for random targets | off | see below |
+| Contracts: next target on the same map | off | no restart of the map between two targets |
+| Contracts: points to win | 5 | 1 to 20 |
+
+## Contracts
+
+A race for 2 to 4 players, in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
+He or she has to die in the way on the screen: gun, shot to the head, fiber wire, poison syringe, knife in hand, something thrown, accident or bomb.
+Whoever does it first gets a point. The wrong way gives nobody a point. Then the map starts again with a new target, until somebody has enough points.
+Everybody gets the tool that is needed. Nothing is written into your profile. Details: `CONTRACTS.md`.
+
+## Faster with DXVK
+
+The game speaks an old form of Direct3D that costs a lot of processor time with four views. [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) translates it to Vulkan.
+In fights with four players it made 35 to 44 frames a second out of 26 to 29; in quiet scenes it changes little. It is not part of this mod:
+
+1. Download the official release (tested: 3.2.1) and unpack it.
+2. Copy `d3d9.dll` from its **x32** folder beside `HitmanBloodMoney.exe`.
+3. To go back, delete that `d3d9.dll`.
 
 ## Controllers
 

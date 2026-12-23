@@ -20,7 +20,11 @@ static void Log(const char* f, ...) {
     if (!g_log) { char p[MAX_PATH]; sprintf_s(p, "%s\\splitscreen.log", g_dir); g_log = _fsopen(p, "w", _SH_DENYNO); if (!g_log) return; }
     va_list a; va_start(a, f); fprintf(g_log, "[%7lu f%ld] ", GetTickCount() - g_t0, g_frame); vfprintf(g_log, f, a); fputc('\n', g_log); fflush(g_log); va_end(a);
 }
-static int Ini(const char* k, int d) { char p[MAX_PATH]; sprintf_s(p, "%s\\splitscreen.ini", g_dir); return GetPrivateProfileIntA("test", k, d, p); }
+// Every setting is read from the disk once and then remembered: some places ask in every frame.
+static int Ini(const char* k, int d) {
+    static struct { char key[28]; int v; } got[400]; static volatile int n; static SRWLOCK lock = SRWLOCK_INIT; const int NONE = 0x7FFFFF11; int m = n; for (int i = 0; i < m; i++) if (!strcmp(got[i].key, k)) return got[i].v == NONE ? d : got[i].v;
+    char p[MAX_PATH]; sprintf_s(p, "%s\\splitscreen.ini", g_dir); int v = GetPrivateProfileIntA("test", k, NONE, p); AcquireSRWLockExclusive(&lock); if (n < 400 && strlen(k) < 28) { strcpy_s(got[n].key, k); got[n].v = v; MemoryBarrier(); n = n + 1; } ReleaseSRWLockExclusive(&lock); return v == NONE ? d : v;
+}
 
 // ---- addresses, valid for this build only (checked in CheckBuild) ----
 static const char* BUILD = (const char*)0x7552C0;
@@ -1055,14 +1059,15 @@ static void CamRecord(int side) {
     static int on = Ini("camrecord", 1); u8* e = g_cam ? EntryOf(CamGeom()) : 0; if (!e) return; float x[12]; GetXf(CamGeom(), x); float* r = (float*)(e + 0x48); bool late = fabsf(r[9] - x[9]) + fabsf(r[10] - x[10]) + fabsf(r[11] - x[11]) > 0.5f; static int said[2]; if (late && said[g_mapOf != 0]++ < 6) Log("camera record of view %d is late: at %.0f %.0f %.0f instead of %.0f %.0f %.0f, map %d; axes %.2f %.2f %.2f and %.2f %.2f %.2f", side, r[9], r[10], r[11], x[9], x[10], x[11], g_mapOf, r[0], r[1], r[2], x[0], x[1], x[2]);
     if (on && late) memcpy(r, x, sizeof x);
 }
+#include "lod.h"
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
-    ScopeView(side); RedView(side); MapView(side); CamRecord(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
+    ScopeView(side); RedView(side); MapView(side); CamRecord(side); LodView(side); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
     if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
-static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); }
+static void LeaveView() { for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } LodView(0); SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); }
 // In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.

@@ -40,6 +40,8 @@ static void __fastcall hHang(void* t, void* e) { typedef void(__fastcall* F)(voi
 static void __fastcall hBlade(void* t, void* e, void* item, void* actor, float len) { typedef void(__fastcall* F)(void*, void*, void*, void*, float); if (!ZonesOn()) { ((F)0x6C72B0)(t, 0, item, actor, len); return; } for (int i = 1; i <= g_n; i++) { About a(i); ((F)0x6C72B0)(t, 0, item, actor, len); } }
 // A thrown knife (guide: ZKnifeThrower::FrameUpdate, PC 0x5BE5A0; who threw it: +0x3C) says "Hitman did it" when it hits: that has to be the one who threw it.
 static Void1_t oKnife; static void __fastcall hKnife(u8* t, void* e) { int i = ZonesOn() ? ByRef(*(u32*)(t + 0x3C)) : 0; static u8* last; if (i && t != last) { last = t; Log("knife thrown by player %d", i); } About a(i); oKnife(t, e); }
+// When it kills somebody it stays in the body; for that the game reads how the first part of its template is turned (guide: m_pGroupFirst, GetMat; PC 0x5BEC07). A knife whose model is not in this mission has no parts: crash at 435acb, also with one player (kn40, ct9). Then: not turned.
+static void __fastcall hKnifeMat(void* part, void* e, float* m) { if (part) { ((void(__fastcall*)(void*, void*, float*))0x431490)(part, 0, m); return; } for (int k = 0; k < 9; k++) m[k] = k % 4 ? 0.f : 1.f; Log("this knife has no model in this mission"); }
 // The way out of M10 (guide: ZHM3LevelControlM10::Command, PC 0x6C3D60; case with the diamonds +0x5F0, message "mission complete" +0x5F4): the diamonds only counted if the player who pressed "Escape" carried them himself. Now any player may.
 // "Escape" itself (+0x600, messages 0x8F3 on, 0x8F4 off) is an action that the game hangs on the one Hitman, the first time somebody stands at the exit or when the last target dies. With several players it stayed with whoever was the current 47
 // at that moment, wherever he was, and nobody else got it. Now everybody has his own, and it shows while he stands in the exit area himself (guide: ZAction::Show 0x52B140, Hide 0x52A580).
@@ -55,7 +57,7 @@ static int __fastcall hOut10(u8* t, void* e, u32 msg, void* data) {
 }
 static void ZonesHook() {
     if (*(u32*)(0x7AEF44 + 0x70) == 0x6C3D60) oOut10 = (Command_t)PatchSlot((void**)(0x7AEF44 + 0x70), hOut10); else Log("M10 code differs");
-    if (!PatchCall(0x6C75FF, 0x6C72B0, hBlade) || !PatchCall(0x6C7623, 0x6C72B0, hBlade)) Log("blades: code differs"); if (*(u32*)(0x78898C + 0x6C) == 0x5BE5A0) oKnife = (Void1_t)PatchSlot((void**)(0x78898C + 0x6C), hKnife); else Log("knife code differs");
+    if (!PatchCall(0x6C75FF, 0x6C72B0, hBlade) || !PatchCall(0x6C7623, 0x6C72B0, hBlade)) Log("blades: code differs"); if (*(u32*)(0x78898C + 0x6C) == 0x5BE5A0) oKnife = (Void1_t)PatchSlot((void**)(0x78898C + 0x6C), hKnife); else Log("knife code differs"); if (!PatchCall(0x5BEC07, 0x431490, hKnifeMat)) Log("knife: code differs");
     if (!PatchCall(0x57C4EA, 0x57BC40, hHang)) Log("hanging things: code differs");
     { u32 T[] = { 0x787BE8, 0x787BFC, 0x787CEC }; bool same = true; for (u32 a : T) same &= *(u32*)a == 0x5B95F0; if (same) for (u32 a : T) oDoorMove = (DoorMove_t)PatchSlot((void**)a, hDoorMove); if (!same || !PatchCall(0x5B8C0B, 0x5B6350, hDoorHow) || !PatchCall(0x5B8EB3, 0x5B6350, hDoorHow)) Log("door code differs"); }
     struct { u32 slot, want; void* to; void** old; const char* name; } H[] = { { 0x78844C + 0x6C, 0x5BAD70, hEach<0x34, &oSecure>, (void**)&oSecure, "security zone" }, { 0x78AECC + 0x68, 0x5D5820, hEach<0xA4, &oMetal>, (void**)&oMetal, "metal detector" },

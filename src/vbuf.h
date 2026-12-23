@@ -45,7 +45,7 @@ static void VbHook() {
     bool ok = true; for (u32 a : NV) ok &= PatchCall(a, 0x4714F0, hNewV); for (u32 a : LV) ok &= PatchCall(a, 0x48FDA0, hLockV); for (u32 a : NI) ok &= PatchCall(a, 0x471950, hNewI); for (u32 a : LI) ok &= PatchCall(a, 0x48FDA0, hLockI); ok &= PatchCall(0x49EDC9, 0x48FDA0, hLockOwn); ok &= PatchCall(0x49D2AB, 0x48FDA0, hLockOwn2); if (!ok) Log("buffer calls differ");
     void* o; ok = Detour(0x48FDA0, lk, 5, hLockAll, &o) && Detour(0x48FD40, ul, 6, hUnlock3, &o); if (!ok) Log("buffer code not changed");
 }
-// Fair comparison: no two fights are alike, so ab=n (bits: 1 locks, 2 people, 4 holes, 8 memory check, 16 all of them) switches between the old and the new way every abms= ms (1000) within one run. The first 200 ms after a change do not count.
+// Fair comparison: no two fights are alike, so ab=n (bits: 1 locks, 2 people, 4 holes, 8 memory check, 16 all of them, 32 detail levels) switches between the old and the new way every abms= ms (1000) within one run. The first 200 ms after a change do not count.
 static void AbTest() {
     static int bits = Ini("ab", 0), every = Ini("abms", 1000); if (!bits || g_views < 2) return; static double last, since; static double sum[2]; static int n[2], turns; double now = Ms(), d = now - last; last = now; int s = g_abOld ? 0 : 1; static int which = bits & 16 ? 15 : bits;
     if (now - since > 200 && d < 300) sum[s] += d, n[s]++; if (now - since > every) { since = now; g_abOld = g_abOld ? 0 : which; if (!(++turns % 10) && n[0] && n[1]) { Log("compare %d: old %.2f ms (%.1f fps), new %.2f ms (%.1f fps), %d and %d frames", bits, sum[0] / n[0], n[0] * 1000 / sum[0], sum[1] / n[1], n[1] * 1000 / sum[1], n[0], n[1]); sum[0] = sum[1] = 0; n[0] = n[1] = 0; } }
