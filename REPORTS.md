@@ -7,7 +7,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 - **Tested**: fixed, and shown with the test players. Nobody has played it yet.
 - **Confirmed**: tried by real players and fine.
 
-"Package" says which zip has it. The last one sent is **24 December, 01:33**; "next" is the one after it.
+"Package" says which zip has it. The last one sent is **24 December, 01:33**; the one of **24 December, 03:59** is ready to be sent; "next" is the one after it.
 
 **Order of work of 24 December:** 36, 33, 37, 12, 38, 39 and 40 are all done.
 
@@ -31,13 +31,13 @@ Nothing at the moment.
 
 | # | Reported | What | Package |
 |---|---|---|---|
-| 40 | 24 Dec | Ties turned black or disappeared. Three causes: a fault of ours in the faster drawing; a fault of the original, which turns a tie black in the shade even with one player; and a player in first person lost his tie for everybody. All corrected, seen in all four views | next |
-| 39 | 24 Dec | The colour correction of the picture changed for everybody when one player entered an area that has its own: now everybody has the colours of the place he is in (seen in Mardi Gras: hotel warm for one, street green for the others) | next |
-| 38 | 24 Dec | Mardi Gras: the crowd was missing for some players. The game had room for the crowd of two views only, so players 3 and 4 saw empty streets; now there is room for all. The crowd also makes way for everybody and runs from whoever shoots, which never worked in this mission | next |
-| 37 | 24 Dec | Everybody may pause, and the picture says who did it | next |
-| 36 | 24 Dec | Contracts: new type "Elusive target": no mark, no distance, only who it is and the method. "Show last seen" is an option, off at first | next |
-| 33 | 24 Dec | Starting suits in a colour of your choice for each player: 24 colours on a panel (Options, Split screen, Names and colours, Suit colours) | next |
-| 12 | 23 Dec | "Mission fails: if everyone dies": last stand, deaths, mission failed and restart with everybody back all work now | next |
+| 40 | 24 Dec | Ties turned black or disappeared. Three causes: a fault of ours in the faster drawing; a fault of the original, which turns a tie black in the shade even with one player; and a player in first person lost his tie for everybody. All corrected, seen in all four views | 24 Dec, 03:59 |
+| 39 | 24 Dec | The colour correction of the picture changed for everybody when one player entered an area that has its own: now everybody has the colours of the place he is in (seen in Mardi Gras: hotel warm for one, street green for the others) | 24 Dec, 03:59 |
+| 38 | 24 Dec | Mardi Gras: the crowd was missing for some players. The game had room for the crowd of two views only, so players 3 and 4 saw empty streets; now there is room for all. The crowd also makes way for everybody and runs from whoever shoots, which never worked in this mission | 24 Dec, 03:59 |
+| 37 | 24 Dec | Everybody may pause, and the picture says who did it | 24 Dec, 03:59 |
+| 36 | 24 Dec | Contracts: new type "Elusive target": no mark, no distance, only who it is and the method. "Show last seen" is an option, off at first | 24 Dec, 03:59 |
+| 33 | 24 Dec | Starting suits in a colour of your choice for each player: 24 colours on a panel (Options, Split screen, Names and colours, Suit colours) | 24 Dec, 03:59 |
+| 12 | 23 Dec | "Mission fails: if everyone dies": last stand, deaths, mission failed and restart with everybody back all work now | 24 Dec, 03:59 |
 | 35 | 24 Dec | The rank stayed on screen when the game hides its own display: it now goes away with it (cutscene of that player, subtitles, death, menus), and so do the names over the players and the contract mark | 24 Dec, 01:33 |
 | 34 | 24 Dec | Loadout screen and display while playing larger still: two settings now, "Menu size" and "In-game display size", each with Original, Scaled to screen, Large and Largest | 24 Dec, 01:33 |
 | 32 | 24 Dec | Controllers of other players vibrate too: when somebody held the map button to point at something, everybody else's controller buzzed (put in on purpose, now gone), and the heartbeat of a guard who had met nobody went to all. The strength on a real controller can only be judged by playing | 24 Dec, 01:33 |

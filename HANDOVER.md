@@ -128,7 +128,7 @@ How it works, for whoever changes it:
 **24 December, night (newest):** all reports of the players, with number and state, are in `REPORTS.md`; decisions taken while the owner slept are in `DECISIONS.md` (go through them together). Causes and runs: NOTES.md, last section.
 - Done in the order the owner asked for: 36 elusive target, 33 suit colours, 40 ties, 37 pause, 12 everybody down, 38 crowd, 39 colours of places.
 - First in line: the crash after restarts (number 23), not reproduced; ask for the files in "crash reports".
-- Then what the audit left open: bombs of players 2-4 after loading a save, the diamonds of M10 with players 2-4 at the exit.
+- Then what the audit left open: bombs of players 2-4 after loading a save; a gas can that was shot (credit built, not seen in a test).
 - New files: `suits.h`, `suitpick.h` (suit colours), `colour.h` (colours of places per player).
 
 **Night of 23 December (newest): the owner plays with four real people on another PC.** Newest part of NOTES.md: "23 December, night". Fixed from their reports: pipes, suspicion bar, controllers (Steam Input, two presses at once, short freezes), swapping controllers. Built, but not yet tried by them: that, and vibration, own buttons, pointing, names on the map, contracts deaths.
