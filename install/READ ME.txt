@@ -53,7 +53,8 @@ Play
     on it ("Empty view with 3 players" switches it off).
   - "Mission failed" says who died, where and how.
   - Options > Split screen > Names and colours > Suit colours: another
-    colour for the suit of each player.
+    colour for the suit of each player. With two or more players
+    each tie matches the colour of that player's name.
   - Options > Split screen > "Mission fails": if anyone dies, or only if
     everyone dies. Then the dead watch the others.
   - Your rank so far is shown above your health.

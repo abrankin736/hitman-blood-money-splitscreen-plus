@@ -23,7 +23,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 | # | Asked | What | Where it stands |
 |---|---|---|---|
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
-| 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Built. The tie always has the colour of the player's name, no setting; it keeps it in the shade too, where the original's turns black (owner, 24 December). Seen in M03 (tie61, tie71). In M05 the knot was still red (tie70); corrected, **not yet seen in the game** |
+| 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Built. The tie always has the colour of the player's name, no setting; it keeps it in the shade too, where the original's turns black (owner, 24 December). Seen in M03 (tie71) and, knot and shade included, in M05 (tie80) |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 
 ## Built, still to be tested
