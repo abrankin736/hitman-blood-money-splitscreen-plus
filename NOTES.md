@@ -520,3 +520,30 @@ The owner played the 9 pm package (e892c68) on another PC with several controlle
 | crash1 | death, failed, restart | **no use:** the question "are you sure" was not answered |
 | crash2 | killed and restarted three times, M03 | no crash; bar with `worn=180` never above 100 |
 | crash3_g0, crash3_g1 | restart while somebody hangs on a pipe | no crash either way |
+
+## 23 December, late night: more reports from the evening with four players
+
+Every cause below was found in the guide first and then checked in the PC program. "Off" is the setting that brings the old fault back.
+
+- **What is visible was worked out for player 1 only (observed, fixed; off: `viewplanes=0`)**. The six planes that decide what lies inside a picture are kept in the camera (guide: `ZCAMERA::SetCam6ClipPlanes`; PC 0x4E3830, table entry 0x234 at 0x78D190) and set once a frame at 0x4B16BD, before anything is drawn, from player 1's viewing angle and picture shape. Two reports at once: "weird culling in first person" (80 degrees against 67 in Flatline: walls missing along the edges) and "the ceiling goes white whenever another player is in the cutscene" (black bars: shape 0.568, the others lost top and bottom). Now `ViewPlanes()` for every view.
+- **Players missing in each other's scopes (observed, fixed; off: `scoperecord=0`)**. The W2000 and the Elephant Rifle draw the enlarged picture with a second camera. Its drawing record moves one view late, so "is the camera inside this body?" was asked from the eyes of the player before, who was then left out. Same kind of fault as fpmap8. The name tags ignored the second camera too (`Spot()`, off: `scopetags=0`): a name with nobody under it.
+- **Two shoves at once (observed, fixed; off: `shoveflag=0`)**. "Contact or end?" is one switch for the whole game (guide: `ZHitmanActionPushActor::CallBack`, `static bFirst`; PC 0x605DE0, 0x800C29). The contact of the second player counted as his end, the end of the first as another contact: his shove never ended and he was offered nothing any more. It is the only such switch among the actions of 47 in the guide.
+- **Room of a player close to another (derived from guide and PC program, not staged; off: `zoneat=0`)**. Guide: `ZHitman3::UpdateClearance`, `static vLastPosition` (PC 0x5F4420, 0x9AF8F8).
+- **Actions of a level for players 2 to 4 (observed, fixed; off: `rangeas=0`)**. "May he use it?" (guide: `ZHM3LevelControlM04::CanHitmanOperateGenericAction`, also M02, M05, M11, M13) asked where player 1 stands. Player 3 talks to Agent Smith, injects him and sabotages the gas while player 1 is far away.
+- **Searches (observed, fixed; off: `gateturn=0`)**. Another player's crossing gave the searching guard new orders, in one run every frame. Now they wait until the search is over. First version was wrong: a finished search still counted, so the next player was never searched (srch2); it ends now with game data +0x69A0.
+- **Cut scenes in a mission** play for the player who sets them off (`src/film.h`, option), everybody can set them off. **Laser dots** per player: guns with a laser aimed at another player's dot (`src/laser.h`). **Last picture** per view (`src/keep.h`): no more ghost of another view while dying; option "Red screen when dying".
+- **Memory**: no leak over restarts with fights (mem1, mem4, fight4).
+
+| Run | What | Result |
+|---|---|---|
+| fpc1, fpc3 | M04, three in first person, looking round; old, new | white edges; all walls there |
+| cul0, cul1 | M04, player 1 talks to the agent; old, new | white strips for players 2 and 3 as soon as he talks; none |
+| snip5, snip6 | one or three different scopes | everybody visible; tags in the wrong place |
+| snip9, snip8 | four W2000 at once; old, new | 2 missing for 3, 3 missing for 4; everybody visible, names over the heads |
+| shv4, shv6 | players 3 and 4 shove the same man 0.1 s apart; old, new | 3 stays busy; both free, both use a door |
+| gas2 | player 3 at the gas bottle, player 1 far away | "Sabotage gas", then "Fix gas" |
+| srch0, srch1 | 4 and 3 at the gate of M02; old, new | order 846 36 times in a row; once |
+| srch4 | 3 is searched, 4 crosses and comes back | both searched, both may pass |
+| flat8 | player 3 injects the agent and phones | plays in his view only |
+
+New test steps (src/play.h): `leave`, `do`, `acts`, `shove`, `walk ... all`. `playon=2`: the script plays inside a run that goes through the menus (`tools/ends.sh`). Close-up actions need the body turned, not only the camera: `turn`, then a short `walk 0.18 0 1`.

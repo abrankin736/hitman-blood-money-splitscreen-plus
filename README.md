@@ -55,6 +55,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Friendly fire | on | off: shots and explosions of the others do nothing to a player; his own bomb still does |
 | Warning guard for each player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split between players | on | guards who fight spread over the players instead of all taking the same one |
+| Cutscene only for its player | on | a scene in the middle of a mission plays in the view of the player who sets it off; the others play on. Scenes at the start and the end stay for everybody |
 | Names and colours | | a page of its own: a name for everybody (typed, or put together with the stick), a colour, names over the other players |
 
 **Contracts** (see below)
@@ -76,6 +77,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Inventory without pausing | on | a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
 | Controllers | | a page of its own: look speed, inverted look, vibration (shots, hits, blows, explosions, landings and the heartbeat, with the strengths of the console versions) and, behind "Controller buttons", other buttons for each player |
+| Red screen when dying | on | off: no red and smeared picture while a player goes down |
 | Simpler shadows when slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
 | Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs |
@@ -116,6 +118,7 @@ A controller that loses its connection gets its player back when it returns.
 
 Controllers can change hands at any time: hold View and Menu (the two small buttons in the middle) for a second on any controller, or press F8, or choose Options > Enhancements > Controllers > "Assign controllers".
 Everybody then presses a button in turn, player 1 first (or Enter for keyboard and mouse). A player without a controller is told so in his own view.
+With "Assign at mission start" (Controllers page, on) the same screen comes by itself when a mission begins and a player has no controller yet.
 
 **Turn Steam Input off for this game** (Steam > the game > Properties > Controller). It can turn every controller into a keyboard and mouse, and those belong to player 1.
 

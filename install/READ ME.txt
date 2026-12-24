@@ -27,6 +27,12 @@ Play
     for a second, or press F8: everybody then presses a button in turn.
     Also under Options > Enhancements > Controllers. A player without a
     controller is told so in his own part of the screen.
+  - When a mission starts and somebody has no controller yet, the game asks
+    for it by itself ("Assign at mission start" switches that off).
+  - A cutscene in the middle of a mission plays only for the player who
+    sets it off (Options > Split screen).
+  - Red, smeared picture while somebody is dying: Options > Enhancements >
+    "Red screen when dying" switches it off.
   - Options > Contracts, for 2 to 4 players. Everybody gets the same random
     target and the method to use. Whoever makes the kill is marked and has
     to reach the exit; from then on the others can shoot him. Escaping
@@ -52,4 +58,7 @@ Only for the Steam version. Needs a graphics driver with Vulkan 1.4, so
 update the driver first if yours is old. If the game does not start after
 the installation, delete "d3d9.dll" from the game's folder: the split
 screen works without it, only slower.
+If the game crashes, please keep "splitscreen.log" from the game's folder
+before you start the game again (after a new start it is called
+"splitscreen_before.log"). It says what happened last.
 Uses SDL 3 and DXVK, see the licences in the folder "files".

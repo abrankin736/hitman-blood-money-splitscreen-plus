@@ -4,7 +4,7 @@
 // ZDllSound::GetAudiable (PC 0x4C58B0, slot 122) decides what can be heard. Sound object: position +0x50, orientation +0x5C, flags +0x84 (1: always audible, 0x200: tied to the listener), kind +0x120, state +0x124, room paths +0x12D; the listener's matrix is at +0x5014, his place at +0x5038.
 typedef void(__fastcall* Aud_t)(u8*, void*, void*, void*, void*, void*); static Aud_t oAud; static struct { u32 ref; int who; } g_ear[256];
 static struct Shift { u32 ref; float was[6], now[6]; } g_shift[300]; static int g_shifts;      // sounds moved for this frame; the next frame starts by putting them back, unless their owner has moved them himself meanwhile
-static void EarsForget() { g_shifts = 0; memset(g_ear, 0, sizeof g_ear); }
+static void EarsForget() { g_shifts = 0; memset(g_shift, 0, sizeof g_shift); memset(g_ear, 0, sizeof g_ear); }
 static void EarsBack(void* pool) { for (int k = 0; k < g_shifts; k++) { auto& m = g_shift[k]; u8* s = ((u8*(__fastcall*)(void*, void*, u32))0x45B1C0)(pool, 0, m.ref); if (!s) continue; for (int j = 0; j < 6; j += 3) if (!memcmp(s + 0x50 + j * 4, m.now + j, 12)) memcpy(s + 0x50 + j * 4, m.was + j, 12); } g_shifts = 0; }
 static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, void* sus) {
     static int on = Ini("ears", 1), mute = Ini("mute", 0); if (mute) *(float*)(t + 0x50B4) = 0, *(int*)(t + 0x5088) = 0; void* pool = *(void**)(*(u8**)0x81F820 + 0xB8); if (g_shifts) EarsBack(pool); if (g_n < 2 || !on || !g_two || !src) { oAud(t, e, src, pre, aud, sus); return; }

@@ -13,8 +13,19 @@ static void RecMission(); static void StatsStart(int players) { memset(g_stat, 0
 static void ShortName(int i, char* n);      // names.h: 8 letters with the end
 // The results page (guide: ZMissionBreakDown::SetText; the row's name at +0x84, its text object at +0x68)
 typedef void(__fastcall* RowText_t)(u8*, void*); static RowText_t oRow;
+// One column for each player: the names once above them, in the players' colours, then only figures; the team's figure stays where the game has it. Drawn by ourselves on the finished picture: a page of the game holds 44 elements (0x56AD46), this one has 31, and what is beyond that is missing, the button that leads on as well (ends6).
+// Places in the page's own measure of 640 by 480, in the middle of the screen: the first row at 160, 21 to the next, capitals begin 11 above (measured in the picture); right edge of the figures 522.
+static const struct { const char* id; int what, line; } STATROW[] = { { "txtTotalKills", S_KILLS, 0 }, { "txtShotsFired", S_FIRED, 1 }, { "txtShotsHit", S_HIT, 2 }, { "txtCombatKills", S_CLOSE, 3 }, { "txtAccidentKills", S_ACCIDENT, 4 }, { "txtHeadShots", S_HEAD, 5 }, { "txtCoversBlown", S_COVER, 7 } };      // line: bodies found (6) and what follows are the team's only
+static D3DCOLOR ColourOf(int i); static float UiScale(); static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end), OvWidth(int font, const char* t, float s, const char* end);
+// Is the page open, and nothing on top of it? (guide: IWindowInterface, table 0x780A84 and 0x7A79C4, slot 2 OpenWindow; +0x8C it is open)
+typedef void(__fastcall* PageOpen_t)(u8*, void*, void*, u32, void*, u32); static PageOpen_t oPageOpen; static u8 *g_pageNow, *g_pageLast, *g_statPage;
+static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) { u8* was = g_pageNow; g_pageNow = g_pageLast = t; oPageOpen(t, e, a, b, c, d); g_pageNow = was; }
+static bool PageUp(u8* p) { return p && Readable(p, 0x90) && (*(u32*)p == 0x780A84 || *(u32*)p == 0x7A79C4) && p[0x8C]; }
+static bool StatsShown() { return g_statPage && g_statOf > 1 && PageUp(g_statPage) && (g_pageLast == g_statPage || !PageUp(g_pageLast)); }
+static void StatsText(int W, int H) {
+    if (!StatsShown()) return; float s = UiScale(); auto put = [&](float right, float y, const char* t, D3DCOLOR c) { OvLine(1, W / 2 + (right - 320) * s - OvWidth(1, t, s, 0), H / 2 + (y - 11 - 240) * s, s, t, c, 0); };
+    put(522, 138, "TEAM", 0xFFECECEC); char b[40]; for (int i = 1; i <= g_statOf; i++) { float x = 522.0f - 56 * (g_statOf + 1 - i); ShortName(i, b); put(x, 138, b, ColourOf(i)); for (auto& r : STATROW) { sprintf_s(b, "%d", g_stat[i][r.what]); put(x, 160.0f + 21 * r.line, b, 0xFFECECEC); } } }
 static void __fastcall hRow(u8* t, void* e) {
-    oRow(t, e); u8* w = g_statOf ? *(u8**)(t + 0x68) : 0; if (!w) return; static const struct { const char* id; int what; } ROW[] = { { "txtTotalKills", S_KILLS }, { "txtShotsFired", S_FIRED }, { "txtShotsHit", S_HIT }, { "txtCombatKills", S_CLOSE }, { "txtAccidentKills", S_ACCIDENT }, { "txtHeadShots", S_HEAD }, { "txtCoversBlown", S_COVER } };
-    for (auto& r : ROW) if (((bool(__fastcall*)(void*, void*, const char*))0x43B5F0)(t + 0x84, 0, r.id)) { char b[100] = ""; for (int i = 1; i <= g_statOf; i++) { char n[8]; ShortName(i, n); sprintf_s(b + strlen(b), sizeof b - strlen(b), "%s %d   ", n, g_stat[i][r.what]); } sprintf_s(b + strlen(b), sizeof b - strlen(b), "ALL %d", g_statTotal[r.what]); Log("results: %s: %s", r.id, b); RecMission(); (*(void(__fastcall***)(void*, void*, const char*))w)[0x260 / 4](w, 0, b); return; }
-}
-static void StatsHooks() { void** s = (void**)0x7A4CC4; if ((u32)*s == 0x67AA30) oRow = (RowText_t)PatchSlot(s, hRow); else Log("results page differs"); }
+    oRow(t, e); if (g_statOf < 2) return; auto is = [&](const char* id) { return ((bool(__fastcall*)(void*, void*, const char*))0x43B5F0)(t + 0x84, 0, id); }; char b[100] = "";
+    for (auto& r : STATROW) if (is(r.id)) { for (int i = 1; i <= g_statOf; i++) sprintf_s(b + strlen(b), sizeof b - strlen(b), "P%d %d   ", i, g_stat[i][r.what]); Log("results: %s: %sall %d", r.id, b, g_statTotal[r.what]); if (!g_pageNow) Log("results: page unknown"); g_statPage = g_pageNow; RecMission(); return; } }
+static void StatsHooks() { void** s = (void**)0x7A4CC4; if ((u32)*s == 0x67AA30) oRow = (RowText_t)PatchSlot(s, hRow); else Log("results page differs"); for (u32 v : { 0x780A8Cu, 0x7A79CCu }) if (*(u32*)v == 0x56AC90) oPageOpen = (PageOpen_t)PatchSlot((void**)v, hPageOpen); else Log("menu pages differ (%lx)", v); }
