@@ -12,6 +12,7 @@
 #include <initializer_list>
 #include <string>
 #include <vector>
+#include <type_traits>
 typedef unsigned char u8; typedef DWORD u32;
 
 static int g_slot0; static volatile bool g_loading; static HMODULE g_self; static char g_dir[MAX_PATH]; static FILE* g_log; static DWORD g_t0;
@@ -131,10 +132,13 @@ struct Player { u8 *geom, *grp; u32 ref;          // his 47, the group that is m
     u32 guide[4]; float zoneAt[3]; };                              // the pipe, ladder, ledge or fence he is on, and the one before; what his stick says for the camera (SwitchTo)
 static Player P[MAXP + 1]; static int g_n, g_want;      // [1..g_n] are in the level; g_want: how many there should be
 static int g_side;                                // whose view is being drawn (0 = none)
+static int OptNum(int k);      // options.h
+// Two players: side by side (each sees the middle half of the picture's width) or, option "Top and bottom", one above the other (the middle half of its height). So little height leaves no room for 47 from head to foot, so the usual angle of 1.5 is made wider there (ours: 1.3 times as much to be seen; what somebody looks through, a scope for instance, keeps its own).
+static bool g_two; static bool Stacked(); static float Wider(float angle) { static float k = Ini("stackwide", 130) / 100.0f; return Stacked() && angle > 1.2f && angle < 2 ? 2 * atanf(tanf(angle / 2) * k) : angle; }
 static int g_views = 1, g_pass;      // how many views this frame shows, and which one is being drawn now (0 = none)
 static int IndexOf(void* geom) { for (int i = 1; i <= g_n; i++) if (P[i].geom == geom) return i; return 0; }
 struct Cam { u8* geom; u8* entry; };
-static bool IsFilmCam(u8* geom), Watching(int v); static void FilmTurn(int who), FilmView(int side), FilmForget(), FilmHook(), LaserForget(), LaserHook(), LaserTurn(int i);      // film.h
+static bool IsFilmCam(u8* geom), Watching(int v); static void FilmTurn(int who), FilmView(int side), FilmForget(), FilmHook(), LaserForget(), LaserHook(), LaserTurn(int i), AimTurn(int i);      // film.h
 static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views -> cameras that are switched on -> their draw record
     Cam best = { 0, 0 }; u32 n = *(u32*)(draw + 0x88);
     for (u32 i = 0; i < n && i < 32; i++) {
@@ -409,7 +413,7 @@ static bool Paused();
 #include "pads.h"
 #include "stats.h"
 static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot >= 3); }      // one player: the game reads its own input, except when the random bot plays (a reference to compare with)
-static int g_mapOf; static bool g_mapAway, g_mapMany; static u8* g_map;      // whose turn it is with the map (0: nobody has it open), it is to be put away, more than one had it open, the map object (maps.h)
+static int g_mapOf; static bool g_mapAway, g_mapMany, g_mapQuiet; static u8* g_map;      // whose turn it is with the map (0: nobody has it open), it is to be put away, more than one had it open, the map object (maps.h)
 static struct MapOf { bool open; int legend; u8 keep[0xA8]; float cam[12], size; } g_maps[MAXP + 1]; static const char* g_later; static LONG g_laterAt; static void MenuLater(const char* n) { g_later = !strcmp(n, "Briefing") ? "Briefing" : "IngameMenu"; g_laterAt = g_frame; g_mapAway = true; }
 static bool HasMap(int i) { return g_mapMany ? g_maps[i].open : g_mapOf == i; } static int Maps() { int n = 0; for (auto& m : g_maps) n += m.open; return n; }
 typedef float(__fastcall* Axis_t)(void*, void*); static Axis_t oAxis;      // 0x44B0D0: value of a named action, handle = { name, .. }
@@ -429,7 +433,7 @@ static DWORD g_acted[MAXP + 1];      // when each player last pressed the action
 static bool InvKey(const char*, bool);
 // The map (guide: CIngameMap) is moved with "gc", the first controller the game finds, whoever holds it; the same one opens the legend and the list of maps, and with either open the floor cannot be changed. (Players: "seemingly being moved by another player", "couldn't change floor".) So these are only read from the owner's pad.
 static bool AnyPadsMap(const char* n) { static int on = Ini("mappad", 1); return on && (!strncmp(n, "MapCamera", 9) || !strcmp(n, "MapLegend") || !strcmp(n, "MapSelect")); }
-static float __fastcall hAxis(void* h, void* e) { if (g_naming) return 0;
+static float __fastcall hAxis(void* h, void* e) { if (g_naming || g_mapQuiet) return 0;
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
     if (Alone()) { float v = oAxis(h, e), a; if ((g_want > 1 || g_bot > 1) && Readable((void*)w, 8) && !strncmp(w, "Move", 4) && OnTable()) for (int i = 1; i <= g_want; i++) { Pad& q = PadOf(i); if (q.on && PadAxis(q, w, &a) && fabsf(a) > fabsf(v)) v = a; } return v; }      // last mission: everybody's stick helps to wake him up
     const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
@@ -440,7 +444,7 @@ static float __fastcall hAxis(void* h, void* e) { if (g_naming) return 0;
 static LONG g_pressBy[2]; static int g_pauseBy; static u32 PauseBits() { u8* g = GameData(); g = g ? *(u8**)(g + 0xA50) : 0; return g && Readable(g, 0x54) ? *(unsigned short*)(g + 0x50) & 0x24 : 0; }
 static void PauseBy(int i) { if (PauseBits()) return; g_pressBy[0] = i; g_pressBy[1] = g_frame; }
 static bool PauseShown() { static u32 was; u32 now = g_n > 1 ? PauseBits() : 0; if (now && !was) { g_pauseBy = g_frame - g_pressBy[1] < 60 ? g_pressBy[0] : 0; if (g_pauseBy) Log("player %d has paused the game", g_pauseBy); } if (!now) g_pauseBy = 0; was = now; return g_pauseBy != 0; }
-static bool FilmButton(void* h, void* e, bool& down); static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { static int films = Ini("films", 0); g_skipFilms = OptNum(O_FILMS) && !(films && g_mission); if (g_naming) return false; { bool his; if (FilmButton(h, e, his)) return his; }
+static bool FilmButton(void* h, void* e, bool& down); static int g_skipFilms; static bool __fastcall hButton(void* h, void* e) { static int films = Ini("films", 0); g_skipFilms = OptNum(O_FILMS) && !(films && g_mission); if (g_naming || g_mapQuiet) return false; { bool his; if (FilmButton(h, e, his)) return his; }
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4))) return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
     if (Alone()) { const char* c = *(const char**)h; int skip = OptNum(O_FILMS); static int solo = Ini("fp", 0) & 1; if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) { solo = 0; Log("test: player 1 presses the camera button"); return true; } if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo"))) return GetTickCount() / 200 & 1; return oButton(h, e); }
     const char* n = *(const char**)h; Pad& p = PadOf(g_player);
@@ -448,7 +452,7 @@ static bool FilmButton(void* h, void* e, bool& down); static int g_skipFilms; st
     bool common = !strcmp(n, "IngameMenu") || !strcmp(n, "Briefing"); if (g_player != 1 && common) return false; if (!common && g_n > 1 && g_frame - g_lastUpd <= 3 && Gone(g_player) && OthersLive(g_player)) return false; static int several = Ini("maps", 1); if (!strcmp(n, "Map") && g_mapOf && !HasMap(g_player) && !several) return false; if (g_mapMany && !strcmp(n, "MapSelect")) return false;      // opened through player 1; the list of floors is one for all (the D-pad still changes the floor)
     bool v = g_player == 1 && g_bot < 2 && !AnyPadsMap(n) ? oButton(h, e) : false; if (g_player == 1 && !g_invOpen && (common || (g_frame - g_lastUpd > 3 && (!strncmp(n, "Menu", 4) || !strcmp(n, "Accept") || !strcmp(n, "Enter") || !strcmp(n, "Back"))))) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); bool his = q.on && !(common && HasMap(i)) && PadButton(q, n); if (his && common) PauseBy(i); v = v || his; } v = v || (p.on && !(HasMap(g_player) && !strcmp(n, "Back")) && PadButton(p, n)); /* Y is the legend there, not "back": the map closed again at once */ if (common && g_mapMany && HasMap(1)) v = v && !(p.on && PadButton(p, n)); if (common && v && g_pressBy[1] != g_frame) PauseBy(1);
     if (common) { if (v && g_mapOf) { v = false; if (g_mapOf != 1 || g_mapMany) MenuLater(n); } else if (g_later && !strcmp(g_later, n) && !g_mapOf) { v = g_frame - g_laterAt < 30; g_later = 0; } }      // somebody reads the map: it is put away first, the menu opens a moment later
-    if (v && (!strcmp(n, "UseAction") || !strcmp(n, "ActionMenuFast"))) g_acted[g_player] = GetTickCount(); return InvKey(n, v);
+    if (v && (!strcmp(n, "UseAction") || !strcmp(n, "ActionMenuFast") || !strcmp(n, "ActionMenuOpen") /* held: whoever wants to revive somebody does not only tap */)) g_acted[g_player] = GetTickCount(); return InvKey(n, v);
 }
 // ---- a camera per player ----
 // 47's camera is one event object (47+0xB50) with eight camera modes of fixed size hanging off it. The game object always holds the contents of the
@@ -516,7 +520,8 @@ static void ScopeCopy(Player& p, bool save) {
 // Where something lies in a player's picture: -1 to 1 from the middle, to the right and up. Seen through a second camera (above) it lies elsewhere: tags and marks hung beside the one they belong to, so the scope showed a name and nobody under it.
 // What such a scope does not show is put far outside: no name, and an arrow at the edge for marks.
 static void Spot(int v, float f, float rt, float up, float w, float h, float& nx, float& ny) {
-    static int on = Ini("scopetags", 1); Player& p = P[v]; float half = tanf((p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f) / 2); nx = rt / f / half; ny = up / f / half * w / h; u8* c = ScopeCam(); if (!c || !on) return;
+    static int on = Ini("scopetags", 1); Player& p = P[v]; float half = tanf(Wider(p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f) / 2); const bool two = g_two && g_views == 2; float cutX = two && !Stacked() ? 2.0f : 1, cutY = Stacked() ? 2.0f : 1; w *= cutX; h *= cutY; struct Cut { float &x, &y, a, b; ~Cut() { x *= a; y *= b; } } cut = { nx, ny, cutX, cutY };      // of two views only half of the picture is shown: measured on the whole, then on what is shown
+    nx = rt / f / half; ny = up / f / half * w / h; u8* c = ScopeCam(); if (!c || !on) return;
     bool live = v == g_camOf; if (!(live ? *(u32*)(c + 0x2C) & 0x20 : p.scopeOn)) return; float fov = *(float*)(live ? c + 0x40 : p.scope + 4), *port = (float*)(live ? c + 0x164 : p.scope + 0x18); if (!(fov > .001f && fov < 3 && port[2] > .05f && port[3] > .05f)) return;
     half = tanf(fov / 2); float x = rt / f / half * port[2], y = up / f / half * port[2] * w / h, r = min(port[2] * w, port[3] * h) / h; nx = 2 * port[0] + port[2] - 1 + x; ny = 1 - 2 * port[1] - port[3] + y; if (x * x * w * w / h / h + y * y > r * r) nx = x * 99, ny = y * 99;
 }
@@ -592,17 +597,17 @@ static void LooksBad(int i) {      // looksbad2=, from2=, until2=, how2= the sam
     for (int k = 0; k < 2; k++) { auto& q = T[k]; if (i != q.who || g_n < i) continue; float t = (GetTickCount() - g_botStart) / 1000.0f; bool now = t >= q.from && t < q.until; if (now != on[k]) { on[k] = now; Log("test: player %d %s", i, !now ? "is innocent again" : q.how == 1 ? "attacks" : q.how == 2 ? "is armed" : "is off limits"); last[k] = 0; } if (!now) continue;
         if (q.how == 9) continue; *(u32*)(P[i].geom + 0xB7C) |= q.how == 1 ? 0x1000800 : q.how == 2 ? 0x800 : 0x8000000; if (GetTickCount() - last[k] < 500) continue; last[k] = GetTickCount(); ((void(__fastcall*)(void*, void*))0x5EB150)(P[i].geom, 0); } }
 static void __fastcall hUpdate(void* t, void* e) {
-    int i = IndexOf(t); if ((g_spawnAt || g_n < 2) && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; if (near_) g_solo = g_frame; } if (i) P[i].updates++, CountFor(0, 0); if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); if (g_inTurn) LaserTurn(1); static bool alone = Ini("bot", 0) == 13; if (g_inTurn || (i == 1 && alone)) LooksBad(1); if (i) CountFor(1, 1); g_inTurn = false; return; }
-    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); MarksFor(i); g_inTurn = true; oUpdate(t, e); LaserTurn(i); LooksBad(i); CountFor(i, i); g_inTurn = false; SwitchTo(was); if (was != i) MarksFor(was);
+    int i = IndexOf(t); if ((g_spawnAt || g_n < 2) && t == Current().ptr) { u8* cam = *(u8**)((u8*)t + 0xB50); u8* geom = cam ? *(u8**)(cam + 0x24) : 0; float a[3], x[12]; bool near_ = false; if (geom) { WorldPos((u8*)t, a); GetXf(geom, x); near_ = fabsf(x[9] - a[0]) < 600 && fabsf(x[10] - a[1]) < 600 && fabsf(x[11] - a[2]) < 600; } g_alive = near_ ? g_alive + 1 : 0; if (near_) g_solo = g_frame; } if (i) P[i].updates++, CountFor(0, 0); if (i == 1) g_lastUpd = g_frame; if (i < 2) { g_inTurn = i == 1 && g_n > 1; oUpdate(t, e); AimTurn(i); if (g_inTurn) LaserTurn(1); static bool alone = Ini("bot", 0) == 13; if (g_inTurn || (i == 1 && alone)) LooksBad(1); if (i) CountFor(1, 1); g_inTurn = false; return; }
+    static int own = Ini("owncam", 1); if (own && !P[i].own) StartCam(i); int was = SwitchTo(i); MarksFor(i); g_inTurn = true; oUpdate(t, e); LaserTurn(i); AimTurn(i); LooksBad(i); CountFor(i, i); g_inTurn = false; SwitchTo(was); if (was != i) MarksFor(was);
 }
 // ---- the level ends: let go of every 47 before the game deletes them ----
 static bool g_uiMade[MAXP + 1]; static int g_uiOf = 1;      // menus per player: who has his own copy, and whose is in the game's objects now
-static bool g_two; static bool Paused();      // this frame shows several views
+static bool Paused();      // this frame shows several views
 static void ClothForget();
 static void *g_inHand[MAXP + 1], *g_hadLast[MAXP + 1];      // what each has in his hand, and had last
-static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(), PlayersHurt(); static void MapClose(); static void ZonesForget(); static void BombsForget(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void RecKeep(); static void ForgetAll(); static void PoolLine(const char* when); static void LeftBefore(), LeftCopy(), LeftAfter(); static void LetGo(const char* why) {
+static void ContractFrame(), ContractHit(u8* who, u32* d); static bool ContractOn(), PlayersHurt(); static void MapClose(); static void ZonesForget(); static void BombsForget(); static void BloodForget(); static void GoalsOnMap(int side); static void SharpFrame(); static void EarsForget(); static void LightsForget(); static void MeshForget(); static void UiSwap(int who); static void RecKeep(); static void ForgetAll(); static void PoolLine(const char* when); static void LeftBefore(), LeftCopy(), LeftAfter(); static void LetGo(const char* why) {
     LeftBefore(); PoolLine("when the level is left");
-    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); RecKeep(); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); BombsForget(); EarsForget(); LightsForget(); MeshForget();
+    Log("%s: letting go of %d players", why, g_n); if (g_n) CountFor(0, 0); RecKeep(); if (g_uiOf != 1) UiSwap(1); if (g_player != 1) SwitchTo(1); g_base = 1; g_invOpen = false; MapClose(); ZonesForget(); BombsForget(); BloodForget(); EarsForget(); LightsForget(); MeshForget();
     ClothForget(); memset(g_inHand, 0, sizeof g_inHand); memset(g_hadLast, 0, sizeof g_hadLast); memset(P, 0, sizeof P); for (auto& p : P) p.seen[0] = p.seen[1] = 99; g_n = 0; g_new = g_cam = 0; g_camOf = 1; g_two = false; g_turn = 0; g_nLinks = 0; g_side = 0; FilmForget(); LaserForget(); g_alive = 0; memset(g_uiMade, 0, sizeof g_uiMade); g_uiMade[1] = true; g_uiOf = 1; ForgetAll(); LeftCopy(); g_spawnAt = SpawnAfter();
 }
 typedef void(__fastcall* Void1_t)(void*, void*); static Void1_t oSceneChange;      // ZEngineDataBase slot 0x98 (ControlSceneChange), every frame; +0x24 = scene: [0] change wanted, [1] loaded, [2..] name
@@ -725,18 +730,22 @@ static bool Nearer(Guard* g, int i, DWORD now) { if (u32 f = *(u32*)(GameData() 
     DWORD t = now - g->since; if (t >= 500 && t < 3000) return false;
     if (Opt(O_SHARE)) { int his = Hunters(g->who, now), its = Hunters(i, now); if (his >= its + 2) { static int said; if (said++ < 100) Log("guard %p leaves player %d (%d guards) for player %d (%d)", g->geom, g->who, his, i, its); return true; } if (his <= its) return false; }
     return Away(g, i) < Away(g, g->who) * (t < 500 ? 1.0f : 0.6f); }
+#include "everybody.h"
+static u8* g_danceWith; static int g_danceFor;      // dance.h: she walks to this player and dances with him
 static bool Rather(Guard* g, int i, DWORD now) {      // does he leave the player he deals with for player i, whom he sees?
+    if (g_danceFor && g_danceFor == g->who && g->geom == g_danceWith) return Bad(i, g) >= 4;
     if (g->talks && g->talks == g->who && Bad(i, g) < 4 && (!g->hush || now - g->hush < 4000)) return false;      // in the middle of a conversation (talk.h; between two sentences too) only for somebody dangerous
     if (g_memory && Gone(g->who)) return !Gone(i) && (Bad(i, g) || !g->mad);      // his man is dead: he does not blame somebody innocent for the alarm
     DWORD gone = g->sees >> g->who & 1 ? 0 : g->last[g->who] ? now - g->last[g->who] : ~0u; int his = Bad(i, g);
     int mine = Bad(g->who, g); if (Opt(O_SHARE) && gone < TRACK && his >= 4 && max(mine, g->grudge) >= 4) return Nearer(g, i, now);      // sharing out: for the game an attacker and somebody armed are the same, "threatening". Ranked, all guards swung round whenever one of two shooters had to reload (split1)
-    if (gone < TRACK && his == mine && his >= 3 && his >= g->grudge) return Nearer(g, i, now); if (gone < TRACK) return his > mine && his >= g->grudge;      // with his man in sight only for somebody worse, and as bad as the worst his man has done
+    if (gone < TRACK && his == mine && his >= 3 && his >= g->grudge) return Nearer(g, i, now); if (gone < TRACK) return (his > mine && his >= g->grudge) || HarmlessNear(g, i, now);      // with his man in sight only for somebody worse, and as bad as the worst his man has done
     return g->mad != g->who || his; }      // while he hunts him, for anybody who does something wrong; once he has calmed down, for anybody
 static bool Angry(Guard* g) { return g->mad && g->mad == g->who; }      // still after his man, whom he may have lost
 static struct SetOff { void* script; int who; DWORD at; } g_setOff[64]; static int g_setOffs;      // hScriptMsg
 static void ClothForget() { memset(g_cloth, 0, sizeof g_cloth); memset(g_gate, 0, sizeof g_gate); memset(g_may, 0, sizeof g_may); g_mays = 0; memset(g_setOff, 0, sizeof g_setOff); }
 static void* g_searchBy; static bool Searching(void* t) { u32 f = *(u32*)(GameData() + 0x69A0); return f && f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(t, 0); }      // whom the guard at the gate is searching (m_rActorFriskingHM)
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
+    if (msg == 0x921 && data && g_n > 1 && data[10] == 16 && data[6] == 1000) if (int k = LastDragged(t)) { Log("body %p dies in a container: the doing of player %d", t, k); data[7] = P[k].ref; }      // everybody.h, 3
     if (msg == 0x921 && data) ContractHit((u8*)t, data);
     if (g_gateBox && msg != 0x91F && msg != 0x922) { static int told; if (told++ < 100) Log("gate %p: order %lx to guard %p (%s) about player %d", g_gateBox, msg, t, GeomName((u8*)t), data && Readable(data, 4) ? ByRef(data[0]) : 0); }
     Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0; if (!g) { static int alone; if (msg == 0x921 && data && alone < 60) alone++, Log("guard %p is hurt (%lu), one player", t, data[6]); return oSend(t, e, msg, data, sender); } int i = 0; DWORD now = GetTickCount();
@@ -779,16 +788,16 @@ static Update_t oGuardUpdate; static int __fastcall hGuardUpdate(void* t, void* 
     CountFor(0, 0); g->alarm = ((u8*)t)[0x930] ? 0 : *(float*)((u8*)t + 0x92C);      // guide: m_fTension, m_bDecayTension
     static int said; if (g->alarm <= 10) { if (g->mad) { if (said++ < 200) Log("guard %p has calmed down about player %d, %.1f s after he last saw him", t, g->mad, (now - g->last[g->mad]) / 1000.0f); g->mad = g->grudge = 0; memset(g->worst, 0, sizeof g->worst); } }
     else if (!g->mad && !Blameless(g) && ((g->sees >> g->who & 1) || (g->last[g->who] && now - g->last[g->who] < TRACK))) { g->mad = g->who; if (said++ < 200) Log("guard %p is after player %d (alarm %.0f, bad %d)", t, g->who, g->alarm, Bad(g->who, g)); }
-    int r; { About a(g->who); r = ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e); } CountFor(HurtBy(t), g->who); return r;
+    int r, drag = DraggedBy(t); { About a(drag ? drag : g->who); r = ((int(__fastcall*)(void*, void*))oGuardUpdate)(t, e); } CountFor(HurtBy(t), g->who); return r;
 }
 // The yellow bar (guide: ZOSD::UpdateTension and UpdateDisguiseBar) shows the highest alarm of all guards. Here each player gets the highest alarm of the guards who deal with him, moved as the game does it.
 // Alarmed guards who have not seen anybody yet count for everyone. Display +0x188: how far somebody has seen through the clothes; kept per player (hCloth).
 static void ShowBar(u8* o, int i) { float v = g_bar[i].value; *(float*)(o + 0x18C) = v; u32 c = v > 75 ? 0xFFDA0000 : v > 50 ? 0xFFE9C616 : 0xFF00AE09; if (u8* s = *(u8**)(o + 0x3B4)) for (int k = 0; k < 4; k++) *(u32*)(s + 0x64 + k * 4) = c; }
 // While guards fight, but nobody fights him in these clothes, his bar stops at 60 (guide: ZFightController::TimeUpdate, ZOSD::m_bClampTension; PC 0x655D20: list +0x38, 0x18 each, target +0x10, his clothes +0x14, count +0x4E8).
 static Void1_t oFight; static bool g_clamp[MAXP + 1]; static u32 RefOf(void* geom) { return geom ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(geom, 0) : 0; }
-static void __fastcall hFight(u8* t, void* e) {
+static void BackupOver(u8* t); static void __fastcall hFight(u8* t, void* e) {
     if (g_n > 1 && g_guardFix) { int n = *(int*)(t + 0x4E8); for (int i = 1; i <= g_n; i++) { u32 suit = RefOf(*(u8**)(P[i].geom + 0xFD0)); int at = 0; for (int k = 0; k < n && k < 50; k++) { u32* q = (u32*)(t + 0x38 + k * 0x18); if (q[4] == P[i].ref && q[5] == suit) at++; } bool c = n > 0 && !at; if (c != g_clamp[i]) { g_clamp[i] = c; static int said; if (said++ < 60) Log("fight: %d guards in it, %d against player %d as he is dressed now%s", n, at, i, c ? ", his bar stops at 60" : ""); } } }
-    oFight(t, e); }
+    BackupOver(t); oFight(t, e); }
 static void __fastcall hBar(u8* o, void* e) {
     if (g_n < 2 || !g_guardFix) { ((Void1_t)0x65F8D0)(o, e); return; } float most[MAXP + 1] = {}, own[MAXP + 1] = {};
     for (auto& g : g_guard) if (g.geom && g.alarm > 1) { bool met = g.sees != 0; for (int i = 1; i <= g_n; i++) met |= g.last[i] != 0; for (int i = 1; i <= g_n; i++) if (!met || i == g.who) { most[i] = max(most[i], g.alarm); if (met) own[i] = max(own[i], g.alarm); } }
@@ -861,7 +870,7 @@ static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
 // ZGui (guide: gui.cpp, ClassFrameUpdate) holsters, picks up, opens doors and the small menus for "the current 47" only. It runs here once per player, each time with that player's own state in place:
 // buttons and open menus of ZGui, the lists of the pick-up, action and container menu (guide: ZActionMenuBase, ZContainerMenu). Pause, briefing and map stay common: anybody opens them, through player 1.
 static u8* Gui() { return *(u8**)(GameData() + 0xA50); }
-static bool MenuUp() { static LONG at = -1; static bool up; if (at == g_frame) return up; at = g_frame; up = !g_mission; if (!up) { u8* g = GameData(); g = g ? *(u8**)(g + 0xA50) : 0; up = g && Readable(g, 0x54) && (*(unsigned short*)(g + 0x50) & 0x37); } return up; }      // the main menu, or inventory, pause or briefing in a mission. Not the map (8): it fills the screen already, bigger it shows only a piece
+static bool FailedUp(); static bool MenuUp() { static LONG at = -1; static bool up; if (at == g_frame) return up; at = g_frame; up = !g_mission; if (!up) { u8* g = GameData(); g = g ? *(u8**)(g + 0xA50) : 0; up = g && Readable(g, 0x54) && (*(unsigned short*)(g + 0x50) & 0x37); up = up || FailedUp(); } return up; }      // the main menu, or inventory, pause or briefing in a mission. Not the map (8): it fills the screen already, bigger it shows only a piece
 static constexpr struct { char obj; short at, n; } UI[] = { { 0, 0x10, 0x24 }, { 0, 0x50, 2 }, { 0, 0x60, 0x1C }, { 1, 0x17, 1 }, { 1, 0x1D, 2 }, { 2, 0x49, 1 }, { 2, 0x58, 0x74C }, { 2, 0x7D4, 0x30 }, { 3, 0x49, 1 }, { 3, 0x58, 0x74C }, { 3, 0x7D4, 0x30 }, { 3, 0x808, 8 },
     { 4, 0x30, 0x5EC }, { 4, 0x620, 8 }, { 4, 0x62C, 8 }, { 5, 0, 8 } };      // of: ZGui, display, pick-up, action, container menu, the menus' common fading
 static constexpr int UiSize() { int n = 0; for (auto& p : UI) n += p.n; return n; }
@@ -923,6 +932,7 @@ static void DropLine(void** last) {      // test: once a second, where the item 
 }
 // ---- the map ----
 #include "maps.h"
+#include "livemap.h"
 // The game does not open its menu while its 47 lies dead (guide: ZGui::ClassFrameUpdate asks IsDoingLinkActions 0x5ECB40 and IsPauseGameAllowed 0x670D10). With "If everyone dies" that was player 1, and nobody could pause any more.
 static bool DeadOne() { int i = g_n > 1 ? IndexOf(Current().ptr) : 0; return i && Gone(i) && OthersLive(i); }
 typedef bool(__fastcall* Ask_t)(void*, void*); static bool __fastcall hBusy47(void* t, void* e) { return !DeadOne() && ((Ask_t)0x5ECB40)(t, 0); } static bool __fastcall hMayPause(void* t, void* e) { return DeadOne() || ((Ask_t)0x670D10)(t, 0); }
@@ -932,7 +942,7 @@ static void __fastcall hGui(u8* t, void* e) {
     u8* o[6]; bool busy = g_n < 2 || !g_uiOn || !UiObjs(o) || o[0] != t || (*(unsigned short*)(t + 0x50) & 0x135) || t[0x4C] || *(float*)(t + 0x48) != 0 || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC);      // a big menu is open, being faded, or the game is paused
     if (g_base != 1) {      // he stays the current 47 until his inventory is closed and the game runs again
         static int idle; oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; if (g_invOpen || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC)) idle = 0; else if (++idle > 5) { idle = 0; Log("player %d closed the inventory", g_base); g_base = 1; UiSwap(1); SwitchTo(1); MarksFor(1); } return; }
-    if (g_mapAway || (busy && g_mapOf > 1 && g_n > 1)) { g_mapAway = false; MapClose(); }
+    if (g_mapAway || (busy && g_mapOf > 1 && g_n > 1)) { g_mapAway = false; MapClose(); } LiveTick(busy);
     if (!busy) for (int i = 2; i <= g_n; i++) if (UiMake(i)) {
         int was = SwitchTo(i); UiSwap(i); MarksFor(i); g_inTurn = true; for (int k = 2; k < 5; k++) (*(Frame_t**)o[k])[0x6C / 4](o[k], 0); oGui(t, e); Lists(i); g_inTurn = false; if (*(unsigned short*)(t + 0x50) & 1) { g_base = i; g_invOpen = true; Log("player %d opens the inventory", i); return; } UiSwap(1); SwitchTo(was); MarksFor(was); }
     if (!busy) MarksFor(1); oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; Lists(1); for (int i = 1; i <= g_n; i++) { void* h = InHand(i); if (h) g_hadLast[i] = h; if (h == g_inHand[i]) continue; g_inHand[i] = h; Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing"); } DropLine(g_hadLast);
@@ -947,10 +957,10 @@ static void UiDraw(u8* o) {      // before a view is drawn: the symbols and the 
 typedef void(__fastcall* Menu_t)(void*, void*, void*, void*, void*, void*);
 template<u32 F> static void __fastcall hMenu(void* t, void* e, void* a, void* b, void* c, void* d) { if (g_side < 2 || g_uiOf == g_side) ((Menu_t)F)(t, e, a, b, c, d); }
 // Everything on the display ends in this one Draw(buffer, camera, matrix, position). Side by side only the middle half of the picture is kept, so what lies outside is moved in.
-static Menu_t oDraw; static bool g_inHud; static int g_drawDepth;
+static Menu_t oDraw; static bool g_inHud, g_inHudY; static int g_drawDepth;
 typedef void*(__fastcall* Sprites_t)(void*, void*, u32, void*, const float*, const float*, u32, u32, u32); static Sprites_t oSprites; static void* __fastcall hSprites(void*, void*, u32, void*, const float*, const float*, u32, u32, u32);
 static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float* pos) {
-    float q[3], w = 0; if (g_inHud && !g_drawDepth && pos) { w = (float)*(int*)(*(u8**)0x81F820 + 0x84); memcpy(q, pos, 12); if (q[0] < w / 4) q[0] += w / 4; else if (q[0] > w * 3 / 4) q[0] -= w / 4; pos = q; }
+    float q[3], w = 0; if (g_inHud && !g_drawDepth && pos) { w = (float)*(int*)(*(u8**)0x81F820 + 0x84); memcpy(q, pos, 12); if (q[0] < w / 4) q[0] += w / 4; else if (q[0] > w * 3 / 4) q[0] -= w / 4; pos = q; } if (g_inHudY && !g_drawDepth && pos) { w = (float)*(int*)(*(u8**)0x81F820 + 0x88); memcpy(q, pos, 12); if (q[1] < w / 4) q[1] += w / 4; else if (q[1] > w * 3 / 4) q[1] -= w / 4; pos = q; }
     g_drawDepth++; oDraw(t, e, a, b, c, pos); g_drawDepth--;
 }
 // It is laid out for the whole screen. Side by side each player sees only the middle half of his picture, so it is moved inwards while it is drawn; in the 2x2 grid nothing
@@ -975,16 +985,16 @@ static void KeyLabels(u8* o, int i) {
 }
 // In the 2x2 grid every picture is halved, letters are then 7 dots high at 1920x1080. Everything on the display goes through one function of the draw buffer (slot 4, guide: ZDrawBuffer::DrawSpriteArray) with a size matrix and a place in front of the camera;
 // there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at depth +0x8C4: +0x8BC, +0x8C0 of the display.
- static float g_zoom, g_edgeX = 1; static float* g_edge;
+ static float g_zoom, g_edgeX = 1, g_edgeY = 1; static float* g_edge;
 static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local, u32 mask) {
     if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {      // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still points at what it stands on
         float k = UiScale(); if (k > 1) { float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9]; for (int j = 0; j < 9; j++) b[j] = m[j] * k; return oSprites(t, e, prim, arr, b, q, prio, local, mask); } }
-    if (g_zoom <= 1 || !(local & 0xFF) || !m || !p || !g_edge || !g_edge[2]) return oSprites(t, e, prim, arr, m, p, prio, local, mask);
+    if (!g_zoom || (g_zoom <= 1 && g_edgeY == 1) || !(local & 0xFF) || !m || !p || !g_edge || !g_edge[2]) return oSprites(t, e, prim, arr, m, p, prio, local, mask);
     // Health and alarm bar, compass line and crosshair have a size of their own (guide: SSpriteArrayElementRaw::fScale, +0x5C behind the 12 bytes of the list) that the matrix does not change: so a bigger copy, one per view, because the picture is only drawn later.
     static const int OWN[] = { 0x314, 0x3AC, 0x43C, 0x63C }; static u8 copy[MAXP + 1][4][0x80]; u8* osd = (u8*)g_edge - 0x8BC; u32 at = (u32)((u8*)arr - osd); if (at >= 0x4BC && at < 0x63C) return oSprites(t, e, prim, arr, m, p, prio, local, mask);      // these three fill the picture of a security camera
     for (int k = 0; k < 4; k++) if (at == (u32)OWN[k] && g_pass >= 0 && g_pass <= MAXP) { u8* c = copy[g_pass][k]; memcpy(c, arr, 0x80); for (int j = 0; j < 3; j++) if (*(u8**)(c + j * 4) == (u8*)arr + 12) *(u8**)(c + j * 4) = c + 12; *(float*)(c + 0x68) *= g_zoom; *(float*)(c + 0x6C) *= g_zoom; arr = c; break; }
     float q[3] = { p[0], p[1], p[2] }, b[9]; for (int k = 0; k < 9; k++) b[k] = m[k] * g_zoom;
-    for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]) * (k ? 1 : g_edgeX), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
+    for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]) * (k ? 1 : g_edgeX), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a * (k ? g_edgeY : 1) + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
 }
 // What the mod itself writes on the picture goes away with the game's own display (wish of the players). Guide: ZOSD::DrawBufferViewUpdate leaves out everything when the display is off (PC +0x12; death, briefing, fades) or a scene runs, and the bottom part (health, weapon) also while there are subtitles (+0x19).
 static LONG g_hudLow[MAXP + 1], g_hudTop[MAXP + 1]; static bool HudLow(int v) { return g_frame - g_hudLow[v] <= 1; } static bool HudTop(int v) { return g_frame - g_hudTop[v] <= 1; }
@@ -993,16 +1003,16 @@ typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*); static Hud_t oHud; 
 static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     // It switches itself off for good when the 47 whose view it is has died (+0x12); it is one for all, so with "If everyone dies" the living would lose theirs
     struct Stay { u8* o; u8 was; bool on; ~Stay() { if (on) o[0x12] = was; } } stay = { (u8*)t, ((u8*)t)[0x12], false }; { int i = g_n > 1 ? IndexOf(Current().ptr) : 0; stay.on = i && Gone(i) && OthersLive(i); }
-    u8* o = (u8*)t; P[g_side].huds++; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, crop = two && g_views == 2;
-    static float hud = Ini("hud", 160) / 100.0f; float big = HudScale() * (two && !crop ? hud : 1); bool grid = big > 1; static int lines; static u8* linesOf; int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
+    u8* o = (u8*)t; P[g_side].huds++; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, stack = two && Stacked(), crop = two && g_views == 2 && !stack;
+    static float hud = Ini("hud", 160) / 100.0f; float big = HudScale() * (two && !crop && !stack ? hud : 1); bool grid = big > 1; static int lines; static u8* linesOf; int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
     if (lines != want) { lines = want; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, want); } }      // subtitles
-    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); auto zoom = [&] { if (!grid) return; void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_edgeX = crop ? 0.5f : 1; g_zoom = big; } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } };
+    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); auto zoom = [&] { g_edgeY = stack ? 0.5f : 1; if (!grid && !stack) return; void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_edgeX = crop ? 0.5f : 1; g_zoom = max(big, 1.0f); } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } };
     if (!two) { zoom(); bool r = oHud(t, e, buf, cam); g_zoom = 0; HudSeen(o, 0); return r; }
     if (g_side > 1) ((Void1_t)0x661140)(o, 0);      // compass: reads the camera, which is this player's during his view
     ((void(__fastcall*)(void*, void*, int))0x661860)(o, 0, (int)max(0.0f, Health(P[g_side].geom))); if (g_guardFix) ShowBar(o, g_side);
     static const int LEFT[] = { 0x40, 0x394, 0x3A0, 0x42C, 0x1B0, 0x1C4, 0x1D8, 0x1EC }, RIGHT[] = { 0x80, 0x8C, 0x10C, 0x118, 0x124, 0x130, 0x144, 0x150 }; float keep[16]; int n = 0, by = crop ? W / 4 : 0;
     for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
-    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; HudSeen(o, g_side); UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
+    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; g_inHudY = stack && !g_zoom; bool r = oHud(t, e, buf, cam); g_inHud = g_inHudY = false; g_zoom = 0; HudSeen(o, g_side); UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
 }
 // The mouse pointer (guide: ZWINDOWS::SetMousePos, PC slot 0x298): the game keeps it on the screen; with bigger menus only the middle of its plane is seen, so it is kept there.
 typedef u32(__fastcall* Mouse_t)(void*, void*, float*); static Mouse_t oMouse;
@@ -1047,6 +1057,12 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "dying.h"
 #include "film.h"
 #include "contracts.h"
+#include "fell.h"
+#include "left.h"
+#include "near.h"
+#include "dance.h"
+#include "backup.h"
+#include "blood.h"
 #include "bombs.h"
 #include "exits.h"
 #include "inv.h"
@@ -1084,7 +1100,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); PoolHook(); KeepHook(); DeadHook(); FilmHook(); SuitsHook(); ColourHook(); FlowHook(); LaserHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); PoolHook(); KeepHook(); DeadHook(); FilmHook(); SuitsHook(); ColourHook(); FlowHook(); LaserHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); LeftHook(); FellHook(); EverybodyHook(); DanceHook(); BackupHook(); BloodHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     { void** v = (void**)0x7619AC; if ((u32)v[4] == 0x4751D0) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); else Log("draw buffer differs: interface not scaled"); }      // ZDrawBufferSimple
     { static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C }; if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs"); }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
@@ -1203,20 +1219,27 @@ static void ViewPlanes() { if (!g_cam) return; Planes(CamGeom()); u8* c = ScopeC
 // A 47's tie (+0xFD8) is hidden (tie +0xB0) while he looks through his own eyes, sits in a hiding place or wears other clothes; he sets that once a frame (0x5F3270, guide: HandleTieState), so his first-person view took his tie off for everybody. Only his own view may do that.
 static u8 g_tieOff[MAXP + 1]; static u8* TieOf(int i) { u8* t = P[i].geom ? *(u8**)(P[i].geom + 0xFD8) : 0; return t && Readable(t + 0xB0, 2) ? t : 0; }
 static void TieView(int side) { for (int i = 1; i <= g_n; i++) if (u8* t = TieOf(i)) { if (!side) t[0xB0] = g_tieOff[i]; else { g_tieOff[i] = t[0xB0]; if (i != side && g_body[i].bones) t[0xB0] = t[0xB1]; } } }      // +0xB1: the same without the first-person view (used for mirrors)
+static bool Stacked() { return g_two && g_views == 2 && OptNum(O_LAYOUT) == 1; }
+static void WideView(bool in) { static float was; static u8* of; u8* c = g_cam ? CamGeom() : 0; if (of && !in) { *(float*)(of + 0x40) = was; *(u32*)(of + 0x2C) |= 2; of = 0; } if (!in || !c) return; float& a = *(float*)(c + 0x40); float to = Wider(a); if (to == a) return; was = a; of = c; a = to; *(u32*)(c + 0x2C) |= 2; }
+// The colours of the picture are only worked out while the camera they belong to is on (guide: ZPostFilterEvent::FrameUpdate, IsActive). With a map open the game's camera is off between the views, and a scene's camera works out its own for the same picture: what RedView and ColourView
+// had changed came one view late (observed: the red picture of player 2 in the views of 1 and 3 as soon as somebody had the map open, warmer colours for everybody during a scene). So then once more, when everything is set for this view. filternow=0: as before.
+static void FilterNow(int side) { static int on = Ini("filternow", 1); u32 now = *(unsigned short*)0x99EDAC; if (!on || !side || !g_cam || !now || !(g_mapOf || g_film.cam)) return; u8* c = Watching(side) && !g_liveView ? g_film.cam : CamGeom(); if (!c || !(*(u32*)(c + 0x2C) & 0x20)) return;
+    static int said; u8* f = ColourFilter(); if (f && f != CamGeom() && said++ < 2) Log("colours: the filter belongs to '%s', not to the camera", GeomName(f)); if (c == CamGeom() && f) c = f; ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)c)[0x120 / 4])(c, 0, now, 0, 0); }
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; g_body[i] = { g[0x104B], g[0x104C] }; if (i != side && g[0x104C]) { g[0x104C] = 0; g[0x104B] = 1; } }
     TieView(side); SwitchTo(side); for (int i = 1; i <= g_n; i++) if (P[i].first || g_body[i].bones) { P[i].first = g_body[i].bones != 0; Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0); }
-    ScopeView(side); RedView(side); MapView(side); CamRecord(side); LodView(side); ColourView(side); ViewPlanes(); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40)); FilmView(side);
+    ScopeView(side); RedView(side); MapView(side); GoalsOnMap(side); CamRecord(side); LodView(side); ColourView(side); WideView(true); ViewPlanes(); if (MaskView(side) && g_shot) Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40)); FilmView(side); FilterNow(side);
     if (g_who && g_shot && side == 1 && g_cam) WhoTest();
     if (g_shot && g_cam) for (int i = 1; i <= g_n; i++) if (g_body[i].bones || !g_body[i].vis || P[i].first) { u8* e = EntryOf(P[i].geom); Log("  view of p%d: p%d visible %d, first person %d, camera flags %lx mode %d, record %p layer %x flags %x levels %x/%x prims %d", side, i, g_body[i].vis, g_body[i].bones, *(u32*)(CamGeom() + 0x2C), *(int*)(g_cam + 0xD0), e, e ? e[0x2D] : 0, e ? *(unsigned short*)(e + 0x30) : 0, e ? e[0x28] : 0, e ? e[0x29] : 0, e ? *(unsigned short*)(e + 0x32) : 0); }
 }
-static void LeaveView() { FilmView(0); TieView(0); for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } LodView(0); ColourView(0); SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); ViewPlanes(); }
+static void LeaveView() { FilmView(0); TieView(0); for (int i = 1; i <= g_n; i++) { P[i].geom[0x104B] = g_body[i].vis; P[i].geom[0x104C] = g_body[i].bones; } LodView(0); ColourView(0); WideView(false); SwitchTo(g_base); MaskView(0); ScopeView(0); RedView(0); MapView(0); GoalsOnMap(0); ViewPlanes(); }
 // In first person 47's upper body is bent to the camera, and bent back while others (or his shadow) are drawn: one global switch and two saved bones, for player 0 only
 // (guide: ZBoneModifyBase::AnimDone / UpdateFirstPersonBones; PC 0x46EEB0 / 0x46E0B0, values at 0x8EAE18, switch at 0x8EAE50: -1 = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now everybody has his own switch.
 static int Viewer() { return g_side ? g_side : g_pass ? g_base : 0; }      // whose view is being drawn (0 = none; one full view, as while a menu is open, is the base player's)
 #include "keep.h"
 #include "laser.h"
+#include "aim.h"
 static u8 g_bend[MAXP + 1][0x3C]; static bool g_bendInit;
 static void Bend(int i, int v) {
     int& set = *(int*)(g_bend[i] + 0x38); if (g_shot && (set != -1 || g_body[i].bones)) Log("  bend p%d: %d -> %d (in view %d)", i, set, v, g_side); if (set == -1 || set == v) return; u8*& slot0 = *(u8**)(GameData() + 0xA20); u8* was = slot0; slot0 = P[i].geom;
@@ -1281,7 +1304,7 @@ static bool KeepLight() { static int on = Ini("keeplight", 1); return on != 0; }
 static unsigned short Stay() { static int holes = Ini("keepholes", 1); return (KeepLight() ? 0x30 : 0) | (holes && !(g_abOld & 4) ? 0x400 : 0); }      // marks of a drawing record that are not put back before the next view
 static int MinViews() { static int n = Ini("views", 0); return n; }
 static void WipeTest() { static int on = Ini("wipetest", 0); IDirect3DSurface9* rt = 0; IDirect3DDevice9* d = on ? Device() : 0; if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) { HRESULT h = d->ColorFill(rt, 0, 0xFFFF00FF); if (g_shot) Log("pink before the view: %lx", h); rt->Release(); } }      // test: pink that is still there afterwards = a place the game does not draw
-static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Falls(); TenseLine(); HideLine();
+static void __fastcall hDrawFrame(void* t, void* e, void* rend) { SharpFrame(); TurnSet(); Falls(); TenseLine(); HideLine();
     static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
     if (now - ft > 5000) { char l[200]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(l + k, sizeof l - k, " p%d %d times, health %.0f;", i, P[i].huds, Health(P[i].geom)); P[i].huds = 0; } if (k) Log("display drawn:%s", l);
         MEMORYSTATUSEX ms = { sizeof ms }; GlobalMemoryStatusEx(&ms); Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB", fn * 1000.0 / (now - ft), g_views, twice, cost[0] / fn, twice ? cost[1] / twice / (g_views - 1) : 0.0, (u32)(ms.ullAvailVirtual >> 20)); ft = now; fn = twice = 0; cost[0] = cost[1] = 0; }
@@ -1298,7 +1321,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
         last = nw; was = on;
     }
     if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n, MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base); else if (cam.geom && g_n == 1) RedView(1); Relight(draw, 1); WipeTest(); oDrawFrame(t, e, rend); if (mine) LeaveView(); else if (cam.geom && g_n == 1) RedView(0); g_pass = 0; double b = Ms(); cost[0] += b - a;
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n + (g_live == 2), MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base); else if (cam.geom && g_n == 1) RedView(1); Relight(draw, 1); WipeTest(); oDrawFrame(t, e, rend); if (mine) LeaveView(); else if (cam.geom && g_n == 1) RedView(0); g_pass = 0; double b = Ms(); cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
         rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
@@ -1306,18 +1329,18 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { TurnSet(); Fal
         if (g_two && MakeViews(d, s, g_views)) {
             HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE); float keep[12]; bool have = false; g_verbose = false; b = Ms();
             for (int v = 1; v < g_views; v++) {
-                if (g_watch[v % g_n + 1]) continue;      // dead: he is shown somebody else's view
+                const bool live = v == 3 && g_n == 3 && g_live == 2; if (!live && g_watch[v % g_n + 1]) continue;      // dead: he is shown somebody else's view
                 Cam c2 = MainCamera(draw, false); if (c2.geom != cam.geom || !CamerasReady(draw)) { static int no; if (no++ < 20) Log("view %d: camera %p not ready (was %p), old picture stays", v + 1, c2.geom, cam.geom); continue; }
                 float* rec = (float*)(c2.entry + 0x48); if (c2.entry != cam.entry) { static int nw; if (nw++ < 20) Log("view %d: new camera record %p (was %p)", v + 1, c2.entry, cam.entry); cam.entry = c2.entry; have = false; } if (!have) { memcpy(keep, rec, sizeof keep); have = true; }
                 g_side = v % g_n + 1; if (P[g_side].own) memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep); else { memcpy(rec, keep, sizeof keep); Turn(rec); } g_turn = P[g_side].own ? 0 : cam.geom;      // more views than players (views= in the ini) only to measure speed
                 u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; u32 up = 0, dn = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); const unsigned short stay = Stay(); unsigned short back = (fl[i] & ~stay) | (f & stay); up |= f & ~fl[i]; dn |= fl[i] & ~f; if (f != back) { cleared++; f = back; } }      // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
                 if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m, m2, cleared, up, dn);
-                g_pass = v + 1; EnterView(g_side); Relight(draw, v + 1); WipeTest(); oDrawFrame(t, e, rend); LeaveView(); g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+                g_pass = v + 1; g_liveView = live; EnterView(g_side); Relight(draw, v + 1); WipeTest(); oDrawFrame(t, e, rend); LeaveView(); g_liveView = false; g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
             g_side = 0; g_turn = 0; cost[1] += Ms() - b; if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
             if (g_shot && g_viewPics) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
-            LONG w = s.Width / 2, hh = s.Height / 2; RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height };
-            auto shown = [](int v) { int w = v < g_n ? g_watch[v + 1] : 0; return g_view[w ? w - 1 : v]; }; for (int v = 0; v < g_views; v++) { RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh }; if (g_views == 2) { to.bottom = s.Height; hr |= d->StretchRect(shown(v), &mid, rt, &to, D3DTEXF_NONE); } else hr |= d->StretchRect(shown(v), 0, rt, &to, D3DTEXF_LINEAR); }
+            LONG w = s.Width / 2, hh = s.Height / 2; RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height }; const bool stack = Stacked(); if (stack) mid = { 0, hh / 2, (LONG)s.Width, hh / 2 + hh };
+            auto shown = [](int v) { int w = v < g_n ? g_watch[v + 1] : 0; return g_view[w ? w - 1 : v]; }; for (int v = 0; v < g_views; v++) { RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh }; if (g_views == 2) { if (stack) to = { 0, v * hh, (LONG)s.Width, v * hh + hh }; else to.bottom = s.Height; hr |= d->StretchRect(shown(v), &mid, rt, &to, D3DTEXF_NONE); } else hr |= d->StretchRect(shown(v), 0, rt, &to, D3DTEXF_LINEAR); }
             if (g_views == 3) { RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height }; d->ColorFill(rt, &rest, 0); }
             if (g_shot || FAILED(hr)) Log("several views: %lx", hr); twice++;
         }

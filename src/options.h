@@ -1,15 +1,15 @@
 // What the players can switch on and off themselves, on three pages of the game's own Options menu (menu.h). Kept in options.ini beside the dll, because splitscreen.ini is written anew by every test run; a test can force one with its key in splitscreen.ini.
 // steps: empty = a box to tick; * = something that is done when it is chosen (a name to type); otherwise a slider with a word for every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the place in the list.
-enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_WAYS, PG_PADS, PG_BUTTONS, PG_SUITS, PG_N }; static const char* const PAGE[PG_N] = { "Split screen", "Contracts", "Enhancements", "Names and colours", "Allowed methods", "Controllers", "Controller buttons", "Suit colours" };
-static const int UNDER[PG_N] = { -1, -1, -1, PG_SPLIT, PG_RACE, PG_EXTRA, PG_PADS, PG_NAMES };      // opened from which page (-1: from the game's own options). At most eight boxes on one page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
-enum { O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_CONTRACT, O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_SEEN, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_INVERT, O_SHAKE, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_NAME, O_NAMELAST = O_NAME + 3, O_COLOUR, O_COLOURLAST = O_COLOUR + 3, O_TAGS, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_SUIT, O_SUITLAST = O_SUIT + 3, O_N };
-#define COLOURWORDS "Blue|Green|Yellow|Orange|Purple|Pink|White|Red"
+enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_WAYS, PG_PADS, PG_BUTTONS, PG_LOOK, PG_N }; static const char* const PAGE[PG_N] = { "Split screen", "Contracts", "Enhancements", "Names and colours", "Allowed methods", "Controllers", "Controller buttons", "Look settings" };
+static const int UNDER[PG_N] = { -1, -1, -1, PG_SPLIT, PG_RACE, PG_EXTRA, PG_PADS, PG_PADS };      // opened from which page (-1: from the game's own options). At most eight boxes on one page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
+enum { O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT, O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_TAGS, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N };
+#define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
 #define SUITWORDS "Original|Charcoal|Grey|Light grey|White|Beige|Navy|Royal blue|Sky blue|Turquoise|Teal|Green|Lime|Olive|Brown|Gold|Yellow|Orange|Red|Burgundy|Pink|Magenta|Purple|Lilac"
 static int g_naming; static void NameStart(int i), NamesLoad(), BtnLoad();      // names.h: whose name is being changed
 static struct Option { int page; const char *key, *text; int on; const char* steps; } g_opt[O_N] = {
     { PG_SPLIT, "players", "Players (needs restart)", 4, "1|2|3|4" },
     { PG_SPLIT, "pad1", "Player 1 controls", 0, "Keyboard and mouse|Controller" },
-    { PG_SPLIT, "revive", "Reviving", 1, "" },
+    { PG_SPLIT, "revive", "Revives per player", 1, "None|Unlimited|One|Two|Three|Five" },      // the value is the place in the list (REVIVES, dying.h); 1 was "on" when it was a box
     { PG_SPLIT, "fails", "Mission fails", 0, "If anyone dies|If everyone dies" },      // the dead watch the others (dying.h, WatchFrame)
     { PG_SPLIT, "slowmo", "Slow motion when down", 0, "" },
     { PG_SPLIT, "together", "All players needed at exit", 0, "" },
@@ -17,6 +17,8 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SPLIT, "warn", "One warning guard per player", 1, "" },
     { PG_SPLIT, "share", "Guards split up", 1, "" },
     { PG_SPLIT, "ownfilm", "Cutscenes only for one player", 1, "" },
+    { PG_SPLIT, "layout", "Screen with 2 players", 0, "Side by side|Top and bottom" },      // Stacked(), split.cpp
+    { PG_SPLIT, "livemap", "Empty view with 3 players", 1, "Black|Live map" },      // livemap.h
     { PG_RACE, "contracts", "Contracts mode", 0, "" },
     { PG_RACE, "racerules", "Type", 0, "Kill and escape|First to kill|Elusive target" },
     { PG_RACE, "racepoints", "Points to win", 5, "1|2|3|5|7|10|15|20" },
@@ -24,30 +26,33 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RACE, "racetime", "Any method after", 5, "1 minute|2 minutes|3 minutes|5 minutes|10 minutes|20 minutes" },
     { PG_RACE, "racefine", "Wrong method costs a point", 0, "" },
     { PG_RACE, "raceseen", "Show last seen (Elusive target)", 0, "" },      // off: only who and how (wish of the owner, 24 December)
+    { PG_RACE, "owntarget", "Own target for each player", 0, "" },
+    { PG_RACE, "places", "Random starting places", 0, "" },
     { PG_WAYS, "way1", "Gun", 1, "" }, { PG_WAYS, "way2", "Headshot", 1, "" }, { PG_WAYS, "way3", "Fiber wire", 1, "" }, { PG_WAYS, "way4", "Poison syringe", 1, "" },
     { PG_WAYS, "way5", "Melee weapon", 1, "" }, { PG_WAYS, "way6", "Thrown item", 1, "" }, { PG_WAYS, "way7", "Accident", 1, "" }, { PG_WAYS, "way8", "Bomb", 1, "" },
     { PG_EXTRA, "owninv", "Inventory without pausing", 1, "" },
     { PG_EXTRA, "skip", "Skip cutscenes", 0, "" },
-    { PG_PADS, "turn", "Look speed", 100, "50 %|75 %|100 %|125 %|150 %|200 %" },
-    { PG_PADS, "inverty", "Invert look", 0, "" },
-    { PG_PADS, "shake", "Vibration", 1, "" },
+    { PG_LOOK, "turn1", "Look speed of player 1", 100, TURNWORDS }, { PG_LOOK, "turn2", "Look speed of player 2", 100, TURNWORDS }, { PG_LOOK, "turn3", "Look speed of player 3", 100, TURNWORDS }, { PG_LOOK, "turn4", "Look speed of player 4", 100, TURNWORDS },
+    { PG_LOOK, "inverty1", "Invert look of player 1", 0, "" }, { PG_LOOK, "inverty2", "Invert look of player 2", 0, "" }, { PG_LOOK, "inverty3", "Invert look of player 3", 0, "" }, { PG_LOOK, "inverty4", "Invert look of player 4", 0, "" },
+    { PG_PADS, "shake1", "Vibration of player 1", 1, "" }, { PG_PADS, "shake2", "Vibration of player 2", 1, "" }, { PG_PADS, "shake3", "Vibration of player 3", 1, "" }, { PG_PADS, "shake4", "Vibration of player 4", 1, "" },
     { PG_PADS, "swap", "Assign controllers", 0, "!" },
     { PG_PADS, "swapstart", "Assign at mission start", 1, "" },
     { PG_EXTRA, "slim", "Simpler shadows", 0, "" },
     { PG_EXTRA, "lod", "Simpler distant models", 0, "" },
+    { PG_EXTRA, "sharp", "Sharp distant surfaces", 1, "" },      // the game's own MaxAnisotropy (sharp.h)
+    { PG_EXTRA, "blood", "More blood marks", 0, "" },      // blood.h
     { PG_EXTRA, "rank", "Show current rank", 1, "" },
     { PG_EXTRA, "uiscale", "Menu size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_EXTRA, "hudscale", "In-game display size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_EXTRA, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
-    { PG_NAMES, "colour1", "Colour of player 1", 0, COLOURWORDS }, { PG_NAMES, "colour2", "Colour of player 2", 1, COLOURWORDS }, { PG_NAMES, "colour3", "Colour of player 3", 2, COLOURWORDS }, { PG_NAMES, "colour4", "Colour of player 4", 3, COLOURWORDS },
+    { PG_NAMES, "suit1", "Colour of player 1", 0, SUITWORDS }, { PG_NAMES, "suit2", "Colour of player 2", 0, SUITWORDS }, { PG_NAMES, "suit3", "Colour of player 3", 0, SUITWORDS }, { PG_NAMES, "suit4", "Colour of player 4", 0, SUITWORDS },      // his suit (suits.h) and everything written about him (names.h, ColourOf)
     { PG_NAMES, "tags", "Show names", 1, "" },
     { PG_SPLIT, "records", "Player statistics", 0, "!" },      // "!": opens something
     { PG_BUTTONS, "btnplayer", "Player", 1, "1|2|3|4" },      // whose buttons the rows show. "?": a button is chosen, in the order of BTN (pads.h)
     { PG_BUTTONS, "btn0", "Fire", 0, "?" }, { PG_BUTTONS, "btn1", "Reload", 0, "?" }, { PG_BUTTONS, "btn2", "Sneak", 0, "?" }, { PG_BUTTONS, "btn3", "Map, point (hold)", 0, "?" }, { PG_BUTTONS, "btn4", "Use", 0, "?" }, { PG_BUTTONS, "btn5", "Pick up", 0, "?" },
-    { PG_BUTTONS, "btn6", "Holster, inventory", 0, "?" }, { PG_BUTTONS, "btn7", "Drop", 0, "?" }, { PG_BUTTONS, "btn8", "Throw (hold)", 0, "?" }, { PG_BUTTONS, "btn9", "Camera", 0, "?" }, { PG_BUTTONS, "btn10", "Standard buttons", 0, "?" },
-    { PG_SUITS, "suit1", "Suit of player 1", 0, SUITWORDS }, { PG_SUITS, "suit2", "Suit of player 2", 0, SUITWORDS }, { PG_SUITS, "suit3", "Suit of player 3", 0, SUITWORDS }, { PG_SUITS, "suit4", "Suit of player 4", 0, SUITWORDS } };      // suits.h
-static bool Picked(const Option& o) { return o.page == PG_SUITS; }      // has a value, chosen on a screen of its own (suitpick.h): the game's slider has room for eight words only (guide: ZGUISliderText, m_sTextValues), a ninth ends the game (run suit3)
+    { PG_BUTTONS, "btn6", "Holster, inventory", 0, "?" }, { PG_BUTTONS, "btn7", "Drop", 0, "?" }, { PG_BUTTONS, "btn8", "Throw (hold)", 0, "?" }, { PG_BUTTONS, "btn9", "Camera", 0, "?" }, { PG_BUTTONS, "btn10", "Standard buttons", 0, "?" } };
+static bool Picked(const Option& o) { return &o >= g_opt + O_SUIT && &o <= g_opt + O_SUITLAST; }      // has a value, chosen on a screen of its own (suitpick.h): the game's slider has room for eight words only (guide: ZGUISliderText, m_sTextValues), a ninth ends the game (run suit3)
 static bool Row(const Option& o) { return *o.steps == '*' || *o.steps == '!' || *o.steps == '?'; }      // no value of its own
 static bool g_btnShow;      // the rows with buttons are to be written again
 static bool Opt(int k) { return g_opt[k].on != 0; } static int OptNum(int k) { return g_opt[k].on; }
@@ -59,5 +64,6 @@ static void OptFile(char* p) { sprintf_s(p, MAX_PATH, "%s\\%s", g_dir, Ini("bot"
 static void OptSay(const Option& o) { char w[40] = ""; if (Row(o)) return; if (*o.steps) OptWord(o, OptStep(o), w, 40); Log("option %s: %s", o.key, *o.steps ? w : o.on ? "on" : "off"); }
 static void OptLoad() { char p[MAX_PATH]; OptFile(p); if (Ini("bot", 0) && !Ini("keepopt", 0)) DeleteFileA(p); NamesLoad(); BtnLoad();
     if ((int)GetPrivateProfileIntA("options", "hudscale", -1, p) < 0 && !GetPrivateProfileIntA("options", "uiscale", 1, p)) WritePrivateProfileStringA("options", "hudscale", "0", p); else if ((int)GetPrivateProfileIntA("options", "hudscale", -1, p) < 0) WritePrivateProfileStringA("options", "hudscale", "1", p);      // up to 23 December one setting was for both
+    for (const char* k : { "turn", "inverty", "shake" }) { int v = GetPrivateProfileIntA("options", k, -1, p); if (v < 0) continue; char n[16], t[12]; sprintf_s(t, "%d", v); for (int i = 1; i <= MAXP; i++) { sprintf_s(n, "%s%d", k, i); WritePrivateProfileStringA("options", n, t, p); } WritePrivateProfileStringA("options", k, 0, p); }      // up to 24 December one setting was for all players
     for (auto& o : g_opt) { if (Row(o)) continue; o.on = Ini(o.key, o.page == PG_N ? o.on : (int)GetPrivateProfileIntA("options", o.key, o.on, p)); if (!*o.steps) o.on = o.on != 0; OptSay(o); } }
-static void PadsWant(), PlayersWant(), Shake(int p, int kind, bool menu = false); static void OptSet(int k, int v) { char p[MAX_PATH], t[12]; OptFile(p); g_opt[k].on = v; sprintf_s(t, "%d", v); WritePrivateProfileStringA("options", g_opt[k].key, t, p); OptSay(g_opt[k]); if (k == O_BPLAYER) g_btnShow = true; if (k == O_SHAKE && v) for (int i = 1; i <= MAXP; i++) Shake(i, 12, true); if (k == O_PLAYERS && g_n < 1) PlayersWant(); else if (k == O_PAD1 || k == O_PLAYERS) PadsWant(); }
+static void PadsWant(), PlayersWant(), Shake(int p, int kind, bool menu = false); static void OptSet(int k, int v) { char p[MAX_PATH], t[12]; OptFile(p); g_opt[k].on = v; sprintf_s(t, "%d", v); WritePrivateProfileStringA("options", g_opt[k].key, t, p); OptSay(g_opt[k]); if (k == O_BPLAYER) g_btnShow = true; if (k >= O_SHAKE && k <= O_SHAKELAST && v) Shake(k - O_SHAKE + 1, 12, true); if (k == O_PLAYERS && g_n < 1) PlayersWant(); else if (k == O_PAD1 || k == O_PLAYERS) PadsWant(); }

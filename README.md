@@ -49,7 +49,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 |---|---|---|
 | Players (needs restart) | 4 | 1 to 4, from the next start of a mission |
 | Player 1 controls | keyboard and mouse | or a controller; then player 1 presses a button first |
-| Reviving | on | press the action button beside them and stay for three seconds |
+| Revives per player | Unlimited | how often each player can be revived in one mission: None, Unlimited, One, Two, Three or Five. To revive somebody, press the action button beside them and stay for three seconds |
 | Mission fails | If anyone dies | or "If everyone dies": whoever died watches the others, the action button switches to the next one |
 | Slow motion when down | off | as in the game with one player; it slows everybody down |
 | All players needed at exit | off | "Escape" is refused until all players are within 10 m of whoever presses it |
@@ -57,8 +57,9 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split up | on | guards who fight spread over the players instead of all taking the same one |
 | Cutscenes only for one player | on | a scene in the middle of a mission plays in the view of the player who sets it off; the others play on. Scenes at the start and the end stay for everybody |
-| Names and colours | | a page of its own: a name for everybody (typed, or put together with the stick), a colour, names over the other players |
-| Names and colours > Suit colours | Original | 23 colours for the suit of each player, picked from a panel. Only the cloth of jacket and trousers changes; disguises stay as they are |
+| Screen with 2 players | Side by side | or "Top and bottom": two wide views, with a slightly wider angle |
+| Empty view with 3 players | Live map | the fourth part of the screen shows the map with everybody on it. "Black" leaves it empty |
+| Names and colours | | a page of its own: a name for everybody (typed, or put together with the stick) and a colour, picked from a panel of 24. The colour is that of the suit (jacket and trousers; disguises stay as they are) and of the name everywhere: over the head, on the map, on the results page. With the original black suit the name has a standard colour. Also here: names over the other players on or off |
 
 **Contracts** (see below)
 
@@ -71,6 +72,8 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Any method after | 5 minutes | 1 to 20 minutes |
 | Wrong method costs a point | off | otherwise it only gives no point |
 | Show last seen (Elusive target) | off | also tells in which part of the map the target was last seen, renewed once a minute |
+| Own target for each player | off | everybody hunts somebody else, with a method of their own. Whoever finishes first is marked (or scores, with "First to kill"). If a target is lost, only that player gets a new one |
+| Random starting places | off | everybody starts somewhere else on the map, outside the guarded areas |
 | Allowed methods | all | a page of its own with the eight ways |
 
 **Enhancements** (also with one player)
@@ -79,10 +82,12 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 |---|---|---|
 | Inventory without pausing | on | a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
-| Controllers | | a page of its own: look speed, inverted look, vibration (shots, hits, blows, explosions, landings and the heartbeat, with the strengths of the console versions) and, behind "Controller buttons", other buttons for each player |
+| Controllers | | a page of its own: vibration for each player (shots, hits, blows, explosions, landings and the heartbeat, with the strengths of the console versions); behind "Look settings" the look speed and inverted look of each player; and, behind "Controller buttons", other buttons for each player |
 | Red death screen | on | off: no red and smeared picture while a player goes down |
 | Simpler shadows | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
+| Sharp distant surfaces | on | floors and walls stay sharp at a flat angle and far away. The game can do it but leaves it switched off |
+| More blood marks | off | the game keeps 32 splashes and 32 pools and wipes the oldest; with this they stay as long as there is room, about twice as many |
 | Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs. It goes away whenever the game hides that display (cutscenes, subtitles, death) |
 | Menu size | Scaled to screen | menus, weapon screens and results grow with the resolution. "Large" and "Largest" go further, up to the full height of the screen; "Original" keeps the game's own size. The map stays as it is |
 | In-game display size | Scaled to screen | the same four steps for health, weapon, compass, prompts and what the mod writes on the picture |
@@ -93,7 +98,7 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 
 For 2 to 4 players (Options > Contracts), in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
 He or she has to die in the way on the screen: gun, shot to the head, fiber wire, poison syringe, knife in hand, something thrown, accident or bomb.
-Friendly fire is off until then. Whoever makes the kill is marked, friendly fire is on, and he has to reach the exit: 1 point, or 2 with the rank Silent Assassin or Professional. If he goes down first, nobody scores.
+Friendly fire is off until then. Whoever makes the kill is marked, friendly fire is on, and he has to reach the exit: 1 point, or 2 with the rank Silent Assassin or Professional. If another player stops him on the way, that player gets the point; if a guard does, nobody scores.
 Anybody else who goes down is back at the start five seconds later; only when all are down at once the map restarts.
 Then the map restarts with a new target, until somebody has enough points. With "Type: First to kill" the kill itself gives the point and nobody has to escape.
 With "Type: Elusive target" there is no diamond, no distance and nothing on the map: only a name and the method. "Show last seen" adds the part of the map where the target was last seen. After the kill it goes on as in "Kill and escape".

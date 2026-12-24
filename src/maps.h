@@ -16,7 +16,7 @@ static void MapLoad(int i) {
     if (m.legend != g_legendNow) { g_legendNow = m.legend; if (u8* b = MapCam(0xF4)) { void* words = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98); const char* t = (**(const char*(__fastcall***)(void*, void*, const char*, const char*))words)(words, 0, (const char*)0x79FDC0, (const char*)(m.legend ? 0x79FDDC : 0x79FDD0)); ((void(__cdecl*)(void*, const char*))0x6672D0)(b, t); } } }
 static int Looking(u8* p) { u8* c = *(u8**)(p + 0xB50); return c ? *(int*)(c + 0xD0) : 0; }      // through what: 3 scope, 4 keyhole, 5 out of a closet, 9 binoculars
 static void MenuSays(u32 open) { u8* gui = *(u8**)(GameData() + 0xA50); ((void(__fastcall*)(void*, void*, u32, u32))0x670830)(gui, 0, open, 3); }
-static void MapPeople(u8* map);
+static void MapPeople(u8* map); extern int g_live; extern bool g_liveView; static void LiveEnd(), LiveFrame();
 static bool MapJoin(int i) {      // somebody reads it already
     u8* p = P[i].geom; if (!g_map || g_maps[i].open || !p) return false; for (int k = 1; k <= g_n; k++) if ((k == i || g_maps[k].open) && Looking(P[k].geom) == 3) { Log("map: player %d has to wait, player %d looks through a scope", i, k); return false; }      // the second camera of a scope is switched off and on by the window itself
     if (!g_mapMany) { MapSave(g_mapOf); g_mapMany = true; } int host = g_mapOf; if (g_map[0x298]) { AsReader(host, [&] { MapLoad(host); ((void(__fastcall*)(void*, void*))0x6630F0)(g_map, 0); MapSave(host); }); }      // the list of floors is one for all: put away
@@ -37,14 +37,15 @@ static void __fastcall hMapFrame(void* t, void* e) {      // +0x7B: "uses a cont
     if (g_n < 2 || !g_mapOf) return oMapFrame(t, e); auto frame = [&] { u8& pad = *(*(u8**)0x81F820 + 0x7B); u8 was = pad; if (PadOf(g_mapOf).on) pad = 1; oMapFrame(t, e); pad = was; };
     if (HasMap(1)) for (int i = 2; i <= g_n; i++) { Pad& q = PadOf(i); if (q.on && !HasMap(i)) for (const char* n : { "IngameMenu", "Briefing" }) if (PadButton(q, n)) MenuLater(n); }      // the game asks for these two only while player 1 plays
     if (!g_mapMany) { AsMapOwner(frame); return; }
-    for (int i = g_n; i >= 1; i--) { if (!g_maps[i].open) continue; bool gone = false; g_mapOf = i; AsReader(i, [&] { MapLoad(i); auto down = [&](u32 at) { return ((bool(__fastcall*)(void*, void*))0x44B020)(g_map + at, 0); }; if (Maps() > 1 && (down(0xA8) || down(0xB4))) gone = true; else frame(); }); if (gone) MapLeave(i); else if (!g_mapOf) return; else MapSave(i); } }
+    for (int i = g_n; i >= 1; i--) { if (!g_maps[i].open) continue; bool gone = false; g_mapOf = i; AsReader(i, [&] { MapLoad(i); auto down = [&](u32 at) { return ((bool(__fastcall*)(void*, void*))0x44B020)(g_map + at, 0); }; if (Maps() > 1 && (down(0xA8) || down(0xB4))) gone = true; else frame(); }); if (gone) MapLeave(i); else if (!g_mapOf) return; else MapSave(i); } if (g_mapOf && !g_maps[g_mapOf].open) g_mapOf = 1; LiveFrame(); }
 typedef void(__fastcall* ShowMap_t)(void*, void*, u32); static ShowMap_t oShowMap;      // ZOSD::ShowMap: the map button, a hit and death
-static void __fastcall hShowMap(void* t, void* e, u32 show) { static int several = Ini("maps", 1); if (several && g_n > 1 && g_mapOf) { if (show & 255) { MapJoin(g_player); return; } if (Maps() > 1) { MapLeave(g_player); return; } } oShowMap(t, e, show); }
-static void MapClose() { if (!g_mapOf || !Osd()) return; for (int i = 1; i <= g_n && Maps() > 1; i++) MapLeave(i); ((void(__fastcall*)(void*, void*, u32))0x660430)(Osd(), 0, 0); }
+static void __fastcall hShowMap(void* t, void* e, u32 show) { static int several = Ini("maps", 1); if (several && g_n > 1 && g_mapOf) { if (show & 255) { MapJoin(g_player); return; } if (g_live == 2) { MapLeave(g_player); return; } if (Maps() > 1) { MapLeave(g_player); return; } } oShowMap(t, e, show); }
+static void MapClose() { if (!g_mapOf || !Osd()) return; LiveEnd(); for (int i = 1; i <= g_n && Maps() > 1; i++) MapLeave(i); ((void(__fastcall*)(void*, void*, u32))0x660430)(Osd(), 0, 0); }
 static void MapView(int side) {      // side 0: after the view, everything as the game left it
     static struct { u8* cam; u32 on; } c[8]; static int n; static u8 osd; u8* o = Osd(); for (int i = 0; i < n; i++) *(u32*)(c[i].cam + 0x2C) = (*(u32*)(c[i].cam + 0x2C) & ~0x20u) | c[i].on; if (n && o) o[0x12] = osd; n = 0; if (!side || !g_mapOf || !g_map || !o) return;
-    osd = o[0x12]; bool mine = HasMap(side); o[0x12] = !mine; auto put = [&](u8* cam, bool on) { if (!cam || n > 7) return; u32& f = *(u32*)(cam + 0x2C); c[n++] = { cam, f & 0x20 }; f = on ? f | 0x20 : f & ~0x20u; };
-    put(CamGeom(), !mine); if (mine && g_mapMany) { MapLoad(side); if (*(u32*)(g_map + 0x1AC)) put(MapCam(0xD4), !g_maps[side].legend); ((void(__fastcall*)(void*, void*, float))0x666C90)(g_map, 0, g_maps[side].size); }
+    osd = o[0x12]; bool mine = g_liveView || HasMap(side); const int reader = g_liveView ? 0 : side; o[0x12] = !mine; auto put = [&](u8* cam, bool on) { if (!cam || n > 7) return; u32& f = *(u32*)(cam + 0x2C); c[n++] = { cam, f & 0x20 }; f = on ? f | 0x20 : f & ~0x20u; };
+    put(CamGeom(), !mine); if (mine && g_mapMany) { MapLoad(reader); if (*(u32*)(g_map + 0x1AC)) put(MapCam(0xD4), !g_maps[reader].legend); ((void(__fastcall*)(void*, void*, float))0x666C90)(g_map, 0, g_maps[reader].size); }
+    if (g_liveView) { u8* sys = ((u8*(__fastcall*)(void*, void*))(*(u32**)g_map)[0x90 / 4])(g_map, 0); if (sys) put(*(u8**)(sys + 0x58), false); }      // title, compass and what the buttons do: nobody holds this map
     if (mine) return; for (u32 k : { 0xC0u, 0xC4u, 0xC8u, 0xCCu }) put(MapCam(k), false); if (*(u32*)(g_map + 0x1AC)) put(MapCam(0xD4), false);
     u8* sys = ((u8*(__fastcall*)(void*, void*))(*(u32**)g_map)[0x90 / 4])(g_map, 0); if (sys) put(*(u8**)(sys + 0x58), false);
 }

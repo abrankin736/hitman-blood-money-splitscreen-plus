@@ -1,8 +1,14 @@
 // The players' names and colours: chosen on the page "Names and colours", kept in options.ini, shown over the partners' heads and in all our own lines.
 // A name is typed on the keyboard, or put together with any controller as on an old arcade machine: up and down change the last letter, right adds one, left takes it away, A keeps the name, B leaves it as it was.
 static const u32 NAME_LEN = 10; static char g_name[MAXP + 1][NAME_LEN + 1], g_nameNew[NAME_LEN + 1]; static bool g_nameEnds; static int g_nameKey; static DWORD g_nameNext;
-static const D3DCOLOR COLOURS[] = { 0xFF6AAAF5, 0xFF74D274, 0xFFF2D24C, 0xFFF29A48, 0xFFB98AF0, 0xFFF08CC0, 0xFFECECEC, 0xFFE8645C };      // in the order of the words of O_COLOUR
-static D3DCOLOR ColourOf(int i) { return COLOURS[max(0, min(7, OptNum(O_COLOUR + i - 1)))]; }
+// One colour for each player (wish of the owner, 24 December): what is chosen for the suit is also the colour of his name and of all that is written about him. Dark cloth is lifted until it can be read. Whoever keeps the black suit has one of the four colours the players had from the beginning, one that nobody has chosen.
+static const u8 COLOURS[][3] = { { 0x6A, 0xAA, 0xF5 }, { 0x74, 0xD2, 0x74 }, { 0xF2, 0xD2, 0x4C }, { 0xF2, 0x9A, 0x48 }, { 0xB9, 0x8A, 0xF0 }, { 0xF0, 0x8C, 0xC0 }, { 0xEC, 0xEC, 0xEC }, { 0xE8, 0x64, 0x5C } };
+static D3DCOLOR Readably(const u8* c) { float v[3] = { (float)c[0], (float)c[1], (float)c[2] }, top = max(v[0], max(v[1], v[2])), up = 235 / max(top, 1.0f); for (float& x : v) x *= up; float light = .3f * v[0] + .59f * v[1] + .11f * v[2]; if (light < 135) { float t = (135 - light) / (255 - light); for (float& x : v) x += (255 - x) * t; } return D3DCOLOR_XRGB((int)v[0], (int)v[1], (int)v[2]); }
+static bool Alike(D3DCOLOR a, D3DCOLOR b) { int d = 0; for (int k = 0; k < 24; k += 8) d += abs((int)(a >> k & 255) - (int)(b >> k & 255)); return d < 110; }
+static D3DCOLOR ColourOf(int i) {
+    static int was[MAXP + 1] = { -1 }; static D3DCOLOR now[MAXP + 1]; bool same = was[0] == 0; for (int k = 1; k <= MAXP; k++) same &= was[k] == SuitColour(k); if (!same) { was[0] = 0; for (int k = 1; k <= MAXP; k++) { was[k] = SuitColour(k); now[k] = was[k] ? Readably(SUITS[was[k]]) : 0; }
+        for (int k = 1; k <= MAXP; k++) if (!now[k]) for (int q = 0; q < 8 && !now[k]; q++) { const u8* c = COLOURS[(k - 1 + q) % 8]; D3DCOLOR d = D3DCOLOR_XRGB(c[0], c[1], c[2]); bool taken = false; for (int j = 1; j <= MAXP; j++) taken |= now[j] && Alike(now[j], d); if (!taken || q == 7) now[k] = d; } }
+    return now[max(1, min(MAXP, i))]; }
 static const char* Who(int i) { static char b[8][24]; static int k; char* o = b[k++ & 7]; if (i >= 1 && i <= MAXP && *g_name[i]) strcpy_s(o, 24, g_name[i]); else sprintf_s(o, 24, "Player %d", i); return o; }
 static void ShortName(int i, char* n) { if (*g_name[i]) { strncpy_s(n, 8, g_name[i], 7); } else sprintf_s(n, 8, "P%d", i); }
 static void NamesLoad() { char p[MAX_PATH], k[8]; OptFile(p); for (int i = 1; i <= MAXP; i++) { sprintf_s(k, "name%d", i); GetPrivateProfileStringA("options", k, "", g_name[i], sizeof g_name[i], p); if (*g_name[i]) Log("player %d is called %s", i, g_name[i]); } }

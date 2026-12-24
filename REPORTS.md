@@ -15,22 +15,38 @@ Every problem or wish that came up while playing, newest at the top of each list
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 41 | 24 Dec | Blood does not look right: too shiny, cut off | It is the splashes, not the puddles. Same in all views, so nothing of ours is mixed up. Pieces that ran down differently: corrected, not yet seen in a picture. Cut at corners and shine: the original's way; the owner leaves it as it is (24 December) |
 | 23 | 23 Dec | Crashes, almost always after a restart or at the end of a level, mostly after deaths and with many people shooting (also: Flatline when completed) | **First in line.** Not reproduced for certain yet. A full cleanup at every restart and a crash report file are built |
 
 ## Wishes
 
 | # | Asked | What | Where it stands |
 |---|---|---|---|
-| - | | Nothing at the moment. Ideas to choose from: `DECISIONS.md` | |
+| 52 | 24 Dec | Short team messages, as an option | Low priority |
+| 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 
 ## Built, still to be tested
 
-Nothing at the moment.
+| # | Asked | What |
+|---|---|---|
 
 ## Tested, not played yet
 
 | # | Reported | What | Package |
 |---|---|---|---|
+| 56 | 24 Dec | (found while testing) Remote bombs of players 2 to 4 were lost after loading a save, and they had player 1's instead | next |
+| 55 | 24 Dec | (found while testing) With a map open, the red picture of a player who is down showed in the other views too | next |
+| 54 | 24 Dec | (found while testing) During a cut scene of one player the colours of the others changed a little | next |
+| 51 | 24 Dec | Two players: "Top and bottom" as a choice; 60 fps, display in place | next |
+| 50 | 24 Dec | Three players: live map in the empty quarter; 60 fps | next |
+| 49 | 24 Dec | Contracts: whoever stops the marked player gets a point | next |
+| 48 | 24 Dec | Limited revives, with the number to choose. Holding the Use button revives as well, not only a tap | next |
+| 47 | 24 Dec | Contracts: own target for each player and random starting places, both options | next |
+| 46 | 24 Dec | More blood marks (option): about 95 at once instead of 32 of each kind, 60 fps | next |
+| 45 | 24 Dec | Sharper floors and walls in the distance: the game can do it, it was switched off | next |
+| 44 | 24 Dec | Guards call for backup for each player's fight, and count armed partners who stand together | next |
+| 43 | 24 Dec | Things that only worked for player 1 (list in `NOTES.md`, 24 December, morning) | next |
+| 42 | 24 Dec | "(Player) died" with who, how and where, instead of "Agent 47 died" | next |
 | 40 | 24 Dec | Ties turned black or disappeared. Three causes: a fault of ours in the faster drawing; a fault of the original, which turns a tie black in the shade even with one player; and a player in first person lost his tie for everybody. All corrected, seen in all four views | 24 Dec, 03:59 |
 | 39 | 24 Dec | The colour correction of the picture changed for everybody when one player entered an area that has its own: now everybody has the colours of the place he is in (seen in Mardi Gras: hotel warm for one, street green for the others) | 24 Dec, 03:59 |
 | 38 | 24 Dec | Mardi Gras: the crowd was missing for some players. The game had room for the crowd of two views only, so players 3 and 4 saw empty streets; now there is room for all. The crowd also makes way for everybody and runs from whoever shoots, which never worked in this mission | 24 Dec, 03:59 |
@@ -53,8 +69,8 @@ Nothing at the moment.
 | 21 | 23 Dec | Players invisible in sniper scopes | 24 Dec, 01:33 |
 | 20 | 23 Dec | Players 2-4 could not use the propane tank (Flatline) | 24 Dec, 01:33 |
 | 19 | 23 Dec | Other players were not searched properly | 24 Dec, 01:33 |
-| 18 | 23 Dec | Walls and ceilings missing or white while another player is in a cut scene or in first person. Still to be tried: only one player in first person, seen from the other views | 24 Dec, 01:33 |
-| 17 | 23 Dec | Aim is off in first person | 24 Dec, 01:33 |
+| 18 | 23 Dec | Walls and ceilings missing or white while another player is in a cut scene or in first person. Checked again on 24 December, indoors in Flatline: one player in a scene, one in first person, the others keep every wall | 24 Dec, 01:33 |
+| 17 | 23 Dec | Aim is off in first person. Checked again on 24 December: shots land the same way with one player and with four; the gun kicks the view up after each shot, as in the original | 24 Dec, 01:33 |
 | 16 | 23 Dec | Not everybody could start a cut scene | 24 Dec, 01:33 |
 | 15 | 23 Dec | Cut scene played for everybody (Curtains Down): now only for the one who starts it | 24 Dec, 01:33 |
 | 14 | 23 Dec | Red picture of a dying player on the other views; can also be switched off | 24 Dec, 01:33 |

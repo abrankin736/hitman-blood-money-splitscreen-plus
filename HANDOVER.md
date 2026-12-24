@@ -1,6 +1,6 @@
 # Handover: Hitman Blood Money split screen
 
-State of the evening of 2026-12-23. Read this first, then `NOTES.md` (history, run results, dead ends).
+State of midday 2026-12-24. Read this first, then `NOTES.md` (history, run results, dead ends).
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that;
 **plan** = not written yet; **unknown** = nobody has checked.
@@ -125,7 +125,14 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**24 December, night (newest):** all reports of the players, with number and state, are in `REPORTS.md`; decisions taken while the owner slept are in `DECISIONS.md` (go through them together). Causes and runs: NOTES.md, last section.
+**24 December, midday (newest):** second round of the owner's wishes is built and tested (numbers 41 to 56 in `REPORTS.md`; NOTES.md, last section). Order agreed with the owner: unfinished features, cut scene walls and first-person aim, package, then the crash (23).
+- Crash after a restart (23): still not reproduced. **Ask for the newest files of the folder "crash reports" of the other PC.**
+- Only people can test: vibration, unplugging and swapping controllers, holding to throw, a long session with four.
+- Later or maybe: team messages, contracts countdown, contracts alone, team modes. Blood stays as it is (owner).
+- New files: `backup.h`, `blood.h`, `dance.h`, `everybody.h`, `fell.h`, `left.h`, `livemap.h`, `near.h`.
+- Do not compile while speed is being measured: it halves the frame rate (lay3).
+
+**24 December, night:** all reports of the players, with number and state, are in `REPORTS.md`; decisions taken while the owner slept are in `DECISIONS.md` (go through them together). Causes and runs: NOTES.md, last section.
 - Done in the order the owner asked for: 36 elusive target, 33 suit colours, 40 ties, 37 pause, 12 everybody down, 38 crowd, 39 colours of places.
 - First in line: the crash after restarts (number 23), not reproduced; ask for the files in "crash reports".
 - Then what the audit left open: bombs of players 2-4 after loading a save; a gas can that was shot (credit built, not seen in a test).

@@ -611,10 +611,70 @@ Every report of the players has a number in `REPORTS.md`. Theirs was the build o
 - A syringe in the hand is seen like a weapon: a person who has seen it turns round, and then the game refuses the syringe (guide: `CanSyringe`, angle below 90). `Guard_Sentry_Warehouse` in M01 stands still and works.
 - **Diamonds in M10 (dia2):** as in the guide (`ZHM3LevelControlM10::Command`): player 3 has the case, player 2 takes "Escape": counted; "4 of 4 players brought home what they carried". A mission that is started directly has no next level: afterwards the game closes itself with code 0, that is not a crash (check.py calls it FAILED).
 - **Whole way and speed (next1, ab_*):** from the menu through M04, results, newspaper, M05 with a gunfight, results: no fault, figures per player right, suit colours seen. M05 at 1920x1080, old and new build in turn, twice each: new 52 to 60 fps, old 30 to 60; the dips came from other programs on the PC, the new parts cost nothing measurable.
-- **Audit, still open:** remote bombs of players 2-4 after loading a save (their list +0x12B8 is not kept; happens only if somebody saves between placing and setting off a mine); own suit and custom guns left behind are judged for player 1 only (DECISIONS.md, 6).
+- **Audit, was still open (bombs: see `BombsKeep` in `saves.h`, later on 24 December):** remote bombs of players 2-4 after loading a save (their list +0x12B8 is not kept; happens only if somebody saves between placing and setting off a mine); own suit and custom guns left behind are judged for player 1 only (DECISIONS.md, 6).
 
 | Run | What | Result |
 |---|---|---|
 | flow0 to flow2, flow3 | Mardi Gras street, old and new store | views 3 and 4 empty; crowd in all four, also with player 1 still in the hotel |
 | one1 | M01, one player, untouched drawing | tie black in the shade |
 | tie19, tie21, tie22 | M01, four players: cause 1 only, all, player 2 in first person | view 1 still black; all ties red in all views; same |
+
+## 24 December, morning: the owner's decisions, and what was still "player 1 only"
+
+**Decided by the owner** (all in `DECISIONS.md`): left-behind things count once, whoever left them; ties as in the original (`tielight=0`); one colour per player for suit and name; "(Player) died."; build "who and why", look settings per player, rating shares.
+
+- **Mission failed (`fell.h`).** The words are fetched through 0x679DA0 (called at 0x6ABF82 in MissionFailed 0x6ABF00). Everybody who goes down is noted with cause and room; a revived player is taken off again. A punch or bite carries no attacker (guide: `ZHM3ActorPunch::SendDamageMessage`): the guard who is after him and stands closest, within 200, is named.
+- **Left behind (`left.h`).** MissionCompleted2 0x6AEC80 calls the rating 0x6CFE80 at 0x6AEF0E; just before, the table 0x9B2538 (+0xF4 weapons, +0xA4 suit) gets the team's figures. Weapons at the start and at the end are counted with the game's own 0x6AE000 for each player.
+- **Rating shares.** The same function 0x6CFE80 is run with each player's own deeds; the team's loss is divided in that proportion.
+- **Player 1 only until now** (audit of every `GetHitman()` in the guide outside the player's own code; off: `everybody=0`, `dance=0`):
+
+| What | Guide / PC | Now |
+|---|---|---|
+| Body found "with 47 beside it" | `GetBodyFlags` / 0x6342E0, camera 0x5BB370 at 0x5BBF3F | whoever stands closest to the body, within the game's 500 |
+| Dragging a body | `UpdateDragCarry` / 0x638380, +0x91C | runs for whoever drags, not for whoever knocked the person out |
+| Living person dies in a container | `CBodyContainer::FrameUpdate`, damage kind 16 | kill of whoever dragged him last |
+| Training: the gate moves "the" 47 | `ZHM3LevelControlM00::Command` / 0x6B45B0 | the others come along |
+| Harmless people stay with the first player they see | many scripts, "Hitman" within 200 to 300 | they turn to the player who stands beside them, if nobody does wrong |
+| Run over by a car | `Zcar__Hithitman` / 0x6A33F0 | the player closest to the car, not player 1 |
+| Dancing in M06 after 30 s | `ZHM3LevelControlM06::TimeUpdate` / 0x6C0570, 0x6BFDE0 | own clock for each player |
+| Square dance in M09 after 60 s | `ZHM3LevelControlM09::FrameUpdate` / 0x6C2CD0, 0x6C2400 | whoever has stood still longest near a dancer; one at a time, there is one partner |
+
+- Left as it is: birds fly up for player 1 only; the lift music of M10 sounds muffled when player 1 is on the roof (there is one music for all).
+
+## 24 December, later: second round of wishes
+
+- **Backup (`backup.h`).** One waiting time and one fighting style for all fights together (guide: `ZFightController::BalanceCombatStrength`): now for each player; armed partners beside the target are counted.
+- **Blood (`blood.h`).** Lists of 32 splashes (tables 0x76CE14) and 32 pools (0x76D00C), trails 0x76CC04; common store 128 marks and 256 pieces (draw base +0x12C, counts at +0x5E0C and +0x7E10). A mark is cut along the triangles of what it lies on: at most 32 triangles for each object and 8 objects (guide: `ZGeometryDecal::Create`), so some cut edges are the original's. Puddle under a person: 0x63BBC0 (test step `stain`).
+- **Splashes look cut off or too shiny (report 41).** Three things: (1) observed: a splash next to a corner of the room ends in a straight line, the wall round the corner gets nothing (every surface gets its own flat piece, guide: `AddSingleDecal`; the original's way, not yet seen with one player). (2) read in guide and PC program, not seen in a picture: a splash that runs down and lies on several things has pieces that grow differently, 0x4F4630; corrected in `hRun` (off: `bloodrun=0`). (3) shine: bright wet specks also with one player; four players on one spot get the same blood in views 1 and 2 (same number of pixels and brightness, run sp5), so nothing is taken from another view. Test steps `splat`, `stain`, `to`.
+- **Sharp surfaces.** `MaxAnisotropy`, read at 0x48B10C into 0x7F5F34, used at 0x4964AB; 1 in the game's own settings.
+- **Live map (`livemap.h`).** A fifth reader (number 0 of `g_maps`) of the game's own map window, opened through player 1.
+- **Colours of the picture come one view late when the camera is off.** The filter works out its colours only while its camera is on (guide: `ZPostFilterEvent::FrameUpdate`, IsActive). With a map open, or in a scene, the game's camera is off between the views. `FilterNow` asks for them again (message 0x99EDAC) for each view. `filternow=0`: as before.
+- **Layout.** `Stacked()`: the whole picture is drawn wider and its middle strip is shown. Names and marks (`Spot`) with two players were computed for the whole picture; now for the part that is shown.
+
+| Run | What | Result |
+|---|---|---|
+| own1 | M03, own targets, random places | four targets, four places; new target only for the one whose target died |
+| war5, war6 | M03, four armed players, 45 s | 59 to 60 fps; with "More blood marks" 92 to 100 marks at once |
+| fpv1, fpv2 | M04 outdoors and indoors, player 2 goes into first person | views 1 and 3 unchanged, no walls missing (view 4 was useless: he stood in a tight corner) |
+| shp0, shp1 | M04, sharp surfaces off and on | road in the distance clearer; same speed |
+| fell5 | "Mission failed" at 1920x1080 | right size, own lines inside |
+| sl1 | saving and loading | everybody back, 18 of 18 things |
+| sqd3 | M09, wedding dance, player 3 | dances for 15 s with the asked dancer in his own view, the others play on; ends when he walks |
+| own3 | M03, own targets | target of player 2 killed by him: marked, escapes, 2 points, map restarts, next round |
+| own4 | M03, marked player 2 shot by player 3 | log: "marked player 2 did not get away, stopped by player 3"; the message on screen not looked at |
+| rev1, rev2, rev3 | limit of one revive | rev3: revived by **holding** Use (0.6 s); second time down "No revives left" in every view, player 2 dies. Before, only a short tap counted (rev2) |
+| lay2, lay3 | two players, top and bottom | health, prompts, compass, rank, weapon, inventory in place. Before: moved twice |
+| live3 to live6 | three players with live map, 1920x1080 | stays while others use their maps, comes back after the pause menu, 59 to 60 fps. Two faults found: title and captions were still shown and the background was gone; the red picture of player 2 showed in views 1 and 3 |
+| gate2 | M00, scene of player 3 | plays in his quarter only |
+| flm4 | M04, scene of player 2, the others indoors | all walls and ceilings stay in views 1, 3 and 4; picture a little warmer for the others while the scene ran |
+| pages4, pages5, pages6 | options pages, 1280x720 | Split Screen (14 rows), Contracts (10), Enhancements (11, also at Large) fit |
+| live7, live9 | live map again | red picture only for player 2; background there, title and captions gone (camera of the window system, +0x58) |
+| flm5 | M04, scene of player 2, measured every 0.2 s | mean colour of views 1, 3, 4 unchanged to the digit |
+| aim2, aim3, aim4 | M04, first person, same place, three shots with one and with four players | same kick after each shot (the view goes up), holes spread the same way |
+| lay4, side4 | two players, 1920x1080, top/bottom and side by side | 59 and 58 fps (lay3 was slow because the PC was compiling) |
+| hq1, hq4 | first person measured (`aimlog=300`, `src/aim.h`): one and four players, turning, walking, all at once | the point a shot goes to lies exactly on the middle of the own view (0.000 degrees, about 500 values); nobody turns by himself; same turning speed (5.7 degrees a second for a quarter of the stick) |
+| lv1, lv3, lv11 | player 3 takes the exit in M01, M03, M11 | the scene at the end fills the screen for everybody |
+| eve2, eve3 | M11, player 2 in the scene with the woman with the knife | plays in his view, then "Player 2 died." (before: "Agent 47 died.") |
+| slb, slb2, bom1 | bomb of player 2, saved, loaded, set off | his again, explodes as his. The trigger has to be held 0.4 s or more: 0.2 s does nothing |
+| bl1, bl4 | M04, the same puddle with one and four players | the same, whole and matt |
+| sp1, sp4, sp5, sp6 | M04, splashes all round, one and four players | see report 41 above |

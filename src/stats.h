@@ -19,7 +19,7 @@ static const struct { const char* id; int what, line; } STATROW[] = { { "txtTota
 static D3DCOLOR ColourOf(int i); static float UiScale(); static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end), OvWidth(int font, const char* t, float s, const char* end);
 // Is the page open, and nothing on top of it? (guide: IWindowInterface, table 0x780A84 and 0x7A79C4, slot 2 OpenWindow; +0x8C it is open)
 typedef void(__fastcall* PageOpen_t)(u8*, void*, void*, u32, void*, u32); static PageOpen_t oPageOpen; static u8 *g_pageNow, *g_pageLast, *g_statPage;
-static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) { u8* was = g_pageNow; g_pageNow = g_pageLast = t; oPageOpen(t, e, a, b, c, d); g_pageNow = was; }
+static void FailPage(u8* t); static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) { FailPage(t); u8* was = g_pageNow; g_pageNow = g_pageLast = t; oPageOpen(t, e, a, b, c, d); g_pageNow = was; }
 static bool PageUp(u8* p) { return p && Readable(p, 0x90) && (*(u32*)p == 0x780A84 || *(u32*)p == 0x7A79C4) && p[0x8C]; }
 static bool StatsShown() { return g_statPage && g_statOf > 1 && PageUp(g_statPage) && (g_pageLast == g_statPage || !PageUp(g_pageLast)); }
 static void StatsText(int W, int H) {

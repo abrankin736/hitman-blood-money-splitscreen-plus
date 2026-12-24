@@ -32,7 +32,7 @@ static Void1_t oUnlock; static void __fastcall hUnlock(u8* t, void* e) { if (g_n
 // The small extra picture when something happens (bomb, body, security camera; guide: ZHM3CameraEventCameraClass, PC table 0x78DD24, game data +0x6974). It takes the right or lower third of the picture. Every view is a whole picture of its own, so it is
 // in each player's view; but of two views side by side only the middle half is shown: there it moves in. SetViewPort (0x5E7B00) puts it in place.
 static void __fastcall hPipPlace(u8* t, void* e, float x0, float y0, float x1, float y1) {
-    static int on = Ini("pip", 1); if (on && g_n == 2 && g_views == 2) { void* w = *(void**)(*(u8**)0x81F820 + 0x97C); float W = (float)((int(__fastcall*)(void*, void*))(*(void***)w)[0xB8 / 4])(w, 0); x0 = W / 4 + x0 / 2; x1 = W / 4 + x1 / 2; }
+    static int on = Ini("pip", 1); if (on && Stacked()) { float H = (float)*(int*)(*(u8**)0x81F820 + 0x88); y0 = H / 4 + y0 / 2; y1 = H / 4 + y1 / 2; } else if (on && g_n == 2 && g_views == 2) { void* w = *(void**)(*(u8**)0x81F820 + 0x97C); float W = (float)((int(__fastcall*)(void*, void*))(*(void***)w)[0xB8 / 4])(w, 0); x0 = W / 4 + x0 / 2; x1 = W / 4 + x1 / 2; }
     ((void(__fastcall*)(void*, void*, float, float, float, float))0x5E7B00)(t, 0, x0, y0, x1, y1); }
 // Test piptest=s: after s seconds such a picture of the nearest person, for player pipof=, of kind piptype= (guide: eEventCameraType), for eight seconds.
 static int People(u8** o, int max); static void PipTest() {
