@@ -16,6 +16,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 | # | Reported | What | Where it stands |
 |---|---|---|---|
 | 41 | 24 Dec | Blood does not look right: too shiny, cut off | It is the splashes, not the puddles. Same in all views, so nothing of ours is mixed up. Pieces that ran down differently: corrected, not yet seen in a picture. Cut at corners and shine: the original's way; the owner leaves it as it is (24 December) |
+| 61 | 24 Dec | Crash in Flatline after three players had died (23 is therefore open again) | On the other PC; its crash report is needed. Not known yet: which package, and whether it was while playing on or at a restart. Run fl1 (M04, four players, three die, the last one plays on, dies, restart; memory checks on): no crash, no memory fault. Without a gunfight |
 | 23 | 23 Dec | Crashes, almost always after a restart or at the end of a level, mostly after deaths and with many people shooting (also: Flatline when completed) | **Closed for now, as far as can be observed (owner, 24 December).** The crash itself was never seen in a test, so its cause is not proven. What was found and fixed at the place the owner described (level loaded, player 1 alone, the others about to appear): copies of 47 took over old memory contents; a copy that fails starts the level again instead of crashing; the wait before the others appear is a full second on every PC. 72 restarts without a crash since, 24 of them out of big fights. If it comes back: newest files of "crash reports" |
 
 ## Wishes
