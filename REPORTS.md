@@ -25,6 +25,8 @@ Every problem or wish that came up while playing, newest at the top of each list
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
 | 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Built. The tie always has the colour of the player's name, no setting; it keeps it in the shade too, where the original's turns black (owner, 24 December). Seen in M03 (tie71) and, knot and shade included, in M05 (tie80) |
 | 58 | 24 Dec | First person and climbing: not possible to go in a straight line | Fixed. The least slant of a stick counted as a full step to the side (a rule for keys); came in with the exact sticks of 24 December, 03:47. Now the original's rules for controllers. Run fps2: stick 10 degrees off, before 45 degrees off course, now 0; the same on a drain pipe |
+| 59 | 24 Dec | First person: hands do not have the chosen suit colour | Fixed. That view has sleeves of its own, which the colouring did not know. Run hn3: blue, red and green sleeves, the original black one unchanged; the gloves stay black, a disguise keeps its own sleeves (sn2) |
+| 60 | 24 Dec | After reviving somebody the sound stays slowed down | Fixed. Happened when two players were down at the same time. Shown in run sn1 (old way: sound stays low), gone in run sn2; also when somebody dies for good and the others play on |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 
 ## Built, still to be tested

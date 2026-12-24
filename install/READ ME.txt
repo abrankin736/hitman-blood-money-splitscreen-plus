@@ -51,6 +51,8 @@ Play
   - Two players: side by side, or one above the other ("Screen with 2
     players"). Three players: the empty quarter shows a map with everybody
     on it ("Empty view with 3 players" switches it off).
+  - Somebody is stuck or fell out of the level: press both sticks in for a
+    second, or press F9. Everybody comes to player 1.
   - "Mission failed" says who died, where and how.
   - Options > Split screen > Names and colours > Suit colours: another
     colour for the suit of each player. With two or more players
