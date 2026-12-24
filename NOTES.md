@@ -673,6 +673,8 @@ Every report of the players has a number in `REPORTS.md`. Theirs was the build o
 | aim2, aim3, aim4 | M04, first person, same place, three shots with one and with four players | same kick after each shot (the view goes up), holes spread the same way |
 | lay4, side4 | two players, 1920x1080, top/bottom and side by side | 59 and 58 fps (lay3 was slow because the PC was compiling) |
 | hq1, hq4 | first person measured (`aimlog=300`, `src/aim.h`): one and four players, turning, walking, all at once | the point a shot goes to lies exactly on the middle of the own view (0.000 degrees, about 500 values); nobody turns by himself; same turning speed (5.7 degrees a second for a quarter of the stick) |
+| las2 | M03, four in first person, all with laser rifles, looking different ways | each fires at his own dot; the shared one, used before the fix, was up to 220 units away |
+| reg2, reg3, reg4 | gunfights: M10 two players top/bottom, M02 three with live map, M04 four | no fault; 59, 33 to 57, 60 fps |
 | lv1, lv3, lv11 | player 3 takes the exit in M01, M03, M11 | the scene at the end fills the screen for everybody |
 | eve2, eve3 | M11, player 2 in the scene with the woman with the knife | plays in his view, then "Player 2 died." (before: "Agent 47 died.") |
 | slb, slb2, bom1 | bomb of player 2, saved, loaded, set off | his again, explodes as his. The trigger has to be held 0.4 s or more: 0.2 s does nothing |

@@ -37,12 +37,21 @@ Play
     target and the method to use. Whoever makes the kill is marked and has
     to reach the exit; from then on the others can shoot him. Escaping
     gives 1 point, or 2 with the rank Silent Assassin or Professional. If
-    the marked player goes down, nobody scores. Then the map restarts.
+    another player stops the marked one, he gets the point instead. Then
+    the map restarts.
     Anybody else who goes down is back after five seconds.
     "Type: First to kill" is the simple race: the kill itself scores.
     "Type: Elusive target" shows no mark, only who it is and the method.
     "Show last seen" also tells in which part of the map the target was.
+    More choices there: a target of his own for every player, and random
+    starting places.
   - Everybody can pause. The screen says who did it.
+  - A player who is down: stand beside him and press or hold the Use
+    button. "Revives per player" limits how often that works.
+  - Two players: side by side, or one above the other ("Screen with 2
+    players"). Three players: the empty quarter shows a map with everybody
+    on it ("Empty view with 3 players" switches it off).
+  - "Mission failed" says who died, where and how.
   - Options > Split screen > Names and colours > Suit colours: another
     colour for the suit of each player.
   - Options > Split screen > "Mission fails": if anyone dies, or only if
