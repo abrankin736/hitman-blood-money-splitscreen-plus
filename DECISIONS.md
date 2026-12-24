@@ -116,4 +116,4 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Ties: always in the player's colour, no setting, in the shade as well (the original's turns black there). One player alone in the black suit keeps the red tie as the original has it.
 - Crash after a restart: regarded as fixed as far as can be observed. The remaining test runs for it are left out for now.
 - More than four players (5 to 8): only a question so far. The game has four player slots of its own; a trial with a fifth would come first, once four are solid.
-- To be confirmed by the owner (chosen on 24 December, report 62): clothes that lie ready in a mission can be taken once by each player, in all missions. Clothes from a body stay with one player, as decided before.
+- Confirmed by the owner (24 December, report 62): clothes that lie ready in a mission can be taken once by each player, in all missions. Clothes from a body stay with one player, as decided before.
