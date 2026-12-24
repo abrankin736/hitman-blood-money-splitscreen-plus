@@ -41,14 +41,15 @@ Play
     Anybody else who goes down is back after five seconds.
     "Type: First to kill" is the simple race: the kill itself scores.
   - Your rank so far is shown above your health.
-  - Left bumper: map, with everybody's name. Hold it to point at something
+  - Left bumper: map, everybody has his own. Hold it to point at something
     for the others (player 1 on the keyboard: F or middle mouse button).
   - Options > Enhancements: things that also help with one player. Under
     "Controllers" there are look speed, vibration and your own buttons.
   - Options > Graphics > Render options > Screen resolution now lists every
     size your screen can do. Choose a high one: with four players everybody
-    has a quarter of the screen. Menus and display grow with it.
-    Enhancements > Interface size > Original switches that off.
+    has a quarter of the screen. Menus and display grow with it. Still too
+    small? Enhancements > Menu size and In-game display size > Large or
+    Largest. "Original" is the size the game had.
 
 Remove
   Double-click "Remove split screen.bat". The game is then as before. Your
@@ -58,7 +59,9 @@ Only for the Steam version. Needs a graphics driver with Vulkan 1.4, so
 update the driver first if yours is old. If the game does not start after
 the installation, delete "d3d9.dll" from the game's folder: the split
 screen works without it, only slower.
-If the game crashes, please keep "splitscreen.log" from the game's folder
+If the game crashes, there is a new folder "crash reports" in the game's
+folder. Please send the two newest files in it (.txt and .dmp). They say
+where it happened. If the folder is empty, send "splitscreen.log" instead,
 before you start the game again (after a new start it is called
-"splitscreen_before.log"). It says what happened last.
+"splitscreen_before.log").
 Uses SDL 3 and DXVK, see the licences in the folder "files".

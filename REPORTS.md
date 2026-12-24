@@ -7,17 +7,12 @@ Every problem or wish that came up while playing, newest at the top of each list
 - **Tested**: fixed, and shown with the test players. Nobody has played it yet.
 - **Confirmed**: tried by real players and fine.
 
-"Package" says which zip has it. The last one sent is **23 December, 22:22**; "next" is the one after it.
+"Package" says which zip has it. The last one sent is **24 December, 01:33**; "next" is the one after it.
 
 ## Open
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
-| 32 | 24 Dec | Controllers of other players vibrate too, when it should be only one player's | Not looked at yet |
-| 30 | 24 Dec | The rank in the corner should look better | Not started. Only its look, the rules behind it stay |
-| 29 | 24 Dec | Map: the floor could not be changed once | Not looked at yet |
-| 28 | 24 Dec | Map: somebody else moved it | Likely cause found: with the map of player 1 the game also reads the sticks itself, from whichever controller it finds first |
-| 27 | 24 Dec | Map: only one player can have it open at a time | Known limit: the game has one map. To be looked at whether each player can have his own |
 | 23 | 23 Dec | Crashes, almost always after a restart or at the end of a level, mostly after deaths and with many people shooting (also: Flatline when completed) | **First in line.** Not reproduced for certain yet. A full cleanup at every restart and a crash report file are built |
 | 12 | 23 Dec | "Mission fails: if everyone dies" has three faults | Off the menu until they are fixed |
 
@@ -29,26 +24,32 @@ Every problem or wish that came up while playing, newest at the top of each list
 
 ## Built, still to be tested
 
-| # | Reported | What | Package |
-|---|---|---|---|
-| 26 | 23 Dec | Turning 3D previews in the weapon screens are in the wrong place with the larger menus. Until then: "Interface size" on "Original" | next |
-| 25 | 23 Dec | Results page after a level is crowded: now a table with one column per player | next |
-| 24 | 23 Dec | Choosing controllers at the start of a level instead of pressing Start | next |
+Nothing at the moment.
 
 ## Tested, not played yet
 
 | # | Reported | What | Package |
 |---|---|---|---|
-| 31 | 24 Dec | The display of the other players disappears during a cut scene: they now play on with their own display | next |
-| 22 | 23 Dec | Two players shove the same person: afterwards they could not use anything | next |
-| 21 | 23 Dec | Players invisible in sniper scopes | next |
-| 20 | 23 Dec | Players 2-4 could not use the propane tank (Flatline) | next |
-| 19 | 23 Dec | Other players were not searched properly | next |
-| 18 | 23 Dec | Walls and ceilings missing or white while another player is in a cut scene or in first person. Still to be tried: only one player in first person, seen from the other views | next |
-| 17 | 23 Dec | Aim is off in first person | next |
-| 16 | 23 Dec | Not everybody could start a cut scene | next |
-| 15 | 23 Dec | Cut scene played for everybody (Curtains Down): now only for the one who starts it | next |
-| 14 | 23 Dec | Red picture of a dying player on the other views; can also be switched off | next |
+| 35 | 24 Dec | The rank stayed on screen when the game hides its own display: it now goes away with it (cutscene of that player, subtitles, death, menus), and so do the names over the players and the contract mark | 24 Dec, 01:33 |
+| 34 | 24 Dec | Loadout screen and display while playing larger still: two settings now, "Menu size" and "In-game display size", each with Original, Scaled to screen, Large and Largest | 24 Dec, 01:33 |
+| 32 | 24 Dec | Controllers of other players vibrate too: when somebody held the map button to point at something, everybody else's controller buzzed (put in on purpose, now gone), and the heartbeat of a guard who had met nobody went to all. The strength on a real controller can only be judged by playing | 24 Dec, 01:33 |
+| 31 | 24 Dec | The display of the other players disappears during a cut scene: they now play on with their own display | 24 Dec, 01:33 |
+| 30 | 24 Dec | The rank in the corner should look better: a dark strip like the health display, bright for a few seconds when it changes | 24 Dec, 01:33 |
+| 29 | 24 Dec | Map: the floor could not be changed: each player has a map of his own now, D-pad changes his floor only. Y (legend) also closed the map again at once | 24 Dec, 01:33 |
+| 28 | 24 Dec | Map: somebody else moved it: only the reader's own sticks count now | 24 Dec, 01:33 |
+| 27 | 24 Dec | Map: only one player could have it open: now everybody at the same time, each with his own place, zoom and floor | 24 Dec, 01:33 |
+| 26 | 23 Dec | Turning 3D previews in the weapon screens were in the wrong place with the larger menus | 24 Dec, 01:33 |
+| 25 | 23 Dec | Results page after a level is crowded: names once at the top, below them only figures, one column per player | 24 Dec, 01:33 |
+| 24 | 23 Dec | Choosing controllers at the start of a level instead of pressing Start: a screen asks player after player to press a button, only if somebody has no controller yet and one is free (tried with pretend controllers) | 24 Dec, 01:33 |
+| 22 | 23 Dec | Two players shove the same person: afterwards they could not use anything | 24 Dec, 01:33 |
+| 21 | 23 Dec | Players invisible in sniper scopes | 24 Dec, 01:33 |
+| 20 | 23 Dec | Players 2-4 could not use the propane tank (Flatline) | 24 Dec, 01:33 |
+| 19 | 23 Dec | Other players were not searched properly | 24 Dec, 01:33 |
+| 18 | 23 Dec | Walls and ceilings missing or white while another player is in a cut scene or in first person. Still to be tried: only one player in first person, seen from the other views | 24 Dec, 01:33 |
+| 17 | 23 Dec | Aim is off in first person | 24 Dec, 01:33 |
+| 16 | 23 Dec | Not everybody could start a cut scene | 24 Dec, 01:33 |
+| 15 | 23 Dec | Cut scene played for everybody (Curtains Down): now only for the one who starts it | 24 Dec, 01:33 |
+| 14 | 23 Dec | Red picture of a dying player on the other views; can also be switched off | 24 Dec, 01:33 |
 | 13 | 23 Dec | Everybody was teleported when one climbed a pipe | 23 Dec, 22:22 |
 | 11 | 23 Dec | Suspicion bar went past its end | 23 Dec, 22:22 |
 | 10 | 23 Dec | All controllers steered player 1; swapping controllers while playing | 23 Dec, 22:22 |

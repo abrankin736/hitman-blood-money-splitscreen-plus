@@ -547,3 +547,38 @@ Every cause below was found in the guide first and then checked in the PC progra
 | flat8 | player 3 injects the agent and phones | plays in his view only |
 
 New test steps (src/play.h): `leave`, `do`, `acts`, `shove`, `walk ... all`. `playon=2`: the script plays inside a run that goes through the menus (`tools/ends.sh`). Close-up actions need the body turned, not only the camera: `turn`, then a short `walk 0.18 0 1`.
+
+## 24 December: the crash after restarts, one map each, results as a table
+
+Every report of the players has a number in `REPORTS.md`. Theirs was the build of commit b2e8b4a.
+
+- **Crash after a restart or at the end of a level: not reproduced.** Tried with exactly their build (runs war2, gun1): gunfights, real deaths by guards, seven restarts from the menu, 2560 x 1440, full screen, 8x AA, sound, scenes. No crash. A crash seen in war1 was the test bot's own fault (a stale goal in `src/hunt.h`). What a test here cannot have: real controllers with rumble, Steam's overlay, other people's hands.
+- **Clean-up when a level is left (observed, fixed; `ForgetAll` in split.cpp).** After a restart about 150 of the mod's notes about people still pointed into the old level (left1), among them guards, scripts and who had hurt whom. The game hands the same memory out again, so a note can then lead to something else. Now everything about people, guards and scripts is forgotten. `leftovers=1` lists what is left (`src/leftover.h`). Whether this was their crash is not proven.
+- **Stores of fixed size (guide: `ZPoolAllocator`; `src/pools.h`).** Six stores hold sounds, moves, items and so on for one player; when one is full the game stops itself (int 3) and goes on with nothing. Never full in a test (highest: items, 78 % in M10), but the mod gives them three times the room at the first level change (`stores=0`: not) and writes STORE FULL into the log.
+- **Crash reports (`src/crash.h`).** Folder "crash reports" beside the game: text and small dump, written at the first real fault; the usual place for this, the filter for unhandled exceptions, is never reached in this game. Also for a freeze of more than 20 s (not tested). Test steps `crash`, `freeze`.
+- **One map for each reader (`src/maps.h`; off: `maps=0`).** The game has one map object. What belongs to a reader is what lies between +0x20C and +0x2B4 (guide: `m_v2MapPosition` to `m_pLastMap`), where the map's cameras stand and the floor they look at; each reader has a copy that is put in place for his turn and for his view. The first one opens the window and the last one closes it, whoever comes in between only gets what `OnWindowOpen` does to 47 himself. `ZOSD::ShowMap` (0x660430) is where both start. Not possible: while somebody looks through a scope (its second camera is switched by the window), and the list of floors (A) with more than one reader.
+- **Map moved by somebody else (derived; off: `mappad=0`).** The game reads the map's sticks from "gc", the first controller it finds. Now only from the reader's own.
+- **Y in the map (observed, fixed).** Legend when pressed, "back" when let go: the map closed at once. For everybody, since the beginning.
+- **Vibration (observed in the code, fixed).** Pointing shook everybody else's controller, on purpose; the heartbeat of an alarmed guard who had met nobody went to everybody. The suspicion bar still shows such a guard to all, as before.
+- **Results page.** A page of the game holds 44 elements (check at 0x56AD46); more, and the last ones are missing, "Continue" too (ends6). So the columns are drawn by the mod, in the page's own measure. The page is known by its table 0x780A84 and is open while +0x8C is set.
+- **Two sizes instead of one (wish 34).** `uiscale` for menus (`UiScale()`), `hudscale` for the display (`HudScale()`): 0 the game's own, 1 fits the screen, 2 and 3 larger (menus x1.2 and x1.4, display x1.25 and x1.5 on top of it). More than 1.4 cuts the title of the profile page off (observed, size2; the menus are 640x480 for a 1024x768 screen). The mod's own words follow (`OvScale`).
+- **The rank goes with the display (wish 35).** Guide: `ZOSD::DrawBufferViewUpdate` draws nothing when `m_bDrawOSD` is off (PC +0x12; `g_lShowOsd` 0x8031D0), nothing but subtitles during a scene, and no bottom part (`m_bDrawBottomOSD`, PC +0x19) while there are subtitles. `HudSeen()` reads these after each view: `HudLow(v)` for the rank, `HudTop(v)` for names and the contract mark.
+- **Previews in the weapon screens (observed, fixed; off: `previews=0`)**: `hPreview` in `src/res.h`, two places in the program (0x67DE8B details, 0x689DE7 upgrades).
+
+| Run | What | Result |
+|---|---|---|
+| war2, gun1 | their build: fights, deaths, restarts, as on their PC | no crash |
+| left1, left2 | what still points into the old level; old, new | about 150; none that matter |
+| pool1, poM10, poM13 | fill of the stores | empty after each restart, at most 78 % |
+| crsh2 | a crash on purpose | both files written |
+| ends7 | Flatline left in the middle of a gunfight, sound and scenes on | results, newspaper, next mission |
+| ends10 | results page, on to the next page and back | four columns and the team, buttons work |
+| map1, map2 | three readers: other floors, legend, sticks, B, Start | each his own; the last one closes it |
+| st1 | Start pressed by somebody else while two read | maps away, pause menu opens |
+| prev1, prev2 | weapon details, upgrades, 1920 x 1080 | inside their frames |
+| war4 | four gunfights, four deaths and restarts, some with maps open | no crash |
+| size1, size3, page1 | menus at the largest step, main menu to results page, options | all inside the screen |
+| size2, size4, size5 | display at the largest step, four, two and one player | right place, rank above the health display |
+| hide1, hide2 | scene of player 2, pause, death of player 3 | rank and names go and come back with the display. Subtitles: by the guide only, none came up |
+| con11 | contracts, map open, end of the round, next round | marks and points as before |
+| asg1, asg2 | `sdltest=1`: four pads at the start of a mission | the screen opens by itself, each gets the pad he pressed; unplugged, replaced, given out anew |

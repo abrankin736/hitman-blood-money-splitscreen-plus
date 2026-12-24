@@ -12,7 +12,7 @@ static int* __fastcall hModes(u8*, void*) {
 // The words behind the size: the game knows four shapes ("16:9"), put into the text at 0x6952C2. Ours are worked out from the size, so 3440x1440 says 21:9.
 static void __cdecl hModeText(void* out, const char* form, int w, int h, const char*) { static const struct { float r; const char* t; } S[] = { { 4 / 3.0f, "4:3" }, { 1.25f, "5:4" }, { 16 / 9.0f, "16:9" }, { 1.6f, "16:10" }, { 64 / 27.0f, "21:9" }, { 32 / 9.0f, "32:9" }, { 1.5f, "3:2" } }; const char* best = 0; float off = 0.03f, r = (float)w / h; for (auto& s : S) if (fabsf(s.r / r - 1) < off) off = fabsf(s.r / r - 1), best = s.t;
     auto put = (void(__cdecl*)(void*, const char*, ...))0x5A4400; if (best) put(out, form, w, h, best); else put(out, "%ix%i", w, h); }
-static bool ScaleUi() { return OptNum(O_UISCALE) == 1; }
+static int SizeOf(bool hud) { return OptNum(hud ? O_HUDSCALE : O_UISCALE); }
 // The turning picture of a weapon (its details and its upgrades) is a camera of its own that draws into a rectangle on the screen (guide: ZMenu3DCam::SetViewPort, PC 0x568820, two callers). With a bigger interface the window round it grew and the picture stayed small in its old place.
 // Now the rectangle grows with it, round the middle of the screen like everything else in the menus. previews=0: as before.
 static void __fastcall hPreview(void* t, void* e, const float* at, const float* size) {

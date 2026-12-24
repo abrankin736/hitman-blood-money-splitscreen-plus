@@ -149,8 +149,9 @@ static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views 
     return best;
 }
 // Size of the display. The game lays it out in dots, so at 2560x1440 it is tiny. Every piece is made bigger where it is handed to the draw buffer (hSprites). The menus are made for 1024x768 and only moved to the middle of a bigger screen; they go the same way.
-static bool ScaleUi(), MenuUp(); static bool g_mission;      // a mission's level is loaded, not the main menu
-static float UiScale() { int* s = (int*)(*(u8**)0x81F820 + 0x84); float k = min(s[0] / 1024.0f, s[1] / 768.0f); return k > 1 && ScaleUi() ? k : 1; }
+static bool MenuUp(), HudLow(int v), HudTop(int v); static int& FilmCount(); static bool g_mission;      // a mission's level is loaded, not the main menu
+static float FitScale() { int* s = (int*)(*(u8**)0x81F820 + 0x84); return max(1.0f, min(s[0] / 1024.0f, s[1] / 768.0f)); } static int SizeOf(bool hud);      // options: 0 the game's own size, 1 fits the screen, 2 and 3 larger still (wish of the players)
+static float Larger(bool hud) { int k = SizeOf(hud); return k == 3 ? (hud ? 1.5f : 1.4f) : k == 2 ? (hud ? 1.25f : 1.2f) : 1; } static float UiScale() { return SizeOf(false) ? FitScale() * Larger(false) : 1; } static float HudScale() { return SizeOf(true) ? FitScale() * Larger(true) : 1; }      // menus; display while playing
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
 typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
 static bool CamerasReady(u8* draw) {      // the game's own walk, which crashes (0x4B0267) on a camera that is on but has no draw record yet
@@ -601,7 +602,7 @@ static void PlayersWant() { int n = max(1, min(MAXP, OptNum(O_PLAYERS))); if (n 
 static void InsteadOf(char* name) {      // test (instead=M04): the first mission chosen in the menu is that one, so that the whole way through results, newspaper and the next mission can be tried with it
     static char to[8]; static int state; if (!state) { state = 1; char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "instead", "", to, sizeof to, f); if (to[0] != 'M' || strlen(to) != 3) state = 2; }
     if (state == 1 && !_strnicmp(name, "M01\\M01_MAIN", 12)) { state = 2; memcpy(name, to, 3); memcpy(name + 4, to, 3); Log("test: %s instead of mission 1", to); } }
-static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { InsteadOf((char*)sc + 2); strncpy_s(g_scene, (char*)sc, _TRUNCATE); const char* at = strstr((char*)sc + 2, "\\M"); g_mission = at && at[2] >= '0' && at[2] <= '9'; if (g_mission) for (const char* k = at; *k; k++) if (!_strnicmp(k, "premission", 10) || !_strnicmp(k, "postmission", 11) || !_strnicmp(k, "_News", 5)) g_mission = false;      // briefing and weapons before a mission, results and newspaper after it are menus
+static void __fastcall hSceneChange(void* t, void* e) { u8* sc = *(u8**)((u8*)t + 0x24); if (sc && sc[0]) { InsteadOf((char*)sc + 2); g_scene[0] = g_scene[1] = 1; strncpy_s(g_scene + 2, sizeof g_scene - 2, (char*)sc + 2, _TRUNCATE); const char* at = strstr((char*)sc + 2, "\\M"); g_mission = at && at[2] >= '0' && at[2] <= '9'; if (g_mission) for (const char* k = at; *k; k++) if (!_strnicmp(k, "premission", 10) || !_strnicmp(k, "postmission", 11) || !_strnicmp(k, "_News", 5)) g_mission = false;      // briefing and weapons before a mission, results and newspaper after it are menus
     g_loading = true; g_changes++; Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2); if (sc[1]) MemLine("before the level is left"); g_memDue = true; CrashAgain(); LetGo("level change"); PlayersWant(); } oSceneChange(t, e); }
 // ---- everything that happens to a player from outside (hits, bites, orders) must find him as the current 47 ----
 typedef int(__fastcall* Command_t)(void*, void*, u32, void*); static Command_t oCommand; static float Health(u8* p);      // ZHitman3 slot 0x164 (ClassCommand)
@@ -965,18 +966,21 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
     float q[3] = { p[0], p[1], p[2] }, b[9]; for (int k = 0; k < 9; k++) b[k] = m[k] * g_zoom;
     for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]) * (k ? 1 : g_edgeX), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
 }
+// What the mod itself writes on the picture goes away with the game's own display (wish of the players). Guide: ZOSD::DrawBufferViewUpdate leaves out everything when the display is off (PC +0x12; death, briefing, fades) or a scene runs, and the bottom part (health, weapon) also while there are subtitles (+0x19).
+static LONG g_hudLow[MAXP + 1], g_hudTop[MAXP + 1]; static bool HudLow(int v) { return g_frame - g_hudLow[v] <= 1; } static bool HudTop(int v) { return g_frame - g_hudTop[v] <= 1; }
+static void HudSeen(u8* o, int v) { if (!*(int*)0x8031D0 || !o[0x12] || FilmCount()) return; g_hudTop[v] = g_frame; if (o[0x19]) g_hudLow[v] = g_frame; }
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*); static Hud_t oHud;      // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     u8* o = (u8*)t; P[g_side].huds++; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, crop = two && g_views == 2;
-    static float hud = Ini("hud", 160) / 100.0f; float big = UiScale() * (two && !crop ? hud : 1); bool grid = big > 1; static int lines; static u8* linesOf; int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
+    static float hud = Ini("hud", 160) / 100.0f; float big = HudScale() * (two && !crop ? hud : 1); bool grid = big > 1; static int lines; static u8* linesOf; int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48; if (linesOf != o) { linesOf = o; lines = W - 48; }
     if (lines != want) { lines = want; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, want); } }      // subtitles
     static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); auto zoom = [&] { if (!grid) return; void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_edgeX = crop ? 0.5f : 1; g_zoom = big; } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } };
-    if (!two) { zoom(); bool r = oHud(t, e, buf, cam); g_zoom = 0; return r; }
+    if (!two) { zoom(); bool r = oHud(t, e, buf, cam); g_zoom = 0; HudSeen(o, 0); return r; }
     if (g_side > 1) ((Void1_t)0x661140)(o, 0);      // compass: reads the camera, which is this player's during his view
     ((void(__fastcall*)(void*, void*, int))0x661860)(o, 0, (int)max(0.0f, Health(P[g_side].geom))); if (g_guardFix) ShowBar(o, g_side);
     static const int LEFT[] = { 0x40, 0x394, 0x3A0, 0x42C, 0x1B0, 0x1C4, 0x1D8, 0x1EC }, RIGHT[] = { 0x80, 0x8C, 0x10C, 0x118, 0x124, 0x130, 0x144, 0x150 }; float keep[16]; int n = 0, by = crop ? W / 4 : 0;
     for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
-    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
+    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; bool r = oHud(t, e, buf, cam); g_inHud = false; g_zoom = 0; HudSeen(o, g_side); UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
 }
 // The mouse pointer (guide: ZWINDOWS::SetMousePos, PC slot 0x298): the game keeps it on the screen; with bigger menus only the middle of its plane is seen, so it is kept there.
 typedef u32(__fastcall* Mouse_t)(void*, void*, float*); static Mouse_t oMouse;

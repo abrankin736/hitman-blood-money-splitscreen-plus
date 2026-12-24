@@ -29,7 +29,7 @@ static int PadMissing(int p) {      // 1: he has none yet, 2: his is gone. Playe
 static void SwapAtStart() {
     static char done[80]; static DWORD since; DWORD t = GetTickCount(); if (!Opt(O_SWAPSTART) || g_want < 2 || g_n < g_want || g_naming || Paused() || (g_bot && !Ini("sdltest", 0))) { since = 0; return; } if (!strcmp(done, g_scene)) return;
     if (!since) since = t; if (t - since < 700) return; strcpy_s(done, g_scene); int miss = 0, spare = 0; for (int p = 2; p <= g_n; p++) miss += g_dev[p] < 0 || !RawOf(g_dev[p]).ok; for (int i = 0; i < DEVS; i++) spare += RawOf(i).ok && g_twin[i] < 0 && !PadTaken(i);
-    Log("controllers at the start of '%s': %d players without one, %d free", g_scene, miss, spare); if (miss && spare) SwapStart(); }
+    Log("controllers at the start of '%s': %d players without one, %d free", g_scene + 2, miss, spare); if (miss && spare) SwapStart(); }
 static bool PadsAsk() { if (g_n < 2 || Paused()) return false; for (int p = 1; p <= g_n; p++) if (PadMissing(p)) return true; return false; }
 static void PadsText(int W, int H) {
     if (!PadsAsk() || !g_two) return; bool spare = false; for (int i = 0; i < DEVS; i++) spare |= RawOf(i).ok && !PadTaken(i);

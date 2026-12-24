@@ -28,7 +28,7 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | D-pad left or right | second use of the item, such as the scope |
 | D-pad up, down | zoom |
 | Left stick held down, right stick pressed | throw, first person |
-| Left bumper | map with everybody's name in his colour (left stick moves it, right stick zooms, B closes it) |
+| Left bumper | map, one for each player at the same time, with everybody's name in his colour (left stick moves it, right stick zooms, D-pad changes the floor, Y shows the legend, B closes it); held: point at something for the others |
 | Left bumper held; F or the middle mouse button on the keyboard | points at whoever or whatever you look at: a mark in your colour for eight seconds, for everybody |
 | Start, Back | pause menu, briefing |
 | Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
@@ -80,8 +80,9 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Red screen when dying | on | off: no red and smeared picture while a player goes down |
 | Simpler shadows when slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
-| Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs |
-| Interface size | Scaled to screen | menus, health, weapon, compass and prompts grow with the resolution; "Original" keeps the game's own size. The map stays as it is |
+| Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs. It goes away whenever the game hides that display (cutscenes, subtitles, death) |
+| Menu size | Scaled to screen | menus, weapon screens and results grow with the resolution. "Large" and "Largest" go further, up to the full height of the screen; "Original" keeps the game's own size. The map stays as it is |
+| In-game display size | Scaled to screen | the same four steps for health, weapon, compass, prompts and what the mod writes on the picture |
 
 **Resolutions:** Graphics > Render options > Screen resolution lists every size the graphics driver offers from 800x600 up. The game itself only knows 16 sizes from 2006 and leaves out 2560x1440 and all ultrawide ones, for example.
 
