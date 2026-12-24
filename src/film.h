@@ -6,7 +6,12 @@
 struct Film { u8 *cam, *ev; int who; bool off; }; static Film g_film; static int g_filmWho, g_filmTest; static u8* g_filmEv; static Guard* g_filmMan; static u8* g_films[32]; static int g_filmN;
 static int& FilmCount() { return *(int*)(*(u8**)(*(u8**)0x81F820 + 0x97C) + 0x300); }
 static void FilmTurn(int who) { if (g_film.cam) FilmCount() = who == g_film.who; }
-static void FilmForget() { g_film = {}; g_filmWho = 0; g_filmEv = 0; g_filmN = 0; g_filmMan = 0; }
+// The window with the count lives longer than a level (guide: CutSequence2, the destructor of the scene's camera does nothing). With one 47 nobody dies during a scene; with several a level can be left while one runs (report 63: restart after a death).
+// Then the count, the scene's camera in the window's list and the camera as the ear of the sound stay behind, all of a level that is gone. So the camera is switched off first, by the game's own order, while everything still exists.
+// A precaution (derived): run fe2 (filmend=0) went through such a restart without a crash or a visible fault.
+static u8* g_filmOn[8]; static int g_filmOns; static Command_t oFilmCam;
+static void FilmNote(u8* ev, bool on) { for (int k = 0; k < g_filmOns; k++) if (g_filmOn[k] == ev) { if (!on) g_filmOn[k] = g_filmOn[--g_filmOns]; return; } if (on && g_filmOns < 8) g_filmOn[g_filmOns++] = ev; }
+static void FilmForget() { g_film = {}; g_filmWho = 0; g_filmEv = 0; g_filmN = 0; g_filmMan = 0; g_filmOns = 0; }
 static void FilmView(int side) {      // side 0: after the view
     if (!g_film.cam) return; static u32 had; u32 &m = *(u32*)(CamGeom() + 0x2C), &c = *(u32*)(g_film.cam + 0x2C); if (!side) { if (g_film.off) m |= had; g_film.off = false; c |= 0x20; return; }
     if (side == g_film.who) { had = m & 0x20; g_film.off = true; m &= ~0x20u; c |= 0x20; } else c &= ~0x20u; }
@@ -17,7 +22,7 @@ static int FilmWho(void* data) {      // whose scene is it? The one who stands w
     if (g_filmTest) { int w = g_filmTest; g_filmTest = 0; return w; } if (g_n < 2 || !Opt(O_OWNFILM) || !data || !Readable(data, 4) || !*(u32*)data || strstr(g_scene, "\\M13")) return 0;
     u8* a = ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)data); int now = IndexOf(Current().ptr), best = max(1, now); if (a && *(u32*)a == 0x795334) { if (Guard* g = GuardOf(a)) if (g->talks && g->talks == g->who && (!g->hush || GetTickCount() - g->hush < 4000)) return g->who; float p[3], q[3], most = 1e12f; WorldPos(a, p); for (int i = 1; i <= g_n; i++) { WorldPos(P[i].geom, q); float d = Gap(p, q); if (i == now) d *= 0.67f; if (Fit(i) && d < most) most = d, best = i; } } return best; }
 static void FilmMan(void* data, int w) { g_filmMan = 0; u8* a = data && Readable(data, 4) ? ((u8*(__cdecl*)(u32))0x4E5110)(*(u32*)data) : 0; if (!a || *(u32*)a != 0x795334) return; if (Guard* g = GuardOf(a)) { if (g->who != w) Turn2(g, w, 0); g->talks = w; g->hush = 0; g_filmMan = g; } }      // he deals with nobody else until it is over: what he hands over at the end goes to the right one
-static Command_t oFilmOrder, oFilmCam; static Void1_t oFilmFrame;
+static Command_t oFilmOrder; static Void1_t oFilmFrame;
 static bool FilmBusy(u8* ev) { return ev[0x58] || ev[0x6C] || ev[0x6D]; }      // plays, or waits for its sound
 static int __fastcall hFilmOrder(u8* ev, void* e, u32 msg, void* data) {
     msg &= 0xFFFF; bool start = msg && msg == *(unsigned short*)(ev + 0x38), end = msg && msg == *(unsigned short*)(ev + 0x34); if (g_n < 2 || !(start || end)) return oFilmOrder(ev, e, msg, data); int r = 0; const char* name = GeomName(*(u8**)(ev + 0x24));
@@ -29,13 +34,20 @@ static void __fastcall hFilmFrame(u8* ev, void* e) {
     bool known = false; for (int i = 0; i < g_filmN; i++) known |= g_films[i] == ev; if (!known && g_filmN < 32) { g_films[g_filmN++] = ev; Log("scene %d of this level: '%s'", g_filmN, GeomName(*(u8**)(ev + 0x24))); }
     if (g_n > 1 && g_filmWho && ev == g_filmEv && (ev[0x6C] || ev[0x6D])) AsPlayer(g_filmWho, [&] { oFilmFrame(ev, e); }); else oFilmFrame(ev, e); }
 static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
-    msg &= 0xFFFF; bool on = msg && (msg == *(unsigned short*)(ev + 0x34) || msg == *(unsigned short*)(ev + 0x30)), off = msg && msg == *(unsigned short*)(ev + 0x32); int r = 0; if (g_n < 2 || !g_cam || !(on ? g_filmWho != 0 : off && g_film.ev == ev)) return oFilmCam(ev, e, msg, data);
+    msg &= 0xFFFF; bool on = msg && (msg == *(unsigned short*)(ev + 0x34) || msg == *(unsigned short*)(ev + 0x30)), off = msg && msg == *(unsigned short*)(ev + 0x32); int r = 0; if (on || off) FilmNote(ev, on);
+    if (off && FilmCount() < 1 && g_film.ev != ev) { Log("scene camera '%s' goes off with a count of %d, set to 1", GeomName(*(u8**)(ev + 0x24)), FilmCount()); FilmCount() = 1; }      // below zero the game stops itself (int3 at 0x543BAF)
+    if (g_n < 2 || !g_cam || !(on ? g_filmWho != 0 : off && g_film.ev == ev)) return oFilmCam(ev, e, msg, data);
     if (off) { int w = g_film.who; AsPlayer(w, [&] { FilmCount() = 1; g_film = {}; r = oFilmCam(ev, e, msg, data); }); return r; }      // the game counts down itself and may start the next one at once
     void* win = *(void**)(*(u8**)0x81F820 + 0x97C); void* tab = ((void*(__fastcall*)(void*, void*))(*(u32**)win)[0x7C / 4])(win, 0); u8* was[16]; int n = 0; if (tab) { u32* vt = *(u32**)tab; u32 run[8] = {}; typedef u32(__fastcall* Run_t)(void*, void*, void*); ((Run_t)vt[0x50 / 4])(tab, 0, run); u32 ref = ((Run_t)vt[0x60 / 4])(tab, 0, run);
         for (int k = 0; run[0] && k < 40; k++, ref = ((Run_t)vt[0x60 / 4])(tab, 0, run)) { u8* g = ((u8*(__cdecl*)(u32))0x4E5110)(ref); if (g && (*(u32*)(g + 0x2C) & 0x20) && n < 16) was[n++] = g; } }
     int w = g_filmWho; AsPlayer(w, [&] { r = oFilmCam(ev, e, msg, data); }); g_film = { *(u8**)(ev + 0x24), ev, w, false }; for (int i = 0; i < n; i++) *(u32*)(was[i] + 0x2C) |= 0x20; FilmTurn(g_player);
     if (void* snd = *(void**)(*(u8**)0x81F820 + 0xB0C)) { u32* vt = *(u32**)snd; ((void(__fastcall*)(void*, void*, void*))vt[0xB8 / 4])(snd, 0, *(void**)(ev + 0xA8)); ((void(__fastcall*)(void*, void*, void*))vt[0xC0 / 4])(snd, 0, CamGeom()); }
     Log("scene camera '%s' is on, only in the view of player %d; %d other cameras stay on", GeomName(g_film.cam), w, n); return r; }
+static __declspec(noinline) void FilmOff1(u8* ev) { hFilmCam(ev, 0, *(unsigned short*)(ev + 0x32), 0); } static bool FilmOff(u8* ev) { __try { FilmOff1(ev); return true; } __except (1) { return false; } }
+static void FilmEnd() {      // the level is being left and still whole
+    static int on = Ini("filmend", 1); if (!on || g_n < 2) return; for (int guard = 0; g_filmOns && guard < 8; guard++) { u8* ev = g_filmOn[g_filmOns - 1]; g_filmOns--; if (!Readable(ev, 0xB0) || !*(u8**)(ev + 0x24)) continue; int w = g_film.ev == ev ? g_film.who : 0; Log("the level is left during a scene of %s%d: its camera goes off first (count %d)", w ? "player " : "everybody, ", w, FilmCount());
+        *(u8**)(ev + 0x84) = 0; if (!FilmOff(ev)) Log("the scene's camera could not be switched off"); }      // +0x84: whom it tells that it is over, so that the next part would start
+    if (FilmCount()) { Log("scenes: count %d set to 0", FilmCount()); FilmCount() = 0; } }
 static bool FilmStart(int k, int who) { if (k < 1 || k > g_filmN) return false; u8* ev = g_films[k - 1]; g_filmTest = who; u32 ref = P[who].ref; hFilmOrder(ev, 0, *(unsigned short*)(ev + 0x38), &ref); return true; }      // for tests
 // The scripts ask who owns a thing, and mean one certain thing: the coat ticket with which player 1 starts (guide: M03_M03_Wardrobeguard). The others have the same one, a copy (Share): if it is player 1's and the script is dealing with somebody who has one too, it is his.
 typedef u32(__cdecl* Owner_t)(u32); static Owner_t oOwner;

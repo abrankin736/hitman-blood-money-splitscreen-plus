@@ -20,10 +20,10 @@ static float Between(int a, int b) { float p[3], q[3]; WorldPos(P[a].geom, p); W
 static void RedFrame() {
     static u8* ev; static float fps; static u32 was; u8* a = *(u8**)(P[1].geom + 0x1414); if (!a) return; float& rate = *(float*)(a + 0xB8); if (a != ev) { ev = a; fps = rate; was = 0; }
     u32 on = 0; int first = 0; for (int i = 1; i <= g_n; i++) if (Dying(i) && P[i].geom[0x1418]) { on |= 1 << i; if (!first || *(int*)(P[i].geom + 0x13F8) < *(int*)(P[first].geom + 0x13F8)) first = i; }
-    if (on) rate = fps * g_stand[first].time / *(float*)(P[first].geom + 0x1408); else if (was) rate = fps;
+    if (on) rate = fps * g_stand[first].time / *(float*)(P[first].geom + 0x1408) * (g_save[first].by ? 0.02f : 1); else if (was) rate = fps;
     if (on != was && on) { float since = (*(int*)(*(u8**)0x81F820 + 0x48) - *(int*)(P[first].geom + 0x13F8)) / 1024.0f - 0.5f; ((void(__fastcall*)(void*, void*, float))0x537B00)(a, 0, max(0.0f, since)); Log("red picture: player %d, %.1f s in, speed %.1f of %.1f", first, since, rate, fps); } was = on; }
 static void DyingFrame() {      // once a frame
-    static DWORD last; DWORD now = GetTickCount(); float dt = min(0.1f, (now - last) / 1000.0f); last = now; WatchFrame(); if (g_n < 2) return;
+    static DWORD last; DWORD now = GetTickCount(); float dt = min(0.1f, (now - last) / 1000.0f); last = now; static int clock; int tick = *(int*)(*(u8**)0x81F820 + 0x48), passed = tick - clock; clock = tick; if (passed < 0 || passed > 1024) passed = 0; WatchFrame(); if (g_n < 2) return;
     for (int i = 1; i <= g_n; i++) { u8* g = P[i].geom; float &speed = *(float*)(g + 0x1404), &time = *(float*)(g + 0x1408); auto& own = g_stand[i];
         if (own.geom != g) { own = { g, speed, time }; g_save[i] = { 0, 0 }; g_revived[i] = 0; if (i > 1) *(u8**)(g + 0x1414) = *(u8**)(P[1].geom + 0x1414); if (i == 1 || speed != 0.2f || time != 2) Log("last stand of player %d: speed %.2f, %.1f s", i, speed, time); }
         static bool was[MAXP + 1]; bool is = Dying(i); if (is != was[i]) { was[i] = is; g_save[i] = { 0, 0 }; if (!is) for (int j = 1; j <= g_n; j++) if (Dying(j)) P[j].geom[0x1418] = 0;      // the red picture was stopped for all: his last stand starts it again
@@ -32,8 +32,9 @@ static void DyingFrame() {      // once a frame
         { bool help = false; for (int j = 1; j <= g_n; j++) help |= Fit(j); float most = (own.speed > 0 ? own.time / own.speed : own.time) * speed; if (!help && time > most) { time = most; Log("player %d: nobody is left to help, %.1f s remain", i, DyingLeft(i)); } }      // all are down: the game's own time (10 s), nobody has to wait for the rest of the 20
         if (!is || !RevivesLeft(i) || Paused()) continue; auto& s = g_save[i];
         if (s.by && (!Fit(s.by) || Between(i, s.by) > SAVE_NEAR * 1.3f)) { Log("player %d stops saving player %d", s.by, i); s = { 0, 0 }; }
-        for (int j = 1; j <= g_n && !s.by; j++) if (j != i && now - g_acted[j] < 300 && Fit(j) && Between(i, j) < SAVE_NEAR) { s = { j, 0 }; Log("player %d begins to save player %d", j, i); }
-        if (s.by && (s.done += dt) >= SAVE_TAKES) { int by = s.by; s = { 0, 0 }; g_revived[i]++; AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, *(float*)(P[i].geom + 0xFA8) * SAVE_HEALTH, false); }); *(int*)(P[i].geom + 0x140C) = 0;      // with head shots counted the next time would be death at once
+        for (int j = 1; j <= g_n && !s.by; j++) if (j != i && now - g_acted[j] < 300 && Fit(j) && Between(i, j) < SAVE_NEAR) { s = { j, 0 }; Log("player %d begins to save player %d, who has %.1f s left", j, i, DyingLeft(i)); }
+        if (s.by) *(int*)(g + 0x13F8) += passed;      // while somebody is at him his time stands still (wish of the owner, 24 December)
+        if (s.by && (s.done += dt) >= SAVE_TAKES) { int by = s.by; Log("player %d still had %.1f s", i, DyingLeft(i)); s = { 0, 0 }; g_revived[i]++; AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, *(float*)(P[i].geom + 0xFA8) * SAVE_HEALTH, false); }); *(int*)(P[i].geom + 0x140C) = 0;      // with head shots counted the next time would be death at once
             Log("player %d has saved player %d (%d left): health %.0f, game speed %.2f", by, i, RevivesLeft(i), Health(P[i].geom), *(float*)(*(u8**)0x81F820 + 0xB28)); } }
     RedFrame(); }
 static void DyingText(int W, int H) {
