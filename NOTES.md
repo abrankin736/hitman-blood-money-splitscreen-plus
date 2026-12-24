@@ -680,3 +680,37 @@ Every report of the players has a number in `REPORTS.md`. Theirs was the build o
 | slb, slb2, bom1 | bomb of player 2, saved, loaded, set off | his again, explodes as his. The trigger has to be held 0.4 s or more: 0.2 s does nothing |
 | bl1, bl4 | M04, the same puddle with one and four players | the same, whole and matt |
 | sp1, sp4, sp5, sp6 | M04, splashes all round, one and four players | see report 41 above |
+
+## 24 December, afternoon: memory test, second audit against the guide
+
+- **Memory test (`src/heap.h`, setting `heapcheck=`, only for tests).** All memory of the game is taken at 0x446510 and given back at 0x4465E0. 1: what is given back is filled with DD and kept for a while (`heaphold=160` MB); 2: fresh memory is filled with CD; 3: both. Reports writing after giving back, writing past the end, giving back twice, and names the piece a crash points into, with who made it and who gave it back. Costs hardly any speed (60 frames with four players).
+- **Copies with old contents (observed, fixed; `src/pools.h`, off: `eventzero=0`).** The things attached to a 47 ("events": his marker on the map and about 80 others) are copied with him. For most of them "copy the values" does nothing (slot 0x48 = 0x57B600), because the original never copies a 47. So a copy keeps what lay in that memory (0x4610C0; guide: `ZEventBuffer::AllocEventRam`). With CD in it, player 2 could not be made in M03 (0x6633F8, kind of map sign) and M04 (0x462B4E from 0x57C81D, a reference), and the game crashed within a moment. Now the memory is emptied first.
+  - **Not proven to be the crash of the players.** In plain runs without the fix 61 of 79 pieces held something old, at the first start as well as after a restart, but the map sign was 0 every time (ez1, ez4).
+- **A copy that fails** used to leave a half-made 47 behind; the game crashed within a frame (hh2, hh3, the old load9). Now what he entered is taken back and the level starts again, twice at most (`LevelAgain`; test step `badspawn`).
+- **Four helpers compared our code with the guide.** Full reports: scratchpad `audit24` (not in the repo). Checked in the PC program, then fixed:
+
+| What | Where | Off |
+|---|---|---|
+| Blood trail: two players dragging at once write behind the fifth drop; behind the fifth trail that is a crash (0x5DBE78) | `blood.h`, byte 0x5DBE18 | `trailend=0` |
+| The list of things to draw was never cleaned up while the last view is left out (its player is dead and watches somebody) | `CleanLate` | `cleanlate=0` |
+| Rows of the options pages were kept after the menu was gone | `RowsForget` in `menu.h` | - |
+| Look speed while zoomed in (0x801B20) was one for all | `SwitchTo` | `zoomown=0` |
+| "Is he on the net of paths?" (0x800A2F) was one for all | `SwitchTo` | `netown=0` |
+| When a guard leaves a fight, the one who takes his place in the list got his target (0x654EF0) | `hFightOut` | `fightlist=0` |
+| A guard who hears a colleague shoot at players 2-4 did not join in | `hSend` | `hearfight=0` |
+| An order to a player while the mod deals with another one ran with the wrong current 47 | `hCommand` | - |
+| Deaths as a scene (M02, M11) were ignored once somebody was dead ("if everyone dies") | `hFail` | - |
+| Saved while a player was dead: he came back standing without health | `saves.h`, `Kept.dead` | - |
+| A save loaded with one player was used again at a later start with four | `LoadOver` | - |
+
+- Checked and in order: the way a level is left (nothing old is used, nothing given back twice), numbers of arguments of all hooks, threads, resets of the graphics device, suit pictures, the fight list's 50 places.
+
+| Run | What | Result |
+|---|---|---|
+| hh1 | M03, one player, `heapcheck=3` | no fault: the game itself is clean |
+| hh2, hh3 | M03, M04, four players, before the fix | copying player 2 fails, crash |
+| hh4, hh5 | the same with the fix, two deaths and restarts each | no fault |
+| ez0, ez1, ez4 | without the fix, plain memory | no crash; old contents in 61 of 79 pieces |
+| dead7 | two players, player 2 dead, `fails=1` | cleaned up again every frame; the fight list keeps the right target |
+| all_M02, all_M05 | fight, death, restart, scene, `heapcheck=3` | no fault |
+| all_M00, all_M06 | same | **no use:** M00 waits at its first text box; M06 loaded too slowly for the restart |

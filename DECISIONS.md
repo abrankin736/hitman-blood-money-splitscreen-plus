@@ -107,3 +107,9 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Contracts: the point for stopping the marked player is only given when a player did it, not when a guard did.
 - Limited revives: how many are left is not kept in saves.
 - Reviving: holding the Use button works as well as tapping it.
+
+## Answers of the owner, 24 December, afternoon
+
+- Decisions 12 to 16 and everything under "Chosen while building the second round": all kept.
+- Low frame rate in the M02 fight: this PC is slow, it was fine on the other one. Nothing to do.
+- New directions (contracts alone, codes, loadout per player, own contracts, public release): not now. **First big testing and crash hunting, and everything in our code that does not match the source and causes faults.**

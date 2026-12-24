@@ -23,6 +23,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 | # | Asked | What | Where it stands |
 |---|---|---|---|
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
+| 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Asked for, not built yet. Planned: setting "Colour on: Suit / Tie / Suit and tie"; a coloured tie gets the correction for the shade (`tielight`), or it turns black there |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 
 ## Built, still to be tested
