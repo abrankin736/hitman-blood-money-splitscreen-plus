@@ -436,12 +436,15 @@ static DWORD g_acted[MAXP + 1];      // when each player last pressed the action
 static bool InvKey(const char*, bool);
 // The map (guide: CIngameMap) is moved with "gc", the first controller the game finds, whoever holds it; the same one opens the legend and the list of maps, and with either open the floor cannot be changed. (Players: "seemingly being moved by another player", "couldn't change floor".) So these are only read from the owner's pad.
 static bool AnyPadsMap(const char* n) { static int on = Ini("mappad", 1); return on && (!strncmp(n, "MapCamera", 9) || !strcmp(n, "MapLegend") || !strcmp(n, "MapSelect")); }
-static float __fastcall hAxis(void* h, void* e) { if (g_naming || g_mapQuiet) return 0;
+// Walking in first person (read at 0x62C41F and 0x62C42B; third person has a place of its own). The PC's step only knows "to the side" and "forward", as with keys: the least slant of a stick became a full step to the side, so nobody could walk straight ahead (report 58).
+// The original with a controller leaves the side out up to 22.5 degrees from straight, and forward up to 22.5 degrees from sideways (guide: ZHitman3ControlConsoleStrafe::UpdateMovement). fpstraight=0: as before; 2: only for players 2 and 4 (to compare).
+static float Straight(Pad& p, const char* n, float v) { static int on = Ini("fpstraight", 1); if (!on || (on == 2 && (&p - g_pad) % 2)) return v; float a = fabsf(p.lx), b = fabsf(p.ly); const float T = 0.41421356f; return !strcmp(n, "MoveHor") ? (a <= b * T ? 0 : v) : !strcmp(n, "MoveVer") ? (b <= a * T ? 0 : v) : v; }
+static float __fastcall hAxis(void* h, void* e) { u32 from = (u32)_ReturnAddress(); if (g_naming || g_mapQuiet) return 0;
     const char* w = *(const char**)h; if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) { float v = 0; if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v; return oAxis(h, e); }
     if (Alone()) { float v = oAxis(h, e), a; if ((g_want > 1 || g_bot > 1) && Readable((void*)w, 8) && !strncmp(w, "Move", 4) && OnTable()) for (int i = 1; i <= g_want; i++) { Pad& q = PadOf(i); if (q.on && PadAxis(q, w, &a) && fabsf(a) > fabsf(v)) v = a; } return v; }      // last mission: everybody's stick helps to wake him up
     const char* n = *(const char**)h; Pad& p = PadOf(g_player); float v = 0;
     if (g_player == 1 && g_bot < 2) { v = oAxis(h, e); if (!strncmp(n, "Stick", 5) || AnyPadsMap(n)) v = 0; }      // the game would let any pad drive player 1
-    float q; return p.on && PadAxis(p, n, &q) && q != 0 ? q : v;
+    float q; return p.on && PadAxis(p, n, &q) && (from == 0x62C424 || from == 0x62C430 ? q = Straight(p, n, q) : q) != 0 ? q : v;
 }
 // Everybody may open the pause menu; the picture says who did (wish of the players)
 static LONG g_pressBy[2]; static int g_pauseBy; static u32 PauseBits() { u8* g = GameData(); g = g ? *(u8**)(g + 0xA50) : 0; return g && Readable(g, 0x54) ? *(unsigned short*)(g + 0x50) & 0x24 : 0; }

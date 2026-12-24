@@ -24,6 +24,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 |---|---|---|---|
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
 | 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Built. The tie always has the colour of the player's name, no setting; it keeps it in the shade too, where the original's turns black (owner, 24 December). Seen in M03 (tie71) and, knot and shade included, in M05 (tie80) |
+| 58 | 24 Dec | First person: not possible to walk in a straight line | Cause found by reading: in first person the PC version takes the least slant of a stick as a full step to the side. Came in with the exact sticks of 24 December, 03:47. The original's rule for controllers is built in (22.5 degrees). **Not yet seen in the game** |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 
 ## Built, still to be tested
