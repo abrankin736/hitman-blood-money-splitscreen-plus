@@ -32,7 +32,7 @@ Play
   - A cutscene in the middle of a mission plays only for the player who
     sets it off (Options > Split screen).
   - Red, smeared picture while somebody is dying: Options > Enhancements >
-    "Red screen when dying" switches it off.
+    "Red death screen" switches it off.
   - Options > Contracts, for 2 to 4 players. Everybody gets the same random
     target and the method to use. Whoever makes the kill is marked and has
     to reach the exit; from then on the others can shoot him. Escaping
@@ -40,6 +40,13 @@ Play
     the marked player goes down, nobody scores. Then the map restarts.
     Anybody else who goes down is back after five seconds.
     "Type: First to kill" is the simple race: the kill itself scores.
+    "Type: Elusive target" shows no mark, only who it is and the method.
+    "Show last seen" also tells in which part of the map the target was.
+  - Everybody can pause. The screen says who did it.
+  - Options > Split screen > Names and colours > Suit colours: another
+    colour for the suit of each player.
+  - Options > Split screen > "Mission fails": if anyone dies, or only if
+    everyone dies. Then the dead watch the others.
   - Your rank so far is shown above your health.
   - Left bumper: map, everybody has his own. Hold it to point at something
     for the others (player 1 on the keyboard: F or middle mouse button).

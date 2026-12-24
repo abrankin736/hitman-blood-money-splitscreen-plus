@@ -1,6 +1,6 @@
 """Run the TEST COPY with the mod for a fixed time, collect log + screenshots into a run folder, stop only our process.
 usage: python -I run_test.py <run name> <seconds> [scene=...] [key=value for splitscreen.ini ...]"""
-import sys, os, time, glob, shutil, subprocess, ctypes as C
+import io, sys, os, time, glob, shutil, subprocess, ctypes as C
 from ctypes import wintypes as W
 R = r'C:\Users\Aidan\Documents\Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen'; game = R + r'\game'; STEAM = r'C:\Program Files (x86)\Steam'
 name, secs = sys.argv[1], float(sys.argv[2]); kv = dict(a.split('=', 1) for a in sys.argv[3:]); scene = kv.pop('scene', 'HitmanBloodMoney.gms'); res = kv.pop('res', '1024x768'); intro = kv.pop('intro', '1') != '0'; full = kv.pop('full', '0') == '1'; extra = [k for k in ('DisableAudio', 'EnableCheats') if kv.pop(k, '0') == '1'] + ['Antialias ' + v for v in [kv.pop('aa', '')] if v]      # lines for the game's own ini
@@ -49,15 +49,20 @@ try:
     print('exit code', p.poll(), 'after %.1fs' % (time.time() - t0))
 finally:
     quit_ = p.poll()      # not None: the game ended before we stopped it, so it crashed or left by itself. check.py must not call that ok
-    if p.poll() is None: p.terminate(); p.wait(10)
+    if p.poll() is None:
+        p.terminate()
+        try: p.wait(40)      # a big level lets go slowly; 10 s were too few and the whole run was lost (flow1, flow2)
+        except subprocess.TimeoutExpired: print("FAIL: the game does not end")
     if quit_ is not None:
         with open(game + r'\splitscreen.log', 'a') as l: l.write('\nGAME ENDED BY ITSELF, code %s, after %.1f s\n' % (hex(quit_ & 0xFFFFFFFF), time.time() - t0))
     if not intro: os.rename(film + '.off', film)
 def png(f):      # the mod saves bmp because that is quick; they are kept as png
     try:
-        im = Image.open(f); im.load(); im.convert('RGB').save(os.path.join(out, os.path.basename(f)[:-3] + 'png'), compress_level=1)
+        with open(f, 'rb') as h: im = Image.open(io.BytesIO(h.read()))      # read whole first: a broken picture would otherwise stay open and could not be removed (runs suit3, suit4)
+        im.load(); im.convert('RGB').save(os.path.join(out, os.path.basename(f)[:-3] + 'png'), compress_level=1)
     except Exception as e: print('unfinished picture', os.path.basename(f), e)
-    os.remove(f)
+    try: os.remove(f)
+    except OSError as e: print('left behind', os.path.basename(f), e)
 from PIL import Image; from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(4) as ex: list(ex.map(png, glob.glob(game + r'\shot_*.bmp')))
 for f in glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'):

@@ -10,7 +10,8 @@ static Pad g_pad[5]; static bool g_wants[5];      // [player]: may he use a pad?
 struct Raw { bool ok; float lx, ly, rx, ry; u32 b, raw; }; static const int DEVS = 20; static Raw g_raw[DEVS]; static CRITICAL_SECTION g_rawLock; static int g_dev[5] = { -1, -1, -1, -1, -1 }, g_twin[DEVS]; static DWORD g_claimed[DEVS]; static u8 g_make[DEVS];      // whose letters are on its buttons: 0 Xbox, 1 PlayStation, 2 Nintendo
 
 typedef DWORD(WINAPI* XGet_t)(DWORD, XINPUT_STATE*); static XGet_t XGet;
-static float Dead(float f) { float a = fabsf(f); return a < 0.24f ? 0 : (f < 0 ? -1 : 1) * (a > 1 ? 1 : (a - 0.24f) / 0.76f); }
+// Around the middle a stick counts as let go. Measured over both directions together, as the game does (guide: ZGameControlDevice::ApplyDeadZone); for each direction by itself a slanting push was bent towards the nearest axis. The size is Microsoft's for these controllers (7849 of 32767).
+static void DeadZone(float& x, float& y) { const float z = 0.24f; float l = sqrtf(x * x + y * y); if (l < z) { x = y = 0; return; } float f = l < 1 ? (l - z) / ((1 - z) * l) : 1 / l; x *= f; y *= f; }
 enum Layout { L_NONE, L_SWITCH2, L_SONY };
 static Layout LayoutOf(WORD vid, WORD pid) { if (vid == 0x057E && pid == 0x2069) return L_SWITCH2; if (vid == 0x054C && (pid == 0x0CE6 || pid == 0x0DF2 || pid == 0x05C4 || pid == 0x09CC)) return L_SONY; return L_NONE; }
 // Button numbers -> the Xbox button in the same place on the pad.
@@ -24,7 +25,7 @@ static void SteamPads(const char* when);
 // Xbox pads the direct way (0-3). With SDL only as long as Windows has more of them than SDL shows, whatever the reason; a pad that then comes twice is a twin (ClaimPads).
 static void XRead(DWORD t, bool sdl) {
     static DWORD retry[4], less, look; static bool on, has[4]; if (sdl && !on) { if ((int)(t - look) < 0) return; look = t + 1000; }
-    int have = 0, shown = 0; for (int i = 0; i < 4; i++) { if ((int)(t - retry[i]) < 0) continue; Raw r = {}; XINPUT_STATE s; has[i] = XGet && !XGet(i, &s); if (!has[i]) retry[i] = t + 2000; else { r.ok = true; r.lx = Dead(s.Gamepad.sThumbLX / 32767.0f); r.ly = Dead(s.Gamepad.sThumbLY / 32767.0f); r.rx = Dead(s.Gamepad.sThumbRX / 32767.0f); r.ry = Dead(s.Gamepad.sThumbRY / 32767.0f);
+    int have = 0, shown = 0; for (int i = 0; i < 4; i++) { if ((int)(t - retry[i]) < 0) continue; Raw r = {}; XINPUT_STATE s; has[i] = XGet && !XGet(i, &s); if (!has[i]) retry[i] = t + 2000; else { r.ok = true; r.lx = s.Gamepad.sThumbLX / 32767.0f; r.ly = s.Gamepad.sThumbLY / 32767.0f; r.rx = s.Gamepad.sThumbRX / 32767.0f; r.ry = s.Gamepad.sThumbRY / 32767.0f; DeadZone(r.lx, r.ly); DeadZone(r.rx, r.ry);
             r.raw = s.Gamepad.wButtons; r.b = s.Gamepad.wButtons | (s.Gamepad.bLeftTrigger > 60 ? B_LT : 0) | (s.Gamepad.bRightTrigger > 60 ? B_RT : 0); } if (sdl && !on) r = {}; EnterCriticalSection(&g_rawLock); g_raw[i] = r; LeaveCriticalSection(&g_rawLock); }
     if (!sdl || on) return; for (bool h : has) have += h; for (int j = 0; j < 8; j++) shown += g_sdl[j].pad && !g_make[12 + j]; if (have <= shown) less = 0; else if (!less) less = t; else if (t - less > 3000) { on = true; Log("controllers: Windows has %d Xbox pads, SDL shows %d: they are read the direct way too", have, shown); } }
 static DWORD WINAPI JoyThread(void* p) {
@@ -38,7 +39,7 @@ static DWORD WINAPI JoyThread(void* p) {
                 JOYINFOEX q = { sizeof q, JOY_RETURNALL }; if (joyGetPosEx(j, &q)) { retry[i] = t + 500; if (++fails[i] > 4) lay[i] = L_NONE; } else {
                     r.ok = true; fails[i] = 0; r.raw = q.dwButtons; bool sw = lay[i] == L_SWITCH2; const u32* map = sw ? BTN_SWITCH2 : BTN_SONY; for (int k = 0; k < (sw ? 21 : 12); k++) if (q.dwButtons & (1u << k)) r.b |= map[k];
                     if (!sw && q.dwPOV != JOY_POVCENTERED) { DWORD a = q.dwPOV; if (a >= 31500 || a <= 4500) r.b |= XINPUT_GAMEPAD_DPAD_UP; if (a >= 4500 && a <= 13500) r.b |= XINPUT_GAMEPAD_DPAD_RIGHT; if (a >= 13500 && a <= 22500) r.b |= XINPUT_GAMEPAD_DPAD_DOWN; if (a >= 22500 && a <= 31500) r.b |= XINPUT_GAMEPAD_DPAD_LEFT; }
-                    DWORD ax[4] = { q.dwXpos, q.dwYpos, sw ? q.dwUpos : q.dwZpos, q.dwRpos }; float v[4]; for (int k = 0; k < 4; k++) { v[k] = ((float)ax[k] - 32767.0f) / 32767.0f; if (sw) { float m = fabsf(v[k]); if (m > reach[i][k]) reach[i][k] = m; v[k] /= reach[i][k]; } v[k] = Dead(v[k]); }      // a Nintendo stick does not use the whole range
+                    DWORD ax[4] = { q.dwXpos, q.dwYpos, sw ? q.dwUpos : q.dwZpos, q.dwRpos }; float v[4]; for (int k = 0; k < 4; k++) { v[k] = ((float)ax[k] - 32767.0f) / 32767.0f; if (sw) { float m = fabsf(v[k]); if (m > reach[i][k]) reach[i][k] = m; v[k] /= reach[i][k]; } } DeadZone(v[0], v[1]); DeadZone(v[2], v[3]);      // a Nintendo stick does not use the whole range
                     r.lx = v[0]; r.ly = sw ? v[1] : -v[1]; r.rx = v[2]; r.ry = sw ? v[3] : -v[3]; }
             }
             EnterCriticalSection(&g_rawLock); g_raw[i] = r; LeaveCriticalSection(&g_rawLock);

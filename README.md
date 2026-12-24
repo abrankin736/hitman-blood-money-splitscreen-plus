@@ -30,7 +30,7 @@ Player 1 can use keyboard and mouse. Everybody else takes a controller by pressi
 | Left stick held down, right stick pressed | throw, first person |
 | Left bumper | map, one for each player at the same time, with everybody's name in his colour (left stick moves it, right stick zooms, D-pad changes the floor, Y shows the legend, B closes it); held: point at something for the others |
 | Left bumper held; F or the middle mouse button on the keyboard | points at whoever or whatever you look at: a mark in your colour for eight seconds, for everybody |
-| Start, Back | pause menu, briefing |
+| Start, Back | pause menu, briefing. Everybody can pause; the picture says who did it |
 | Both sticks pressed in for a second, or F9 on the keyboard | everybody comes to player 1 (if somebody is stuck or fell off the map) |
 
 ## Install
@@ -47,27 +47,30 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 
 | Option | At first | What it does |
 |---|---|---|
-| Players | 4 | 1 to 4, from the next start of a mission |
+| Players (needs restart) | 4 | 1 to 4, from the next start of a mission |
 | Player 1 controls | keyboard and mouse | or a controller; then player 1 presses a button first |
-| Revive downed players | on | press the action button beside them and stay for three seconds |
-| Slow motion when downed | off | as in the game with one player; it slows everybody down |
+| Reviving | on | press the action button beside them and stay for three seconds |
+| Mission fails | If anyone dies | or "If everyone dies": whoever died watches the others, the action button switches to the next one |
+| Slow motion when down | off | as in the game with one player; it slows everybody down |
 | All players needed at exit | off | "Escape" is refused until all players are within 10 m of whoever presses it |
 | Friendly fire | on | off: shots and explosions of the others do nothing to a player; his own bomb still does |
-| Warning guard for each player | on | the guard who tells you off first comes for each player, not only for one |
-| Guards split between players | on | guards who fight spread over the players instead of all taking the same one |
-| Cutscene only for its player | on | a scene in the middle of a mission plays in the view of the player who sets it off; the others play on. Scenes at the start and the end stay for everybody |
+| One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
+| Guards split up | on | guards who fight spread over the players instead of all taking the same one |
+| Cutscenes only for one player | on | a scene in the middle of a mission plays in the view of the player who sets it off; the others play on. Scenes at the start and the end stay for everybody |
 | Names and colours | | a page of its own: a name for everybody (typed, or put together with the stick), a colour, names over the other players |
+| Names and colours > Suit colours | Original | 23 colours for the suit of each player, picked from a panel. Only the cloth of jacket and trousers changes; disguises stay as they are |
 
 **Contracts** (see below)
 
 | Option | At first | What it does |
 |---|---|---|
 | Contracts mode | off | switches it on, also in the middle of a mission |
-| Type | Kill and escape | or First to kill |
+| Type | Kill and escape | or First to kill, or Elusive target |
 | Points to win | 5 | 1 to 20 |
 | Keep the map | off | only for First to kill: no restart of the map between two targets |
 | Any method after | 5 minutes | 1 to 20 minutes |
 | Wrong method costs a point | off | otherwise it only gives no point |
+| Show last seen (Elusive target) | off | also tells in which part of the map the target was last seen, renewed once a minute |
 | Allowed methods | all | a page of its own with the eight ways |
 
 **Enhancements** (also with one player)
@@ -77,8 +80,8 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 | Inventory without pausing | on | a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
 | Controllers | | a page of its own: look speed, inverted look, vibration (shots, hits, blows, explosions, landings and the heartbeat, with the strengths of the console versions) and, behind "Controller buttons", other buttons for each player |
-| Red screen when dying | on | off: no red and smeared picture while a player goes down |
-| Simpler shadows when slow | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
+| Red death screen | on | off: no red and smeared picture while a player goes down |
+| Simpler shadows | off | with three or four views bodies no longer cast shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | the game's simpler models are taken from a shorter distance in small views |
 | Show current rank | on | the rank so far, by the game's own rule, above the health display of each player; in a mission also the team's if it differs. It goes away whenever the game hides that display (cutscenes, subtitles, death) |
 | Menu size | Scaled to screen | menus, weapon screens and results grow with the resolution. "Large" and "Largest" go further, up to the full height of the screen; "Original" keeps the game's own size. The map stays as it is |
@@ -93,6 +96,7 @@ He or she has to die in the way on the screen: gun, shot to the head, fiber wire
 Friendly fire is off until then. Whoever makes the kill is marked, friendly fire is on, and he has to reach the exit: 1 point, or 2 with the rank Silent Assassin or Professional. If he goes down first, nobody scores.
 Anybody else who goes down is back at the start five seconds later; only when all are down at once the map restarts.
 Then the map restarts with a new target, until somebody has enough points. With "Type: First to kill" the kill itself gives the point and nobody has to escape.
+With "Type: Elusive target" there is no diamond, no distance and nothing on the map: only a name and the method. "Show last seen" adds the part of the map where the target was last seen. After the kill it goes on as in "Kill and escape".
 Everybody gets the tool that is needed. Nothing is written into your profile.
 
 - **Fiber wire:** sneak up from behind with the wire in hand, hold the right trigger and let go when you are close.

@@ -1,9 +1,10 @@
 # Contracts mode
 
-Idea of the owner (2026-12-23). Everything is in `src/contracts.h`. Somebody on the map is the target and has to die in a given way. There are two types (option "Type", `racerules`):
+Idea of the owner (2026-12-23). Everything is in `src/contracts.h`. Somebody on the map is the target and has to die in a given way. There are three types (option "Type", `racerules`):
 
 - **Kill and escape** (0, the normal one, wish of the owner of the same evening): the killer is marked and has to reach the exit before the others stop him.
 - **First to kill** (1, the first version): the kill itself gives the point.
+- **Elusive target** (2, wish of the players, 24 December): as Kill and escape, but nothing leads to the target.
 
 What was tested and what was not is in `HANDOVER.md`. The older idea, contracts made by playing them, is at the end.
 
@@ -18,6 +19,13 @@ What was tested and what was not is in `HANDOVER.md`. The older idea, contracts 
 
 **His own rank** is the original's rule (0x6CFE80, guide `CalculateRating`) fed with his own deeds: `RankOf`. Witnesses are the people the original itself notes (0x6AC280, `AddWitness`), kept per player. The same number is shown above the health display.
 **Exits** are the places of the mission's own "Escape" actions (`FindExits`), so each mission keeps its own. A mission without one falls back to "First to kill".
+
+## Elusive target
+
+1. No red diamond, no distance, no arrow and no mark on the map. In a mission where he is one of the mission's own targets his usual mark is taken away as in the other types.
+2. Everybody sees who it is and the method. Option "Show last seen" (`raceseen=1`, normally off, wish of the owner): also the place where the target was last seen, for example "Wine Cellar, Main Room".
+3. The place is the name of the room in the game's own data (`Place`; the room of a person: 0x432900, guide `ZBaseGeom::GetOwnerRoom`). It is renewed every 60 seconds; that number is ours.
+4. From the kill on, everything is as in Kill and escape: marked, exit, points, deaths.
 
 ## First to kill
 
@@ -55,7 +63,7 @@ Nobody can leave and the mission cannot be won or lost while it runs, so **no mo
 
 ## Settings for tests
 
-`contracts=1 racerules=0 (1 = First to kill) samemap=1 racepoints=3` (or `points=`), `way=` 0 any, 1 gun, 2 head, 3 wire, 4 poison, 5 knife, 6 thrown, 7 accident, 8 bomb, `contracttime=` seconds, `seed=`, `contractlist=1` lists everybody who could be the target.
+`contracts=1 racerules=0 (1 = First to kill, 2 = Elusive target) samemap=1 racepoints=3` (or `points=`), `way=` 0 any, 1 gun, 2 head, 3 wire, 4 poison, 5 knife, 6 thrown, 7 accident, 8 bomb, `contracttime=` seconds, `seed=`, `contractlist=1` lists everybody who could be the target, the place of each and the raw room names.
 With `bot=12` all four hunt the target; in scripts (`bot=15`) `@target` is the target's name.
 
 ## Later: contracts made by playing

@@ -582,3 +582,37 @@ Every report of the players has a number in `REPORTS.md`. Theirs was the build o
 | hide1, hide2 | scene of player 2, pause, death of player 3 | rank and names go and come back with the display. Subtitles: by the guide only, none came up |
 | con11 | contracts, map open, end of the round, next round | marks and points as before |
 | asg1, asg2 | `sdltest=1`: four pads at the start of a mission | the screen opens by itself, each gets the pad he pressed; unplugged, replaced, given out anew |
+
+## 24 December, later: elusive target, and the wishes after it
+
+- **Elusive target (wish 36, `racerules=2`).** `Elusive()`: no diamond, no distance, no role mark on the map. "Show last seen" (`raceseen`, off, wish of the owner): `Sighting` names the room the target is in, once a minute. Room of a person: 0x432900 (guide: `ZBaseGeom::GetOwnerRoom`). `PlaceWord` turns codes into words: the bars of M06 by the mission's own texts (BluesParty = Blues Oyster Bar, SalsaParty = Latino Fever Bar, RockParty = Rockers Choice Bar; observed in LOC and in the people's names), M12 WW/EW/MB = west wing, east wing, main building (derived from the rooms), M05 "Bottom" = outside (derived from who stands there). `contractlist=1` logs every raw room name.
+- A test kill only counts for a player as an accident: `way=7`, then `behind @target 120; mishap @target; die @target`. `die` without that counts as nobody's.
+
+| Run | What | Result |
+|---|---|---|
+| pl_M01 to pl_M11, elu4 | every mission once with the elusive target | target and place in each. M00 and M13 have no contracts |
+| elu3, elu4 | last seen off, on | name and method only; with the place |
+| elu7 | four players, M03: escape in round 1, marked player dies in round 2 | 2 points; "was stopped", no point, restart |
+
+## 24 December, night: suits, ties, crowd, colours of places, audit against the guide
+
+- **Suit colours (wish 33; `suits.h`, `suitpick.h`).** The pictures (textures) of jacket and trousers are copied and dyed when the game asks its state manager (*0x909F0C, slot 8 SetTexture) for them while a 47's parts are drawn (0x473770, call 0x4B0C53). Skin, shirt and tie are left out by place in the picture and by brightness. 24 colours, `suit1` to `suit4` in the options. A slider of the game holds eight words only, hence a panel of our own.
+- **Black ties (report 40). Three causes, all observed.**
+  1. *Our own fault, with DXVK only.* `vbuf.h` locks only the piece of the shared point buffer that is filled. For a model whose light lies in a piece of its own (light object: class 0x763EF8, +0x18 points, +0x1C place, +0x20 bytes, +0x30 one piece or two; update 0x49ED40) the game locks the light's piece, writes the points (0x49D230, other piece: ours unlocked the first) and then the light. That light never reached the card, which used what was left from the step before. Now both pieces are locked together if they lie side by side, else the light's piece is taken again at 0x49EE44 / 0x49EE73. `tielock=0`: old.
+  2. *A fault of the original.* 0x4B8870 (lights an object just before it is drawn) leaves out the lamp of a body that throws a shadow on itself (0x4B898A), because the shadow step adds that lamp. The tie shares the body's pair but gets nothing from the shadow step: colour before and after that step is the same. Run one1: one player, `vbuf=0`: tie black in the shade. Now the tie keeps the lamp. `tielight=0`: old.
+  3. *First person.* `ZHitman3::HandleTieState` (0x5F3270) hides the tie (+0xB0) while its owner looks through his own eyes. The draw asks 0x57FBA0. Now only his own view does that (`TieView`).
+  - How it was found: each draw of a tie was measured (points on screen, colour before and after). Matrices, states, pictures and depth were the same in the red and in the black view; only the light per point was not. Looking at the values the shaders read first would have saved most of the night.
+- **Pause (37), everybody down (12):** see `dying.h`, `names.h`. All down: the game's own ten seconds.
+- **Colour correction per player (39; `colour.h`).** Every area has its own `ZPostFilterBoxEvent` (table 0x778764, FrameUpdate slot +0x6C = 0x538A60), all sharing one list of boxes (M06: 72). The first one called in a step runs the whole group once for every player; each view gets the result of its own player.
+- **Crowd in Mardi Gras (38).** `ZHFlow` and its two relatives (0x786BE4, 0x786E0C M06, 0x78702C M11) reserve places for 1000 figures and 256 skeletons a frame (0x5B3562, 0x5B3567); every view takes 120 skeletons, so views 3 and 4 got none. Four times the room now. The crowd's behaviour hooks only covered the first of the three classes: now all.
+- **Audit against the guide, corrected:** disguise tension for every player; event pictures of others; a lock opened twice; weapons carried out (0x6AED1D) for everyone alive; two syringes of each kind for everyone (level control +0x2FC..+0x304); explosions name themselves as the culprit (`ZHM3ItemBomb::ProjectileHitEvent`), so those kills were nobody's; "covers blown" (0x9B2614, counted in the cloth tracker, 0x5BDB53) and "bodies found" (0x6AC650) now count for the rank of the player who caused them; an alarmed guard takes offence at any weapon the clothes do not allow (`Perceptionconverter`, alertLevel >= 3); in a closet is "suspicious" only; the dead area of the sticks is round.
+- **Audit, tested (runs au1 to au7):** kills, witnesses and ranks go to the right one of four shooting players (au2); the sleeping syringe of player 3 counts for him only (au7); body found, noted for whoever hurt him last (au4).
+- **Explosions, corrected again (au4, au6).** The first version listened to message 0x921. An explosion stronger than what is left of the victim's life kills at once inside 0x63E630 (guide: `ZHM3Actor::OnZHM3Damage`, kind +0x80 = 7, base damage +0x88) and never sends it, so three kills of a mine were still nobody's. `hBlast` now sits at the call 0x63EA35: owner of the bomb, else whoever fired in the last three seconds. au6: the mine of player 2, kill for player 2. Not seen yet: a gas can that was shot.
+- A syringe in the hand is seen like a weapon: a person who has seen it turns round, and then the game refuses the syringe (guide: `CanSyringe`, angle below 90). `Guard_Sentry_Warehouse` in M01 stands still and works.
+- **Audit, still open:** remote bombs of players 2-4 after loading a save (their list +0x12B8 is not kept); own suit and custom guns left behind are judged for player 1 only; the diamonds in M10 with players 2-4 at the exit.
+
+| Run | What | Result |
+|---|---|---|
+| flow0 to flow2, flow3 | Mardi Gras street, old and new store | views 3 and 4 empty; crowd in all four, also with player 1 still in the hotel |
+| one1 | M01, one player, untouched drawing | tie black in the shade |
+| tie19, tie21, tie22 | M01, four players: cause 1 only, all, player 2 in first person | view 1 still black; all ties red in all views; same |
