@@ -714,3 +714,19 @@ Every report of the players has a number in `REPORTS.md`. Theirs was the build o
 | dead7 | two players, player 2 dead, `fails=1` | cleaned up again every frame; the fight list keeps the right target |
 | all_M02, all_M05 | fight, death, restart, scene, `heapcheck=3` | no fault |
 | all_M00, all_M06 | same | **no use:** M00 waits at its first text box; M06 loaded too slowly for the restart |
+
+### The crash at the moment the others appear, and the ties (24 December, afternoon)
+
+The owner remembers: the level had loaded, player 1 was **alone** in the picture, then it crashed. So: the second before players 2 to 4 are made, or the making itself. All runs with four players; "off" = without the memory fix (`eventzero=0`).
+
+| Run | What | Restarts | Result |
+|---|---|---|---|
+| early1 (off), early2 (`heapcheck=3`), early3 (off, real deaths and menu) | buttons pressed from the first moment of the level, other ones after every restart (`early=1`, 2 = everybody) | 9, 9, 3 | no fault |
+| fast1 (off), fast2 (off), fast3 (`heapcheck=3`) | the others appear after 1, 6 and 2 frames | 9, 9, 9 | no fault |
+| mob1 (off), mob2 (off), mob3 (`heapcheck=3`) | M03, fights; bringing people in hardly worked: 10 to 14 near | 8, 3, 2 | no fault |
+| mob4 (off), mob5 (off), mob6 (`heapcheck=3`) | M03, big fights (`mob=30`, `src/mob.h`): up to 41 near the players, up to 44 after them | 6, 3, 2 | no fault |
+
+- 72 restarts, 50 of them without the memory fix. So the crash was not caught, and **its cause is not proven**. The owner regards it as fixed as far as can be observed.
+- Not done: the build the players had (b2e8b4a) in the same big fights. It was prepared (scratchpad `old`, `hh13.sh`) and stopped on the owner's wish before the level had loaded. `heapcheck=3` was not run in M12, M13 and M01, and is of no use yet for M00 and M06.
+- **Wait before the others appear:** was 60 frames, which is 0.4 s at 144 frames a second. Now the time (1 s) has to have passed as well.
+- **Ties (`suits.h`).** M04, M05, M06 and M09: an object of its own (+0xFD8). M02, M03, M08, M10 and M11: part of the jacket. Both take their colour from the picture of the jacket (512 x 256), where the tie is the only red thing: closed jacket u 0.137 to 0.258, v 0.44 to 0.99; open jacket (with the hanging tie) further right, u 0.21 to 0.5. With the first box only an edge of it was coloured (tie70). Runs tie30 and tie31 looked for a tie object in M03, where there is none.

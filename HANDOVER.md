@@ -126,7 +126,7 @@ How it works, for whoever changes it:
 ## 5. Open
 
 **24 December, midday (newest):** second round of the owner's wishes is built and tested (numbers 41 to 56 in `REPORTS.md`; NOTES.md, last section). Order agreed with the owner: unfinished features, cut scene walls and first-person aim, package, then the crash (23).
-- Crash after a restart (23): still not reproduced. **Ask for the newest files of the folder "crash reports" of the other PC.**
+- Crash after a restart (23): closed for now, as far as can be observed (owner, 24 December); cause not proven, never seen in a test. If it comes back: **newest files of the folder "crash reports" of the other PC.**
 - Only people can test: vibration, unplugging and swapping controllers, holding to throw, a long session with four.
 - Later or maybe: team messages, contracts countdown, contracts alone, team modes. Blood stays as it is (owner).
 - New files: `backup.h`, `blood.h`, `dance.h`, `everybody.h`, `fell.h`, `left.h`, `livemap.h`, `near.h`.
@@ -134,7 +134,7 @@ How it works, for whoever changes it:
 
 **24 December, night:** all reports of the players, with number and state, are in `REPORTS.md`; decisions taken while the owner slept are in `DECISIONS.md` (go through them together). Causes and runs: NOTES.md, last section.
 - Done in the order the owner asked for: 36 elusive target, 33 suit colours, 40 ties, 37 pause, 12 everybody down, 38 crowd, 39 colours of places.
-- First in line: the crash after restarts (number 23), not reproduced; ask for the files in "crash reports".
+- The crash after restarts (number 23) is closed for now; see NOTES.md, last section, for what was tried and what was not.
 - Then what the audit left open: bombs of players 2-4 after loading a save; a gas can that was shot (credit built, not seen in a test).
 - New files: `suits.h`, `suitpick.h` (suit colours), `colour.h` (colours of places per player).
 

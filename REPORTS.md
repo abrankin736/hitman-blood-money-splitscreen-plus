@@ -16,14 +16,14 @@ Every problem or wish that came up while playing, newest at the top of each list
 | # | Reported | What | Where it stands |
 |---|---|---|---|
 | 41 | 24 Dec | Blood does not look right: too shiny, cut off | It is the splashes, not the puddles. Same in all views, so nothing of ours is mixed up. Pieces that ran down differently: corrected, not yet seen in a picture. Cut at corners and shine: the original's way; the owner leaves it as it is (24 December) |
-| 23 | 23 Dec | Crashes, almost always after a restart or at the end of a level, mostly after deaths and with many people shooting (also: Flatline when completed) | **First in line.** Not reproduced for certain yet. A full cleanup at every restart and a crash report file are built |
+| 23 | 23 Dec | Crashes, almost always after a restart or at the end of a level, mostly after deaths and with many people shooting (also: Flatline when completed) | **Closed for now, as far as can be observed (owner, 24 December).** The crash itself was never seen in a test, so its cause is not proven. What was found and fixed at the place the owner described (level loaded, player 1 alone, the others about to appear): copies of 47 took over old memory contents; a copy that fails starts the level again instead of crashing; the wait before the others appear is a full second on every PC. 72 restarts without a crash since, 24 of them out of big fights. If it comes back: newest files of "crash reports" |
 
 ## Wishes
 
 | # | Asked | What | Where it stands |
 |---|---|---|---|
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
-| 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Asked for, not built yet. Planned: setting "Colour on: Suit / Tie / Suit and tie"; a coloured tie gets the correction for the shade (`tielight`), or it turns black there |
+| 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Built. The tie always has the colour of the player's name, no setting; in the shade it goes dark like the original's. Seen in M03 (tie61, tie71). In M05 the knot was still red (tie70); corrected, **not yet seen in the game** |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 
 ## Built, still to be tested

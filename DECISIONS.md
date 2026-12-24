@@ -113,3 +113,6 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Decisions 12 to 16 and everything under "Chosen while building the second round": all kept.
 - Low frame rate in the M02 fight: this PC is slow, it was fine on the other one. Nothing to do.
 - New directions (contracts alone, codes, loadout per player, own contracts, public release): not now. **First big testing and crash hunting, and everything in our code that does not match the source and causes faults.**
+- Ties: always in the player's colour, no setting; dark in the shade like the original.
+- Crash after a restart: regarded as fixed as far as can be observed. The remaining test runs for it are left out for now.
+- More than four players (5 to 8): only a question so far. The game has four player slots of its own; a trial with a fifth would come first, once four are solid.
