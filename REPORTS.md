@@ -7,7 +7,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 - **Tested**: fixed, and shown with the test players. Nobody has played it yet.
 - **Confirmed**: tried by real players and fine.
 
-"Package" says which zip has it. The last one made is **25 December, 01:49** (before it: 25 December, 01:11 and 24 December, 12:19); "next" is the one after it.
+"Package" says which zip has it. The last one made is **25 December, 13:24** (before it: 25 December, 11:43, 10:14, 09:24 and 01:49); "next" is the one after it.
 
 **Order of work of 24 December:** 36, 33, 37, 12, 38, 39 and 40 are all done.
 
