@@ -129,4 +129,5 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 ## Third audit, 25 December
 
 - Keycards count for the whole team in every mission. Real keys, passes and invitations stay with the one who carries them ("keycard" was the wish).
-- Left as they are, to be decided by the owner if they bother anybody: the rescue button also works in contracts; Curtains Down, player 1's cloakroom ticket disappears when somebody else hands his in (one collection either way).
+- The rescue button also works in contracts: **stays on** (owner, 25 December).
+- Left as it is: Curtains Down, player 1's cloakroom ticket disappears when somebody else hands his in (one collection either way).
