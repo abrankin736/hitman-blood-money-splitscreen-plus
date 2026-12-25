@@ -70,6 +70,7 @@ static bool HookInput() {
         GuardHooks();
         ShakeHooks();
         PoolHook();
+        BigHook();
         EventRamHook();
         MapMarkHook();
         KeepHook();

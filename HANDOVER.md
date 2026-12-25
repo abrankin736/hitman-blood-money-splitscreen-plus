@@ -127,7 +127,8 @@ How it works, for whoever changes it:
 ## 5. Open
 
 **25 December, death and restart read through (newest):** a dead player's body no longer flies out of the level (`rest.h`); gate search, key guard and stage fire put right. NOTES.md, last section, with what was seen and what was only built.
-- Next: the files of the other PC for the crashes 61 and 63 ("crash reports", "older logs", `splitscreen.log`).
+- **A crash at a restart was caught here and fixed** (`bigblock.h`: room for the two big pieces of a level is set aside at the start). Fits 23, 61 and 63; not proven to be the same.
+- Next: the files of the other PC ("crash reports", "older logs", `splitscreen.log`). Look for `CRASH at 0044d29e` first.
 
 **25 December, general improvements:** version in every log, older logs, extras that may fail (`extras.h`), standard check, read-me. NOTES.md, last section.
 - **Before every package:** commit, `tools/make.sh`, `tools/key.sh` (about six minutes, one game at a time), `tools/package.sh`, tag. The version in a log names the commit; the dll and the list of functions of every package lie in `W\out\released`.

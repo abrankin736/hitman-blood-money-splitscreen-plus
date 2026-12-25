@@ -105,6 +105,7 @@
 #include "crash.h"            // crash reports
 #include "test/leftover.h"    // test: what still points into the old level
 #include "pools.h"            // the game's stores of a fixed size
+#include "bigblock.h"         // room for the two big pieces of a level
 #include "test/play.h"        // test: plays a little script (all steps are listed there)
 #include "hooks.h"            // all hooks for guards, input, display
 
@@ -136,6 +137,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD r, void*) {
         GetModuleFileNameA(h, g_dir, MAX_PATH);
         *strrchr(g_dir, '\\') = 0;
         DisableThreadLibraryCalls(h);
+        BigReserve();
     }
     if (r == DLL_PROCESS_DETACH && g_log) CrashEnd();
     return TRUE;

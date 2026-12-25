@@ -957,3 +957,14 @@ Asked for by the owner ("without extra testing"). Read: everything the mod does 
 
 - "He slipped past the gate" was logged in every picture while somebody stood in a gate he may not pass (1,304 lines in 20 s, gl1); now once in five seconds. The game does say it every picture, that is right.
 - Test helpers: `turn @player3`, `keysof=2` (whose controller presses the menu keys), `gatelose=1`, `firetest=1`.
+
+## 25 December: a crash at the restart, seen here for the first time, and its cause
+
+The standard check `key_contracts` (M06, two players, the level starts again) ended with c0000005 at 0x44D29E, writing to address 4. It had passed many times before.
+
+- **Cause (read and measured):** at every start of a level the game takes two blocks in one piece each: the whole zip of the mission (M00 52 MB, M11 52, M06 51, others 39 to 50) and all textures (M11 96 MB, M00 92, M06 and M05 90, others 73 to 87). HeapAlloc at 0x44D28F gives nothing when no free piece is that large; the game stops on an int 3 and then writes there all the same. The program has 2 GB of addresses. In the crash 862 MB were free, but the largest piece had 126 MB before the level was left, and less than 93 when the textures were wanted.
+- An ordinary run (bb3) had 124 MB for these 93. So it hangs on luck, on what else is loaded (DXVK, graphics driver, overlays) and on how long one has played.
+- **Fix (`bigblock.h`, off: `bigblock=0`):** 56 + 104 MB of addresses are set aside when the program starts and only these two blocks get them.
+- **Shown:** `bigsplit=88` cuts the free memory into pieces of at most 88 MB before the restart. bb4 with `bigblock=0`: the same crash, same address, same amount. bb5 with the fix: the level starts again, both players there. `key_contracts` now always runs with the pieces.
+- **The owner's crashes** ("almost always after a restart or a level finish", 23, 61, 63): this fits, but it is not proven. A crash report of the other PC would show it: `CRASH at 0044d29e`, or `NOT THERE` in the log of a newer version. If a report names another place, it is another fault.
+- Smaller blocks (models up to 24 MB) are not set aside. The log says for each big block how large the largest free piece was.

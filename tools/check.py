@@ -3,7 +3,7 @@ import sys, os, re, filecmp
 HERE = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.expanduser('~') + r'\Documents'
 log = os.path.join(DOC, r'Productivity\Games Etc\Mods\Hitman Blood Money Splitscreen\out\runs', sys.argv[1], 'splitscreen.log'); bad = 0
 L = open(log, errors='replace').read().splitlines()
-for what in ('exception', 'GAME ENDED BY ITSELF', 'engine check failed', 'HEAP ', 'WRONG TARGET', 'STRETCHED', 'BONE DRAWN OUT', 'BONE TABLE CHANGED', 'TEMPLATE CHANGED', 'GONE', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
+for what in ('exception', 'GAME ENDED BY ITSELF', 'engine check failed', 'HEAP ', 'WRONG TARGET', 'NOT THERE', 'STRETCHED', 'BONE DRAWN OUT', 'BONE TABLE CHANGED', 'TEMPLATE CHANGED', 'GONE', 'STUCK', 'WRONG', 'not found', 'differs', 'spawn failed'):
     h = [l for l in L if what in l and not (what == 'WRONG' and 'WRONG TARGET' in l)]
     if what == 'WRONG TARGET': h = [l for l in h if 'WRONG TARGET: ' in l or re.search(r'state (?!19 )\d+ cam [-\d]+ away mode [-\d]+ upd \d+ WRONG TARGET', l)]      # the camera of somebody who is dead (state 19) floats where it likes (rq1)
     if what == 'GONE':      # the mission is over: its last scene hides everybody
