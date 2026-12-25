@@ -787,4 +787,33 @@ check.py marks rb2 as failed: three engine checks on bone turns (0x5EC306, 0x5EC
 
 Not tested: a player in Hell while another is in Heaven; M02's boxes; saving and loading while the casino sleeps. Known gaps: the memory of what sleeps is kept per save slot only until the game is closed; entering Heaven in M11 also switches off the fire and confetti effects of Hell for players still there.
 
-- **Notoriety (read in guide and program):** one number in the profile (`notoriety=N` sets it for a test). Each guard's list per player takes it when the list is made. nt2 with 95: player 2's list has 95, speed 1.40, distance 1.50; player 1's had 0 only because the test set the number after his list existed. The tape (0x5C7220) clears the recording for the team and stops further recording. Not run: the bribe page, a tape stolen by players 2-4.
+- **Notoriety (read in guide and program):** one number in the profile (`notoriety=N` sets it for a test). Each guard's list per player takes it when the list is made. nt2 with 95: player 2's list has 95, speed 1.40, distance 1.50; player 1's had 0 only because the test set the number after his list existed. The tape (0x5C7220) clears the recording for the team and stops further recording. See nt4 and nt6 below.
+
+**Level names, corrected:** M02 is You Better Watch Out, M03 Curtains Down, M04 Flatline, M05 A New Life, M08 Death on the Mississippi. Run sl8 (M02) was therefore You Better Watch Out.
+
+## 25 December, later: laser and shots in first person (report 69), balcony (66), notoriety (68)
+
+- **Cause (observed, lq1).** A player in first person has a pose of his own. Every other view or scene camera that sees him poses the body again, and what was drawn last stayed. The game measures laser and shot from the bones, so they came from the normal body: gun 24 degrees too high, muzzle 34 above the eye instead of 6 below it. The drawn gun looked right.
+- **Fix (`ArmsNote`, `ArmsBack` in split.cpp; off: `fparms=0`).** At the end of his own view the bones are kept, and put back after the last view. Same for every weapon.
+- **Guns handed out by `give` have no model** and point about 90 degrees away, also with one player. Their angles can only be compared with each other, not with the middle of the view. Real ones come from the menu (`pack=2`, then `pick 2`); only the Silverballer arrives that way in the test. ls1, ls2, lf1, lp3 and las2 say nothing about the laser.
+
+| Weapon, first person | One player (ls3) | Four players, fixed (lr1, lr2) | Four players, before (lp6) |
+|---|---|---|---|
+| SMG | -90.8 / 120.4 | -90.8 / 121.0 | -89.1 / 49.3 |
+| M4 | -91.9 / 123.5 | -91.9 / 123.5 | - |
+| Shotgun | -92.4 / 156.6 | -92.4 / 156.6 | - |
+| Sniper rifle | -92.3 / 177.9 | -92.3 / 177.9 | - |
+| Silverballer, real | - | -2.4 / 0.6 (lq2) | 24 too high (lq1) |
+
+(Degrees right / up of the middle of the view.)
+
+| Run | What | Result |
+|---|---|---|
+| lq2 | M04, real Silverballers, four players, one sets off a scene | dot within 0.3 degrees of the middle, shots go to the dot; third person exact |
+| lf2 | M03, SMG, two scenes set off by others | angle of player 1 unchanged through both; player 4, third person, exact while aiming. The scenes lasted under half a second |
+| ja1 | M08, first person, players 1 to 4 jump the balcony in turn | each only himself |
+| ja3, ja5 | the same in third person, players 1 and 2, then 3 and 4 | each only himself, up to the landing |
+| nt4 | M04, notoriety 95, restart with 0 | all four lists 95, then all four 0 |
+| nt6 | M01, player 3 takes the tape (order given by the test, not by the button) | counts for the team |
+
+Not tested: a long scene with the fix; a one-player run with the real Silverballer; the bribe page. `ja2` is not valid (the test walked diagonally).
