@@ -94,6 +94,16 @@ In the game's own Options menu, in the main menu and in the pause menu. The choi
 
 **Resolutions:** Graphics > Render options > Screen resolution lists every size the graphics driver offers from 800x600 up. The game itself only knows 16 sizes from 2006 and leaves out 2560x1440 and all ultrawide ones, for example.
 
+## What the team shares
+
+- **Keycards** count for everybody, in every mission: one player with the card is enough. Real keys, passes and invitations only work for whoever carries them.
+- **Clothes that lie ready** in a mission can be taken once by each player; clothes from a body are for one player.
+- **Saving during a mission** keeps place, health, clothes, weapons and items of everybody.
+
+## If the game crashes
+
+A folder "crash reports" appears beside the game, and "older logs" keeps the last ten logs. `NOTES.md` says how to read them; known faults are in `REPORTS.md`.
+
 ## Contracts
 
 For 2 to 4 players (Options > Contracts), in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond.
@@ -114,7 +124,7 @@ Details: `CONTRACTS.md`.
 ## Faster with DXVK
 
 The game speaks an old form of Direct3D that costs a lot of processor time with four views. [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) translates it to Vulkan.
-In fights with four players it made 35 to 44 frames a second out of 26 to 29; in quiet scenes it changes little. It is not part of this mod:
+In fights with four players it made 35 to 44 frames a second out of 26 to 29; in quiet scenes it changes little. The package from `tools/package.sh` already contains it; it is not in this repository. By hand:
 
 1. Download the official release (tested: 3.2.1) and unpack it.
 2. Copy `d3d9.dll` from its **x32** folder beside `HitmanBloodMoney.exe`.

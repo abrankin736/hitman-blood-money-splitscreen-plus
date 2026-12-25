@@ -1,6 +1,6 @@
 # Handover: Hitman Blood Money split screen
 
-State of midday 2026-12-24. Read this first, then `NOTES.md` (history, run results, dead ends).
+State of midday 2026-12-25. Read this first, then `NOTES.md` (history, run results, dead ends).
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that;
 **plan** = not written yet; **unknown** = nobody has checked.
