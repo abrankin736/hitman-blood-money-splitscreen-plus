@@ -52,7 +52,17 @@ Play
     players"). Three players: the empty quarter shows a map with everybody
     on it ("Empty view with 3 players" switches it off).
   - Somebody is stuck or fell out of the level: press both sticks in for a
-    second, or press F9. Everybody comes to player 1.
+    second, or press F9. Everybody comes to player 1. This also works in
+    contracts.
+  - Keycards count for the whole team, in every mission: one player with
+    the card is enough to open the door or use the lift. Real keys, passes
+    and invitations only work for the player who carries them.
+  - Clothes that lie ready in a mission can be taken once by each player.
+    Clothes taken from a body are for one player only.
+  - Saving during a mission works for everybody: place, health, clothes,
+    weapons and items come back when you load. How many revives are left
+    is not saved. As always in this game, these saves are gone once you
+    leave the mission.
   - "Mission failed" says who died, where and how.
   - Options > Split screen > Names and colours > Suit colours: another
     colour for the suit of each player. With two or more players
@@ -80,7 +90,9 @@ the installation, delete "d3d9.dll" from the game's folder: the split
 screen works without it, only slower.
 If the game crashes, there is a new folder "crash reports" in the game's
 folder. Please send the two newest files in it (.txt and .dmp). They say
-where it happened. If the folder is empty, send "splitscreen.log" instead,
-before you start the game again (after a new start it is called
-"splitscreen_before.log").
+where it happened. If there is nothing new in it, send "splitscreen.log"
+instead. After the next start of the game it is in the folder "older
+logs", which keeps the last ten.
+Which version you have: bottom right on the pages Split screen, Contracts
+and Enhancements in the options.
 Uses SDL 3 and DXVK, see the licences in the folder "files".

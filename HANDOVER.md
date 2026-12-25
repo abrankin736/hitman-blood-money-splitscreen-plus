@@ -125,7 +125,11 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**25 December, after the third audit (newest):** keycards for the team in every mission; the whole code and all missions compared with the guide once more. What was wrong, what was seen working and what is only built: table in NOTES.md, last section.
+**25 December, general improvements (newest):** version in every log, older logs, extras that may fail (`extras.h`), standard check, read-me. NOTES.md, last section.
+- **Before every package:** commit, `tools/make.sh`, `tools/key.sh` (about six minutes, one game at a time), `tools/package.sh`, tag. The version in a log names the commit; the dll and the list of functions of every package lie in `W\out\released`.
+- New things of our own on the screen belong into the list in `Overlay` (`menu.h`) with a name in `extras.h`, so that they are caught too.
+
+**25 December, after the third audit:** keycards for the team in every mission; the whole code and all missions compared with the guide once more. What was wrong, what was seen working and what is only built: table in NOTES.md, last section.
 - Next: what the players report, and `splitscreen.log` plus "crash reports" of the other PC (61, 63, 66). The audit found no cause for those two crashes.
 - `tools/build.bat` also copies into the test game: not while a game is open.
 
@@ -151,7 +155,7 @@ How it works, for whoever changes it:
 - New files: `suits.h`, `suitpick.h` (suit colours), `colour.h` (colours of places per player).
 
 **Night of 23 December (newest): the owner plays with four real people on another PC.** Newest part of NOTES.md: "23 December, night". Fixed from their reports: pipes, suspicion bar, controllers (Steam Input, two presses at once, short freezes), swapping controllers. Built, but not yet tried by them: that, and vibration, own buttons, pointing, names on the map, contracts deaths.
-- **Open: crash after a restart and a death.** Not found with the bot. Ask for `splitscreen.log` or `splitscreen_before.log` of that PC.
+- **Open: crash after a restart and a death.** Not found with the bot. Ask for the folders "crash reports" and "older logs" and for `splitscreen.log` of that PC (before 25 December: `splitscreen_before.log`).
 - Fixed since then, from their reports (last section of NOTES.md): missing walls and ceilings, players missing in scopes, two shoves at once, actions of a level for players 2-4, searches, cut scenes only for the one who sets them off, laser aim, ghost picture while dying. Tested with the bot, not yet played by them.
 - **Open: crash when Flatline is completed.** The plain way out works (ends1).
 - Open: marked player dying in contracts (die3), choosing a button on the page "Controller buttons".

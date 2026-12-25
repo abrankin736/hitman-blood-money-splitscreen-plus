@@ -131,3 +131,11 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Keycards count for the whole team in every mission. Real keys, passes and invitations stay with the one who carries them ("keycard" was the wish).
 - The rescue button also works in contracts: **stays on** (owner, 25 December).
 - Left as it is: Curtains Down, player 1's cloakroom ticket disappears when somebody else hands his in (one collection either way).
+
+## General improvements, 25 December (owner: "do all five and delete the old test runs")
+
+- An extra of ours that fails stays off until the next level, not for the whole evening; after three faults until the game is started again. Only what the mod draws or adds by itself is caught, never the game or what the mod does for it.
+- The version stands on our own option pages only, small, bottom right.
+- "older logs" keeps ten. The remover deletes them, but leaves "crash reports" and the player statistics and says so.
+- No package without a passed `tools/key.sh` of exactly that build, made from a commit.
+- Test runs that no note names were deleted (492 folders, 17.7 GB, pictures and logs of my own runs); 762 entries in `out/runs` stay.

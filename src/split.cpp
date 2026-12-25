@@ -17,8 +17,22 @@ typedef unsigned char u8; typedef DWORD u32;
 
 static int g_slot0; static volatile bool g_loading; static HMODULE g_self; static char g_dir[MAX_PATH]; static FILE* g_log; static DWORD g_t0;
 static int g_mode, g_shotMs, g_logFrames; static volatile LONG g_frame; static DWORD g_lastShot; static int g_shotNo;
+// Which build this is: when it was made and from which commit ("+": with changes that were not committed). tools/build.bat gives the commit. First line of every log, on our pages in the menu (VersionText), and in the name of what tools/package.sh keeps.
+#ifndef MOD_REV
+#define MOD_REV unknown
+#endif
+#define TEXTOF2(x) #x
+#define TEXTOF(x) TEXTOF2(x)
+static const char* Version() { static char t[60]; if (!*t) { static const char M[] = "JanFebMarAprMayJunJulAugSepOctNovDec", D[] = __DATE__; char m[4] = { D[0], D[1], D[2], 0 }; sprintf_s(t, "%s-%02d-%02d %.5s (%s)", D + 7, (int)(strstr(M, m) - M) / 3 + 1, atoi(D + 4), __TIME__, TEXTOF(MOD_REV)); } return t; }
+// The log of the last start is not thrown away: the last ten lie in "older logs", named by the time they ended. (Until 25 December only one was kept, as splitscreen_before.log; two restarts, and what had happened was lost.)
+static const char OLDER[] = "older logs"; static void LogOpen() {
+    static int tried; if (tried++ >= 3) return; char p[MAX_PATH], o[MAX_PATH]; static char have[200][24]; int n = 0; sprintf_s(o, "%s\\%s", g_dir, OLDER);
+    for (const char* f : { "splitscreen_before.log", "splitscreen.log" }) { WIN32_FILE_ATTRIBUTE_DATA a; FILETIME l; SYSTEMTIME t; sprintf_s(p, "%s\\%s", g_dir, f); if (!GetFileAttributesExA(p, GetFileExInfoStandard, &a) || !FileTimeToLocalFileTime(&a.ftLastWriteTime, &l) || !FileTimeToSystemTime(&l, &t)) continue; CreateDirectoryA(o, 0); char to[MAX_PATH]; sprintf_s(to, "%s\\%04d-%02d-%02d %02d.%02d.%02d.log", o, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); MoveFileExA(p, to, MOVEFILE_REPLACE_EXISTING); }
+    WIN32_FIND_DATAA d; sprintf_s(p, "%s\\*.log", o); HANDLE h = FindFirstFileA(p, &d); if (h != INVALID_HANDLE_VALUE) { do { int v[6]; char rest[8]; if (strlen(d.cFileName) == 23 && sscanf_s(d.cFileName, "%4d-%2d-%2d %2d.%2d.%2d%7s", v, v + 1, v + 2, v + 3, v + 4, v + 5, rest, 8) == 7 && !strcmp(rest, ".log") && n < 200) strcpy_s(have[n++], d.cFileName); } while (FindNextFileA(h, &d)); FindClose(h); }      // only files with such a name are ever deleted
+    qsort(have, n, sizeof *have, [](const void* a, const void* b) { return strcmp((const char*)a, (const char*)b); }); for (int i = 0; i < n - 10; i++) { sprintf_s(p, "%s\\%s", o, have[i]); DeleteFileA(p); }
+    sprintf_s(p, "%s\\splitscreen.log", g_dir); g_log = _fsopen(p, "w", _SH_DENYNO); if (!g_log) return; SYSTEMTIME t; GetLocalTime(&t); fprintf(g_log, "Split Screen Plus, version %s, started %04d-%02d-%02d %02d:%02d:%02d, %d older logs\n", Version(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, min(n, 10)); }
 static void Log(const char* f, ...) {
-    if (!g_log) { char p[MAX_PATH]; char o[MAX_PATH]; sprintf_s(p, "%s\\splitscreen.log", g_dir); sprintf_s(o, "%s\\splitscreen_before.log", g_dir); MoveFileExA(p, o, MOVEFILE_REPLACE_EXISTING); g_log = _fsopen(p, "w", _SH_DENYNO); if (!g_log) return; }
+    if (!g_log) { LogOpen(); if (!g_log) return; }
     va_list a; va_start(a, f); fprintf(g_log, "[%7lu f%ld] ", GetTickCount() - g_t0, g_frame); vfprintf(g_log, f, a); fputc('\n', g_log); fflush(g_log); va_end(a);
 }
 // Every setting is read from the disk once and then remembered: some places ask in every frame.
@@ -368,6 +382,8 @@ static void* g_supplyWas[3]; static u32 g_snap[0x1A80]; static int g_badSpawn; s
 typedef void(__fastcall* RenderFrame_t)(void*, void*); static RenderFrame_t oRenderFrame; static void** VT_RenderFrame = (void**)(0x7628EC + 44 * 4);   // ZRenderWintelD3D[44], before the frame is built
 static int g_copying, g_eventsNew, g_eventsDirty;      // pools.h: the copying of a 47, and what lay in the memory his parts were given
 // If it ever goes wrong half way, a half-made 47 is left behind, and the game stumbles over him within a moment (runs hh2, hh3, load9). So what he entered is taken back and the level is started again, twice at most.
+enum { X_LETTERS, X_ASK, X_NAMES, X_DYING, X_EXIT, X_RANK, X_CONTRACT, X_POINT, X_PADS, X_INV, X_PANEL, X_PAUSE, X_STATS, X_SHARE, X_FAIL, X_VERSION, X_LIVE, X_SHAKE, X_N };      // extras.h
+static bool Extra(int k, void (*f)(int, int), int a = 0, int b = 0);
 static void LevelAgain(); static int g_spawnFails; static bool TrySpawn(int who) { bool ok = false; Cur was = Current(); void* slot = g_slot0 ? Slot0() : 0; u32 *guide = (u32*)0x9AFB24, climbs[2] = { guide[0], guide[1] }; g_copying = 1; g_eventsNew = g_eventsDirty = 0; __try { ok = Spawn(who); } __except (1) { Log("spawn failed with an exception"); for (int k = 0; k < 3; k++) if (g_supplyWas[k]) PatchSlot((void**)(SUPPLY[k] + 100 * 4), g_supplyWas[k]), g_supplyWas[k] = 0; u32* g = (u32*)GameData(); u32 half = (u32)g_new; for (u32 i = 0; half && i < 0x1A80; i++) if (g[i] == half) g[i] = g_snap[i]; Current() = was; if (slot) Slot0() = (decltype(Slot0()))slot; g_new = 0; if (g_spawnFails++ < 2 && g_load < 0) LevelAgain(); } g_copying = 0; if (climbs[0] || climbs[1]) { Log("player 1 was climbing (%lx %lx, now %lx %lx): given back", climbs[0], climbs[1], guide[0], guide[1]); guide[0] = climbs[0]; guide[1] = climbs[1]; } if (ok) g_spawnFails = 0; Log("player %d: %d attached things copied, %d of them into memory with something old in it", who, g_eventsNew, g_eventsDirty); return ok; }
 static void TurnSet(), PlayerLines(), BundlesFrame(), LeapFrame(); static void BotMeasure(); extern int g_bot; static void ContractFrame(); static void DyingFrame(), InvFrame(), TurnHook(), UpgradesHook(), MusicHook(), MenuHooks(), Overlay(IDirect3DDevice9*, IDirect3DSurface9*, int, int), TestOrders(), TestArm(), TestGive(), Errand();
 #include "mem.h"
@@ -375,7 +391,7 @@ static char g_scene[80]; static void LeftAfter(); static void RecStart(); static
 static void PoolLine(const char* when); static void __fastcall hRenderFrame(void* t, void* e) {
     // Counted in frames alone, a PC with 144 frames a second would make the others after 0.4 s instead of 1 s; everything was tested with 1 s. So the time has to have passed as well.
     if (g_spawnAt && g_alive >= g_spawnAt && GetTickCount() - g_aliveAt >= (DWORD)g_spawnAt * 1000 / 60) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; MissionItems(); LeftAfter(); if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); PoolLine("with all players there"); StatsStart(g_n); FindSaved(); SaveBack(); RecStart(); } }
-    MemFrame(); BundlesFrame(); LeapFrame(); StoodFrame(); NotorFrame(); SleepFrame(); SwapWatch(); SwapAtStart(); NameFrame(); TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Mob(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); CutFrame(); ContractFrame(); InvFrame(); PointFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    MemFrame(); BundlesFrame(); LeapFrame(); StoodFrame(); NotorFrame(); SleepFrame(); SwapWatch(); SwapAtStart(); NameFrame(); TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Mob(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); CutFrame(); ContractFrame(); InvFrame(); Extra(X_POINT, [](int, int) { PointFrame(); }); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); WarnLine(); }
     oRenderFrame(t, e);
 }
@@ -970,6 +986,7 @@ static void DropLine(void** last) {      // test: once a second, where the item 
         Log("  item of player %d (flags %lx) lies from%s", i, *(u32*)(*(u8**)((u8*)last[i] + 4) + 0x3C), b); }
 }
 // ---- the map ----
+#include "extras.h"
 #include "maps.h"
 #include "livemap.h"
 // The game does not open its menu while its 47 lies dead (guide: ZGui::ClassFrameUpdate asks IsDoingLinkActions 0x5ECB40 and IsPauseGameAllowed 0x670D10). With "If everyone dies" that was player 1, and nobody could pause any more.
@@ -981,7 +998,7 @@ static void __fastcall hGui(u8* t, void* e) {
     u8* o[6]; bool busy = g_n < 2 || !g_uiOn || !UiObjs(o) || o[0] != t || (*(unsigned short*)(t + 0x50) & 0x135) || t[0x4C] || *(float*)(t + 0x48) != 0 || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC);      // a big menu is open, being faded, or the game is paused
     if (g_base != 1) {      // he stays the current 47 until his inventory is closed and the game runs again
         static int idle; oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; if (g_invOpen || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC)) idle = 0; else if (++idle > 5) { idle = 0; Log("player %d closed the inventory", g_base); g_base = 1; UiSwap(1); SwitchTo(1); MarksFor(1); } return; }
-    if (g_mapAway || (busy && g_mapOf > 1 && g_n > 1)) { g_mapAway = false; MapClose(); } LiveTick(busy);
+    if (g_mapAway || (busy && g_mapOf > 1 && g_n > 1)) { g_mapAway = false; MapClose(); } Extra(X_LIVE, [](int b, int) { LiveTick(b != 0); }, busy);
     if (!busy) for (int i = 2; i <= g_n; i++) if (UiMake(i)) {
         int was = SwitchTo(i); UiSwap(i); MarksFor(i); g_inTurn = true; for (int k = 2; k < 5; k++) (*(Frame_t**)o[k])[0x6C / 4](o[k], 0); oGui(t, e); Lists(i); g_inTurn = false; if (*(unsigned short*)(t + 0x50) & 1) { g_base = i; g_invOpen = true; Log("player %d opens the inventory", i); return; } UiSwap(1); SwitchTo(was); MarksFor(was); }
     if (!busy) MarksFor(1); oGui(t, e); g_invOpen = *(unsigned short*)(t + 0x50) & 1; Lists(1); for (int i = 1; i <= g_n; i++) { void* h = InHand(i); if (h) g_hadLast[i] = h; if (h == g_inHand[i]) continue; g_inHand[i] = h; Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing"); } DropLine(g_hadLast);
@@ -1410,7 +1427,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) { SharpFrame(); 
         if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !SpawnAfter())) { SaveSurf(rt, "target"); g_saved = true; static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
         if (bb) bb->Release(); rt->Release();
     }
-    if (g_shot && !oScPresent) { g_shot = false; g_shotNo++; } g_verbose = false; ShakeFrame(); PoolFrame(); InterlockedIncrement(&g_frame);
+    if (g_shot && !oScPresent) { g_shot = false; g_shotNo++; } g_verbose = false; Extra(X_SHAKE, [](int, int) { ShakeFrame(); }); PoolFrame(); InterlockedIncrement(&g_frame);
 }
 
 // ini sample=ms: where the main thread is, every so many ms until the first level loads (or for sample2 ms afterwards)

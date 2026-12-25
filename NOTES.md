@@ -902,3 +902,14 @@ Six read-only passes (missions M00 to M03, M04 to M08, M09 to M13, characters, d
 - Regression: reg27 (four players, random buttons, M04, 59 fps on average, lowest 54.6), si2 (save and load with four).
 - The crash of 10:05 on this PC was a wrong call of `tools/play.sh` without a mission; the script refuses that now.
 - Test helpers: `take NAME hand`, `winchlog=1`.
+
+## 25 December: general improvements
+
+Asked for by the owner after a look through the whole code; five points chosen, all observed in runs unless noted.
+
+- **Version.** First line of `splitscreen.log`, every crash report, and bottom right on our option pages (vr1): time of the build and commit, "+" if made with changes that were not committed (`Version()`, `tools/build.bat`).
+- **Older logs.** At the start the last log goes to "older logs", named by the time it ended; the newest ten stay (sf1: 12 planted ones and an old `splitscreen_before.log`, ten left, a file with another name untouched).
+- **Extras that fail** (`extras.h`). Names, rank, notices, contract display, pointing, controller hints, inventory list, our panels, pause line, results columns, live map and vibration each run inside a guard: the fault is written down, the current player is put back, that extra stays away until the next level. sf1: rank, names, live map, vibration, pointing and the lettering failed on purpose (`break NAME` in a script), the game went on with three views, no crash report. Not covered on purpose: the game itself and what the mod does for it. `extras=0`: nothing is caught.
+- **Standard check** (`tools/key.sh`): save, restart, contracts, cards, extras, buttons; `package.sh` packs nothing else than a build that passed it. Its test for saving was tried on the log of the old fault (si0) and fails there, as it should. "restart" is the players' report 61 (Flatline, three dead, then a restart): no crash here (rq1 too), so the crash on the other PC is still not explained.
+- `check.py`: "WRONG TARGET" no longer counts for the camera of a dead player; it floats freely between bodies that lie close together (rq1).
+- Speed after the change: key_buttons 60 fps on average, lowest 59.2 (M04, four players, random buttons).
