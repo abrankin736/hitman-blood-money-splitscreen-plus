@@ -1078,7 +1078,7 @@ static void RandomPlaces() {
 
 // The target is dead: whose work, and what does it bring? mine: the player whose own target it was (0: one target for all).
 static void Settle(u8* t, int mine, DWORD now) {
-    // a shot gas can names nobody: whoever hurt him last (split.cpp, hBlast)
+    // a shot gas can names nobody: whoever hurt him last (hits.h, hBlast)
     bool accident = (t[0xA3F] & 8) != 0;
     int by = accident ? WhoseAccident(t) : g_cHit.by && now - g_cHit.at < 20000 ? g_cHit.by : 0;
     if (!by) by = HurtBy(t);

@@ -108,7 +108,6 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
     int rest[0x120 / 4];
     memcpy(rest, st, 0x10C);
     rest[0x3C / 4] = rest[0xF4 / 4] = rest[0xA4 / 4] = 0;
-    bool found = g_foundOf == g_changes;
     for (int i = 1; i <= g_n; i++) {
         int own[0x120 / 4];
         memcpy(own, st, 0x10C);

@@ -443,7 +443,6 @@ static void Errand() {  // once a frame
         return;
     }
     if (q.step == 3) {
-        char w[120];
         bool out = q.kind == 25 || q.kind == 15;
         if (out && t < 120) q.btn = XINPUT_GAMEPAD_A;
         if (t > (out ? 3500u : 100u)) {

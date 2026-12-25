@@ -93,7 +93,6 @@ static void __cdecl ShadowCam2(void* out, float l, float r, float b, float t, fl
 // selflog=1: on photographed frames, for every body with a shadow on itself: is it asked for (0x4B5343), is it drawn (0x4B53F6),
 // and which light is left out of the ordinary lighting because of it (0x4B898A). List of pairs body/light: drawer +0x587A0.
 typedef bool(__fastcall* Pair_t)(void*, void*, u32, u32);
-static int g_selfSeen;
 
 static u32 IdOf(int i) { return ((u32(__fastcall*)(void*, void*, void*))0x4628A0)(*(u8**)0x8B90C0, 0, *(u8**)(P[i].geom + 4)); }
 

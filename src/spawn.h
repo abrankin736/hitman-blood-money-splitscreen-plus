@@ -33,7 +33,6 @@ static bool Spawn(int who) {
     if (!parent) return false;
     u8* pg = (u8*)parent;
     void* top = ((Parent_t)0x4326B0)(*(void**)(pg + 4), 0);
-    void* under = parent;
     Log("player number %d, group's parent %p %s", *(int*)(g_p1 + 0x408), top, top ? ClassName(top) : "-");
     ListGroup("player 1's group", pg);
     typedef u8*(__fastcall * Create_t)(void*, void*, void*, const char*, int);

@@ -4,9 +4,9 @@
 //      0x6DC of the actors; the camera's own 0x5BB370, called at 0x5BBF3F): asked for whoever stands closest to the body. A guard
 //      who is not busy with an offender then deals with that player.
 //  2. A body is dragged (guide: UpdateDragCarry, PC 0x638380; +0x91C who drags): its update asks whether the dragger is "the" 47.
-//      It was run for whoever had knocked the person out (split.cpp, hGuardUpdate); now for whoever drags.
+//      It was run for whoever had knocked the person out (guards.h, hGuardUpdate); now for whoever drags.
 //  3. A living person is thrown into a container and dies there (guide: CBodyContainer::FrameUpdate, damage of kind 16 by "the"
-//      47): it is the kill of whoever dragged him last (split.cpp, hSend).
+//      47): it is the kill of whoever dragged him last (guards.h, hSend).
 //  4. Training mission: after the scene at the gate 47 is put behind it (guide: ZHM3LevelControlM00::Command,
 //      GateCutsceneFinished; PC 0x6B45B0, number at +0x690 -> +8): the others come along.
 //  5. Somebody harmless keeps the first player he sees (guards.h, Rather). When nobody does anything wrong he now deals with the

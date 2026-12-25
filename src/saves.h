@@ -17,7 +17,7 @@ struct Owned {
     u32 real;
 };
 
-// slot in use; slot asked for; slot the running level came from
+// what is kept of a player with each save
 struct Kept {
     bool on, both, dead;
     int left, right;
@@ -36,7 +36,7 @@ struct Kept {
 };
 
 static Kept g_kept[8][MAXP + 1];
-static int g_slot = -1, g_loaded = -1;
+static int g_slot = -1;  // slot in use
 static LONG g_loadFor;
 
 // Both lists are tables with a use counter per place (guide: ZFixedSizeMemoryManagerBase: +4 size of a place, +8 places, +0xC

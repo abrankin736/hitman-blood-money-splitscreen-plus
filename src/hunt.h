@@ -248,7 +248,7 @@ static void HuntPad(Pad& p, int player, u32& b) {
 }
 
 // Test bot=13: all players are put in view of the same guard, d1= to d4= away from him (in a fan of 24 degrees each), four
-// seconds after the start. With looksbad= and looksbad2= (split.cpp) one or two of them behave badly.
+// seconds after the start. With looksbad= and looksbad2= (marks.h) one or two of them behave badly.
 // stageguard= part of the guard's name (otherwise the nearest one with room in front of him). flee= player, fleeat= second: he is
 // suddenly gone, fleeto= units away from where the guard is. Shows whom the guards go for.
 // acts= "3 1 attack; 8 1 calm; 12 1 out; 40 1 in 350": what happens when (seconds, player, what): attack, arm, trespass, run,

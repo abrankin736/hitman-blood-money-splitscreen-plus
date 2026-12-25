@@ -374,8 +374,6 @@ static int BotIndex(int player) {
     return s < 2 * BOTN ? (s + 3 * (player - 1)) % BOTN : BOTN - 1;
 }
 
-static const char* BotStep() { return g_bot != 2 || g_n < 2 ? "-" : BOT[BotIndex(1)].name; }
-
 // Random masher (bot=3): 2.5 s of a random button and direction, then 2.5 s of plain walking that must move him; three failures
 // in a row = stuck.
 static const struct {
