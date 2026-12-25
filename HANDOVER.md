@@ -42,7 +42,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 | Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
 | Controller library | `W\game\SDL3.dll` (official release 3.4.22, win32-x86; without it the mod uses its older way) |
 | Test copy of the game | `W\game` (log and ini there while running) |
-| Run results | `W\out\runs\<run>` |
+| Run results | `W\out\runs\<run>` (runs named in the notes up to 25 December are deleted, only the names remain) |
 | The guide, read only | `W\out\guide\open-blood-money` (commit 502fcd8) |
 | Guard scripts in the guide | `...\open-blood-money\src\scripts\Alllevels\Alllevels_Guard.c`, `Alllevels_Perceptionconverter.c` |
 | Unpacked PC program | `W\out\dump\image_running.bin`; decompiled parts `W\out\dump\*.c` |
