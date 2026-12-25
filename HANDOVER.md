@@ -126,7 +126,10 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**25 December, general improvements (newest):** version in every log, older logs, extras that may fail (`extras.h`), standard check, read-me. NOTES.md, last section.
+**25 December, death and restart read through (newest):** a dead player's body no longer flies out of the level (`rest.h`); gate search, key guard and stage fire put right. NOTES.md, last section, with what was seen and what was only built.
+- Next: the files of the other PC for the crashes 61 and 63 ("crash reports", "older logs", `splitscreen.log`).
+
+**25 December, general improvements:** version in every log, older logs, extras that may fail (`extras.h`), standard check, read-me. NOTES.md, last section.
 - **Before every package:** commit, `tools/make.sh`, `tools/key.sh` (about six minutes, one game at a time), `tools/package.sh`, tag. The version in a log names the commit; the dll and the list of functions of every package lie in `W\out\released`.
 - New things of our own on the screen belong into the list in `Overlay` (`menu.h`) with a name in `extras.h`, so that they are caught too.
 

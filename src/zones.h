@@ -39,6 +39,7 @@ static void ZonesForget() {
     memset(g_zone, 0, sizeof g_zone);
     g_zones = 0;
     g_multi = 0;
+    g_firePlace = 0;
     g_loud = 1;
     EscapeForget();
     SleepForget();
@@ -213,6 +214,36 @@ static void ZoneTold(void* script) {
             for (int i = 1; i <= g_n; i++) z->is[i] = ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(g_trigNow, 0, P[i].geom);
             Log("zone '%s' tells '%s' of each player who comes in", ZoneName(g_trigNow), n);
         }
+}
+
+// M11: when the fire on the stage goes wrong, the arranger orders "Hitman" to die if anybody is standing in it (guide:
+// M11_M11_Partyarranger, PyroAccidentState; his mark hitmanAtPyroShow, 0x800 at +0x2A0). That was the player he dealt with,
+// wherever he was. Now it is everybody who stands in that place, and nobody else. Off: firewho=0.
+static LONG g_fireOf;
+
+static u32* FireMarks(void* script) {
+    if (!strstr(g_scene, "\\M11_")) return 0;
+    u32* v;
+    const char* n = ScriptName(script, &v);
+    size_t l = n ? strlen(n) : 0;
+    return l > 13 && !_stricmp(n + l - 13, "Partyarranger") && v && Readable(v, 0x2A4) ? v + 0x2A0 / 4 : 0;
+}
+
+static void FirePlace() {
+    if (!g_trigNow) return;
+    g_firePlace = g_trigNow;
+    g_fireOf = g_changes;
+    Log("fire show: '%s' is the place of the fire", ZoneName(g_trigNow));
+}
+
+// player i was ordered to die: who stands in the fire? (one bit each; 0: this is not about the fire)
+static int InFire(int i) {
+    static int on = Ini("firewho", 1);
+    if (!on || !g_firePlace || g_fireOf != g_changes || !g_asking || !FireMarks(g_askScript)) return 0;
+    int all = 0;
+    for (int k = 1; k <= g_n; k++)
+        if (!Gone(k) && ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(g_firePlace, 0, P[k].geom)) all |= 1 << k;
+    return all;
 }
 
 // ZCheckDistance (guide: background/checkdistance.cpp, PC table 0x78965C, every frame 0x5C65F0; M04 the targets' therapy, M10 the

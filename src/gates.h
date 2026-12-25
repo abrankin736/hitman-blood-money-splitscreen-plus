@@ -17,6 +17,43 @@ static u8* g_gateBox;
 static Void1_t oGate;
 static const unsigned short GATE = 0x47F;
 
+// The gate notes which guard is searching somebody (m_rActorFriskingHM, +0x69A0), one note for the whole level, and starts no
+// other search meanwhile. Only the guard's search takes it back when it ends (guide: Alllevels_Guard_FriskSearchState_destroy).
+// If he never gets to it (knocked out or killed at that moment, or the order lost against something worse he had just noticed),
+// nobody in the level was searched any more, and everybody passed as an intruder. isFrisking is mark 8 at +0x290 of his script.
+// Off: gatefree=0.
+static u8* g_searchBox;
+
+static void SearchStuck() {
+    static int on = Ini("gatefree", 1), at, idle;
+    static u32 was;
+    if (!on || g_frame == at) return;
+    at = g_frame;
+    u32& note = *(u32*)(GameData() + 0x69A0);
+    if (!note || note != was) {
+        was = note;
+        idle = 0;
+        return;
+    }
+    u8* man = GeomOf(note);
+    bool awake = man && Readable(man, 0x5E3) && man[0x5E2] == 1;
+    Guard* g = awake && *(u32*)man == 0x795334 ? GuardOf(man) : 0;
+    bool known = g && g->var && GetTickCount() - g->varAt < 2000 && Readable(g->var, 0x294);
+    if (awake && (!known || g->var[0x290 / 4] & 8)) {
+        idle = 0;
+        return;
+    }
+    if (++idle < 150) return;
+    Log("gate: guard %p was to search player %d and does not (%s): the gates may search again", man, g_searchOf,
+        awake ? "busy with something else" : "not awake");
+    note = was = 0;
+    idle = 0;
+    if (g_searchOf >= 1 && g_searchOf <= g_n)
+        for (auto& q : g_gate)
+            if (q.box && q.box == g_searchBox) q.is[g_searchOf] &= ~0x10;
+    g_searchOf = 0;
+}
+
 static void __fastcall hGate(u8* t, void* e) {
     if (g_n < 2 || !g_guardFix) {
         g_gateBox = t;
@@ -24,6 +61,7 @@ static void __fastcall hGate(u8* t, void* e) {
         g_gateBox = 0;
         return;
     }
+    SearchStuck();
     Gate* q = 0;
     for (auto& x : g_gate)
         if (x.box == t || !x.box) {

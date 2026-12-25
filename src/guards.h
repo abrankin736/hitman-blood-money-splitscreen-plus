@@ -234,7 +234,16 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
             return 0;
         }
     }
-    if (g_atGate && msg == 0x846) g_searchOf = g_atGate, g_searchBy = t;
+    if (g_atGate && msg == 0x846) {
+        g_searchOf = g_atGate;
+        g_searchBy = t;
+        g_searchBox = g_gateBox;
+        static int lose = Ini("gatelose", 0);
+        if (lose-- > 0) {
+            Log("test: guard %p never hears the order to search player %d", t, g_atGate);
+            return 0;
+        }
+    }
     // busy with an offender. The gate has already noted "this guard is searching somebody" (+0x69A0); left like that, no gate
     // would ever search anybody again
     if (g_atGate) {

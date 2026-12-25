@@ -41,6 +41,7 @@
 #include "maps.h"             // the map belongs to the player who opened it
 #include "livemap.h"          // three players: the map in the empty part of the screen
 #include "gui.h"              // the menus of the game, once for every player
+#include "rest.h"             // a dead player's body stays where it fell
 #include "display.h"          // display per view: place, size, health, compass
 #include "people.h"           // dead or alive, everybody in the level, what a player carries
 #include "test/orders.h"      // test: kill, restart, give

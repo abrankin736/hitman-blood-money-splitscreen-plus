@@ -14,7 +14,7 @@
 //  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
 //      game's own function)
 //  stain NAME     a puddle of blood under this person (the game's own function), dead or not
-//  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s)
+//  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
 //  press a 0.1    a b x y up down left right start back lt rt ls rs         walk 2 0 1       seconds, stick right, stick forward
 //      (then the other stick: right, up; and "all": everybody)
@@ -61,6 +61,12 @@ static u8* Named(const char* want, bool person, float* pos, int log = 0) {
         u8* t = RaceTarget(want[7] >= '1' && want[7] <= '4' ? want[7] - '0' : 1);
         if (t && pos) WorldPos(t, pos);
         return t;
+    }
+    if (!strncmp(want, "@player", 7)) {
+        int i = want[7] - '0';
+        if (i < 1 || i > g_n) return 0;
+        if (pos) WorldPos(P[i].geom, pos);
+        return P[i].geom;
     }
     if (!strncmp(want, "@exit", 5)) {
         float to[3];

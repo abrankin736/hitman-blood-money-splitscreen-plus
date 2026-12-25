@@ -16,8 +16,10 @@ static void ForgetAll() {
     g_acting = 0;
     g_vision = 0;
     g_scriptOf = 0;
+    g_asking = 0;
     g_talkGuard = 0;
     g_searchBy = 0;
+    g_searchBox = 0;
     g_searchOf = g_atGate = 0;
     g_gateBox = 0;
     // these lie in the script file, which is unloaded

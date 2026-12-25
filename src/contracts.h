@@ -1648,6 +1648,15 @@ static void CarryOn(const char* when) {
 
 static bool __fastcall hDie(u8* p, void* e, u32 scene, u32 limp) {
     int i = g_n > 1 ? IndexOf(p) : 0;
+    static bool shared;
+    if (int fire = i && !shared ? InFire(i) : 0) {
+        Log("fire show: player %d was to die, those in the fire: %x", i, fire);
+        shared = true;
+        for (int k = 1; k <= g_n; k++)
+            if (k != i && fire >> k & 1) AsPlayer(k, [&] { hDie(P[k].geom, 0, scene, limp); });
+        shared = false;
+        if (!(fire >> i & 1)) return false;
+    }
     if (i && ContractOn()) {
         if (!p[0x13F4]) {
             *(int*)(p + 0x140C) = 0;

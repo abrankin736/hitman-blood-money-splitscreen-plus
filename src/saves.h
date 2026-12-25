@@ -679,6 +679,12 @@ static void SaveBack() {
             g_stat[3][S_KILLS], g_stat[4][S_KILLS], g_stat[1][S_FIRED], g_stat[2][S_FIRED], g_stat[3][S_FIRED],
             g_stat[4][S_FIRED]);
     }
+    // The save has his health and whether he is dead, but not that his last stand is running (guide: hm3properties): saved while
+    // he
+    // was down, player 1 came back standing with no health, neither alive nor dead.
+    float& one = *(float*)(P[1].geom + 0xFA4);
+    Log("load: player 1 has health %.0f%s, controls locked %d times", one, Gone(1) ? ", dead" : "", *(int*)(P[1].geom + 0x5A0));
+    if (!Gone(1) && one < 1) one = 1;
     Belongings("copied from player 1");
     for (int i = 2; i <= g_n; i++) __try {
             BombsBack(i, g_kept[from][i].on ? &g_kept[from][i] : 0);

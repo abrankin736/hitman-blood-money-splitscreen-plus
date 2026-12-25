@@ -9,6 +9,12 @@ for what in ('exception', 'GAME ENDED BY ITSELF', 'engine check failed', 'HEAP '
     if what == 'GONE':      # the mission is over: its last scene hides everybody
         end = [i for i, l in enumerate(L) if 'way out: player' in l and l.rstrip().endswith('missing: 0')]; h = [l for l in h if not end or L.index(l) < end[0]]
     if h: bad += 1; print('FAIL %-20s %d times, first: %s' % (what, len(h), h[0][:170]))
+up = {}      # a dead player's body that climbs (rest.h; run fs5: 1,360 a second)
+for l in L:
+    for m in re.finditer(r'\bp(\d) -?\d+ (-?\d+) -?\d+ state (\d+)', l): up.setdefault(m.group(1), []).append((int(m.group(3)), int(m.group(2))))
+for p, r in up.items():
+    n = sum(a[0] == b[0] == c[0] == 19 and b[1] - a[1] > 300 and c[1] - b[1] > 300 for a, b, c in zip(r, r[1:], r[2:]))
+    if n: bad += 1; print('FAIL the body of player %s climbs (%d times in a row)' % (p, n))
 t = [int(m.group(1)) for l in L for m in [re.match(r'\[ *(\d+) f', l)] if m]; s = [int(re.match(r'\[ *(\d+)', l).group(1)) for l in L if '] started' in l]
 fps = [float(m.group(1)) for l in L for m in [re.search(r'fps ([\d.]+), frames with \w+ views ([1-9]\d+)', l)] if m]
 one = any(' 1 players wanted' in l for l in L); gone = [i for i, l in enumerate(L) if re.search(r'letting go of [2-4] players', l)]; back_ = [i for i, l in enumerate(L) if re.search(r'(\d) of \1 players in the level', l)]

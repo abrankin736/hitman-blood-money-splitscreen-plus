@@ -71,6 +71,11 @@ static u32 CardMsg() { return strstr(g_scene, "\\M04_") ? 0x8A1 : ~0u; }
 static Command_t oScriptMsg;
 static void LevelIn(void* t, bool person, int who, bool msg), LevelOut(void* t, bool msg), ZoneTold(void* script);
 
+// M11, the fire on the stage (zones.h)
+static u8* g_firePlace;
+static u32* FireMarks(void* script);
+static void FirePlace();
+
 static int SetOffBy(void* script) {
     for (auto& x : g_setOff)
         if (x.script == script && GetTickCount() - x.at < 8000) return x.who;
@@ -96,8 +101,39 @@ static void SpokenTo(u8* person, int i, u32 msg) {
     g->hush = GetTickCount();
 }
 
+// A person's script asks who has a thing of his and compares that with the one Hitman it knows (guide: M08_Keyguard, his key;
+// M05_M05_Donutguard, M03_M03_Carpenter ...). If another player had it than the one he dealt with, it looked to him as if it were
+// just gone. Unless he talks to somebody or fights, he now turns to the one who has it: for the rest of this turn as the
+// "current" one, afterwards for good (hOwner, film.h). Off: hasit=0.
+static Guard* g_asking;
+static void* g_askScript;
+static About* g_askMid;
+static int g_askTo;
+
+static int AskWho(int has) {
+    static int on = Ini("hasit", 1), said;
+    Guard* g = g_asking;
+    if (!on || !g || !g_nNames47 || !has || has > g_n || g_askTo || Gone(has)) return 0;
+    if (ByRef(*g_names47[0]) == has || g->who == has) return 0;
+    if (g->talks || Angry(g) || (g->grudge && (g->sees >> g->who & 1))) return 0;
+    if (said++ < 100) Log("guard %p looks for his thing: player %d has it, not player %d", g->geom, has, g->who);
+    g_askTo = has;
+    g_askMid = new About(has);
+    return has;
+}
+
+// a message to somebody else in the middle of it is another matter
+struct NoAsk {
+    Guard* was = g_asking;
+
+    NoAsk() { g_asking = 0; }
+
+    ~NoAsk() { g_asking = was; }
+};
+
 static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
     if (g_n < 2 || !g_guardFix) return oScriptMsg(t, e, msg, data);
+    NoAsk quiet;
     void* was = g_scriptOf;
     g_scriptOf = 0;
     WhoseScript(t);
@@ -142,10 +178,39 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
             return oScriptMsg(t, e, msg, data);
         }
     }
+    // Somebody took a thing a person looks after (guide: ZItemWatch::OnPutdown, message 0x823 with the thing and 0; the painter
+    // and
+    // the carpenter in M03, the captain and the guard with the key in M08, the tourist in M12): if he sees "Hitman" he goes for
+    // him. That was the player he dealt with, who may have been standing beside it innocently. Off: thief=0.
+    if (person && (msg & 0xFFFF) == 0x823 && data && Readable(data, 8) && !((u32*)data)[1]) {
+        static int on = Ini("thief", 1);
+        int i = on ? IndexOf(Current().ptr) : 0;
+        Guard* g = i ? GuardOf(man) : 0;
+        if (g && g->who != i) {
+            bool sees = g->sees >> i & 1, busy = Angry(g) || (g->grudge && (g->sees >> g->who & 1));
+            Log("'%s': player %d takes a thing he looks after, %s (dealt with player %d%s)", GeomName(man), i,
+                sees ? "he sees it" : "he does not see it", g->who, busy ? ", fights him" : "");
+            if (sees && !busy) {
+                Turn2(g, i, 0);
+                About a(i);
+                return oScriptMsg(t, e, msg, data);
+            }
+            if (!sees) {  // "is Hitman in sight" (0x6A40C0) is not about the thief: no
+                u8 saw = man[0xA3E] & 0x10;
+                man[0xA3E] &= ~0x10;
+                int r = oScriptMsg(t, e, msg, data);
+                man[0xA3E] |= saw;
+                return r;
+            }
+        }
+    }
     const bool dress = (msg & 0xFFFF) == ClothesMsg();
     ZoneTold(t);
     LevelIn(t, person, IndexOf(Current().ptr), dress);
+    u32* marks = person ? FireMarks(t) : 0;
+    bool fire = marks && *marks & 0x800;
     int r = oScriptMsg(t, e, msg, data);
+    if (marks && !fire && *marks & 0x800) FirePlace();
     LevelOut(t, dress);
     return r;
 }
@@ -165,7 +230,25 @@ static int __fastcall hSched(void* t, void* e) {
     {
         About a(i);
         LevelIn(t, g != 0, i, false);
+        Guard* before = g_asking;
+        g_asking = g ? GuardOf((u8*)g) : 0;
+        g_askScript = t;
+        g_askTo = 0;
+        // test: the order the arranger gives when the fire goes wrong, always for player 1 (zones.h)
+        static int fire = Ini("firetest", 0);
+        static DWORD lit;
+        if (fire && g_firePlace && !lit) lit = GetTickCount();
+        if (fire && lit && GetTickCount() - lit > 4000 && FireMarks(t)) {
+            fire = 0;
+            Log("test: the arranger orders player 1 to die");
+            ((bool(__fastcall*)(void*, void*, u32, u32))(*(u32**)P[1].geom)[0x638 / 4])(P[1].geom, 0, 1, 0);
+        }
         r = oSched(t, e);
+        delete g_askMid;
+        g_askMid = 0;
+        if (g_askTo && g_asking && g_asking->who != g_askTo) Turn2(g_asking, g_askTo, 0);
+        g_askTo = 0;
+        g_asking = before;
         LevelOut(t, false);
         if (g_guardVals) ValsLine();
     }

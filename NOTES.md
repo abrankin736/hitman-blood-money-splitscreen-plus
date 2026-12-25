@@ -897,7 +897,7 @@ Six read-only passes (missions M00 to M03, M04 to M08, M09 to M13, characters, d
 
 - Keycards in every mission (`cards=2` is the default now): seen in M03 (kd8), M04 (kd4), M08 (kd3), before in M10 (kc4, kc6). Other missions: the same four places, not run.
 - Reported by the passes and wrong: "ranks forget deeds after loading" (`left.h` keeps them).
-- Not checked, only suspected: a search at a gate that is interrupted by a shot may switch off later searches; M08, who gets the key of the key guard; M11, fire show; M13, human shield; loading a save made while player 1 is dead; the hideout with several players.
+- Suspected then, settled on the same day: last section.
 - Two mistakes of the first version, found by the tests: P[1].ref is still 0 before the players are made (si1), and the two messages are fixed numbers, not names (pr1).
 - Regression: reg27 (four players, random buttons, M04, 59 fps on average, lowest 54.6), si2 (save and load with four).
 - The crash of 10:05 on this PC was a wrong call of `tools/play.sh` without a mission; the script refuses that now.
@@ -924,3 +924,36 @@ Asked for by the owner. Five steps, one commit each; the mod does the same as be
 - Removed: six unused names, 43 throwaway scripts `tools/q*.py`, `tools/untested.sh` (all in the git history).
 - **Proof** (`tools/same.sh`): the compiler's listing before and after, compared by name: 1547 functions, all the same. One exception, looked at by hand: `hRate` no longer reads a value that nobody used. The DLL file itself differs, because the compiler orders data by file names.
 - `tools/key.sh` on the tidied build: all six checks passed.
+
+## 25 December: death, cut scenes and restart read through; the suspected faults settled
+
+Asked for by the owner ("without extra testing"). Read: everything the mod does when a player dies, a cut scene is cut off or a level restarts, next to the guide (ZHitman3 Die, death sequence, AbortDeathSequence; ZFriskBox; the level controls and scripts named below).
+
+**One real fault on the way: a dead player's body flew up through the level** (`rest.h`, off: `bodyrest=0`).
+- Seen in fs4, fs5, fs8 and fs9 (M11, player 3 dies, the others play on): from the end of the death animation on he climbed about 1,360 a second without end.
+- Cause, measured picture by picture in fs9: a limp 47 is put half his height above his own hip (ZHM3MovementDead::Move, PC 0x61B910), and the hip comes from the list of drawn figures. He was in no view and so not in that list (number 0); then the game takes the hip of the standing pose, 97.5 above his feet. In the original the mission is over by then.
+- Now he stays where he is for as long as he is not in that list. Seen: fs10 (stays for 6 s; drawn again when player 1 comes; settles; stays when player 1 leaves), fs11 (picture: he lies on the landing, a guard finds him).
+- Two wrong tries before that: "rises by the same amount" (would also hold a body in a lift) and "bones unchanged" (there are no bones at all then).
+- `tools/check.py` now fails a run in which a dead body climbs.
+- **Crashes 61 and 63:** both came after players had died, so this may have to do with them. A guess only: it is not known whether the others were still playing then, and no run crashed, with or without the flying body.
+
+**Restart itself: nothing else found that could explain those two.** Derived from code:
+- Every pointer the mod remembers that `LetGo`/`ForgetAll` does not clear is refilled before use, tied to `g_changes`, or used within one picture only.
+- The lock of the game's speed (0x443320 / 0x443330) is counted correctly by `CarryOn`; it is reset at every start of a level.
+- "RemoveBaseGeom" at death only makes the game list the figure anew for the next picture. The four player slots (+0xA20 to +0xA2C) lie in the game data, which is made anew with every level.
+- `P[z->who]` in zones.h is never player 0. In the scripts nothing listens to HITMAN_DEAD.
+- For about four seconds after a death the pause menu does not open (seen in dl1); that is the game's own rule.
+
+**The suspected faults**
+
+| Suspected | Result | Off with | Shown by |
+|---|---|---|---|
+| Search at a gate interrupted | real. The gate notes one searching guard for the level (+0x69A0) and only the end of his search takes it back. A guard who never got to it (knocked out, order lost) switched off all searches. Now the note goes when he is not awake, or awake and not searching (mark 8 at +0x290 of his script), for 150 pictures | `gatefree=0` | gl2 (`gatelose=1` loses the order: free after 2.5 s, the same guard gets it again) |
+| M08, guard of the key; also the captain, M03 painter and carpenter, M12 tourist | real, twice. "Your thing was taken" (message 0x823) was held against the player he dealt with; and "who has my thing?" compared only with that player. Now he goes for the one who took it if he sees him, and turns to the one who has it | `thief=0`, `hasit=0` | kg4, kg5: the message arrives, he does not see who it was, player 1 is not blamed. Not seen: that he goes for a thief he does see, and that he turns to the one who has it |
+| M11, fire on the stage | real. The arranger orders the player he deals with to die, wherever he is. Now it is everybody who stands in the fire (trigger KillBox) and nobody else | `firewho=0` | fs4 to fs11 (`firetest=1`): the order names player 1, player 3 stands in the fire and dies, player 1 is spared |
+| M13, human shield | fine: only player 1 lies on the table, and that is the only place that starts it | | read |
+| Loading a save made while player 1 was down or dead | down: he came back with 0 health, neither alive nor dead (the save does not hold the last stand); now he gets 1. Dead: fine | | dead: dl2 (player 2 pauses, saves, loads; 1 stays dead, 2-4 as before). Down: not seen |
+| Hideout with several players | fine: the only thing done with "Hitman" is laying out the double pistols, before players 2-4 exist | | read; hide4 before |
+
+- "He slipped past the gate" was logged in every picture while somebody stood in a gate he may not pass (1,304 lines in 20 s, gl1); now once in five seconds. The game does say it every picture, that is right.
+- Test helpers: `turn @player3`, `keysof=2` (whose controller presses the menu keys), `gatelose=1`, `firetest=1`.

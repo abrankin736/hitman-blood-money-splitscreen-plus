@@ -33,7 +33,13 @@ static void __fastcall hIntrude(void* box, void* e) {
         t.t[2] = b.t[2];
         t.marks = (t.marks & ~0x40) | (b.marks & 0x40);
         TrackTo(g->geom, t);
-        Log("gate %p: player %d slipped past; noted for him with guard %p, who deals with player %d", box, i, g->geom, g->who);
+        // the game says so again in every picture as long as he stands there
+        static DWORD said[MAXP + 1];
+        static int in[MAXP + 1];
+        if (GetTickCount() - said[i] > 5000) said[i] = GetTickCount(), in[i] = g_frame;
+        if (in[i] == g_frame)
+            Log("gate %p: player %d slipped past; noted for him with guard %p, who deals with player %d", box, i, g->geom,
+                g->who);
     }
 }
 

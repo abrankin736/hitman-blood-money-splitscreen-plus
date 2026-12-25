@@ -306,7 +306,11 @@ static u32 __cdecl hOwner(u32 item) {
         if (said++ < 40) Log("level: the mission asks who has '%s': player %d", o ? GeomName(o) : "-", ByRef(r));
         if (ByRef(r) > 1) return P[1].ref;
     }
-    if (g_n < 2 || !g_nNames47 || !r || r != P[1].ref) return r;
+    if (g_n < 2 || !g_nNames47 || !r) return r;
+    if (r != P[1].ref) {
+        AskWho(ByRef(r));
+        return r;
+    }
     int i = ByRef(*g_names47[0]);
     u8* o = i > 1 ? GeomOf(item) : 0;
     if (!o || !Readable(o + 0x50, 4)) return r;
@@ -318,6 +322,7 @@ static u32 __cdecl hOwner(u32 item) {
             if (said++ < 40) Log("a script asks who has '%s': player %d has one too", GeomName(o), i);
             return P[i].ref;
         }
+    AskWho(1);
     return r;
 }
 

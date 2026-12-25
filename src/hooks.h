@@ -74,6 +74,7 @@ static bool HookInput() {
         MapMarkHook();
         KeepHook();
         DeadHook();
+        RestHook();
         FilmHook();
         CutHook();
         LevelHook();
