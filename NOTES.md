@@ -748,3 +748,24 @@ The owner remembers: the level had loaded, player 1 was **alone** in the picture
 - **"May change here"** is 47 +0x102D, set by the mission for the current 47 only. The trigger that does it is recognised by the mark changing right after somebody came in (`zones.h`); then each player in it has the mark. Seen in M04 (`LockerRoomBox`); effect on guards not tested.
 - **Reviving** moves the start of the last stand (+0x13F8) along with the clock.
 - **Scenes (`film.h`, `FilmEnd`; derived, a precaution).** `filmend=0` is the old way. Switching a scene camera off with a count of 0 reaches `int3` at 0x543BAF. Whether this was the crash of report 63 is not known.
+
+## 25 December: climbing, second safeguard (report 66)
+
+- **Scenes (observed from the objectives and pictures)**: M06 is The Murder of Crows, M08 is Death on the Mississippi (the riverboat). M08 has 2 balcony jumps, 26 boxes, 16 obstacles, 3 ladders, 2 climb walls.
+- **`climb.h`** hooks `WantControl` (slot 15) of all nine climbing movements. Pipe and balcony (read in the code: 0x6251F0, 0x6297A0) say yes at once if the active guide is of their kind, at any distance. Refused now: a balcony while he is not in state 23, any other place more than 500 plus its size away from him. A 47 asked outside his turn gets his own values first. `climbnet=0` is off, `climblog=1` writes why a balcony jump does not start.
+- `LEAP` in the log: a player moved more than 200 in one frame, with state and climbing place. Test steps that move a player cause it too, and the one-frame `STRETCHED` with it.
+- A balcony jump needs running, or starting from standing with room to do so; pressed against the railing it does not start.
+
+| Run | What | Result |
+|---|---|---|
+| cb2, cb3 | M06, first person, run-up | jumps and lands, others stay |
+| cb4 | M06, `guides=0`, safeguard on | player 4, 48 m away, would be put on the balcony: refused |
+| cb8 | M06, player 2 reads the map, player 3 is down | player 1 jumps, others stay |
+| cp2 | M04, two players on two pipes at once, to the top | no wrong refusal |
+| rb1 | M08, player 1 vaults a fence | others stay. His own old guide is refused 6 m further on, no effect seen |
+| rb2 | M08, balcony (player 1) and ladder (player 3) at once, others walk | each only himself |
+| rb3 | M08, `guides=0 climbnet=0` | player 4 goes to state 23 for a moment, player 1 falls out of the level; nobody carried along |
+
+Not run: a jump right after a restart, with an inventory open, ledges and windows with several players.
+
+check.py marks rb2 as failed: three engine checks on bone turns (0x5EC306, 0x5EC3A9, 0x436B65) and one `STRETCHED`, all in the one frame in which the test put player 3 beside the ladder; not seen in any other run.
