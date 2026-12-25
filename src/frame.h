@@ -1,9 +1,97 @@
 // Once a frame: makes the players, then gives every small part its turn.
-static char g_scene[80]; static void LeftAfter(); static void RecStart(); static void SwapWatch(), SwapAtStart(), NameFrame(), AnimLine(), PointFrame(), CutFrame(), CutHook(); struct SubsKeep { u8* o; u8 was; SubsKeep(u8* osd, int v); ~SubsKeep() { if (o) o[0x13] = was; } }; static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players); static void GuardLine(); static void WarnLine();
-static void PoolLine(const char* when); static void __fastcall hRenderFrame(void* t, void* e) {
-    // Counted in frames alone, a PC with 144 frames a second would make the others after 0.4 s instead of 1 s; everything was tested with 1 s. So the time has to have passed as well.
-    if (g_spawnAt && g_alive >= g_spawnAt && GetTickCount() - g_aliveAt >= (DWORD)g_spawnAt * 1000 / 60) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; MissionItems(); LeftAfter(); if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); PoolLine("with all players there"); StatsStart(g_n); FindSaved(); SaveBack(); RecStart(); } }
-    MemFrame(); BundlesFrame(); LeapFrame(); StoodFrame(); NotorFrame(); SleepFrame(); SwapWatch(); SwapAtStart(); NameFrame(); TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Mob(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); CutFrame(); ContractFrame(); InvFrame(); Extra(X_POINT, [](int, int) { PointFrame(); }); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
-    if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); WarnLine(); }
+
+static char g_scene[80];
+static void LeftAfter();
+static void RecStart();
+static void SwapWatch(), SwapAtStart(), NameFrame(), AnimLine(), PointFrame(), CutFrame(), CutHook();
+
+struct SubsKeep {
+    u8* o;
+    u8 was;
+    SubsKeep(u8* osd, int v);
+
+    ~SubsKeep() {
+        if (o) o[0x13] = was;
+    }
+};
+
+static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(),
+    Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players);
+static void GuardLine();
+static void WarnLine();
+static void PoolLine(const char* when);
+
+static void __fastcall hRenderFrame(void* t, void* e) {
+    // Counted in frames alone, a PC with 144 frames a second would make the others after 0.4 s instead of 1 s; everything was
+    // tested with 1 s. So the time has to have passed as well.
+    if (g_spawnAt && g_alive >= g_spawnAt && GetTickCount() - g_aliveAt >= (DWORD)g_spawnAt * 1000 / 60) {
+        u8* g = GameData();
+        u8* now = g ? *(u8**)(g + 0xA40) : 0;
+        static bool lay;
+        bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24;
+        if (lies != lay) {
+            lay = lies;
+            Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up");
+        }
+        if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
+            g_spawnAt = 0;
+            P[1].geom = now;
+            g_n = 1;
+            MissionItems();
+            LeftAfter();
+            if (Ini("survey", 0)) Survey();
+            if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_);
+            for (int i = 2; i <= g_want && TrySpawn(i); i++) {}
+            g_botStart = GetTickCount() - Ini("botskip", 0) * 1000;
+            Log("%d of %d players in the level", g_n, g_want);
+            PoolLine("with all players there");
+            StatsStart(g_n);
+            FindSaved();
+            SaveBack();
+            RecStart();
+        }
+    }
+    MemFrame();
+    BundlesFrame();
+    LeapFrame();
+    StoodFrame();
+    NotorFrame();
+    SleepFrame();
+    SwapWatch();
+    SwapAtStart();
+    NameFrame();
+    TestArm();
+    TestGive();
+    TestDiffer();
+    Finish();
+    Errand();
+    Hunt();
+    Mob();
+    Stage();
+    Tour();
+    FarCheck();
+    PipTest();
+    Sweep();
+    Shield();
+    Play();
+    ExitsShow();
+    EarsLine();
+    Gather();
+    DyingFrame();
+    CutFrame();
+    ContractFrame();
+    InvFrame();
+    Extra(X_POINT, [](int, int) { PointFrame(); });
+    TestOrders();
+    for (int i = 2; i <= g_n; i++) Attachments(i);
+    if (g_n > 1 && g_bot == 2) BotMeasure();
+    static DWORD lt;
+    if (g_n > 1 && GetTickCount() - lt > 1000) {
+        lt = GetTickCount();
+        PlayerLines();
+        AnimLine();
+        GuardLine();
+        WarnLine();
+    }
     oRenderFrame(t, e);
 }

@@ -1,146 +1,1046 @@
-// Test bot=15: plays a little script, play= in the ini. Steps are separated by ";", words by spaces. Names are parts of the names the level's objects have ("Items!Suitcase_Diamond"); "name#2" is the third one that fits, "name$" only one that ends so.
+// Test bot=15: plays a little script, play= in the ini. Steps are separated by ";", words by spaces. Names are parts of the names
+// the level's objects have ("Items!Suitcase_Diamond"); "name#2" is the third one that fits, "name$" only one that ends so.
 //  p 4            from here on player 4                 wait 2.5             seconds
 //  at NAME dx dy dz   he is put there                   mid NAME dx dy dz    in the middle of a box or zone
 //  by NAME        beside it, all round until the game offers him something
-//  loc NAME x y z  beside the middle of a box, measured along its own sides          (a name with * in front is the name of a class: *FriskBox)
-//  gates          he is put on both sides of every search gate: is there floor, may he be there in his clothes, does a guard stand by
+//  loc NAME x y z  beside the middle of a box, measured along its own sides          (a name with * in front is the name of a
+//      class: *FriskBox)
+//  gates          he is put on both sides of every search gate: is there floor, may he be there in his clothes, does a guard
+//      stand by
 //  box NAME       size and sides of a box, and which people stand near it: where, seen along its sides, and which way they look
 //  where NAME     where a person is now
 //  judge          what every search gate of the level thinks of this player's clothes
 //  to 2 70 0      beside player 2
-//  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the game's own function)
+//  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
+//      game's own function)
 //  stain NAME     a puddle of blood under this person (the game's own function), dead or not
 //  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
-//  press a 0.1    a b x y up down left right start back lt rt ls rs         walk 2 0 1       seconds, stick right, stick forward (then the other stick: right, up; and "all": everybody)
+//  press a 0.1    a b x y up down left right start back lt rt ls rs         walk 2 0 1       seconds, stick right, stick forward
+//      (then the other stick: right, up; and "all": everybody)
 //  say TEXT       notes where everybody is and what he is offered            list NAME      which objects have such a name
-//  die NAME       everybody in a group of that name dies, by this player's hand       bring NAME dx dy dz    a person is put beside this player
-//  behind NAME 65   he is put behind a person, that far away          mishap NAME      marks a person the way the game does when an accident kills him; then die NAME
+//  die NAME       everybody in a group of that name dies, by this player's hand       bring NAME dx dy dz    a person is put
+//      beside this player
+//  behind NAME 65   he is put behind a person, that far away          mishap NAME      marks a person the way the game does when
+//      an accident kills him; then die NAME
 //  runover NAME   this car runs somebody over, the way its script does it
-//  race 2          waits until the second target of the contracts race is there (@target is his name in all steps; @target3 the one of player 3, if everybody has his own)
+//  race 2          waits until the second target of the contracts race is there (@target is his name in all steps; @target3 the
+//      one of player 3, if everybody has his own)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
 //  do SedateCIA    he gives the order of an action of the level whose name contains that, offered or not
 //  find 7th / use Keycard   the ten nearest actions with such a text / he gives the order of the nearest one, offered or not
-//  leave          he takes the level's way out at once, open or not       acts 300        every action within 300 of each player, offered or not
-//  film 2         he sets off the second cut scene of this level (the log lists them: "scene 2 of this level"); film 2 all: for everybody, the way the scenes at the exit are
+//  leave          he takes the level's way out at once, open or not       acts 300        every action within 300 of each player,
+//      offered or not
+//  film 2         he sets off the second cut scene of this level (the log lists them: "scene 2 of this level"); film 2 all: for
+//      everybody, the way the scenes at the exit are
 //  pipe 2 75       he is put in front of the third drain pipe, 75 away, and looks at it (pipe 0: also says how many there are)
-//  fight 30       everybody shoots at guards, each at another one, and they shoot back; goes on until the level is left. The next step comes after 30 s or as soon as somebody is down: he (or else the next in turn) is the player of the next steps
+//  fight 30       everybody shoots at guards, each at another one, and they shoot back; goes on until the level is left. The next
+//      step comes after 30 s or as soon as somebody is down: he (or else the next in turn) is the player of the next steps
 //  hurt 200       he loses that many hit points (the game's own function, so 0 begins his last stand)
 //  shot 2 900     he shoots player 2: noted as his doing, then the same function as hurt
 //  kill           he dies at once, last stand or not (the order the game gives in its own cut scenes)
 //  break rank     that extra of ours fails on purpose (names: EXTRA, extras.h); the game has to go on
-//  inv N 3 all    holds the inventory button for 3 s, goes N further and lets go; "all": everybody at once, player 2 one further than player 1 and so on
+//  inv N 3 all    holds the inventory button for 3 s, goes N further and lets go; "all": everybody at once, player 2 one further
+//      than player 1 and so on
 //  pick TYPE 3    the same, but goes on to the item with this number
 //  take NAME      an item of the level goes into his pockets, wherever it is
 //  wear NAME      he puts on these clothes
-//  give TYPE 36   an item, 36 bullets in it                          home                 back to where he stood at first        done
-static struct { u32 btn; float lx, ly, rx, ry; DWORD until; int who, steps, type; DWORD from; } g_play;
+//  give TYPE 36   an item, 36 bullets in it                          home                 back to where he stood at first
+//      done
+static struct {
+    u32 btn;
+    float lx, ly, rx, ry;
+    DWORD until;
+    int who, steps, type;
+    DWORD from;
+} g_play;
+
 static u8* Named(const char* want, bool person, float* pos, int log = 0) {
-    if (!strncmp(want, "@target", 7)) { u8* t = RaceTarget(want[7] >= '1' && want[7] <= '4' ? want[7] - '0' : 1); if (t && pos) WorldPos(t, pos); return t; }
-    if (!strncmp(want, "@exit", 5)) { float to[3]; if (NearestExit(1, to) < 0) return 0; if (pos) memcpy(pos, to, 12); return P[1].geom; }
-    char n[120]; strcpy_s(n, want); int nth = 0; bool cls = n[0] == '*'; if (char* h = strchr(n, '#')) { nth = atoi(h + 1); *h = 0; } bool whole = false; if (char* h = strchr(n, '$')) { *h = 0; whole = true; } u8* mgr = *(u8**)0x8B90C0; u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8); u8* first = 0; int found = 0;
-    for (u32 k = 0; k < top; k++) { u8* b = ((u8*(__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1); if (!Readable(b, 0x70)) continue; u8* g = *(u8**)(b + 0x60); if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u8**)(g + 4) != b || (person && (*(u32*)g != 0x795334 || ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0) != 1))) continue;
-        const char* name = GeomName(g); u8* up = *(u8**)(b + 0x50); u8* pg = person && up ? *(u8**)(up + 0x60) : 0; if (cls) { const char* c = ClassName(g); if (!c || !strstr(c, n + 1)) continue; } else { auto fits = [&](const char* t) { size_t a = strlen(t), b = strlen(n); return whole ? a >= b && !strcmp(t + a - b, n) : strstr(t, n) != 0; }; if (!fits(name) && !(pg && fits(GeomName(pg)))) continue; }
-        if (log) { if (found < log) { float w[3]; WorldPos(g, w); const char* c = ClassName(g); Log("  %d: %s '%s' at %.0f %.0f %.0f, in '%s'", found, c ? c : "-", name, w[0], w[1], w[2], up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : "-"); } found++; continue; }
-        if (found++ == nth) { first = g; break; } }
-    if (log) { Log("  %d objects called '%s'", found, n); return 0; } if (first && pos) WorldPos(first, pos); return first;
+    if (!strncmp(want, "@target", 7)) {
+        u8* t = RaceTarget(want[7] >= '1' && want[7] <= '4' ? want[7] - '0' : 1);
+        if (t && pos) WorldPos(t, pos);
+        return t;
+    }
+    if (!strncmp(want, "@exit", 5)) {
+        float to[3];
+        if (NearestExit(1, to) < 0) return 0;
+        if (pos) memcpy(pos, to, 12);
+        return P[1].geom;
+    }
+    char n[120];
+    strcpy_s(n, want);
+    int nth = 0;
+    bool cls = n[0] == '*';
+    if (char* h = strchr(n, '#')) {
+        nth = atoi(h + 1);
+        *h = 0;
+    }
+    bool whole = false;
+    if (char* h = strchr(n, '$')) {
+        *h = 0;
+        whole = true;
+    }
+    u8* mgr = *(u8**)0x8B90C0;
+    u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+    u8* first = 0;
+    int found = 0;
+    for (u32 k = 0; k < top; k++) {
+        u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+        if (!Readable(b, 0x70)) continue;
+        u8* g = *(u8**)(b + 0x60);
+        if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u8**)(g + 4) != b ||
+            (person && (*(u32*)g != 0x795334 || ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0) != 1)))
+            continue;
+        const char* name = GeomName(g);
+        u8* up = *(u8**)(b + 0x50);
+        u8* pg = person && up ? *(u8**)(up + 0x60) : 0;
+        if (cls) {
+            const char* c = ClassName(g);
+            if (!c || !strstr(c, n + 1)) continue;
+        } else {
+            auto fits = [&](const char* t) {
+                size_t a = strlen(t), b = strlen(n);
+                return whole ? a >= b && !strcmp(t + a - b, n) : strstr(t, n) != 0;
+            };
+            if (!fits(name) && !(pg && fits(GeomName(pg)))) continue;
+        }
+        if (log) {
+            if (found < log) {
+                float w[3];
+                WorldPos(g, w);
+                const char* c = ClassName(g);
+                Log("  %d: %s '%s' at %.0f %.0f %.0f, in '%s'", found, c ? c : "-", name, w[0], w[1], w[2],
+                    up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : "-");
+            }
+            found++;
+            continue;
+        }
+        if (found++ == nth) {
+            first = g;
+            break;
+        }
+    }
+    if (log) {
+        Log("  %d objects called '%s'", found, n);
+        return 0;
+    }
+    if (first && pos) WorldPos(first, pos);
+    return first;
 }
-static bool ActWear(int who, const char* name) { static u32 own[MAXP + 1]; if (!own[who]) own[who] = SuitOf(who); u8* g = name ? Named(name, false, 0) : 0; u32 ref = g ? IdOf(*(u8**)(g + 4)) : name ? 0 : own[who]; if (!ref) return false; int was = SwitchTo(who); Dress(who, ref, false, 0, 0); SwitchTo(was); Log("acts: player %d wears '%s' now", who, Suit(who)); return true; }
-// The gate's own questions (0x5CF980, guide: ZFriskBox::InitiateFrisk), in its order: ignored clothes, forbidden clothes, clothes that need something with them, everybody else.
+
+static bool ActWear(int who, const char* name) {
+    static u32 own[MAXP + 1];
+    if (!own[who]) own[who] = SuitOf(who);
+    u8* g = name ? Named(name, false, 0) : 0;
+    u32 ref = g ? IdOf(*(u8**)(g + 4)) : name ? 0 : own[who];
+    if (!ref) return false;
+    int was = SwitchTo(who);
+    Dress(who, ref, false, 0, 0);
+    SwitchTo(was);
+    Log("acts: player %d wears '%s' now", who, Suit(who));
+    return true;
+}
+
+// The gate's own questions (0x5CF980, guide: ZFriskBox::InitiateFrisk), in its order: ignored clothes, forbidden clothes, clothes
+// that need something with them, everybody else.
 static void Judge(int i) {
-    u8* p = P[i].geom; u32 suit = ((u32(__fastcall*)(void*, void*))0x4E50F0)(*(u8**)(p + 0xFD0), 0);
-    for (int k = 1; k < 60; k++) { char q[40]; sprintf_s(q, "*FriskBox#%d", k - 1); float w[3]; u8* g = Named(q, false, w); if (!g) break;
-        const char* what = "searched"; u8* list = g + 0x38; if (((char(__fastcall*)(void*, void*, u32))(*(u32**)list)[0x2C / 4])(list, 0, suit)) what = "waved through"; else if (((char(__fastcall*)(void*, void*, void*))0x5CE0D0)(g, 0, p)) what = "forbidden";
-        else if (u32 cloth = ((u32(__fastcall*)(void*, void*, void*))0x5CE120)(g, 0, p)) { void* c = ((void*(__cdecl*)(u32))0x4E5110)(cloth); what = !((char(__fastcall*)(void*, void*))0x5CEBC0)(c, 0) ? "something is missing with these clothes" : ((u8*)c)[0x28] ? "searched (clothes complete)" : "waved through (clothes complete)"; }
-        Log("play judge: %s, %s, operation %lu, '%s' at %.0f %.0f %.0f", what, *(unsigned short*)(g + 0x1D8) & 0x80 ? "on" : "off", *(u32*)(g + 0x1E8), GeomName(g), w[0], w[1], w[2]); }
-}
-static void PlaySay(const char* text) {
-    for (int i = 1; i <= g_n; i++) { float w[3]; WorldPos(P[i].geom, w); char o[120]; bool pk; if (!OffersHere(i, o, pk)) strcpy_s(o, "nothing"); u8* p = P[i].geom; u32 lift = (*(u32(__fastcall***)(void*, void*))p)[0x2F0 / 4](p, 0); u8* lg = GeomOf(lift); u8* room = *(u8**)(p + 0x12D0); void* h = InHand(i);
-        Log("play %s: p%d at %.0f %.0f %.0f, state %d, health %.0f, camera %d, lift '%s'%s, room '%s', hand '%s'%s, offered %s", text, i, w[0], w[1], w[2], State(p), Health(p), i == g_camOf ? *(int*)(g_cam + 0xD0) : *(int*)(P[i].cam + 0xD0), lg ? GeomName(lg) : "-", p[0x137C] ? " (on its roof)" : "", room && Readable(room, 8) ? GeomName(room) : "-", h ? GeomName((u8*)h) : "-", InvBusy(i) ? ", BUSY" : "", o); }
-}
-static void FaceLike(int who, const float* m) {      // everybody looks along the first axis, backwards (guide: ZGEOM::GetAngleToPos)
-    if (u8* pg = (u8*)((void*(__fastcall*)(void*, void*))0x4326B0)(*(void**)(P[who].geom + 4), 0)) { float G[9], gp[3], B[12], t[9], n[9]; ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, G, gp); GetXf(P[who].geom, B); for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) { t[a * 3 + b] = 0; for (int k = 0; k < 3; k++) t[a * 3 + b] += G[a * 3 + k] * B[b * 3 + k]; } for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) { n[a * 3 + b] = 0; for (int k = 0; k < 3; k++) n[a * 3 + b] += t[a * 3 + k] * m[k * 3 + b]; } (*(void(__fastcall***)(void*, void*, float*, float*))pg)[37](pg, 0, n, gp); } }
-static void PlayLeave(int who, const char* what = 0) {      // the mission's own order that its way out gives (guide: ZAction::Run: message +0x34 to receiver +0x38), without having to earn it first
-    static u8* o[4000]; int n = Things(100, o, 4000); for (int j = 0; j < n; j++) { u8* a = o[j]; if (what ? (*(int*)(a + g_actType) != 6 && !strstr(what, "Tape")) || !(strstr(ActText(a, 0x68), what) || strstr(ActText(a, 0x6C), what)) : !IsWayOut(a)) continue; u8* g = *(u8**)(a + 0x24); u32 to = *(u32*)(a + 0x38); u8* r = GeomOf(to); float w[3]; WorldPos(g, w); Log("play: p%d gives the order of '%s' on '%s' at %.0f %.0f %.0f: message %x to '%s', state %lx", who, ActText(a, 0x68), GeomName(g), w[0], w[1], w[2], *(unsigned short*)(a + 0x34), r ? GeomName(r) : "-", *(u32*)(a + 0x48));
-        if (r) AsPlayer(who, [&] { int was = g_actBy; g_actBy = who; typedef int(__fastcall* Send_t)(void*, void*, u32, u32, u32); (*(Send_t**)g)[0x124 / 4](g, 0, to, *(unsigned short*)(a + 0x34), P[who].ref); g_actBy = was; }); return; }
-    Log("play: this level has no action '%s'", what ? what : "way out"); }
-static void PlayActs(float far_) {      // every action near each player, whether it is offered to him or not
-    static u8* o[4000]; int n = Things(100, o, 4000); for (int i = 1; i <= g_n; i++) { float p[3], w[3]; WorldPos(P[i].geom, p); int said = 0; for (int j = 0; j < n && said < 14; j++) { u8 *a = o[j], *g = *(u8**)(a + 0x24); if (!g || !Readable(g, 8)) continue; WorldPos(g, w); float x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], d = sqrtf(x * x + y * y + z * z); if (d > far_) continue; said++; u32 m = Marks(a);
-        Log("  p%d, %.0f away: '%s' / '%s' on '%s', type %d, %s%s, his marks: %s%s", i, d, ActText(a, 0x68), ActText(a, 0x6C), GeomName(g), *(int*)(a + g_actType), m & 1 ? "hidden" : "shown", m & 4 ? ", off" : "", m >> (27 + i) & 1 ? "out of range" : "in range", m >> (23 + i) & 1 ? ", near" : ""); } } }
-static void PlayUse(int who, const char* what, bool run) {      // find: the ten nearest actions with such a text; use: he gives the order of the nearest one, offered or not
-    static u8* o[4000]; int n = Things(100, o, 4000); float p[3], w[3], past = -1; WorldPos(P[who].geom, p); for (int t = 0; t < (run ? 1 : 10); t++) { u8* best = 0; float bd = 1e9f; for (int j = 0; j < n; j++) { u8 *a = o[j], *g = *(u8**)(a + 0x24); if (!g || !Readable(g, 8) || !(strstr(ActText(a, 0x68), what) || strstr(ActText(a, 0x6C), what))) continue; WorldPos(g, w); float x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], d = sqrtf(x * x + y * y + z * z); if (d > past && d < bd) bd = d, best = a; }
-        if (!best) return; past = bd; u8* g = *(u8**)(best + 0x24); WorldPos(g, w); u32 to = *(u32*)(best + 0x38); Log("play: '%s' on '%s' at %.0f %.0f %.0f, %.0f away, type %d, message %x, marks %lx", ActText(best, 0x68), GeomName(g), w[0], w[1], w[2], bd, *(int*)(best + g_actType), *(unsigned short*)(best + 0x34), Marks(best));
-        if (run) AsPlayer(who, [&] { typedef int(__fastcall* Send_t)(void*, void*, u32, u32, u32); (*(Send_t**)g)[0x124 / 4](g, 0, to ? to : IdOf(*(u8**)(g + 4)), *(unsigned short*)(best + 0x34), P[who].ref); }); } }
-static void Play() { if (g_leaveKey && g_n && g_n >= g_want) { g_leaveKey = false; PlayLeave(min(g_n, Ini("leaver", 1))); }
-    static int bot = Ini("bot", 0); if ((bot != 15 && !(bot == 11 && (g_keysDone || Ini("playon", 0) == 2) && Ini("playon", 0))) || g_n < g_want || g_n < 1) return; if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50); if (!g_cam) return; DWORD now = GetTickCount(); if (now - g_botStart < 3000) return;
-    static char s[6000]; static char* at = 0; static int who = 1, side = -1; static DWORD next; static char face[120]; static float home[MAXP + 1][3], goal[3]; static char byName[120];
-    if (!at) { char f[MAX_PATH]; sprintf_s(f, "%s\\splitscreen.ini", g_dir); GetPrivateProfileStringA("test", "play", "", s, sizeof s, f); at = s; for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, home[i]); PlaySay("start"); }
-    if ((int)(now - g_play.until) >= 0) { memset(&g_play, 0, sizeof g_play); face[0] = 0; }
-    if (face[0]) { float w[3]; if (Named(face, false, w)) { float* c = CamXf(who); float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, f, r, u, p[3]; WorldPos(P[who].geom, p); bool close = fabsf(w[0] - p[0]) < 250 && fabsf(w[2] - p[2]) < 250; if (close) d[0] = w[0] - p[0], d[1] = 0, d[2] = w[2] - p[2];      // close by: the man has to face it, not the camera behind him
-        FromCamera(who, d, f, r, u); float ex = atan2f(r, f), ey = atan2f(u, sqrtf(f * f + r * r)); auto stick = [](float e) { float m = sqrtf(min(1.0f, fabsf(e) * 1.2f)); return fabsf(e) < .02f ? 0 : e < 0 ? -m : m; }; g_play.rx = stick(ex); g_play.ry = close ? 0 : stick(ey); } }
-    if (byName[0]) {      // by NAME: twelve places round it
-        if ((int)(now - next) < 0) return; char w[120]; bool pk; if (side >= 0 && OffersHere(who, w, pk)) { Log("play: p%d beside '%s' is offered %s", who, byName, w); byName[0] = 0; return; } if (++side >= 12) { Log("play: p%d is offered nothing beside '%s'", who, byName); byName[0] = 0; return; }
-        static const int D[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }; float r = 50.0f + side / 4 * 35, h, to[3] = { goal[0] + D[side & 3][0] * r, goal[1], goal[2] + D[side & 3][1] * r }; if (FloorAt(to[0], goal[1] - 60, to[2], &h)) to[1] = h + 2; MovePlayer(who, to); next = now + 700; return; }
-    if ((int)(now - next) < 0) return;
-    static int gate = -1; static u8* gateOf; static float gateAt[3];
-    if (gate >= 0) {      // gates
-        if (gateOf) { static u8* all[600]; int n = People(all, 600), close = 0; float w[3], a[3], best = 1e9f; WorldPos(P[who].geom, w); for (int k = 0; k < n; k++) { WorldPos(all[k], a); float d = sqrtf((a[0] - w[0]) * (a[0] - w[0]) + (a[1] - w[1]) * (a[1] - w[1]) + (a[2] - w[2]) * (a[2] - w[2])); if (d < 400 && !Dead_(all[k])) close++; if (d < best) best = d; }
-            u8* room = *(u8**)(P[who].geom + 0x12D0); float off = sqrtf((w[0] - gateAt[0]) * (w[0] - gateAt[0]) + (w[1] - gateAt[1]) * (w[1] - gateAt[1]) + (w[2] - gateAt[2]) * (w[2] - gateAt[2])); Log("play gate %d side %s '%s': wanted %.0f %.0f %.0f, stands %.0f off, doing %lx, room '%s', %d people within 400, nearest %.0f", gate / 2, gate & 1 ? "out" : "IN", GeomName(gateOf), gateAt[0], gateAt[1], gateAt[2], off, Doing(who), room && Readable(room, 8) ? GeomName(room) : "-", close, best); gate++; gateOf = 0; }
-        char q[40]; sprintf_s(q, "*FriskBox#%d", gate / 2); float w[3], x[12], h; u8* g = Named(q, false, w); if (!g) { gate = -1; return; } GetXf(g, x); for (int k = 0; k < 3; k++) w[k] += x[6 + k] * (gate & 1 ? -200.0f : 200.0f); w[1] = x[10]; bool ok = false; for (float up = 60; up > -200 && !ok; up -= 40) if (FloorAt(w[0], w[1] + up, w[2], &h)) { w[1] = h + 2; ok = true; }
-        if (!ok) { Log("play gate %d side %s '%s': no floor at %.0f %.0f %.0f", gate / 2, gate & 1 ? "out" : "IN", GeomName(g), w[0], w[1], w[2]); gate++; return; } memcpy(gateAt, w, 12); gateOf = g; MovePlayer(who, w); next = now + 1200; return; }
-    while (*at) {
-        char* from = at; char line[300]; int n = 0; while (*at && *at != ';' && n < 299) line[n++] = *at++; line[n] = 0; if (*at) at++; char* a[8] = {}; int c = 0; char* ctx = 0; for (char* w = strtok_s(line, " ", &ctx); w && c < 8; w = strtok_s(0, " ", &ctx)) a[c++] = w; if (!c) continue; auto num = [&](int k, float d) { return c > k ? (float)atof(a[k]) : d; }; const char* v = a[0];
-        if (!strcmp(v, "p")) { who = max(1, min(g_n, (int)num(1, 1))); continue; } if (!strcmp(v, "wait")) { next = now + (DWORD)(num(1, 1) * 1000); return; } if (!strcmp(v, "gates")) { gate = 0; return; } if (!strcmp(v, "leave")) { PlayLeave(who); next = now + 500; return; } if (!strcmp(v, "do")) { PlayLeave(who, c > 1 ? a[1] : "?"); next = now + 200; return; } if (!strcmp(v, "badspawn")) { g_badSpawn = 1; continue; } if (!strcmp(v, "break")) { for (int k = 0; k < X_N; k++) if (c > 1 && !strcmp(a[1], EXTRA[k])) g_break = k; Log("play: extra %d is to fail", g_break); continue; } if (!strcmp(v, "crash")) { Log("play: crash on purpose"); *(volatile int*)16 = 1; } if (!strcmp(v, "freeze")) { Log("play: freeze on purpose"); Sleep((DWORD)(num(1, 5) * 1000)); continue; } if (!strcmp(v, "opt") && c > 2) { for (auto& o : g_opt) if (!strcmp(o.key, a[1])) o.on = atoi(a[2]), OptSay(o); continue; } if ((!strcmp(v, "use") || !strcmp(v, "find")) && c > 1) { PlayUse(who, a[1], v[0] == 'u'); next = now + 200; return; } if (!strcmp(v, "acts")) { PlayActs(num(1, 300)); continue; } if (!strcmp(v, "shot")) { int i = max(1, min(g_n, (int)num(1, 1))); float n = num(2, 50); Log("play: p%d is shot by p%d, %.0f", i, who, n); HurtBySomebody(i, P[who].geom, false); AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, float))0x5FB950)(P[i].geom, 0, n); }); continue; } if (!strcmp(v, "hurt")) { float n = num(1, 50); Log("play: p%d is hurt by %.0f", who, n); AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, float))0x5FB950)(P[who].geom, 0, n); }); continue; } if (!strcmp(v, "kill")) { u8* m = P[who].geom; Log("play: p%d is told to die", who); (*(Command_t**)m)[0x164 / 4](m, 0, *(unsigned short*)(m + 0xF80), 0); continue; } if (!strcmp(v, "judge")) { Judge(who); continue; } if (!strcmp(v, "say")) { Log("play: the small extra picture is hidden %d times (0: not)", PipCount()); PlaySay(c > 1 ? a[1] : "-"); continue; } if (!strcmp(v, "list")) { Log("play: objects called '%s'", c > 1 ? a[1] : ""); Named(c > 1 ? a[1] : "", false, 0, 40); continue; } if (!strcmp(v, "done")) { Log("DONE"); at = s + strlen(s); return; }
-        if (!strcmp(v, "race")) { if (g_c.state != C_HUNT || g_c.round < (int)num(1, 1)) { at = from; next = now + 200; return; } Log("play: round %d", g_c.round); next = now + 300; return; }
-        if (!strcmp(v, "press")) { static const struct { const char* n; u32 b; } K[] = { { "a", XINPUT_GAMEPAD_A }, { "b", XINPUT_GAMEPAD_B }, { "x", XINPUT_GAMEPAD_X }, { "y", XINPUT_GAMEPAD_Y }, { "up", XINPUT_GAMEPAD_DPAD_UP }, { "down", XINPUT_GAMEPAD_DPAD_DOWN }, { "left", XINPUT_GAMEPAD_DPAD_LEFT }, { "right", XINPUT_GAMEPAD_DPAD_RIGHT }, { "start", XINPUT_GAMEPAD_START }, { "back", XINPUT_GAMEPAD_BACK }, { "lt", B_LT }, { "rt", B_RT }, { "ls", XINPUT_GAMEPAD_LEFT_THUMB }, { "rs", XINPUT_GAMEPAD_RIGHT_THUMB }, { "lb", XINPUT_GAMEPAD_LEFT_SHOULDER }, { "rb", XINPUT_GAMEPAD_RIGHT_SHOULDER } };
-            memset(&g_play, 0, sizeof g_play); for (auto& k : K) if (c > 1 && !strcmp(k.n, a[1])) g_play.btn = k.b; g_play.ly = num(3, 0); g_play.who = who; g_play.until = now + (DWORD)(num(2, .12f) * 1000); next = g_play.until + 250; char w[120]; bool pk; if (!OffersHere(who, w, pk)) strcpy_s(w, "nothing"); Log("play: p%d presses %s, offered %s", who, c > 1 ? a[1] : "-", w); return; }
-        if (!strcmp(v, "inv") || !strcmp(v, "pick")) { memset(&g_play, 0, sizeof g_play); g_play.who = c > 3 ? 0 : who; g_play.btn = XINPUT_GAMEPAD_X; (*v == 'p' ? g_play.type : g_play.steps) = (int)num(1, 0); g_play.from = now; g_play.until = now + (DWORD)(num(2, 3) * 1000); next = g_play.until + 600; Log("play: %s the inventory button, %d further", c > 3 ? "everybody holds" : "holds", g_play.steps); return; }
-        if (!strcmp(v, "walk")) { memset(&g_play, 0, sizeof g_play); g_play.who = c > 6 ? 0 : who; g_play.lx = num(2, 0); g_play.ly = num(3, 1); g_play.rx = num(4, 0); g_play.ry = num(5, 0); g_play.until = now + (DWORD)(num(1, 1) * 1000); next = g_play.until + 100; return; }
-        if (!strcmp(v, "turn") && c > 1) { memset(&g_play, 0, sizeof g_play); g_play.who = who; strcpy_s(face, a[1]); g_play.until = now + (DWORD)(num(2, 2) * 1000); next = g_play.until; return; }
-        if (!strcmp(v, "splat")) { u8* g = Named(c > 1 ? a[1] : "", true, 0); float p[3]; WorldPos(P[who].geom, p); p[1] += num(2, 120); if (g) for (int k = 0; k < 12; k++) { float d[3] = { cosf(k * .5236f), 0, sinf(k * .5236f) }; ((void(__fastcall*)(void*, void*, float*, float*, u32))0x63C6D0)(g, 0, p, d, 7); } Log("play: splashes all round player %d%s", who, g ? "" : ": nobody has that name"); next = now + 300; return; }
-        if (!strcmp(v, "tell")) { u8* g = Named(c > 1 ? a[1] : "", false, 0); void* sys = *(void**)(*(u8**)0x81F820 + 0xB8); if (g && c > 2) { u32 m = (*(u32(__fastcall***)(void*, void*, const char*, int, const char*, int))sys)[0x78 / 4](sys, 0, _strdup(a[2]), 0, "", 0) & 0xFFFF; (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, m, 0, 0); Log("play: '%s' is told %s (%lx)", GeomName(g), a[2], m); } else Log("play: tell: nothing called that"); next = now + 300; return; }      // a message of the game by its name
-        if (!strcmp(v, "stain")) { u8* g = Named(c > 1 ? a[1] : "", true, 0); if (g) ((char(__fastcall*)(void*, void*))0x63BBC0)(g, 0); Log("play: a puddle under '%s'%s", c > 1 ? a[1] : "", !g ? ": nobody has that name" : *(int*)0x9AFD40 == -1 ? ": this level has no blood" : ""); next = now + 200; return; }
-        if (!strcmp(v, "to")) { float to[3]; WorldPos(P[max(1, min(g_n, (int)num(1, 1)))].geom, to); to[0] += num(2, 70); to[2] += num(3, 0); MovePlayer(who, to); next = now + 300; return; }
-        if (!strcmp(v, "goto")) { float to[3] = { num(1, 0), num(2, 0), num(3, 0) }; MovePlayer(who, to); next = now + 300; return; } if (!strcmp(v, "home")) { MovePlayer(who, home[who]); next = now + 300; return; } if (!strcmp(v, "move")) { float to[3]; WorldPos(P[who].geom, to); for (int k = 0; k < 3; k++) to[k] += num(k + 1, 0); MovePlayer(who, to); next = now + 300; return; }
-        if (!strcmp(v, "ranks")) { for (int i = 0; i <= g_n; i++) RankOf(i, 0, true); for (int i = 1; i <= g_n; i++) Log("play: p%d has used %d sleeping syringes", i, Drugged(i)); continue; }      // everybody's rank and what it is made of
-        if (!strcmp(v, "give")) { int was = SwitchTo(who); void* inv = InventoryOf(who); typedef const char*(__cdecl* Name_t)(int); if (inv) ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ((Name_t)0x648CA0)((int)num(1, 12))); Log("play: p%d gets %s: %s", who, ((Name_t)0x648CA0)((int)num(1, 12)), Carried(who, (int)num(1, 12)) ? "has it" : "not here"); if (c > 2) if (void* o = ((void*(__fastcall*)(void*, void*, int))0x6177A0)(P[who].geom + 0xB40, 0, (int)num(1, 12))) ((void(__fastcall*)(void*, void*, int))(*(void***)o)[0x2F4 / 4])(o, 0, (int)num(2, 0)); if (u8* o = (u8*)Carried(who, (int)num(1, 12))) { u8* m = (*(u8*(__fastcall***)(void*, void*))o)[0x274 / 4](o, 0); if (m && *(u32*)m == 0x79930C) ((void(__fastcall*)(void*, void*, bool))0x64FEA0)(o, 0, false); }      // his own weapons: the parts of the model that are to be seen (guide: ZHM3ItemWeaponCustom::ApplyUpgrades)
-            u8* menu = *(u8**)(Gui() + 0x5C); if (menu && Carried(who, (int)num(1, 12))) *(int*)(menu + 0x194) = (int)num(1, 12); SwitchTo(was); next = now + 300; return; }
-        if (!strcmp(v, "fight")) { static DWORD end; static LONG in = -1; static int turn; if (in != g_changes) { in = g_changes; g_fight = g_changes; g_huntNew = true; memset(g_hunt, 0, sizeof g_hunt); end = now + (DWORD)(num(1, 30) * 1000); Log("play: everybody fights"); }
-            static DWORD filled; if (now - filled > 3000) { filled = now; for (int i = 1; i <= g_n; i++) for (int t : { 4, 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36, 19, 13, 2 }) if (void* o = Carried(i, t)) AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, int))(*(void***)o)[0x2F4 / 4])(o, 0, 30); }); }
-            int down = 0, shots = 0, dead = 0; for (int i = 1; i <= g_n; i++) { shots += g_hunt[i].shots; if (Health(P[i].geom) <= 0) down = i; } if (!down && (int)(now - end) < 0) { at = from; next = now + 100; return; }
-            static u8* all[600]; int n = People(all, 600); for (int k = 0; k < n; k++) dead += Dead_(all[k]); who = down ? down : turn++ % g_n + 1; char h[80] = ""; for (int i = 1; i <= g_n; i++) sprintf_s(h + strlen(h), sizeof h - strlen(h), " %.0f", Health(P[i].geom)); Log("play: fight: %s, player %d is next; health%s, %d of %d people dead", down ? "somebody is down" : "time is over", who, h, dead, n); in = -1; continue; }
-        if (!strcmp(v, "laser")) { u8* o = (u8*)Carried(who, (int)num(1, 4)); u8* m = o ? (*(u8*(__fastcall***)(void*, void*))o)[0x274 / 4](o, 0) : 0; bool ok = m && *(u32*)m == 0x79930C; if (ok) m[0x1BC] |= 2; Log("play: a laser on player %d's weapon %d: %s", who, (int)num(1, 4), ok ? "yes" : "no"); continue; }
-        if (!strcmp(v, "film")) { int k = (int)num(1, 1); Log("play: p%d sets off cut scene %d of %d: %s", who, k, g_filmN, FilmStart(k, c > 2 ? 0 : who) ? c > 2 ? "yes, for everybody" : "yes" : "no"); continue; }
-        if (!strcmp(v, "balcony")) {      // balcony 1 30 0: he stands 30 behind the take-off point (+0x6C, +0x78: one on each side) of the second balcony jump, looking across; 1 at the end: from the other side
-            u8* g = 0; int found = 0; for (int k = 0; k < 600; k++) { char q[60]; sprintf_s(q, "*MovementGuide#%d", k); u8* o = Named(q, false, 0); if (!o) break; if (*(int*)(o + 0x88) == 8 && found++ == (int)num(1, 0)) g = o; } if (!g) { Log("play: no such balcony (%d)", found); continue; }
-            float *A = (float*)(g + (num(3, 0) ? 0x78 : 0x6C)), *B = (float*)(g + (num(3, 0) ? 0x6C : 0x78)), x = A[0] - B[0], z = A[2] - B[2], l = max(1.0f, sqrtf(x * x + z * z)), d = num(2, 30), h; float m[9] = { x / l, 0, z / l, 0, 1, 0, -z / l, 0, x / l }, to[3] = { A[0] + m[0] * d, A[1] + 2, A[2] + m[2] * d }; bool fl = false; for (float up = 40; up > -260 && !fl; up -= 40) if (FloorAt(to[0], A[1] + up, to[2], &h)) to[1] = h + 2, fl = true;
-            FaceLike(who, m); MovePlayer(who, to); Log("play: p%d stands at the balcony %.0f %.0f %.0f (floor %d), take-off %.0f %.0f %.0f, other side %.0f %.0f %.0f", who, to[0], to[1], to[2], fl, A[0], A[1], A[2], B[0], B[1], B[2]); next = now + 900; return; }
-        if (!strcmp(v, "guides")) { static const char* const KIND[] = { "climb wall", "ledge", "climb box", "pass obstacle", "window", "scale wall", "ladder", "pipe", "jump balcony" }; int n[9] = {}; for (int k = 0; k < 600; k++) { char q[60]; sprintf_s(q, "*MovementGuide#%d", k); u8* o = Named(q, false, 0); if (!o) break; u32 t2 = *(u32*)(o + 0x88); if (t2 < 9) n[t2]++; } for (int k = 0; k < 9; k++) Log("play guides: %d %s: %d", k, KIND[k], n[k]); continue; }
-        if (!strcmp(v, "pipe")) {      // guide: ZHM3HitmanMovementGuide; PC +0x88 kind (7 pipe), +0x6C foot, +0x78 top, +0x10 the direction away from the wall
-            u8* g = 0; int found = 0; for (int k = 0; k < 400; k++) { char q[60]; sprintf_s(q, "*MovementGuide#%d", k); u8* o = Named(q, false, 0); if (!o) { if (!k) Log("play: no guides here"); break; } if (*(int*)(o + 0x88) != (int)num(3, 7)) continue; if (found < 12) Log("  pipe %d '%s': foot %.0f %.0f %.0f, top %.0f", found, GeomName(o), *(float*)(o + 0x6C), *(float*)(o + 0x70), *(float*)(o + 0x74), *(float*)(o + 0x7C)); if (found++ == (int)num(1, 0)) g = o; }
-            Log("play: %d pipes", found); if (!g) continue; float *f = (float*)(g + 0x6C), *x = (float*)(g + 0x10), l = sqrtf(x[0] * x[0] + x[2] * x[2]), d = num(2, 75), h, m[9] = { x[0] / l, 0, x[2] / l, 0, 1, 0, -x[2] / l, 0, x[0] / l }, to[3] = { f[0] + m[0] * d, f[1] + 2, f[2] + m[2] * d }; if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2;
-            FaceLike(who, m); MovePlayer(who, to); Log("play: p%d stands at the pipe: %.0f %.0f %.0f", who, to[0], to[1], to[2]); next = now + 600; return; }
-        float w[3]; const char* name = c > 1 ? a[1] : ""; bool person = !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") || !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where"); u8* g = Named(name, person, w); if (!g) { Log("play: %s: nothing called '%s'", v, name); continue; }
-        if (!strcmp(v, "die")) { int n2 = 0; for (int k = 0; k < 20; k++) { char q[120]; sprintf_s(q, "%s#0", name); u8* m = Named(q, true, w); if (!m) break; if (Dead_(m)) continue; Hurt(m, who); float d[3] = { 0, 0, 1 }; { About by(who); (*(void(__fastcall***)(void*, void*, float*, float*, float, u32))m)[0x5F4 / 4](m, 0, w, d, 0.1f, P[who].ref); } n2++; } Log("play: %d called '%s' die, by p%d", n2, name, who); next = now + 500; return; }
-        if (!strcmp(v, "where")) { u8* room = *(u8**)(g + 0x12D0); u8* up = *(u8**)(*(u8**)(g + 4) + 0x50); Log("play where %s: %.0f %.0f %.0f, state %d, group '%s', room '%s'", name, w[0], w[1], w[2], ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0), up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : "-", room && Readable(room, 8) ? GeomName(room) : "-"); continue; }
-        if (!strcmp(v, "take")) { auto where = [&](const char* w2) { Table* t = Geoms(); u8* b = *(u8**)(g + 4); u32 k = Place(t, b); int d = 0; for (u8* up = *(u8**)(b + 0x50); up && d < 12; up = *(u8**)(up + 0x50)) { u8* q = *(u8**)(up + 0x60); Log("  %s: inside '%s'", w2, q ? GeomName(q) : "-"); d++; } Log("  %s: place %ld, number %d, noted %d, owner %lx, item %d", w2, k, k < 65536 ? t->id[k] : 0, k < 65536 ? g_missionId[k] : 0, *(u32*)(g + 0x58), IsItem((u8*)g)); }; where("before"); int was = SwitchTo(who); u8* sys = *(u8**)0x81F820; bool locked = sys[0x953] != 0; if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0);      // guide: CInventory::AddItem
-            u8* o = ((u8*(__fastcall*)(void*, void*, u32))0x5C4C00)(InventoryOf(who), 0, IdOf(*(u8**)(g + 4))); if (o && c > 2 && !strcmp(a[2], "hand")) (*(void(__fastcall***)(void*, void*, void*, int))P[who].geom)[0x510 / 4](P[who].geom, 0, o, 0); if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0x8 / 4])(sys, 0); SwitchTo(was); Log("play: p%d takes '%s': %s", who, GeomName(g), o ? "has it" : "no"); where("after"); next = now + 300; return; }
-        if (!strcmp(v, "wear")) { u8* own = *(u8**)(P[who].geom + 0xFD0); if (!own || *(u32*)g != *(u32*)own) { Log("play: '%s' is not something to wear", GeomName(g)); next = now + 200; return; } int was = SwitchTo(who); Dress(who, IdOf(*(u8**)(g + 4)), false, 0, 0); SwitchTo(was); Log("play: p%d puts on '%s': wears '%s'", who, GeomName(g), Suit(who)); next = now + 500; return; }
-        if (!strcmp(v, "behind")) { float m[9], x[3], to[3], h; ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x); float d = num(2, 65); to[0] = w[0] + m[0] * d; to[1] = w[1] + 2; to[2] = w[2] + m[2] * d;      // everybody looks along the first axis, backwards (guide: ZGEOM::GetAngleToPos)
-            if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2; FaceLike(who, m);      // and he looks the same way
-            MovePlayer(who, to); Log("play: p%d is put behind '%s': %.0f %.0f %.0f, he looks %.2f %.2f", who, GeomName(g), to[0], to[1], to[2], -m[0], -m[2]); next = now + (DWORD)(num(3, 0.3f) * 1000); return; }
-        if (!strcmp(v, "mishap")) { g[0xA3F] |= 8; Log("play: what happens to '%s' now counts as an accident", GeomName(g)); continue; }
-        if (!strcmp(v, "shove")) { AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, void*, u32, int, u32))0x6017A0)(P[who].geom, 0, g, 1, 0, 0); }); Log("play: p%d is to shove '%s': %s", who, name, InvBusy(who) ? "busy" : "begins with the next frame"); next = now + (DWORD)(num(2, .1f) * 1000); return; }      // guide: ZHitman3::StartActionPushActor
-        if (!strcmp(v, "bring")) { float to[3]; WorldPos(P[who].geom, to); ((void(__cdecl*)(u32, float, float, float))0x5A0D50)(IdOf(*(u8**)(g + 4)), to[0] + num(2, 60), to[1] + num(3, 0), to[2] + num(4, 0)); Log("play: '%s' is brought from %.0f %.0f %.0f to %.0f %.0f %.0f", name, w[0], w[1], w[2], to[0] + num(2, 60), to[1] + num(3, 0), to[2] + num(4, 0)); next = now + 500; return; }
-        if (!strcmp(v, "runover")) { Log("play: the car '%s' runs somebody over", GeomName(g)); ((void(__cdecl*)(u32))0x6A33F0)(((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0)); next = now + 1500; return; }
-        if (!strcmp(v, "at") || !strcmp(v, "mid")) { if (v[0] == 'm') { w[0] = w[1] = w[2] = 0; ((void(__fastcall*)(void*, void*, float*))0x4E5340)(g, 0, w); ((void(__fastcall*)(void*, void*, float*))0x4E5DC0)(g, 0, w); } for (int k = 0; k < 3; k++) w[k] += num(k + 2, 0); float h; if (c < 4 && FloorAt(w[0], w[1] - 30, w[2], &h)) w[1] = h + 2; MovePlayer(who, w); Log("play: p%d is put at '%s' (%s): %.0f %.0f %.0f", who, name, GeomName(g), w[0], w[1], w[2]); next = now + 700; return; }
-        if (!strcmp(v, "loc")) { float x[12], h; GetXf(g, x); w[0] = w[1] = w[2] = 0; ((void(__fastcall*)(void*, void*, float*))0x4E5340)(g, 0, w); ((void(__fastcall*)(void*, void*, float*))0x4E5DC0)(g, 0, w); for (int k = 0; k < 3; k++) for (int j = 0; j < 3; j++) w[k] += num(j + 2, 0) * x[j * 3 + k]; w[1] = x[10]; for (float up = 60; up > -200; up -= 40) if (FloorAt(w[0], w[1] + up, w[2], &h)) { w[1] = h + 2; break; } MovePlayer(who, w); Log("play: p%d is put beside '%s' (%s): %.0f %.0f %.0f", who, name, GeomName(g), w[0], w[1], w[2]); next = now + 700; return; }
-        if (!strcmp(v, "box")) { float x[12], z[3] = {}, c0[3] = {}; GetXf(g, x); ((void(__fastcall*)(void*, void*, float*))0x4E5340)(g, 0, c0); ((void(__fastcall*)(void*, void*, float*))0x4E5DC0)(g, 0, c0); memcpy(z, g + 0xB0, 12); Log("play box '%s': middle %.0f %.0f %.0f, x side %.2f %.2f %.2f, z side %.2f %.2f %.2f, state %x", GeomName(g), c0[0], c0[1], c0[2], x[0], x[1], x[2], x[6], x[7], x[8], *(unsigned short*)(g + 0x1D8));
-            static u8* all[600]; int n = People(all, 600); auto along = [&](float* q, const char* who_, float* fx) { float d[3] = { q[0] - c0[0], q[1] - c0[1], q[2] - c0[2] }; float lx = d[0] * x[0] + d[1] * x[1] + d[2] * x[2], ly = d[0] * x[3] + d[1] * x[4] + d[2] * x[5], lz = d[0] * x[6] + d[1] * x[7] + d[2] * x[8]; if (fabsf(lx) < 500 && fabsf(ly) < 450 && fabsf(lz) < 500) Log("play box:   %s at x %.0f y %.0f z %.0f, looks x %.1f z %.1f", who_, lx, ly, lz, -(fx[6] * x[0] + fx[7] * x[1] + fx[8] * x[2]), -(fx[6] * x[6] + fx[7] * x[7] + fx[8] * x[8])); };
-            for (int k = 0; k < n; k++) { if (Dead_(all[k])) continue; float q[12]; GetXf(all[k], q); u8* up = *(u8**)(*(u8**)(all[k] + 4) + 0x50); along(q + 9, up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : GeomName(all[k]), q); } for (int k = 1; k <= g_n; k++) { float q[12]; GetXf(P[k].geom, q); char t[12]; sprintf_s(t, "player %d", k); along(q + 9, t, q); } continue; }
-        if (!strcmp(v, "by")) { strcpy_s(byName, name); memcpy(goal, w, 12); side = -1; next = now; return; } Log("play: what is '%s'?", v);
+    u8* p = P[i].geom;
+    u32 suit = ((u32(__fastcall*)(void*, void*))0x4E50F0)(*(u8**)(p + 0xFD0), 0);
+    for (int k = 1; k < 60; k++) {
+        char q[40];
+        sprintf_s(q, "*FriskBox#%d", k - 1);
+        float w[3];
+        u8* g = Named(q, false, w);
+        if (!g) break;
+        const char* what = "searched";
+        u8* list = g + 0x38;
+        if (((char(__fastcall*)(void*, void*, u32))(*(u32**)list)[0x2C / 4])(list, 0, suit))
+            what = "waved through";
+        else if (((char(__fastcall*)(void*, void*, void*))0x5CE0D0)(g, 0, p))
+            what = "forbidden";
+        else if (u32 cloth = ((u32(__fastcall*)(void*, void*, void*))0x5CE120)(g, 0, p)) {
+            void* c = ((void*(__cdecl*)(u32))0x4E5110)(cloth);
+            what = !((char(__fastcall*)(void*, void*))0x5CEBC0)(c, 0) ? "something is missing with these clothes"
+                   : ((u8*)c)[0x28]                                   ? "searched (clothes complete)"
+                                                                      : "waved through (clothes complete)";
+        }
+        Log("play judge: %s, %s, operation %lu, '%s' at %.0f %.0f %.0f", what,
+            *(unsigned short*)(g + 0x1D8) & 0x80 ? "on" : "off", *(u32*)(g + 0x1E8), GeomName(g), w[0], w[1], w[2]);
     }
 }
-static void FightPad(Pad& p, int player, u32& b) { if (Fighting() && !WindowsUp() && player <= g_n && Health(P[player].geom) > 0) HuntPad(p, player, b); }
-static void PlayPad(Pad& p, int player, u32& b) { if ((player != g_play.who && g_play.who) || (int)(GetTickCount() - g_play.until) >= 0) return; p.lx = g_play.lx; p.ly = g_play.ly; p.rx = g_play.rx; p.ry = g_play.ry; b = g_play.btn; if (g_play.from) { auto& q = g_inv[player]; int n = g_play.type ? (q.open && q.e[q.at].type != g_play.type ? 99 : 0) : g_play.steps + (g_play.who ? 0 : player - 1), t = (int)(GetTickCount() - g_play.from) - 900; if (t >= 0 && t / 300 < n && t % 300 < 120) b |= XINPUT_GAMEPAD_DPAD_RIGHT; } }
+
+static void PlaySay(const char* text) {
+    for (int i = 1; i <= g_n; i++) {
+        float w[3];
+        WorldPos(P[i].geom, w);
+        char o[120];
+        bool pk;
+        if (!OffersHere(i, o, pk)) strcpy_s(o, "nothing");
+        u8* p = P[i].geom;
+        u32 lift = (*(u32(__fastcall***)(void*, void*))p)[0x2F0 / 4](p, 0);
+        u8* lg = GeomOf(lift);
+        u8* room = *(u8**)(p + 0x12D0);
+        void* h = InHand(i);
+        Log("play %s: p%d at %.0f %.0f %.0f, state %d, health %.0f, camera %d, lift '%s'%s, room '%s', hand '%s'%s, offered %s",
+            text, i, w[0], w[1], w[2], State(p), Health(p), i == g_camOf ? *(int*)(g_cam + 0xD0) : *(int*)(P[i].cam + 0xD0),
+            lg ? GeomName(lg) : "-", p[0x137C] ? " (on its roof)" : "", room && Readable(room, 8) ? GeomName(room) : "-",
+            h ? GeomName((u8*)h) : "-", InvBusy(i) ? ", BUSY" : "", o);
+    }
+}
+
+// everybody looks along the first axis, backwards (guide: ZGEOM::GetAngleToPos)
+static void FaceLike(int who, const float* m) {
+    if (u8* pg = (u8*)((void*(__fastcall*)(void*, void*))0x4326B0)(*(void**)(P[who].geom + 4), 0)) {
+        float G[9], gp[3], B[12], t[9], n[9];
+        ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, G, gp);
+        GetXf(P[who].geom, B);
+        for (int a = 0; a < 3; a++)
+            for (int b = 0; b < 3; b++) {
+                t[a * 3 + b] = 0;
+                for (int k = 0; k < 3; k++) t[a * 3 + b] += G[a * 3 + k] * B[b * 3 + k];
+            }
+        for (int a = 0; a < 3; a++)
+            for (int b = 0; b < 3; b++) {
+                n[a * 3 + b] = 0;
+                for (int k = 0; k < 3; k++) n[a * 3 + b] += t[a * 3 + k] * m[k * 3 + b];
+            }
+        (*(void(__fastcall***)(void*, void*, float*, float*))pg)[37](pg, 0, n, gp);
+    }
+}
+
+// the mission's own order that its way out gives (guide: ZAction::Run: message +0x34 to receiver +0x38), without having to earn
+// it first
+static void PlayLeave(int who, const char* what = 0) {
+    static u8* o[4000];
+    int n = Things(100, o, 4000);
+    for (int j = 0; j < n; j++) {
+        u8* a = o[j];
+        if (what ? (*(int*)(a + g_actType) != 6 && !strstr(what, "Tape")) ||
+                       !(strstr(ActText(a, 0x68), what) || strstr(ActText(a, 0x6C), what))
+                 : !IsWayOut(a))
+            continue;
+        u8* g = *(u8**)(a + 0x24);
+        u32 to = *(u32*)(a + 0x38);
+        u8* r = GeomOf(to);
+        float w[3];
+        WorldPos(g, w);
+        Log("play: p%d gives the order of '%s' on '%s' at %.0f %.0f %.0f: message %x to '%s', state %lx", who, ActText(a, 0x68),
+            GeomName(g), w[0], w[1], w[2], *(unsigned short*)(a + 0x34), r ? GeomName(r) : "-", *(u32*)(a + 0x48));
+        if (r)
+            AsPlayer(who, [&] {
+                int was = g_actBy;
+                g_actBy = who;
+                typedef int(__fastcall * Send_t)(void*, void*, u32, u32, u32);
+                (*(Send_t**)g)[0x124 / 4](g, 0, to, *(unsigned short*)(a + 0x34), P[who].ref);
+                g_actBy = was;
+            });
+        return;
+    }
+    Log("play: this level has no action '%s'", what ? what : "way out");
+}
+
+static void PlayActs(float far_) {  // every action near each player, whether it is offered to him or not
+    static u8* o[4000];
+    int n = Things(100, o, 4000);
+    for (int i = 1; i <= g_n; i++) {
+        float p[3], w[3];
+        WorldPos(P[i].geom, p);
+        int said = 0;
+        for (int j = 0; j < n && said < 14; j++) {
+            u8 *a = o[j], *g = *(u8**)(a + 0x24);
+            if (!g || !Readable(g, 8)) continue;
+            WorldPos(g, w);
+            float x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], d = sqrtf(x * x + y * y + z * z);
+            if (d > far_) continue;
+            said++;
+            u32 m = Marks(a);
+            Log("  p%d, %.0f away: '%s' / '%s' on '%s', type %d, %s%s, his marks: %s%s", i, d, ActText(a, 0x68), ActText(a, 0x6C),
+                GeomName(g), *(int*)(a + g_actType), m & 1 ? "hidden" : "shown", m & 4 ? ", off" : "",
+                m >> (27 + i) & 1 ? "out of range" : "in range", m >> (23 + i) & 1 ? ", near" : "");
+        }
+    }
+}
+
+// find: the ten nearest actions with such a text; use: he gives the order of the nearest one, offered or not
+static void PlayUse(int who, const char* what, bool run) {
+    static u8* o[4000];
+    int n = Things(100, o, 4000);
+    float p[3], w[3], past = -1;
+    WorldPos(P[who].geom, p);
+    for (int t = 0; t < (run ? 1 : 10); t++) {
+        u8* best = 0;
+        float bd = 1e9f;
+        for (int j = 0; j < n; j++) {
+            u8 *a = o[j], *g = *(u8**)(a + 0x24);
+            if (!g || !Readable(g, 8) || !(strstr(ActText(a, 0x68), what) || strstr(ActText(a, 0x6C), what))) continue;
+            WorldPos(g, w);
+            float x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], d = sqrtf(x * x + y * y + z * z);
+            if (d > past && d < bd) bd = d, best = a;
+        }
+        if (!best) return;
+        past = bd;
+        u8* g = *(u8**)(best + 0x24);
+        WorldPos(g, w);
+        u32 to = *(u32*)(best + 0x38);
+        Log("play: '%s' on '%s' at %.0f %.0f %.0f, %.0f away, type %d, message %x, marks %lx", ActText(best, 0x68), GeomName(g),
+            w[0], w[1], w[2], bd, *(int*)(best + g_actType), *(unsigned short*)(best + 0x34), Marks(best));
+        if (run)
+            AsPlayer(who, [&] {
+                typedef int(__fastcall * Send_t)(void*, void*, u32, u32, u32);
+                (*(Send_t**)g)[0x124 / 4](g, 0, to ? to : IdOf(*(u8**)(g + 4)), *(unsigned short*)(best + 0x34), P[who].ref);
+            });
+    }
+}
+
+static void Play() {
+    if (g_leaveKey && g_n && g_n >= g_want) {
+        g_leaveKey = false;
+        PlayLeave(min(g_n, Ini("leaver", 1)));
+    }
+    static int bot = Ini("bot", 0);
+    if ((bot != 15 && !(bot == 11 && (g_keysDone || Ini("playon", 0) == 2) && Ini("playon", 0))) || g_n < g_want || g_n < 1)
+        return;
+    if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
+    if (!g_cam) return;
+    DWORD now = GetTickCount();
+    if (now - g_botStart < 3000) return;
+    static char s[6000];
+    static char* at = 0;
+    static int who = 1, side = -1;
+    static DWORD next;
+    static char face[120];
+    static float home[MAXP + 1][3], goal[3];
+    static char byName[120];
+    if (!at) {
+        char f[MAX_PATH];
+        sprintf_s(f, "%s\\splitscreen.ini", g_dir);
+        GetPrivateProfileStringA("test", "play", "", s, sizeof s, f);
+        at = s;
+        for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, home[i]);
+        PlaySay("start");
+    }
+    if ((int)(now - g_play.until) >= 0) {
+        memset(&g_play, 0, sizeof g_play);
+        face[0] = 0;
+    }
+    // close by: the man has to face it, not the camera behind him
+    if (face[0]) {
+        float w[3];
+        if (Named(face, false, w)) {
+            float* c = CamXf(who);
+            float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, f, r, u, p[3];
+            WorldPos(P[who].geom, p);
+            bool close = fabsf(w[0] - p[0]) < 250 && fabsf(w[2] - p[2]) < 250;
+            if (close) d[0] = w[0] - p[0], d[1] = 0, d[2] = w[2] - p[2];
+            FromCamera(who, d, f, r, u);
+            float ex = atan2f(r, f), ey = atan2f(u, sqrtf(f * f + r * r));
+            auto stick = [](float e) {
+                float m = sqrtf(min(1.0f, fabsf(e) * 1.2f));
+                return fabsf(e) < .02f ? 0 : e < 0 ? -m : m;
+            };
+            g_play.rx = stick(ex);
+            g_play.ry = close ? 0 : stick(ey);
+        }
+    }
+    if (byName[0]) {  // by NAME: twelve places round it
+        if ((int)(now - next) < 0) return;
+        char w[120];
+        bool pk;
+        if (side >= 0 && OffersHere(who, w, pk)) {
+            Log("play: p%d beside '%s' is offered %s", who, byName, w);
+            byName[0] = 0;
+            return;
+        }
+        if (++side >= 12) {
+            Log("play: p%d is offered nothing beside '%s'", who, byName);
+            byName[0] = 0;
+            return;
+        }
+        static const int D[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
+        float r = 50.0f + side / 4 * 35, h, to[3] = { goal[0] + D[side & 3][0] * r, goal[1], goal[2] + D[side & 3][1] * r };
+        if (FloorAt(to[0], goal[1] - 60, to[2], &h)) to[1] = h + 2;
+        MovePlayer(who, to);
+        next = now + 700;
+        return;
+    }
+    if ((int)(now - next) < 0) return;
+    static int gate = -1;
+    static u8* gateOf;
+    static float gateAt[3];
+    if (gate >= 0) {  // gates
+        if (gateOf) {
+            static u8* all[600];
+            int n = People(all, 600), close = 0;
+            float w[3], a[3], best = 1e9f;
+            WorldPos(P[who].geom, w);
+            for (int k = 0; k < n; k++) {
+                WorldPos(all[k], a);
+                float d = sqrtf((a[0] - w[0]) * (a[0] - w[0]) + (a[1] - w[1]) * (a[1] - w[1]) + (a[2] - w[2]) * (a[2] - w[2]));
+                if (d < 400 && !Dead_(all[k])) close++;
+                if (d < best) best = d;
+            }
+            u8* room = *(u8**)(P[who].geom + 0x12D0);
+            float off = sqrtf((w[0] - gateAt[0]) * (w[0] - gateAt[0]) + (w[1] - gateAt[1]) * (w[1] - gateAt[1]) +
+                              (w[2] - gateAt[2]) * (w[2] - gateAt[2]));
+            Log("play gate %d side %s '%s': wanted %.0f %.0f %.0f, stands %.0f off, doing %lx, room '%s', %d people within 400, nearest %.0f",
+                gate / 2, gate & 1 ? "out" : "IN", GeomName(gateOf), gateAt[0], gateAt[1], gateAt[2], off, Doing(who),
+                room && Readable(room, 8) ? GeomName(room) : "-", close, best);
+            gate++;
+            gateOf = 0;
+        }
+        char q[40];
+        sprintf_s(q, "*FriskBox#%d", gate / 2);
+        float w[3], x[12], h;
+        u8* g = Named(q, false, w);
+        if (!g) {
+            gate = -1;
+            return;
+        }
+        GetXf(g, x);
+        for (int k = 0; k < 3; k++) w[k] += x[6 + k] * (gate & 1 ? -200.0f : 200.0f);
+        w[1] = x[10];
+        bool ok = false;
+        for (float up = 60; up > -200 && !ok; up -= 40)
+            if (FloorAt(w[0], w[1] + up, w[2], &h)) {
+                w[1] = h + 2;
+                ok = true;
+            }
+        if (!ok) {
+            Log("play gate %d side %s '%s': no floor at %.0f %.0f %.0f", gate / 2, gate & 1 ? "out" : "IN", GeomName(g), w[0],
+                w[1], w[2]);
+            gate++;
+            return;
+        }
+        memcpy(gateAt, w, 12);
+        gateOf = g;
+        MovePlayer(who, w);
+        next = now + 1200;
+        return;
+    }
+    while (*at) {
+        char* from = at;
+        char line[300];
+        int n = 0;
+        while (*at && *at != ';' && n < 299) line[n++] = *at++;
+        line[n] = 0;
+        if (*at) at++;
+        char* a[8] = {};
+        int c = 0;
+        char* ctx = 0;
+        for (char* w = strtok_s(line, " ", &ctx); w && c < 8; w = strtok_s(0, " ", &ctx)) a[c++] = w;
+        if (!c) continue;
+        auto num = [&](int k, float d) { return c > k ? (float)atof(a[k]) : d; };
+        const char* v = a[0];
+        if (!strcmp(v, "p")) {
+            who = max(1, min(g_n, (int)num(1, 1)));
+            continue;
+        }
+        if (!strcmp(v, "wait")) {
+            next = now + (DWORD)(num(1, 1) * 1000);
+            return;
+        }
+        if (!strcmp(v, "gates")) {
+            gate = 0;
+            return;
+        }
+        if (!strcmp(v, "leave")) {
+            PlayLeave(who);
+            next = now + 500;
+            return;
+        }
+        if (!strcmp(v, "do")) {
+            PlayLeave(who, c > 1 ? a[1] : "?");
+            next = now + 200;
+            return;
+        }
+        if (!strcmp(v, "badspawn")) {
+            g_badSpawn = 1;
+            continue;
+        }
+        if (!strcmp(v, "break")) {
+            for (int k = 0; k < X_N; k++)
+                if (c > 1 && !strcmp(a[1], EXTRA[k])) g_break = k;
+            Log("play: extra %d is to fail", g_break);
+            continue;
+        }
+        if (!strcmp(v, "crash")) {
+            Log("play: crash on purpose");
+            *(volatile int*)16 = 1;
+        }
+        if (!strcmp(v, "freeze")) {
+            Log("play: freeze on purpose");
+            Sleep((DWORD)(num(1, 5) * 1000));
+            continue;
+        }
+        if (!strcmp(v, "opt") && c > 2) {
+            for (auto& o : g_opt)
+                if (!strcmp(o.key, a[1])) o.on = atoi(a[2]), OptSay(o);
+            continue;
+        }
+        if ((!strcmp(v, "use") || !strcmp(v, "find")) && c > 1) {
+            PlayUse(who, a[1], v[0] == 'u');
+            next = now + 200;
+            return;
+        }
+        if (!strcmp(v, "acts")) {
+            PlayActs(num(1, 300));
+            continue;
+        }
+        if (!strcmp(v, "shot")) {
+            int i = max(1, min(g_n, (int)num(1, 1)));
+            float n = num(2, 50);
+            Log("play: p%d is shot by p%d, %.0f", i, who, n);
+            HurtBySomebody(i, P[who].geom, false);
+            AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, float))0x5FB950)(P[i].geom, 0, n); });
+            continue;
+        }
+        if (!strcmp(v, "hurt")) {
+            float n = num(1, 50);
+            Log("play: p%d is hurt by %.0f", who, n);
+            AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, float))0x5FB950)(P[who].geom, 0, n); });
+            continue;
+        }
+        if (!strcmp(v, "kill")) {
+            u8* m = P[who].geom;
+            Log("play: p%d is told to die", who);
+            (*(Command_t**)m)[0x164 / 4](m, 0, *(unsigned short*)(m + 0xF80), 0);
+            continue;
+        }
+        if (!strcmp(v, "judge")) {
+            Judge(who);
+            continue;
+        }
+        if (!strcmp(v, "say")) {
+            Log("play: the small extra picture is hidden %d times (0: not)", PipCount());
+            PlaySay(c > 1 ? a[1] : "-");
+            continue;
+        }
+        if (!strcmp(v, "list")) {
+            Log("play: objects called '%s'", c > 1 ? a[1] : "");
+            Named(c > 1 ? a[1] : "", false, 0, 40);
+            continue;
+        }
+        if (!strcmp(v, "done")) {
+            Log("DONE");
+            at = s + strlen(s);
+            return;
+        }
+        if (!strcmp(v, "race")) {
+            if (g_c.state != C_HUNT || g_c.round < (int)num(1, 1)) {
+                at = from;
+                next = now + 200;
+                return;
+            }
+            Log("play: round %d", g_c.round);
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "press")) {
+            static const struct {
+                const char* n;
+                u32 b;
+            } K[] = { { "a", XINPUT_GAMEPAD_A },
+                      { "b", XINPUT_GAMEPAD_B },
+                      { "x", XINPUT_GAMEPAD_X },
+                      { "y", XINPUT_GAMEPAD_Y },
+                      { "up", XINPUT_GAMEPAD_DPAD_UP },
+                      { "down", XINPUT_GAMEPAD_DPAD_DOWN },
+                      { "left", XINPUT_GAMEPAD_DPAD_LEFT },
+                      { "right", XINPUT_GAMEPAD_DPAD_RIGHT },
+                      { "start", XINPUT_GAMEPAD_START },
+                      { "back", XINPUT_GAMEPAD_BACK },
+                      { "lt", B_LT },
+                      { "rt", B_RT },
+                      { "ls", XINPUT_GAMEPAD_LEFT_THUMB },
+                      { "rs", XINPUT_GAMEPAD_RIGHT_THUMB },
+                      { "lb", XINPUT_GAMEPAD_LEFT_SHOULDER },
+                      { "rb", XINPUT_GAMEPAD_RIGHT_SHOULDER } };
+
+            memset(&g_play, 0, sizeof g_play);
+            for (auto& k : K)
+                if (c > 1 && !strcmp(k.n, a[1])) g_play.btn = k.b;
+            g_play.ly = num(3, 0);
+            g_play.who = who;
+            g_play.until = now + (DWORD)(num(2, .12f) * 1000);
+            next = g_play.until + 250;
+            char w[120];
+            bool pk;
+            if (!OffersHere(who, w, pk)) strcpy_s(w, "nothing");
+            Log("play: p%d presses %s, offered %s", who, c > 1 ? a[1] : "-", w);
+            return;
+        }
+        if (!strcmp(v, "inv") || !strcmp(v, "pick")) {
+            memset(&g_play, 0, sizeof g_play);
+            g_play.who = c > 3 ? 0 : who;
+            g_play.btn = XINPUT_GAMEPAD_X;
+            (*v == 'p' ? g_play.type : g_play.steps) = (int)num(1, 0);
+            g_play.from = now;
+            g_play.until = now + (DWORD)(num(2, 3) * 1000);
+            next = g_play.until + 600;
+            Log("play: %s the inventory button, %d further", c > 3 ? "everybody holds" : "holds", g_play.steps);
+            return;
+        }
+        if (!strcmp(v, "walk")) {
+            memset(&g_play, 0, sizeof g_play);
+            g_play.who = c > 6 ? 0 : who;
+            g_play.lx = num(2, 0);
+            g_play.ly = num(3, 1);
+            g_play.rx = num(4, 0);
+            g_play.ry = num(5, 0);
+            g_play.until = now + (DWORD)(num(1, 1) * 1000);
+            next = g_play.until + 100;
+            return;
+        }
+        if (!strcmp(v, "turn") && c > 1) {
+            memset(&g_play, 0, sizeof g_play);
+            g_play.who = who;
+            strcpy_s(face, a[1]);
+            g_play.until = now + (DWORD)(num(2, 2) * 1000);
+            next = g_play.until;
+            return;
+        }
+        if (!strcmp(v, "splat")) {
+            u8* g = Named(c > 1 ? a[1] : "", true, 0);
+            float p[3];
+            WorldPos(P[who].geom, p);
+            p[1] += num(2, 120);
+            if (g)
+                for (int k = 0; k < 12; k++) {
+                    float d[3] = { cosf(k * .5236f), 0, sinf(k * .5236f) };
+                    ((void(__fastcall*)(void*, void*, float*, float*, u32))0x63C6D0)(g, 0, p, d, 7);
+                }
+            Log("play: splashes all round player %d%s", who, g ? "" : ": nobody has that name");
+            next = now + 300;
+            return;
+        }
+        // a message of the game by its name
+        if (!strcmp(v, "tell")) {
+            u8* g = Named(c > 1 ? a[1] : "", false, 0);
+            void* sys = *(void**)(*(u8**)0x81F820 + 0xB8);
+            if (g && c > 2) {
+                u32 m = (*(u32(__fastcall***)(void*, void*, const char*, int, const char*, int))sys)[0x78 / 4](
+                            sys, 0, _strdup(a[2]), 0, "", 0) &
+                        0xFFFF;
+                (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, m, 0, 0);
+                Log("play: '%s' is told %s (%lx)", GeomName(g), a[2], m);
+            } else
+                Log("play: tell: nothing called that");
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "stain")) {
+            u8* g = Named(c > 1 ? a[1] : "", true, 0);
+            if (g) ((char(__fastcall*)(void*, void*))0x63BBC0)(g, 0);
+            Log("play: a puddle under '%s'%s", c > 1 ? a[1] : "",
+                !g                      ? ": nobody has that name"
+                : *(int*)0x9AFD40 == -1 ? ": this level has no blood"
+                                        : "");
+            next = now + 200;
+            return;
+        }
+        if (!strcmp(v, "to")) {
+            float to[3];
+            WorldPos(P[max(1, min(g_n, (int)num(1, 1)))].geom, to);
+            to[0] += num(2, 70);
+            to[2] += num(3, 0);
+            MovePlayer(who, to);
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "goto")) {
+            float to[3] = { num(1, 0), num(2, 0), num(3, 0) };
+            MovePlayer(who, to);
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "home")) {
+            MovePlayer(who, home[who]);
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "move")) {
+            float to[3];
+            WorldPos(P[who].geom, to);
+            for (int k = 0; k < 3; k++) to[k] += num(k + 1, 0);
+            MovePlayer(who, to);
+            next = now + 300;
+            return;
+        }
+        // everybody's rank and what it is made of
+        if (!strcmp(v, "ranks")) {
+            for (int i = 0; i <= g_n; i++) RankOf(i, 0, true);
+            for (int i = 1; i <= g_n; i++) Log("play: p%d has used %d sleeping syringes", i, Drugged(i));
+            continue;
+        }
+        // his own weapons: the parts of the model that are to be seen (guide: ZHM3ItemWeaponCustom::ApplyUpgrades)
+        if (!strcmp(v, "give")) {
+            int was = SwitchTo(who);
+            void* inv = InventoryOf(who);
+            typedef const char*(__cdecl * Name_t)(int);
+            if (inv) ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ((Name_t)0x648CA0)((int)num(1, 12)));
+            Log("play: p%d gets %s: %s", who, ((Name_t)0x648CA0)((int)num(1, 12)),
+                Carried(who, (int)num(1, 12)) ? "has it" : "not here");
+            if (c > 2)
+                if (void* o = ((void*(__fastcall*)(void*, void*, int))0x6177A0)(P[who].geom + 0xB40, 0, (int)num(1, 12)))
+                    ((void(__fastcall*)(void*, void*, int))(*(void***)o)[0x2F4 / 4])(o, 0, (int)num(2, 0));
+            if (u8* o = (u8*)Carried(who, (int)num(1, 12))) {
+                u8* m = (*(u8 * (__fastcall***)(void*, void*)) o)[0x274 / 4](o, 0);
+                if (m && *(u32*)m == 0x79930C) ((void(__fastcall*)(void*, void*, bool))0x64FEA0)(o, 0, false);
+            }
+            u8* menu = *(u8**)(Gui() + 0x5C);
+            if (menu && Carried(who, (int)num(1, 12))) *(int*)(menu + 0x194) = (int)num(1, 12);
+            SwitchTo(was);
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "fight")) {
+            static DWORD end;
+            static LONG in = -1;
+            static int turn;
+            if (in != g_changes) {
+                in = g_changes;
+                g_fight = g_changes;
+                g_huntNew = true;
+                memset(g_hunt, 0, sizeof g_hunt);
+                end = now + (DWORD)(num(1, 30) * 1000);
+                Log("play: everybody fights");
+            }
+            static DWORD filled;
+            if (now - filled > 3000) {
+                filled = now;
+                for (int i = 1; i <= g_n; i++)
+                    for (int t : { 4, 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36, 19, 13, 2 })
+                        if (void* o = Carried(i, t))
+                            AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, int))(*(void***)o)[0x2F4 / 4])(o, 0, 30); });
+            }
+            int down = 0, shots = 0, dead = 0;
+            for (int i = 1; i <= g_n; i++) {
+                shots += g_hunt[i].shots;
+                if (Health(P[i].geom) <= 0) down = i;
+            }
+            if (!down && (int)(now - end) < 0) {
+                at = from;
+                next = now + 100;
+                return;
+            }
+            static u8* all[600];
+            int n = People(all, 600);
+            for (int k = 0; k < n; k++) dead += Dead_(all[k]);
+            who = down ? down : turn++ % g_n + 1;
+            char h[80] = "";
+            for (int i = 1; i <= g_n; i++) sprintf_s(h + strlen(h), sizeof h - strlen(h), " %.0f", Health(P[i].geom));
+            Log("play: fight: %s, player %d is next; health%s, %d of %d people dead", down ? "somebody is down" : "time is over",
+                who, h, dead, n);
+            in = -1;
+            continue;
+        }
+        if (!strcmp(v, "laser")) {
+            u8* o = (u8*)Carried(who, (int)num(1, 4));
+            u8* m = o ? (*(u8 * (__fastcall***)(void*, void*)) o)[0x274 / 4](o, 0) : 0;
+            bool ok = m && *(u32*)m == 0x79930C;
+            if (ok) m[0x1BC] |= 2;
+            Log("play: a laser on player %d's weapon %d: %s", who, (int)num(1, 4), ok ? "yes" : "no");
+            continue;
+        }
+        if (!strcmp(v, "film")) {
+            int k = (int)num(1, 1);
+            Log("play: p%d sets off cut scene %d of %d: %s", who, k, g_filmN,
+                FilmStart(k, c > 2 ? 0 : who) ? c > 2 ? "yes, for everybody" : "yes" : "no");
+            continue;
+        }
+        // balcony 1 30 0: he stands 30 behind the take-off point (+0x6C, +0x78: one on each side) of the second balcony jump,
+        // looking across; 1 at the end: from the other side
+        if (!strcmp(v, "balcony")) {
+            u8* g = 0;
+            int found = 0;
+            for (int k = 0; k < 600; k++) {
+                char q[60];
+                sprintf_s(q, "*MovementGuide#%d", k);
+                u8* o = Named(q, false, 0);
+                if (!o) break;
+                if (*(int*)(o + 0x88) == 8 && found++ == (int)num(1, 0)) g = o;
+            }
+            if (!g) {
+                Log("play: no such balcony (%d)", found);
+                continue;
+            }
+            float *A = (float*)(g + (num(3, 0) ? 0x78 : 0x6C)), *B = (float*)(g + (num(3, 0) ? 0x6C : 0x78)), x = A[0] - B[0],
+                  z = A[2] - B[2], l = max(1.0f, sqrtf(x * x + z * z)), d = num(2, 30), h;
+            float m[9] = { x / l, 0, z / l, 0, 1, 0, -z / l, 0, x / l }, to[3] = { A[0] + m[0] * d, A[1] + 2, A[2] + m[2] * d };
+            bool fl = false;
+            for (float up = 40; up > -260 && !fl; up -= 40)
+                if (FloorAt(to[0], A[1] + up, to[2], &h)) to[1] = h + 2, fl = true;
+            FaceLike(who, m);
+            MovePlayer(who, to);
+            Log("play: p%d stands at the balcony %.0f %.0f %.0f (floor %d), take-off %.0f %.0f %.0f, other side %.0f %.0f %.0f",
+                who, to[0], to[1], to[2], fl, A[0], A[1], A[2], B[0], B[1], B[2]);
+            next = now + 900;
+            return;
+        }
+        if (!strcmp(v, "guides")) {
+            static const char* const KIND[] = { "climb wall", "ledge",  "climb box", "pass obstacle", "window",
+                                                "scale wall", "ladder", "pipe",      "jump balcony" };
+            int n[9] = {};
+            for (int k = 0; k < 600; k++) {
+                char q[60];
+                sprintf_s(q, "*MovementGuide#%d", k);
+                u8* o = Named(q, false, 0);
+                if (!o) break;
+                u32 t2 = *(u32*)(o + 0x88);
+                if (t2 < 9) n[t2]++;
+            }
+            for (int k = 0; k < 9; k++) Log("play guides: %d %s: %d", k, KIND[k], n[k]);
+            continue;
+        }
+        // guide: ZHM3HitmanMovementGuide; PC +0x88 kind (7 pipe), +0x6C foot, +0x78 top, +0x10 the direction away from the wall
+        if (!strcmp(v, "pipe")) {
+            u8* g = 0;
+            int found = 0;
+            for (int k = 0; k < 400; k++) {
+                char q[60];
+                sprintf_s(q, "*MovementGuide#%d", k);
+                u8* o = Named(q, false, 0);
+                if (!o) {
+                    if (!k) Log("play: no guides here");
+                    break;
+                }
+                if (*(int*)(o + 0x88) != (int)num(3, 7)) continue;
+                if (found < 12)
+                    Log("  pipe %d '%s': foot %.0f %.0f %.0f, top %.0f", found, GeomName(o), *(float*)(o + 0x6C),
+                        *(float*)(o + 0x70), *(float*)(o + 0x74), *(float*)(o + 0x7C));
+                if (found++ == (int)num(1, 0)) g = o;
+            }
+            Log("play: %d pipes", found);
+            if (!g) continue;
+            float *f = (float*)(g + 0x6C), *x = (float*)(g + 0x10), l = sqrtf(x[0] * x[0] + x[2] * x[2]), d = num(2, 75), h,
+                  m[9] = { x[0] / l, 0, x[2] / l, 0, 1, 0, -x[2] / l, 0, x[0] / l },
+                  to[3] = { f[0] + m[0] * d, f[1] + 2, f[2] + m[2] * d };
+            if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2;
+            FaceLike(who, m);
+            MovePlayer(who, to);
+            Log("play: p%d stands at the pipe: %.0f %.0f %.0f", who, to[0], to[1], to[2]);
+            next = now + 600;
+            return;
+        }
+        float w[3];
+        const char* name = c > 1 ? a[1] : "";
+        bool person = !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") || !strcmp(v, "mishap") ||
+                      !strcmp(v, "bring") || !strcmp(v, "where");
+        u8* g = Named(name, person, w);
+        if (!g) {
+            Log("play: %s: nothing called '%s'", v, name);
+            continue;
+        }
+        if (!strcmp(v, "die")) {
+            int n2 = 0;
+            for (int k = 0; k < 20; k++) {
+                char q[120];
+                sprintf_s(q, "%s#0", name);
+                u8* m = Named(q, true, w);
+                if (!m) break;
+                if (Dead_(m)) continue;
+                Hurt(m, who);
+                float d[3] = { 0, 0, 1 };
+                {
+                    About by(who);
+                    (*(void(__fastcall***)(void*, void*, float*, float*, float, u32))m)[0x5F4 / 4](m, 0, w, d, 0.1f, P[who].ref);
+                }
+                n2++;
+            }
+            Log("play: %d called '%s' die, by p%d", n2, name, who);
+            next = now + 500;
+            return;
+        }
+        if (!strcmp(v, "where")) {
+            u8* room = *(u8**)(g + 0x12D0);
+            u8* up = *(u8**)(*(u8**)(g + 4) + 0x50);
+            Log("play where %s: %.0f %.0f %.0f, state %d, group '%s', room '%s'", name, w[0], w[1], w[2],
+                ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0), up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : "-",
+                room && Readable(room, 8) ? GeomName(room) : "-");
+            continue;
+        }
+        // guide: CInventory::AddItem
+        if (!strcmp(v, "take")) {
+            auto where = [&](const char* w2) {
+                Table* t = Geoms();
+                u8* b = *(u8**)(g + 4);
+                u32 k = Place(t, b);
+                int d = 0;
+                for (u8* up = *(u8**)(b + 0x50); up && d < 12; up = *(u8**)(up + 0x50)) {
+                    u8* q = *(u8**)(up + 0x60);
+                    Log("  %s: inside '%s'", w2, q ? GeomName(q) : "-");
+                    d++;
+                }
+                Log("  %s: place %ld, number %d, noted %d, owner %lx, item %d", w2, k, k < 65536 ? t->id[k] : 0,
+                    k < 65536 ? g_missionId[k] : 0, *(u32*)(g + 0x58), IsItem((u8*)g));
+            };
+            where("before");
+            int was = SwitchTo(who);
+            u8* sys = *(u8**)0x81F820;
+            bool locked = sys[0x953] != 0;
+            if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0);
+            u8* o = ((u8 * (__fastcall*)(void*, void*, u32))0x5C4C00)(InventoryOf(who), 0, IdOf(*(u8**)(g + 4)));
+            if (o && c > 2 && !strcmp(a[2], "hand"))
+                (*(void(__fastcall***)(void*, void*, void*, int))P[who].geom)[0x510 / 4](P[who].geom, 0, o, 0);
+            if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0x8 / 4])(sys, 0);
+            SwitchTo(was);
+            Log("play: p%d takes '%s': %s", who, GeomName(g), o ? "has it" : "no");
+            where("after");
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "wear")) {
+            u8* own = *(u8**)(P[who].geom + 0xFD0);
+            if (!own || *(u32*)g != *(u32*)own) {
+                Log("play: '%s' is not something to wear", GeomName(g));
+                next = now + 200;
+                return;
+            }
+            int was = SwitchTo(who);
+            Dress(who, IdOf(*(u8**)(g + 4)), false, 0, 0);
+            SwitchTo(was);
+            Log("play: p%d puts on '%s': wears '%s'", who, GeomName(g), Suit(who));
+            next = now + 500;
+            return;
+        }
+        // everybody looks along the first axis, backwards (guide: ZGEOM::GetAngleToPos)
+        if (!strcmp(v, "behind")) {
+            float m[9], x[3], to[3], h;
+            ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x);
+            float d = num(2, 65);
+            to[0] = w[0] + m[0] * d;
+            to[1] = w[1] + 2;
+            to[2] = w[2] + m[2] * d;
+            if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2;
+            FaceLike(who, m);  // and he looks the same way
+            MovePlayer(who, to);
+            Log("play: p%d is put behind '%s': %.0f %.0f %.0f, he looks %.2f %.2f", who, GeomName(g), to[0], to[1], to[2], -m[0],
+                -m[2]);
+            next = now + (DWORD)(num(3, 0.3f) * 1000);
+            return;
+        }
+        if (!strcmp(v, "mishap")) {
+            g[0xA3F] |= 8;
+            Log("play: what happens to '%s' now counts as an accident", GeomName(g));
+            continue;
+        }
+        // guide: ZHitman3::StartActionPushActor
+        if (!strcmp(v, "shove")) {
+            AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, void*, u32, int, u32))0x6017A0)(P[who].geom, 0, g, 1, 0, 0); });
+            Log("play: p%d is to shove '%s': %s", who, name, InvBusy(who) ? "busy" : "begins with the next frame");
+            next = now + (DWORD)(num(2, .1f) * 1000);
+            return;
+        }
+        if (!strcmp(v, "bring")) {
+            float to[3];
+            WorldPos(P[who].geom, to);
+            ((void(__cdecl*)(u32, float, float, float))0x5A0D50)(IdOf(*(u8**)(g + 4)), to[0] + num(2, 60), to[1] + num(3, 0),
+                                                                 to[2] + num(4, 0));
+            Log("play: '%s' is brought from %.0f %.0f %.0f to %.0f %.0f %.0f", name, w[0], w[1], w[2], to[0] + num(2, 60),
+                to[1] + num(3, 0), to[2] + num(4, 0));
+            next = now + 500;
+            return;
+        }
+        if (!strcmp(v, "runover")) {
+            Log("play: the car '%s' runs somebody over", GeomName(g));
+            ((void(__cdecl*)(u32))0x6A33F0)(((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0));
+            next = now + 1500;
+            return;
+        }
+        if (!strcmp(v, "at") || !strcmp(v, "mid")) {
+            if (v[0] == 'm') {
+                w[0] = w[1] = w[2] = 0;
+                ((void(__fastcall*)(void*, void*, float*))0x4E5340)(g, 0, w);
+                ((void(__fastcall*)(void*, void*, float*))0x4E5DC0)(g, 0, w);
+            }
+            for (int k = 0; k < 3; k++) w[k] += num(k + 2, 0);
+            float h;
+            if (c < 4 && FloorAt(w[0], w[1] - 30, w[2], &h)) w[1] = h + 2;
+            MovePlayer(who, w);
+            Log("play: p%d is put at '%s' (%s): %.0f %.0f %.0f", who, name, GeomName(g), w[0], w[1], w[2]);
+            next = now + 700;
+            return;
+        }
+        if (!strcmp(v, "loc")) {
+            float x[12], h;
+            GetXf(g, x);
+            w[0] = w[1] = w[2] = 0;
+            ((void(__fastcall*)(void*, void*, float*))0x4E5340)(g, 0, w);
+            ((void(__fastcall*)(void*, void*, float*))0x4E5DC0)(g, 0, w);
+            for (int k = 0; k < 3; k++)
+                for (int j = 0; j < 3; j++) w[k] += num(j + 2, 0) * x[j * 3 + k];
+            w[1] = x[10];
+            for (float up = 60; up > -200; up -= 40)
+                if (FloorAt(w[0], w[1] + up, w[2], &h)) {
+                    w[1] = h + 2;
+                    break;
+                }
+            MovePlayer(who, w);
+            Log("play: p%d is put beside '%s' (%s): %.0f %.0f %.0f", who, name, GeomName(g), w[0], w[1], w[2]);
+            next = now + 700;
+            return;
+        }
+        if (!strcmp(v, "box")) {
+            float x[12], z[3] = {}, c0[3] = {};
+            GetXf(g, x);
+            ((void(__fastcall*)(void*, void*, float*))0x4E5340)(g, 0, c0);
+            ((void(__fastcall*)(void*, void*, float*))0x4E5DC0)(g, 0, c0);
+            memcpy(z, g + 0xB0, 12);
+            Log("play box '%s': middle %.0f %.0f %.0f, x side %.2f %.2f %.2f, z side %.2f %.2f %.2f, state %x", GeomName(g),
+                c0[0], c0[1], c0[2], x[0], x[1], x[2], x[6], x[7], x[8], *(unsigned short*)(g + 0x1D8));
+            static u8* all[600];
+            int n = People(all, 600);
+            auto along = [&](float* q, const char* who_, float* fx) {
+                float d[3] = { q[0] - c0[0], q[1] - c0[1], q[2] - c0[2] };
+                float lx = d[0] * x[0] + d[1] * x[1] + d[2] * x[2], ly = d[0] * x[3] + d[1] * x[4] + d[2] * x[5],
+                      lz = d[0] * x[6] + d[1] * x[7] + d[2] * x[8];
+                if (fabsf(lx) < 500 && fabsf(ly) < 450 && fabsf(lz) < 500)
+                    Log("play box:   %s at x %.0f y %.0f z %.0f, looks x %.1f z %.1f", who_, lx, ly, lz,
+                        -(fx[6] * x[0] + fx[7] * x[1] + fx[8] * x[2]), -(fx[6] * x[6] + fx[7] * x[7] + fx[8] * x[8]));
+            };
+            for (int k = 0; k < n; k++) {
+                if (Dead_(all[k])) continue;
+                float q[12];
+                GetXf(all[k], q);
+                u8* up = *(u8**)(*(u8**)(all[k] + 4) + 0x50);
+                along(q + 9, up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : GeomName(all[k]), q);
+            }
+            for (int k = 1; k <= g_n; k++) {
+                float q[12];
+                GetXf(P[k].geom, q);
+                char t[12];
+                sprintf_s(t, "player %d", k);
+                along(q + 9, t, q);
+            }
+            continue;
+        }
+        if (!strcmp(v, "by")) {
+            strcpy_s(byName, name);
+            memcpy(goal, w, 12);
+            side = -1;
+            next = now;
+            return;
+        }
+        Log("play: what is '%s'?", v);
+    }
+}
+
+static void FightPad(Pad& p, int player, u32& b) {
+    if (Fighting() && !WindowsUp() && player <= g_n && Health(P[player].geom) > 0) HuntPad(p, player, b);
+}
+
+static void PlayPad(Pad& p, int player, u32& b) {
+    if ((player != g_play.who && g_play.who) || (int)(GetTickCount() - g_play.until) >= 0) return;
+    p.lx = g_play.lx;
+    p.ly = g_play.ly;
+    p.rx = g_play.rx;
+    p.ry = g_play.ry;
+    b = g_play.btn;
+    if (g_play.from) {
+        auto& q = g_inv[player];
+        int n = g_play.type ? (q.open && q.e[q.at].type != g_play.type ? 99 : 0) : g_play.steps + (g_play.who ? 0 : player - 1),
+            t = (int)(GetTickCount() - g_play.from) - 900;
+        if (t >= 0 && t / 300 < n && t % 300 < 120) b |= XINPUT_GAMEPAD_DPAD_RIGHT;
+    }
+}

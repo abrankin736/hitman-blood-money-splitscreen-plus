@@ -102,7 +102,14 @@
 #include "draw.h"
 #include "install.h"
 #include "forget.h"
+
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, void*) {
-    if (r == DLL_PROCESS_ATTACH) { g_self = h; GetModuleFileNameA(h, g_dir, MAX_PATH); *strrchr(g_dir, '\\') = 0; DisableThreadLibraryCalls(h); } if (r == DLL_PROCESS_DETACH && g_log) CrashEnd();
+    if (r == DLL_PROCESS_ATTACH) {
+        g_self = h;
+        GetModuleFileNameA(h, g_dir, MAX_PATH);
+        *strrchr(g_dir, '\\') = 0;
+        DisableThreadLibraryCalls(h);
+    }
+    if (r == DLL_PROCESS_DETACH && g_log) CrashEnd();
     return TRUE;
 }

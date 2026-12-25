@@ -1,31 +1,120 @@
 // The graphics device: hooks, one surface for each view.
+
 // ---- device hooks (the game recreates its device, so they are re-applied whenever the slot is not ours) ----
 typedef HRESULT(STDMETHODCALLTYPE* Present_t)(IDirect3DDevice9*, const RECT*, const RECT*, HWND, const RGNDATA*);
 typedef HRESULT(STDMETHODCALLTYPE* Reset_t)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
-static Present_t oPresent; static Reset_t oReset; static bool g_shot; static const int MAXP = 4; static IDirect3DSurface9* g_view[MAXP]; static int g_viewN; static IDirect3DDevice9* g_viewDev;      // the game has four player slots, so four is the most
-static void DropKept(); static void DropViews() { DropKept(); for (auto& v : g_view) if (v) { v->Release(); v = 0; } g_viewDev = 0; }
+// the game has four player slots, so four is the most
+static Present_t oPresent;
+static Reset_t oReset;
+static bool g_shot;
+static const int MAXP = 4;
+static IDirect3DSurface9* g_view[MAXP];
+static int g_viewN;
+static IDirect3DDevice9* g_viewDev;
+static void DropKept();
+
+static void DropViews() {
+    DropKept();
+    for (auto& v : g_view)
+        if (v) {
+            v->Release();
+            v = 0;
+        }
+    g_viewDev = 0;
+}
+
 static HRESULT STDMETHODCALLTYPE hPresent(IDirect3DDevice9* d, const RECT* a, const RECT* b, HWND w, const RGNDATA* r) {
-    if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb))) { if (!g_saved) SaveSurf(bb, "present"); bb->Release(); } g_saved = g_shot = false; g_shotNo++; }
+    if (g_shot) {
+        IDirect3DSurface9* bb = 0;
+        if (SUCCEEDED(d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb))) {
+            if (!g_saved) SaveSurf(bb, "present");
+            bb->Release();
+        }
+        g_saved = g_shot = false;
+        g_shotNo++;
+    }
     return oPresent(d, a, b, w, r);
 }
-typedef HRESULT(STDMETHODCALLTYPE* ScPresent_t)(IDirect3DSwapChain9*, const RECT*, const RECT*, HWND, const RGNDATA*, DWORD); static ScPresent_t oScPresent;
-static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* a, const RECT* b, HWND w, const RGNDATA* r, DWORD f) {
-    static bool once; if (!once) { once = true; Log("first swap chain present"); }
-    if (g_shot) { IDirect3DSurface9* bb = 0; if (SUCCEEDED(c->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &bb))) { if (!g_saved) SaveSurf(bb, "present"); bb->Release(); } g_saved = g_shot = false; g_shotNo++; }
+
+typedef HRESULT(STDMETHODCALLTYPE* ScPresent_t)(IDirect3DSwapChain9*, const RECT*, const RECT*, HWND, const RGNDATA*, DWORD);
+static ScPresent_t oScPresent;
+
+static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* a, const RECT* b, HWND w, const RGNDATA* r,
+                                            DWORD f) {
+    static bool once;
+    if (!once) {
+        once = true;
+        Log("first swap chain present");
+    }
+    if (g_shot) {
+        IDirect3DSurface9* bb = 0;
+        if (SUCCEEDED(c->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &bb))) {
+            if (!g_saved) SaveSurf(bb, "present");
+            bb->Release();
+        }
+        g_saved = g_shot = false;
+        g_shotNo++;
+    }
     return oScPresent(c, a, b, w, r, f);
 }
-static void OvDrop(); static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) { Log("device reset"); DropViews(); OvDrop(); return oReset(d, p); }
-// Test runs only (ini background=1): the game stops drawing when its window loses the focus, so it is not told.
-static WNDPROC oWnd; static HWND g_wnd;
-static LRESULT CALLBACK hWnd(HWND w, UINT m, WPARAM a, LPARAM b) { if ((m == WM_ACTIVATE && LOWORD(a) == WA_INACTIVE) || (m == WM_ACTIVATEAPP && !a) || m == WM_KILLFOCUS) { Log("focus lost, game not told (%x)", m); return 0; } return CallWindowProcA(oWnd, w, m, a, b); }
-static void HookDevice(IDirect3DDevice9* d) {
-    void** vt = *(void***)d; if (vt[17] == hPresent) return;
-    D3DDEVICE_CREATION_PARAMETERS cp; if (Ini("background", 0) && SUCCEEDED(d->GetCreationParameters(&cp)) && cp.hFocusWindow && cp.hFocusWindow != g_wnd) { g_wnd = cp.hFocusWindow; oWnd = (WNDPROC)SetWindowLongA(g_wnd, GWL_WNDPROC, (LONG)hWnd); Log("window %p keeps running in the background", g_wnd); }
-    oPresent = (Present_t)PatchSlot(&vt[17], hPresent); oReset = (Reset_t)PatchSlot(&vt[16], hReset); Log("hooked device %p", d);
-    IDirect3DSwapChain9* c = 0; if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) { void** cv = *(void***)c; if (cv[3] != hScPresent) { oScPresent = (ScPresent_t)PatchSlot(&cv[3], hScPresent); Log("hooked swap chain %p", c); } c->Release(); }
+
+static void OvDrop();
+
+static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) {
+    Log("device reset");
+    DropViews();
+    OvDrop();
+    return oReset(d, p);
 }
+
+// Test runs only (ini background=1): the game stops drawing when its window loses the focus, so it is not told.
+static WNDPROC oWnd;
+static HWND g_wnd;
+
+static LRESULT CALLBACK hWnd(HWND w, UINT m, WPARAM a, LPARAM b) {
+    if ((m == WM_ACTIVATE && LOWORD(a) == WA_INACTIVE) || (m == WM_ACTIVATEAPP && !a) || m == WM_KILLFOCUS) {
+        Log("focus lost, game not told (%x)", m);
+        return 0;
+    }
+    return CallWindowProcA(oWnd, w, m, a, b);
+}
+
+static void HookDevice(IDirect3DDevice9* d) {
+    void** vt = *(void***)d;
+    if (vt[17] == hPresent) return;
+    D3DDEVICE_CREATION_PARAMETERS cp;
+    if (Ini("background", 0) && SUCCEEDED(d->GetCreationParameters(&cp)) && cp.hFocusWindow && cp.hFocusWindow != g_wnd) {
+        g_wnd = cp.hFocusWindow;
+        oWnd = (WNDPROC)SetWindowLongA(g_wnd, GWL_WNDPROC, (LONG)hWnd);
+        Log("window %p keeps running in the background", g_wnd);
+    }
+    oPresent = (Present_t)PatchSlot(&vt[17], hPresent);
+    oReset = (Reset_t)PatchSlot(&vt[16], hReset);
+    Log("hooked device %p", d);
+    IDirect3DSwapChain9* c = 0;
+    if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) {
+        void** cv = *(void***)c;
+        if (cv[3] != hScPresent) {
+            oScPresent = (ScPresent_t)PatchSlot(&cv[3], hScPresent);
+            Log("hooked swap chain %p", c);
+        }
+        c->Release();
+    }
+}
+
 static bool MakeViews(IDirect3DDevice9* d, const D3DSURFACE_DESC& s, int n) {
-    if (g_viewDev == d && g_viewN == n) return true; DropViews();
-    for (int i = 0; i < n; i++) { HRESULT h = d->CreateRenderTarget(s.Width, s.Height, s.Format, D3DMULTISAMPLE_NONE, 0, FALSE, &g_view[i], 0); if (FAILED(h)) { Log("CreateRenderTarget failed %lx", h); DropViews(); return false; } }
-    g_viewDev = d; g_viewN = n; Log("%d view surfaces %ux%u format %d, target multisample %d", n, s.Width, s.Height, s.Format, s.MultiSampleType); return true;
+    if (g_viewDev == d && g_viewN == n) return true;
+    DropViews();
+    for (int i = 0; i < n; i++) {
+        HRESULT h = d->CreateRenderTarget(s.Width, s.Height, s.Format, D3DMULTISAMPLE_NONE, 0, FALSE, &g_view[i], 0);
+        if (FAILED(h)) {
+            Log("CreateRenderTarget failed %lx", h);
+            DropViews();
+            return false;
+        }
+    }
+    g_viewDev = d;
+    g_viewN = n;
+    Log("%d view surfaces %ux%u format %d, target multisample %d", n, s.Width, s.Height, s.Format, s.MultiSampleType);
+    return true;
 }

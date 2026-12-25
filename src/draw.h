@@ -1,49 +1,269 @@
 // One frame, several views.
-static void WipeTest() { static int on = Ini("wipetest", 0); IDirect3DSurface9* rt = 0; IDirect3DDevice9* d = on ? Device() : 0; if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) { HRESULT h = d->ColorFill(rt, 0, 0xFFFF00FF); if (g_shot) Log("pink before the view: %lx", h); rt->Release(); } }      // test: pink that is still there afterwards = a place the game does not draw
-static void __fastcall hDrawFrame(void* t, void* e, void* rend) { SharpFrame(); TurnSet(); Falls(); TenseLine(); HideLine();
-    static int n; DWORD now = GetTickCount(); static DWORD ft; static int fn; static double cost[2]; static int twice; fn++;
-    if (now - ft > 5000) { char l[200]; int k = 0; for (int i = 1; i <= g_n; i++) { k += sprintf_s(l + k, sizeof l - k, " p%d %d times, health %.0f;", i, P[i].huds, Health(P[i].geom)); P[i].huds = 0; } if (k) Log("display drawn:%s", l);
-        MEMORYSTATUSEX ms = { sizeof ms }; GlobalMemoryStatusEx(&ms); Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB", fn * 1000.0 / (now - ft), g_views, twice, cost[0] / fn, twice ? cost[1] / twice / (g_views - 1) : 0.0, (u32)(ms.ullAvailVirtual >> 20)); ft = now; fn = twice = 0; cost[0] = cost[1] = 0; }
-    g_verbose = false; if (g_shotMs && now - g_lastShot > (DWORD)g_shotMs) { g_lastShot = now; if (g_shot) g_shotNo++; g_verbose = g_logFrames > 0; g_shot = true; } else g_shot = false;
-    IDirect3DDevice9* d = Device(); if (d) HookDevice(d);
-    if (!n++) LogStack(_AddressOfReturnAddress());
-    if (g_verbose) { Log("---- DrawFrame"); __try { DumpDraw((u8*)t, (u8*)rend); } __except (1) { Log(" dump failed"); } }
-    Slim(g_two, g_views); Poke(); VbLine(); AbTest(); MeshWatch(); u8* draw = (u8*)t; g_draw = draw; Cam cam = MainCamera(draw, g_shot); static u32 ent[8192]; static unsigned short fl[8192]; u32 m = *(u32*)(draw + 0x27F84); if (m > 8192) m = 0;
-    static double last, sum, worst; static int cnt, win; static bool was;
-    if (g_ab) {                                   // A/B timing: whole frames, only while the mission camera draws
-        double nw = Ms(); bool on = cam.geom && g_frame > 60 && !g_shot;
-        if (on && was) { double f = nw - last; sum += f; if (f > worst) worst = f; cnt++; }
-        if (sum >= 4000) { Log("AB window %d views %d: %.1f fps, average %.2f ms, worst %.1f ms, %d frames", win, g_mode == 1 ? 2 : 1, cnt * 1000 / sum, sum / cnt, worst, cnt); win++; g_mode ^= 1; sum = worst = 0; cnt = 0; on = false; if (win == g_ab) { g_mode = 1; g_ab = 0; g_shotMs = 1; } }
-        last = nw; was = on;
-    }
-    if (g_mode == 1 && cam.geom) for (u32 i = 0; i < m; i++) { ent[i] = *(u32*)(draw + 0x27F88 + i * 4); fl[i] = *(unsigned short*)(ent[i] + 0x30); }
-    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain; g_views = g_two ? min(MAXP, max(g_n + (g_live == 2), MinViews())) : 1; g_side = g_two ? 1 : 0; double a = Ms(); g_pass = 1; bool mine = g_n > 1 && cam.geom; if (mine) EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base); else if (cam.geom && g_n == 1) RedView(1); Relight(draw, 1); WipeTest(); oDrawFrame(t, e, rend); if (g_two) ArmsNote(1); if (mine) LeaveView(); else if (cam.geom && g_n == 1) RedView(0); g_pass = 0; double b = Ms(); cost[0] += b - a;
-    IDirect3DSurface9 *rt = 0, *bb = 0; D3DSURFACE_DESC s;
+
+// test: pink that is still there afterwards = a place the game does not draw
+static void WipeTest() {
+    static int on = Ini("wipetest", 0);
+    IDirect3DSurface9* rt = 0;
+    IDirect3DDevice9* d = on ? Device() : 0;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
-        rt->GetDesc(&s); d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
-        if (g_shot) { Log("target %p %ux%u fmt %d ms %d, backbuffer %p, camera %s", rt, s.Width, s.Height, s.Format, s.MultiSampleType, bb, cam.geom ? "yes" : "no"); }
-        if (g_two && MakeViews(d, s, g_views)) {
-            HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE); float keep[12]; bool have = false; g_verbose = false; b = Ms();
-            for (int v = 1; v < g_views; v++) {
-                const bool live = v == 3 && g_n == 3 && g_live == 2; if (!live && g_watch[v % g_n + 1]) continue;      // dead: he is shown somebody else's view
-                Cam c2 = MainCamera(draw, false); if (c2.geom != cam.geom || !CamerasReady(draw)) { static int no; if (no++ < 20) Log("view %d: camera %p not ready (was %p), old picture stays", v + 1, c2.geom, cam.geom); continue; }
-                float* rec = (float*)(c2.entry + 0x48); if (c2.entry != cam.entry) { static int nw; if (nw++ < 20) Log("view %d: new camera record %p (was %p)", v + 1, c2.entry, cam.entry); cam.entry = c2.entry; have = false; } if (!have) { memcpy(keep, rec, sizeof keep); have = true; }
-                g_side = v % g_n + 1; if (P[g_side].own) memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep); else { memcpy(rec, keep, sizeof keep); Turn(rec); } g_turn = P[g_side].own ? 0 : cam.geom;      // more views than players (views= in the ini) only to measure speed
-                u32 m2 = *(u32*)(draw + 0x27F84); int cleared = 0; u32 up = 0, dn = 0; for (u32 i = 0; i < m && i < m2; i++) if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) { unsigned short& f = *(unsigned short*)(ent[i] + 0x30); const unsigned short stay = Stay(); unsigned short back = (fl[i] & ~stay) | (f & stay); up |= f & ~fl[i]; dn |= fl[i] & ~f; if (f != back) { cleared++; f = back; } }      // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
-                if (g_shot) Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m, m2, cleared, up, dn);
-                g_pass = v + 1; g_liveView = live; EnterView(g_side); Relight(draw, v + 1); WipeTest(); oDrawFrame(t, e, rend); if (!live) ArmsNote(g_side); LeaveView(); g_liveView = false; g_pass = 0; hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+        HRESULT h = d->ColorFill(rt, 0, 0xFFFF00FF);
+        if (g_shot) Log("pink before the view: %lx", h);
+        rt->Release();
+    }
+}
+
+static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
+    SharpFrame();
+    TurnSet();
+    Falls();
+    TenseLine();
+    HideLine();
+    static int n;
+    DWORD now = GetTickCount();
+    static DWORD ft;
+    static int fn;
+    static double cost[2];
+    static int twice;
+    fn++;
+    if (now - ft > 5000) {
+        char l[200];
+        int k = 0;
+        for (int i = 1; i <= g_n; i++) {
+            k += sprintf_s(l + k, sizeof l - k, " p%d %d times, health %.0f;", i, P[i].huds, Health(P[i].geom));
+            P[i].huds = 0;
+        }
+        if (k) Log("display drawn:%s", l);
+        MEMORYSTATUSEX ms = { sizeof ms };
+        GlobalMemoryStatusEx(&ms);
+        Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB",
+            fn * 1000.0 / (now - ft), g_views, twice, cost[0] / fn, twice ? cost[1] / twice / (g_views - 1) : 0.0,
+            (u32)(ms.ullAvailVirtual >> 20));
+        ft = now;
+        fn = twice = 0;
+        cost[0] = cost[1] = 0;
+    }
+    g_verbose = false;
+    if (g_shotMs && now - g_lastShot > (DWORD)g_shotMs) {
+        g_lastShot = now;
+        if (g_shot) g_shotNo++;
+        g_verbose = g_logFrames > 0;
+        g_shot = true;
+    } else
+        g_shot = false;
+    IDirect3DDevice9* d = Device();
+    if (d) HookDevice(d);
+    if (!n++) LogStack(_AddressOfReturnAddress());
+    if (g_verbose) {
+        Log("---- DrawFrame");
+        __try {
+            DumpDraw((u8*)t, (u8*)rend);
+        } __except (1) { Log(" dump failed"); }
+    }
+    Slim(g_two, g_views);
+    Poke();
+    VbLine();
+    AbTest();
+    MeshWatch();
+    u8* draw = (u8*)t;
+    g_draw = draw;
+    Cam cam = MainCamera(draw, g_shot);
+    static u32 ent[8192];
+    static unsigned short fl[8192];
+    u32 m = *(u32*)(draw + 0x27F84);
+    if (m > 8192) m = 0;
+    static double last, sum, worst;
+    static int cnt, win;
+    static bool was;
+    if (g_ab) {  // A/B timing: whole frames, only while the mission camera draws
+        double nw = Ms();
+        bool on = cam.geom && g_frame > 60 && !g_shot;
+        if (on && was) {
+            double f = nw - last;
+            sum += f;
+            if (f > worst) worst = f;
+            cnt++;
+        }
+        if (sum >= 4000) {
+            Log("AB window %d views %d: %.1f fps, average %.2f ms, worst %.1f ms, %d frames", win, g_mode == 1 ? 2 : 1,
+                cnt * 1000 / sum, sum / cnt, worst, cnt);
+            win++;
+            g_mode ^= 1;
+            sum = worst = 0;
+            cnt = 0;
+            on = false;
+            if (win == g_ab) {
+                g_mode = 1;
+                g_ab = 0;
+                g_shotMs = 1;
             }
-            CleanLate(draw); ArmsBack(); g_side = 0; g_turn = 0; cost[1] += Ms() - b; if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
-            if (g_shot && g_viewPics) for (int v = 0; v < g_views; v++) { char tag[8]; sprintf_s(tag, "view%d", v + 1); SaveSurf(g_view[v], tag); }
-            LONG w = s.Width / 2, hh = s.Height / 2; RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height }; const bool stack = Stacked(); if (stack) mid = { 0, hh / 2, (LONG)s.Width, hh / 2 + hh };
-            auto shown = [](int v) { int w = v < g_n ? g_watch[v + 1] : 0; return g_view[w ? w - 1 : v]; }; for (int v = 0; v < g_views; v++) { RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh }; if (g_views == 2) { if (stack) to = { 0, v * hh, (LONG)s.Width, v * hh + hh }; else to.bottom = s.Height; hr |= d->StretchRect(shown(v), &mid, rt, &to, D3DTEXF_NONE); } else hr |= d->StretchRect(shown(v), 0, rt, &to, D3DTEXF_LINEAR); }
-            if (g_views == 3) { RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height }; d->ColorFill(rt, &rest, 0); }
-            if (g_shot || FAILED(hr)) Log("several views: %lx", hr); twice++;
+        }
+        last = nw;
+        was = on;
+    }
+    if (g_mode == 1 && cam.geom)
+        for (u32 i = 0; i < m; i++) {
+            ent[i] = *(u32*)(draw + 0x27F88 + i * 4);
+            fl[i] = *(unsigned short*)(ent[i] + 0x30);
+        }
+    g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain;
+    g_views = g_two ? min(MAXP, max(g_n + (g_live == 2), MinViews())) : 1;
+    g_side = g_two ? 1 : 0;
+    double a = Ms();
+    g_pass = 1;
+    bool mine = g_n > 1 && cam.geom;
+    if (mine)
+        EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base);
+    else if (cam.geom && g_n == 1)
+        RedView(1);
+    Relight(draw, 1);
+    WipeTest();
+    oDrawFrame(t, e, rend);
+    if (g_two) ArmsNote(1);
+    if (mine)
+        LeaveView();
+    else if (cam.geom && g_n == 1)
+        RedView(0);
+    g_pass = 0;
+    double b = Ms();
+    cost[0] += b - a;
+    IDirect3DSurface9 *rt = 0, *bb = 0;
+    D3DSURFACE_DESC s;
+    if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
+        rt->GetDesc(&s);
+        d->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb);
+        if (g_shot) {
+            Log("target %p %ux%u fmt %d ms %d, backbuffer %p, camera %s", rt, s.Width, s.Height, s.Format, s.MultiSampleType, bb,
+                cam.geom ? "yes" : "no");
+        }
+        if (g_two && MakeViews(d, s, g_views)) {
+            HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE);
+            float keep[12];
+            bool have = false;
+            g_verbose = false;
+            b = Ms();
+            for (int v = 1; v < g_views; v++) {
+                // dead: he is shown somebody else's view
+                const bool live = v == 3 && g_n == 3 && g_live == 2;
+                if (!live && g_watch[v % g_n + 1]) continue;
+                Cam c2 = MainCamera(draw, false);
+                if (c2.geom != cam.geom || !CamerasReady(draw)) {
+                    static int no;
+                    if (no++ < 20) Log("view %d: camera %p not ready (was %p), old picture stays", v + 1, c2.geom, cam.geom);
+                    continue;
+                }
+                float* rec = (float*)(c2.entry + 0x48);
+                if (c2.entry != cam.entry) {
+                    static int nw;
+                    if (nw++ < 20) Log("view %d: new camera record %p (was %p)", v + 1, c2.entry, cam.entry);
+                    cam.entry = c2.entry;
+                    have = false;
+                }
+                if (!have) {
+                    memcpy(keep, rec, sizeof keep);
+                    have = true;
+                }
+                // more views than players (views= in the ini) only to measure speed
+                g_side = v % g_n + 1;
+                if (P[g_side].own)
+                    memcpy(rec, g_side == 1 ? keep : P[g_side].xf, sizeof keep);
+                else {
+                    memcpy(rec, keep, sizeof keep);
+                    Turn(rec);
+                }
+                g_turn = P[g_side].own ? 0 : cam.geom;
+                // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only
+                // (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built
+                // again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
+                u32 m2 = *(u32*)(draw + 0x27F84);
+                int cleared = 0;
+                u32 up = 0, dn = 0;
+                for (u32 i = 0; i < m && i < m2; i++)
+                    if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) {
+                        unsigned short& f = *(unsigned short*)(ent[i] + 0x30);
+                        const unsigned short stay = Stay();
+                        unsigned short back = (fl[i] & ~stay) | (f & stay);
+                        up |= f & ~fl[i];
+                        dn |= fl[i] & ~f;
+                        if (f != back) {
+                            cleared++;
+                            f = back;
+                        }
+                    }
+                if (g_shot)
+                    Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m,
+                        m2, cleared, up, dn);
+                g_pass = v + 1;
+                g_liveView = live;
+                EnterView(g_side);
+                Relight(draw, v + 1);
+                WipeTest();
+                oDrawFrame(t, e, rend);
+                if (!live) ArmsNote(g_side);
+                LeaveView();
+                g_liveView = false;
+                g_pass = 0;
+                hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+            }
+            CleanLate(draw);
+            ArmsBack();
+            g_side = 0;
+            g_turn = 0;
+            cost[1] += Ms() - b;
+            if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
+            if (g_shot && g_viewPics)
+                for (int v = 0; v < g_views; v++) {
+                    char tag[8];
+                    sprintf_s(tag, "view%d", v + 1);
+                    SaveSurf(g_view[v], tag);
+                }
+            LONG w = s.Width / 2, hh = s.Height / 2;
+            RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height };
+            const bool stack = Stacked();
+            if (stack) mid = { 0, hh / 2, (LONG)s.Width, hh / 2 + hh };
+            auto shown = [](int v) {
+                int w = v < g_n ? g_watch[v + 1] : 0;
+                return g_view[w ? w - 1 : v];
+            };
+            for (int v = 0; v < g_views; v++) {
+                RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh };
+                if (g_views == 2) {
+                    if (stack)
+                        to = { 0, v * hh, (LONG)s.Width, v * hh + hh };
+                    else
+                        to.bottom = s.Height;
+                    hr |= d->StretchRect(shown(v), &mid, rt, &to, D3DTEXF_NONE);
+                } else
+                    hr |= d->StretchRect(shown(v), 0, rt, &to, D3DTEXF_LINEAR);
+            }
+            if (g_views == 3) {
+                RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height };
+                d->ColorFill(rt, &rest, 0);
+            }
+            if (g_shot || FAILED(hr)) Log("several views: %lx", hr);
+            twice++;
         }
         Overlay(d, rt, s.Width, s.Height);
-        if (g_plain && --g_plain == 0) { g_shotNo--; SaveSurf(rt, "plain"); g_shotNo++; } else if (g_shot && g_two && g_compare) g_plain = 4;
-        if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !SpawnAfter())) { SaveSurf(rt, "target"); g_saved = true; static int got; if (++got == Ini("shots", 4)) Log("DONE"); }
-        if (bb) bb->Release(); rt->Release();
+        if (g_plain && --g_plain == 0) {
+            g_shotNo--;
+            SaveSurf(rt, "plain");
+            g_shotNo++;
+        } else if (g_shot && g_two && g_compare)
+            g_plain = 4;
+        if (g_shot && cam.geom && g_frame > 60 && (g_n > 1 || !SpawnAfter())) {
+            SaveSurf(rt, "target");
+            g_saved = true;
+            static int got;
+            if (++got == Ini("shots", 4)) Log("DONE");
+        }
+        if (bb) bb->Release();
+        rt->Release();
     }
-    if (g_shot && !oScPresent) { g_shot = false; g_shotNo++; } g_verbose = false; Extra(X_SHAKE, [](int, int) { ShakeFrame(); }); PoolFrame(); InterlockedIncrement(&g_frame);
+    if (g_shot && !oScPresent) {
+        g_shot = false;
+        g_shotNo++;
+    }
+    g_verbose = false;
+    Extra(X_SHAKE, [](int, int) { ShakeFrame(); });
+    PoolFrame();
+    InterlockedIncrement(&g_frame);
 }

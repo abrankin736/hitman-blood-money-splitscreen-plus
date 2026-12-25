@@ -1,31 +1,173 @@
-// Statistics per player. The game keeps one table for the mission (guide: ZHM3LevelControl::m_stats, sStatStruct; PC 0x9B2538) and every 47's shots, hits and kills go into it, so the total and the rating are the team's.
-// Here is only noted whose doing each step up was: during a player's own turn it is his, a guard's death belongs to whoever hurt that guard last. The results page then shows every player and the total.
-enum { S_KILLS, S_FIRED, S_HIT, S_HEAD, S_CLOSE, S_ACCIDENT, S_COVER, S_N, S_WOUND }; static const char* const STAT[S_N] = { "kills", "shots fired", "shots hit", "head shots", "close combat kills", "accidents", "covers blown" };
-static const struct { short at; char kind; } COUNTER[] = { { 0x40, S_KILLS }, { 0x50, S_KILLS }, { 0x58, S_KILLS }, { 0x6C, S_KILLS }, { 0x1C, S_FIRED }, { 0x20, S_HIT }, { 0x28, S_HEAD }, { 0x78, S_CLOSE }, { 0x34, S_ACCIDENT }, { 0xDC, S_COVER }, { 0x48, S_WOUND }, { 0x54, S_WOUND }, { 0x5C, S_WOUND }, { 0xC8, S_WOUND } }; static const int COUNTERS = sizeof COUNTER / sizeof *COUNTER;      // killed: enemies, policemen, innocents, targets. S_WOUND: wounded and failed searches, only kept in g_did, for the rating of one player (contracts.h)
-static int g_stat[MAXP + 1][S_N], g_statTotal[S_N], g_statOf; static int g_statWas[COUNTERS], g_did[MAXP + 1][COUNTERS];      // [0]: nobody's; how many players there were
-static struct { void* guard; int by; } g_hurt[256];      // who hurt him last
-static int HurtBy(void* guard) { u32 h = ((u32)guard >> 4) * 2654435761u >> 24; for (int k = 0; k < 8; k++) if (g_hurt[(h + k) & 255].guard == guard) return g_hurt[(h + k) & 255].by; return 0; }
-static void Hurt(void* guard, int by) { u32 h = ((u32)guard >> 4) * 2654435761u >> 24; int k = 0; for (int q = 7; q >= 0; q--) if (g_hurt[(h + q) & 255].guard == guard || !g_hurt[(h + q) & 255].guard) k = q; g_hurt[(h + k) & 255] = { guard, by }; }
-static void DeedBy(int who, int kind, u8* thing); static void CountFor(int kills, int rest) {      // what has gone up since the last time belongs to these two (0: nobody)
-    if (!g_statOf) return; int* s = (int*)0x9B2538; for (int k = 0; k < COUNTERS; k++) { int v = s[COUNTER[k].at / 4], d = v - g_statWas[k]; if (!d) continue; g_statWas[k] = v; int what = COUNTER[k].kind, who = what == S_KILLS || what == S_HEAD || (what == S_WOUND && COUNTER[k].at != 0xC8 && kills) ? kills : rest; if (d < 0 || d > 100) continue; g_did[who][k] += d; if (what == S_WOUND) continue; g_stat[who][what] += d; g_statTotal[what] += d; if (what == S_FIRED) DeedBy(who, 1, 0); static int said; if (said++ < 400) Log("stats: %s +%d for player %d", STAT[what], d, who); }
+// Statistics per player. The game keeps one table for the mission (guide: ZHM3LevelControl::m_stats, sStatStruct; PC 0x9B2538)
+// and every 47's shots, hits and kills go into it, so the total and the rating are the team's.
+// Here is only noted whose doing each step up was: during a player's own turn it is his, a guard's death belongs to whoever hurt
+// that guard last. The results page then shows every player and the total.
+enum { S_KILLS, S_FIRED, S_HIT, S_HEAD, S_CLOSE, S_ACCIDENT, S_COVER, S_N, S_WOUND };
+
+static const char* const STAT[S_N] = { "kills",     "shots fired", "shots hit", "head shots", "close combat kills",
+                                       "accidents", "covers blown" };
+
+// killed: enemies, policemen, innocents, targets. S_WOUND: wounded and failed searches, only kept in g_did, for the rating of one
+// player (contracts.h)
+static const struct {
+    short at;
+    char kind;
+} COUNTER[] = { { 0x40, S_KILLS }, { 0x50, S_KILLS }, { 0x58, S_KILLS }, { 0x6C, S_KILLS },    { 0x1C, S_FIRED },
+                { 0x20, S_HIT },   { 0x28, S_HEAD },  { 0x78, S_CLOSE }, { 0x34, S_ACCIDENT }, { 0xDC, S_COVER },
+                { 0x48, S_WOUND }, { 0x54, S_WOUND }, { 0x5C, S_WOUND }, { 0xC8, S_WOUND } };
+
+static const int COUNTERS = sizeof COUNTER / sizeof *COUNTER;
+// [0]: nobody's; how many players there were
+static int g_stat[MAXP + 1][S_N], g_statTotal[S_N], g_statOf;
+static int g_statWas[COUNTERS], g_did[MAXP + 1][COUNTERS];
+
+static struct {
+    void* guard;
+    int by;
+} g_hurt[256];  // who hurt him last
+
+static int HurtBy(void* guard) {
+    u32 h = ((u32)guard >> 4) * 2654435761u >> 24;
+    for (int k = 0; k < 8; k++)
+        if (g_hurt[(h + k) & 255].guard == guard) return g_hurt[(h + k) & 255].by;
+    return 0;
 }
-static void RecMission(); static void StatsStart(int players) { memset(g_stat, 0, sizeof g_stat); memset(g_did, 0, sizeof g_did); memset(g_statTotal, 0, sizeof g_statTotal); memset(g_hurt, 0, sizeof g_hurt); g_statOf = players > 1 ? players : 0; int* s = (int*)0x9B2538; for (int k = 0; k < COUNTERS; k++) { g_statWas[k] = s[COUNTER[k].at / 4]; if (g_statOf && COUNTER[k].kind < S_N) g_stat[1][COUNTER[k].kind] += g_statWas[k], g_statTotal[COUNTER[k].kind] += g_statWas[k]; } }      // what happened before the others were there was player 1's
-static void ShortName(int i, char* n);      // names.h: 8 letters with the end
+
+static void Hurt(void* guard, int by) {
+    u32 h = ((u32)guard >> 4) * 2654435761u >> 24;
+    int k = 0;
+    for (int q = 7; q >= 0; q--)
+        if (g_hurt[(h + q) & 255].guard == guard || !g_hurt[(h + q) & 255].guard) k = q;
+    g_hurt[(h + k) & 255] = { guard, by };
+}
+
+// what has gone up since the last time belongs to these two (0: nobody)
+static void DeedBy(int who, int kind, u8* thing);
+
+static void CountFor(int kills, int rest) {
+    if (!g_statOf) return;
+    int* s = (int*)0x9B2538;
+    for (int k = 0; k < COUNTERS; k++) {
+        int v = s[COUNTER[k].at / 4], d = v - g_statWas[k];
+        if (!d) continue;
+        g_statWas[k] = v;
+        int what = COUNTER[k].kind,
+            who = what == S_KILLS || what == S_HEAD || (what == S_WOUND && COUNTER[k].at != 0xC8 && kills) ? kills : rest;
+        if (d < 0 || d > 100) continue;
+        g_did[who][k] += d;
+        if (what == S_WOUND) continue;
+        g_stat[who][what] += d;
+        g_statTotal[what] += d;
+        if (what == S_FIRED) DeedBy(who, 1, 0);
+        static int said;
+        if (said++ < 400) Log("stats: %s +%d for player %d", STAT[what], d, who);
+    }
+}
+
+// what happened before the others were there was player 1's
+static void RecMission();
+
+static void StatsStart(int players) {
+    memset(g_stat, 0, sizeof g_stat);
+    memset(g_did, 0, sizeof g_did);
+    memset(g_statTotal, 0, sizeof g_statTotal);
+    memset(g_hurt, 0, sizeof g_hurt);
+    g_statOf = players > 1 ? players : 0;
+    int* s = (int*)0x9B2538;
+    for (int k = 0; k < COUNTERS; k++) {
+        g_statWas[k] = s[COUNTER[k].at / 4];
+        if (g_statOf && COUNTER[k].kind < S_N)
+            g_stat[1][COUNTER[k].kind] += g_statWas[k], g_statTotal[COUNTER[k].kind] += g_statWas[k];
+    }
+}
+
+static void ShortName(int i, char* n);  // names.h: 8 letters with the end
 // The results page (guide: ZMissionBreakDown::SetText; the row's name at +0x84, its text object at +0x68)
-typedef void(__fastcall* RowText_t)(u8*, void*); static RowText_t oRow;
-// One column for each player: the names once above them, in the players' colours, then only figures; the team's figure stays where the game has it. Drawn by ourselves on the finished picture: a page of the game holds 44 elements (0x56AD46), this one has 31, and what is beyond that is missing, the button that leads on as well (ends6).
-// Places in the page's own measure of 640 by 480, in the middle of the screen: the first row at 160, 21 to the next, capitals begin 11 above (measured in the picture); right edge of the figures 522.
-static const struct { const char* id; int what, line; } STATROW[] = { { "txtTotalKills", S_KILLS, 0 }, { "txtShotsFired", S_FIRED, 1 }, { "txtShotsHit", S_HIT, 2 }, { "txtCombatKills", S_CLOSE, 3 }, { "txtAccidentKills", S_ACCIDENT, 4 }, { "txtHeadShots", S_HEAD, 5 }, { "txtCoversBlown", S_COVER, 7 } };      // line: bodies found (6) and what follows are the team's only
-static D3DCOLOR ColourOf(int i); static float UiScale(); static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end), OvWidth(int font, const char* t, float s, const char* end);
-// Is the page open, and nothing on top of it? (guide: IWindowInterface, table 0x780A84 and 0x7A79C4, slot 2 OpenWindow; +0x8C it is open)
-typedef void(__fastcall* PageOpen_t)(u8*, void*, void*, u32, void*, u32); static PageOpen_t oPageOpen; static u8 *g_pageNow, *g_pageLast, *g_statPage;
-static void FailPage(u8* t); static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) { FailPage(t); u8* was = g_pageNow; g_pageNow = g_pageLast = t; oPageOpen(t, e, a, b, c, d); g_pageNow = was; }
+typedef void(__fastcall* RowText_t)(u8*, void*);
+static RowText_t oRow;
+
+// One column for each player: the names once above them, in the players' colours, then only figures; the team's figure stays
+// where the game has it. Drawn by ourselves on the finished picture: a page of the game holds 44 elements (0x56AD46), this one
+// has 31, and what is beyond that is missing, the button that leads on as well (ends6).
+// Places in the page's own measure of 640 by 480, in the middle of the screen: the first row at 160, 21 to the next, capitals
+// begin 11 above (measured in the picture); right edge of the figures 522.
+// line: bodies found (6) and what follows are the team's only
+static const struct {
+    const char* id;
+    int what, line;
+} STATROW[] = { { "txtTotalKills", S_KILLS, 0 },  { "txtShotsFired", S_FIRED, 1 },       { "txtShotsHit", S_HIT, 2 },
+                { "txtCombatKills", S_CLOSE, 3 }, { "txtAccidentKills", S_ACCIDENT, 4 }, { "txtHeadShots", S_HEAD, 5 },
+                { "txtCoversBlown", S_COVER, 7 } };
+
+static D3DCOLOR ColourOf(int i);
+static float UiScale();
+static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end),
+    OvWidth(int font, const char* t, float s, const char* end);
+// Is the page open, and nothing on top of it? (guide: IWindowInterface, table 0x780A84 and 0x7A79C4, slot 2 OpenWindow; +0x8C it
+// is open)
+typedef void(__fastcall* PageOpen_t)(u8*, void*, void*, u32, void*, u32);
+static PageOpen_t oPageOpen;
+static u8 *g_pageNow, *g_pageLast, *g_statPage;
+static void FailPage(u8* t);
+
+static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) {
+    FailPage(t);
+    u8* was = g_pageNow;
+    g_pageNow = g_pageLast = t;
+    oPageOpen(t, e, a, b, c, d);
+    g_pageNow = was;
+}
+
 static bool PageUp(u8* p) { return p && Readable(p, 0x90) && (*(u32*)p == 0x780A84 || *(u32*)p == 0x7A79C4) && p[0x8C]; }
-static bool StatsShown() { return g_statPage && g_statOf > 1 && PageUp(g_statPage) && (g_pageLast == g_statPage || !PageUp(g_pageLast)); }
+
+static bool StatsShown() {
+    return g_statPage && g_statOf > 1 && PageUp(g_statPage) && (g_pageLast == g_statPage || !PageUp(g_pageLast));
+}
+
 static void StatsText(int W, int H) {
-    if (!StatsShown()) return; float s = UiScale(); auto put = [&](float right, float y, const char* t, D3DCOLOR c) { OvLine(1, W / 2 + (right - 320) * s - OvWidth(1, t, s, 0), H / 2 + (y - 11 - 240) * s, s, t, c, 0); };
-    put(522, 138, "TEAM", 0xFFECECEC); char b[40]; for (int i = 1; i <= g_statOf; i++) { float x = 522.0f - 56 * (g_statOf + 1 - i); ShortName(i, b); put(x, 138, b, ColourOf(i)); for (auto& r : STATROW) { sprintf_s(b, "%d", g_stat[i][r.what]); put(x, 160.0f + 21 * r.line, b, 0xFFECECEC); } } }
+    if (!StatsShown()) return;
+    float s = UiScale();
+    auto put = [&](float right, float y, const char* t, D3DCOLOR c) {
+        OvLine(1, W / 2 + (right - 320) * s - OvWidth(1, t, s, 0), H / 2 + (y - 11 - 240) * s, s, t, c, 0);
+    };
+    put(522, 138, "TEAM", 0xFFECECEC);
+    char b[40];
+    for (int i = 1; i <= g_statOf; i++) {
+        float x = 522.0f - 56 * (g_statOf + 1 - i);
+        ShortName(i, b);
+        put(x, 138, b, ColourOf(i));
+        for (auto& r : STATROW) {
+            sprintf_s(b, "%d", g_stat[i][r.what]);
+            put(x, 160.0f + 21 * r.line, b, 0xFFECECEC);
+        }
+    }
+}
+
 static void __fastcall hRow(u8* t, void* e) {
-    oRow(t, e); if (g_statOf < 2) return; auto is = [&](const char* id) { return ((bool(__fastcall*)(void*, void*, const char*))0x43B5F0)(t + 0x84, 0, id); }; char b[100] = "";
-    for (auto& r : STATROW) if (is(r.id)) { for (int i = 1; i <= g_statOf; i++) sprintf_s(b + strlen(b), sizeof b - strlen(b), "P%d %d   ", i, g_stat[i][r.what]); Log("results: %s: %sall %d", r.id, b, g_statTotal[r.what]); if (!g_pageNow) Log("results: page unknown"); g_statPage = g_pageNow; RecMission(); return; } }
-static void StatsHooks() { void** s = (void**)0x7A4CC4; if ((u32)*s == 0x67AA30) oRow = (RowText_t)PatchSlot(s, hRow); else Log("results page differs"); for (u32 v : { 0x780A8Cu, 0x7A79CCu }) if (*(u32*)v == 0x56AC90) oPageOpen = (PageOpen_t)PatchSlot((void**)v, hPageOpen); else Log("menu pages differ (%lx)", v); }
+    oRow(t, e);
+    if (g_statOf < 2) return;
+    auto is = [&](const char* id) { return ((bool(__fastcall*)(void*, void*, const char*))0x43B5F0)(t + 0x84, 0, id); };
+    char b[100] = "";
+    for (auto& r : STATROW)
+        if (is(r.id)) {
+            for (int i = 1; i <= g_statOf; i++) sprintf_s(b + strlen(b), sizeof b - strlen(b), "P%d %d   ", i, g_stat[i][r.what]);
+            Log("results: %s: %sall %d", r.id, b, g_statTotal[r.what]);
+            if (!g_pageNow) Log("results: page unknown");
+            g_statPage = g_pageNow;
+            RecMission();
+            return;
+        }
+}
+
+static void StatsHooks() {
+    void** s = (void**)0x7A4CC4;
+    if ((u32)*s == 0x67AA30)
+        oRow = (RowText_t)PatchSlot(s, hRow);
+    else
+        Log("results page differs");
+    for (u32 v : { 0x780A8Cu, 0x7A79CCu })
+        if (*(u32*)v == 0x56AC90)
+            oPageOpen = (PageOpen_t)PatchSlot((void**)v, hPageOpen);
+        else
+            Log("menu pages differ (%lx)", v);
+}

@@ -1,0 +1,22 @@
+# tools/format.sh uses this. Includes are never sorted: src/split.cpp is one program and their order matters.
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+ColumnLimit: 130
+PointerAlignment: Left
+SortIncludes: Never
+SortUsingDeclarations: false
+Cpp11BracedListStyle: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortBlocksOnASingleLine: Always
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortLambdasOnASingleLine: All
+AlignTrailingComments: false
+SpacesBeforeTrailingComments: 2
+SpaceAfterTemplateKeyword: false
+MaxEmptyLinesToKeep: 1
+SeparateDefinitionBlocks: Always
+AlwaysBreakTemplateDeclarations: No
+ReflowComments: false
+BreakStringLiterals: false
