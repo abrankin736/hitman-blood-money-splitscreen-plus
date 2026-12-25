@@ -1,7 +1,7 @@
 #!/bin/bash
 # format.sh [files]: brings the source into one style (.clang-format). A comment behind a line that is too long goes above it, and long comments are wrapped, each line for itself so that lists stay lists.
 # Tables that are easier to read as they are stand between "clang-format off" and "on". Afterwards tools/same.sh must say SAME PROGRAM.
-cd "$(dirname "$0")/.." || exit 1; F="/c/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/Llvm/x64/bin/clang-format.exe"; [ $# -gt 0 ] || set -- src/*.h src/split.cpp
+cd "$(dirname "$0")/.." || exit 1; F="/c/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/Llvm/x64/bin/clang-format.exe"; [ $# -gt 0 ] || set -- src/*.h src/test/*.h src/split.cpp
 comments() { python -I - "$@" <<'PY'
 import sys,re,textwrap
 W=130

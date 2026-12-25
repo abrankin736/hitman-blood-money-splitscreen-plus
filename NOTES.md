@@ -289,7 +289,7 @@ The list is drawn with the measures and colours of the game's inventory window (
 - Players 2-4 get everything player 1 starts with, ammunition and weapon upgrades too: silencer and laser (pair11), and the rifle in its case (case2-case4: both players unpack it, 6 of 6 rounds).
 - A custom weapon only has its model when it was chosen in the menu: "Start mission" announces it (0x6782E0). Given in the quick start it crashes when drawn (430eb4). So test custom weapons through the main menu: `pack=` type, key `P` in `keys=`, `packmask=` upgrades. This also explains the old crash with the pistol pair in M01 (dp1).
 - The regular pair of Silverballers, taken along from the menu, works for both of two players: draw, shoot, reload (pair9, pair10).
-- New bot steps: `inv N s [all]`, `pick TYPE s`, `give TYPE rounds` (top of `src/play.h`).
+- New bot steps: `inv N s [all]`, `pick TYPE s`, `give TYPE rounds` (top of `src/test/play.h`).
 
 **Not tried:** keyboard and mouse with the own list; saving with the pair in hand; packing the rifle again.
 
@@ -546,14 +546,14 @@ Every cause below was found in the guide first and then checked in the PC progra
 | srch4 | 3 is searched, 4 crosses and comes back | both searched, both may pass |
 | flat8 | player 3 injects the agent and phones | plays in his view only |
 
-New test steps (src/play.h): `leave`, `do`, `acts`, `shove`, `walk ... all`. `playon=2`: the script plays inside a run that goes through the menus (`tools/ends.sh`). Close-up actions need the body turned, not only the camera: `turn`, then a short `walk 0.18 0 1`.
+New test steps (src/test/play.h): `leave`, `do`, `acts`, `shove`, `walk ... all`. `playon=2`: the script plays inside a run that goes through the menus (`tools/ends.sh`). Close-up actions need the body turned, not only the camera: `turn`, then a short `walk 0.18 0 1`.
 
 ## 24 December: the crash after restarts, one map each, results as a table
 
 Every report of the players has a number in `REPORTS.md`. Theirs was the build of commit b2e8b4a.
 
-- **Crash after a restart or at the end of a level: not reproduced.** Tried with exactly their build (runs war2, gun1): gunfights, real deaths by guards, seven restarts from the menu, 2560 x 1440, full screen, 8x AA, sound, scenes. No crash. A crash seen in war1 was the test bot's own fault (a stale goal in `src/hunt.h`). What a test here cannot have: real controllers with rumble, Steam's overlay, other people's hands.
-- **Clean-up when a level is left (observed, fixed; `ForgetAll` in split.cpp).** After a restart about 150 of the mod's notes about people still pointed into the old level (left1), among them guards, scripts and who had hurt whom. The game hands the same memory out again, so a note can then lead to something else. Now everything about people, guards and scripts is forgotten. `leftovers=1` lists what is left (`src/leftover.h`). Whether this was their crash is not proven.
+- **Crash after a restart or at the end of a level: not reproduced.** Tried with exactly their build (runs war2, gun1): gunfights, real deaths by guards, seven restarts from the menu, 2560 x 1440, full screen, 8x AA, sound, scenes. No crash. A crash seen in war1 was the test bot's own fault (a stale goal in `src/test/hunt.h`). What a test here cannot have: real controllers with rumble, Steam's overlay, other people's hands.
+- **Clean-up when a level is left (observed, fixed; `ForgetAll` in split.cpp).** After a restart about 150 of the mod's notes about people still pointed into the old level (left1), among them guards, scripts and who had hurt whom. The game hands the same memory out again, so a note can then lead to something else. Now everything about people, guards and scripts is forgotten. `leftovers=1` lists what is left (`src/test/leftover.h`). Whether this was their crash is not proven.
 - **Stores of fixed size (guide: `ZPoolAllocator`; `src/pools.h`).** Six stores hold sounds, moves, items and so on for one player; when one is full the game stops itself (int 3) and goes on with nothing. Never full in a test (highest: items, 78 % in M10), but the mod gives them three times the room at the first level change (`stores=0`: not) and writes STORE FULL into the log.
 - **Crash reports (`src/crash.h`).** Folder "crash reports" beside the game: text and small dump, written at the first real fault; the usual place for this, the filter for unhandled exceptions, is never reached in this game. Also for a freeze of more than 20 s (not tested). Test steps `crash`, `freeze`.
 - **One map for each reader (`src/maps.h`; off: `maps=0`).** The game has one map object. What belongs to a reader is what lies between +0x20C and +0x2B4 (guide: `m_v2MapPosition` to `m_pLastMap`), where the map's cameras stand and the floor they look at; each reader has a copy that is put in place for his turn and for his view. The first one opens the window and the last one closes it, whoever comes in between only gets what `OnWindowOpen` does to 47 himself. `ZOSD::ShowMap` (0x660430) is where both start. Not possible: while somebody looks through a scope (its second camera is switched by the window), and the list of floors (A) with more than one reader.
@@ -683,7 +683,7 @@ Every report of the players has a number in `REPORTS.md`. Theirs was the build o
 
 ## 24 December, afternoon: memory test, second audit against the guide
 
-- **Memory test (`src/heap.h`, setting `heapcheck=`, only for tests).** All memory of the game is taken at 0x446510 and given back at 0x4465E0. 1: what is given back is filled with DD and kept for a while (`heaphold=160` MB); 2: fresh memory is filled with CD; 3: both. Reports writing after giving back, writing past the end, giving back twice, and names the piece a crash points into, with who made it and who gave it back. Costs hardly any speed (60 frames with four players).
+- **Memory test (`src/test/heap.h`, setting `heapcheck=`, only for tests).** All memory of the game is taken at 0x446510 and given back at 0x4465E0. 1: what is given back is filled with DD and kept for a while (`heaphold=160` MB); 2: fresh memory is filled with CD; 3: both. Reports writing after giving back, writing past the end, giving back twice, and names the piece a crash points into, with who made it and who gave it back. Costs hardly any speed (60 frames with four players).
 - **Copies with old contents (observed, fixed; `src/pools.h`, off: `eventzero=0`).** The things attached to a 47 ("events": his marker on the map and about 80 others) are copied with him. For most of them "copy the values" does nothing (slot 0x48 = 0x57B600), because the original never copies a 47. So a copy keeps what lay in that memory (0x4610C0; guide: `ZEventBuffer::AllocEventRam`). With CD in it, player 2 could not be made in M03 (0x6633F8, kind of map sign) and M04 (0x462B4E from 0x57C81D, a reference), and the game crashed within a moment. Now the memory is emptied first.
   - **Not proven to be the crash of the players.** In plain runs without the fix 61 of 79 pieces held something old, at the first start as well as after a restart, but the map sign was 0 every time (ez1, ez4).
 - **A copy that fails** used to leave a half-made 47 behind; the game crashed within a frame (hh2, hh3, the old load9). Now what he entered is taken back and the level starts again, twice at most (`LevelAgain`; test step `badspawn`).
@@ -724,7 +724,7 @@ The owner remembers: the level had loaded, player 1 was **alone** in the picture
 | early1 (off), early2 (`heapcheck=3`), early3 (off, real deaths and menu) | buttons pressed from the first moment of the level, other ones after every restart (`early=1`, 2 = everybody) | 9, 9, 3 | no fault |
 | fast1 (off), fast2 (off), fast3 (`heapcheck=3`) | the others appear after 1, 6 and 2 frames | 9, 9, 9 | no fault |
 | mob1 (off), mob2 (off), mob3 (`heapcheck=3`) | M03, fights; bringing people in hardly worked: 10 to 14 near | 8, 3, 2 | no fault |
-| mob4 (off), mob5 (off), mob6 (`heapcheck=3`) | M03, big fights (`mob=30`, `src/mob.h`): up to 41 near the players, up to 44 after them | 6, 3, 2 | no fault |
+| mob4 (off), mob5 (off), mob6 (`heapcheck=3`) | M03, big fights (`mob=30`, `src/test/mob.h`): up to 41 near the players, up to 44 after them | 6, 3, 2 | no fault |
 
 - 72 restarts, 50 of them without the memory fix. So the crash was not caught, and **its cause is not proven**. The owner regards it as fixed as far as can be observed.
 - Not done: the build the players had (b2e8b4a) in the same big fights. It was prepared (scratchpad `old`, `hh13.sh`) and stopped on the owner's wish before the level had loaded. `heapcheck=3` was not run in M12, M13 and M01, and is of no use yet for M00 and M06.
@@ -913,3 +913,13 @@ Asked for by the owner after a look through the whole code; five points chosen, 
 - **Standard check** (`tools/key.sh`): save, restart, contracts, cards, extras, buttons; `package.sh` packs nothing else than a build that passed it. Its test for saving was tried on the log of the old fault (si0) and fails there, as it should. "restart" is the players' report 61 (Flatline, three dead, then a restart): no crash here (rq1 too), so the crash on the other PC is still not explained.
 - `check.py`: "WRONG TARGET" no longer counts for the camera of a dead player; it floats freely between bodies that lie close together (rq1).
 - Speed after the change: key_buttons 60 fps on average, lowest 59.2 (M04, four players, random buttons).
+
+## 25 December: the source tidied
+
+Asked for by the owner. Five steps, one commit each; the mod does the same as before.
+
+- `split.cpp` (1470 long lines) is cut up by topic; what these notes call "`X` in split.cpp" is now in one of the files listed there (`grep -n "X(" src/*.h`). The list in `split.cpp` has a line about each file.
+- One style, one statement per line, comments at most 130 wide (`.clang-format`, `tools/format.sh`). About 3,900 lines became 23,600; `git blame` for older lines: `git log -S`.
+- Test code in `src/test`. What the mod itself needs from it went to `people.h` (`Dead_`, `People`, `Carried`).
+- Removed: six unused names, 43 throwaway scripts `tools/q*.py`, `tools/untested.sh` (all in the git history).
+- **Proof** (`tools/same.sh`): the compiler's listing before and after, compared by name: 1547 functions, all the same. One exception, looked at by hand: `hRate` no longer reads a value that nobody used. The DLL file itself differs, because the compiler orders data by file names.

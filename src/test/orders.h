@@ -20,8 +20,6 @@ static void TestArm() {
 
 // give=1 (2: sniper rifles, 3: things to throw): say what every player carries, then give each a different gun that this level
 // has, as the item his holster button takes out (guide: CInventory::GiveItem)
-static void* Carried(int i, int type) { return ((void*(__fastcall*)(void*, void*, int))0x6177A0)(P[i].geom + 0xB40, 0, type); }
-
 static void TestGive() {
     // again after every start of the map
     static LONG level = -1;

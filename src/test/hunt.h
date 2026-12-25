@@ -2,14 +2,6 @@
 // the nearest living person nobody else has, aims with the stick and shoots until that one is dead; then the next.
 // throw=1 (with give=3): they throw what they hold. duel= player: they shoot at that player instead. rounds= how many each,
 // apart= how far away he stands. Tests shooting, the statistics and what the guards do about it.
-// guide: ZActor::GetActorState
-static float Health(u8* p);
-
-static bool Dead_(u8* g) {
-    if (int i = IndexOf(g)) return Health(P[i].geom) <= 0;
-    return ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0) == 0;
-}
-
 static struct {
     u8* goal;
     int step, done, shots;
@@ -29,20 +21,6 @@ static float g_huntTo[MAXP + 1][3];
 static bool ContractOn();
 static u8* RaceTarget(int i);
 static float NearestExit(int i, float* to);
-
-static int People(u8** o, int max) {
-    u8* mgr = *(u8**)0x8B90C0;
-    u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
-    int n = 0;
-    for (u32 k = 0; k < top && n < max; k++) {
-        u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
-        if (!Readable(b, 0x64)) continue;
-        u8* g = *(u8**)(b + 0x60);
-        if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == 0x795334 && *(int*)(g + 0x900) >= 0 && *(int*)(g + 0x900) <= 6)
-            o[n++] = g;
-    }
-    return n;
-}
 
 // nothing stops sight, the hero or a bullet (guide: COLIMASK_Background | COLIMASK_Shot = 6)
 static bool Free(const float* a, float x, float y, float z) {

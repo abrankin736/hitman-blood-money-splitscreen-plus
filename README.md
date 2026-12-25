@@ -136,6 +136,7 @@ With "Assign at mission start" (Controllers page, on) the same screen comes by i
 
 - Visual Studio 2022 Build Tools (32-bit C++), Python 3 with `capstone` for the analysis scripts.
 - `tools/make.sh` (or `tools/build.bat`) builds the DLL and copies it into a separate test copy of the game, never into the Steam folder. `make.sh` ends with BUILD OK or BUILD FAILED.
+- `src/split.cpp` lists all source files in their order with a line about each; `src/test` holds the test bots and measuring tools. `tools/format.sh` keeps one style (clang-format), `tools/same.sh` shows whether a change left the program the same.
 - `tools/br.sh <run> <seconds> [settings]` builds, runs the test copy and collects the log and pictures.
 - `tools/key.sh` plays the six standard checks (saving, restart after deaths, contracts, keycards, a failing extra, random buttons). `tools/package.sh` only packs a build that has passed them and was made from a commit.
 - The folder paths at the top of these scripts are fixed to one PC and need changing elsewhere.

@@ -36,7 +36,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 
 | What | Where |
 |---|---|
-| The mod | `P\src\split.cpp`; `pads.h`, `sdl.h` (controllers, bot), `saves.h`, `stats.h`, `gather.h` (rescue button), `hunt.h` (test bots), `ears.h` (hearing), `asleep.h` (people the level puts to sleep), `slowed.h` (sound while somebody is dying), `zones.h` (places that watch 47, doors, crowd), `talk.h` (conversations, `AsPlayer`), `lights.h` (light and shadow), `options.h` and `menu.h` (options and their page in the game's menus), `dying.h` (last stand, saving), `inv.h` (own inventory), `contracts.h` (the race, rules in `CONTRACTS.md`), `exits.h` (everybody at the exit), `music.h`, `ambient.h` (sounds of places), `lod.h` (detail in small views), `vbuf.h` and `prof.h` (speed), `overlay.h` (text in the game's lettering) |
+| The mod | `P\src\split.cpp`: the list of all files in their order, one line about each. Every file begins with what it is about. Test code (bots, scripted runs, measuring) is in `P\src\test`; the rules of contracts in `CONTRACTS.md` |
 | Older versions | git: private repo github.com/abrankin736/hitman-blood-money-splitscreen-plus (until 23 December: hitman-blood-money-splitscreen), tags `stage*` |
 | Launcher for the owner | `P\play_two_view_test.bat`: starts the game normally, main menu first |
 | Saves of the test copy | `W\home` = the owner's games started with the launcher, never reset; `W\home_test` = tests, reset from the backup before every run |
@@ -62,8 +62,9 @@ Commands (Git Bash, from `P/tools`):
 - Bots: `bot=2` walk and look, `bot=3` random buttons incl. inventory, map, pause and briefing (`grab=1`: also uses every action the game offers), `bot=4` one player hits out (`attacker=`),
   `bot=5` weapons and pick-up, `bot=6` inventory (`rights=n` items to the right), `bot=7` pause menu, map and briefing, `bot=8` restart by controller, `bot=9` sniper rifles (needs `give=2`).
   `bot=10` errands, `bot=11` menu keys, `bot=12` everybody hunts, `bot=13` staged guard test, `bot=14` one player visits every zone (settings in NOTES.md).
-  `bot=15` plays a small script, `play=`: steps at the top of `src/play.h`; use `tools/play.sh <run> <mission> <players> <seconds> '<script>'`. `tools/gates.sh` tries search gates.
+  `bot=15` plays a small script, `play=`: steps at the top of `src/test/play.h`; use `tools/play.sh <run> <mission> <players> <seconds> '<script>'`. `tools/gates.sh` tries search gates.
 - `tools/all.sh <name> <seconds> ["M00 M02 ..."] [settings]` plays every mission in turn with four random players; `tools/black.py <run>` counts black pictures.
+- **Tidying without changing anything:** `tools/same.sh base` before, `tools/same.sh` after: compares every function and variable, instruction by instruction. `tools/format.sh` brings the source into one style (run it before a commit).
 - `tools/finish.sh` plays mission 1 to its end and on into the next mission; `tools/saveload.sh` saves and loads.
 - `give=1` a different gun for each player, `give=2` a different sniper rifle for each player.
 - Other ini settings: `seed=n`, `kill=s victim=n`, `restart=s`, `pad1..pad4=0/1`, `turn=%`,
