@@ -6,7 +6,7 @@ static bool IsWayOut(u8* a) { return *(int*)(a + g_actType) == 6 && (Has(ActText
 static u32 NotThere(int by) { u32 m = 0; float p[3], q[3]; WorldPos(P[by].geom, p); for (int i = 1; i <= g_n; i++) if (i != by && !Gone(i)) { WorldPos(P[i].geom, q); float x = q[0] - p[0], z = q[2] - p[2]; if (!Fit(i) || sqrtf(x * x + z * z) > EXIT_NEAR || fabsf(q[1] - p[1]) > EXIT_FLOOR) m |= 1u << i; } return m; }
 static void __fastcall hActRun(u8* a, void* e, u32 who) {
     int i = g_n > 1 ? ByRef(who) : 0; if (i && *(int*)(a + g_actType) == 6) DeedBy(i, 0, *(u8**)(a + 0x24)); if (i && ContractOn() && IsWayOut(a)) { if (g_c.state == C_FLEE && i == g_c.marked) g_c.gone = true; else Log("contract: nobody leaves"); return; } if (i && IsWayOut(a)) { u32 m = Opt(O_EXIT) ? NotThere(i) : 0; Log("way out: player %d takes '%s' on '%s', missing: %lx", i, ActText(a, 0x68), GeomName(*(u8**)(a + 0x24)), m); if (m) { g_exit = { i, m, GetTickCount() }; return; } }
-    int was = g_actBy; g_actBy = i; oActRun(a, e, who); g_actBy = was; }
+    if (i && !LevelMay(i, a)) return; int was = g_actBy; g_actBy = i; oActRun(a, e, who); g_actBy = was; }
 static void ExitText(int W, int H) {      // for a few seconds after somebody wanted to leave
     if (!g_exit.by || g_n < 2 || Paused()) return; if (GetTickCount() - g_exit.at > 6000 || g_exit.by > g_n) { g_exit.by = 0; return; } g_exit.missing &= NotThere(g_exit.by); if (!g_exit.missing) { g_exit.by = 0; return; }
     char who[100] = ""; for (int i = 1, n = 0; i <= g_n; i++) if (g_exit.missing >> i & 1) sprintf_s(who + strlen(who), sizeof who - strlen(who), "%s%s", n++ ? ", " : "", Who(i));

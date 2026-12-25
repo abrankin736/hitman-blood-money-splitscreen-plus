@@ -817,3 +817,30 @@ Not tested: a player in Hell while another is in Heaven; M02's boxes; saving and
 | nt6 | M01, player 3 takes the tape (order given by the test, not by the button) | counts for the team |
 
 Not tested: a long scene with the fix; a one-player run with the real Silverballer; the bribe page. `ja2` is not valid (the test walked diagonally).
+
+## 25 December, night: somebody dies in a cut scene (reports 70, 71, 72), audit of all level scripts
+
+- **Scenes and conversations (`cut.h`; off: `cutdown=0`).** Neither asks whether anybody in it is still alive: with one 47 nobody can shoot during a scene. Checked every frame now: its player is down or dead, or somebody who took part alive was killed. Conversations end through StopDialog 0x6450F0, then DoStopDialog 0x644AB0. Scenes (guide: ZCutSequencePlayer, CCutSequenceList): the performers' list gets "CutSequence_End", the position is set behind the last part, and the camera goes off through the game's own order, so whoever waits for "cutend" (M06 Angelina, M09 wedding) is told.
+- Who takes part: noted when the scene names its performers (0x5300E0, 0x52FB10), and whoever started it. The mark +0x88 is not set for them.
+- Register a message by name: engine vt+0x78 takes FOUR arguments (name, 0, file, line). The fifth zero before it in the game's code belongs to the next call; with five the program crashed (cd4, first try).
+- **Subtitles (off: `subown=0`; `subs=1` switches them on for a test).** ZOSD::SetSubtitle 0x6616F0; display +0x13 "there is a text" hides the lower part. One text for all views, now shown only to the one whose scene it is. A scene for everybody keeps it for everybody.
+
+**Audit: what the missions note about "Hitman" in one place** (guide: all level controls and those scripts that name Hitman; `level.h`, off: `levels=0`; `zones.h`)
+
+| Mission | What was wrong | Now | Shown by |
+|---|---|---|---|
+| all | A dead player's body kept a trigger area "occupied" for the rest of the mission: nobody could set it off again | dead players do not count (`deadzone=0`) | lv4 |
+| M04 | "Dressed as therapist, patient, guard..." was that of whoever changed last | each player his own (+0x778, script functions 0x7F25A0 to 0x7F25B4) | lv4b |
+| M04 | The rescued agent noted player 1 once as the one to follow | follows the player he deals with | not seen in play |
+| M04, M10, M13 | "Is Hitman near?" of the therapy targets, the woman at the bar, the journalist measured player 1 only (ZCheckDistance, 0x78965C) | the nearest player (`distances=0`) | hooked (lv4b), effect not seen |
+| M05 | Rigging the underwear or the barbecue only worked with the bottle in player 1's hands | any player's | lv5b |
+| M09 | Priest's clothes and what door guards allow: of whoever changed last | each his own; the ceremony is offered while anybody is the priest, only he can do it | lv9b |
+| M10 | Check in and the waitress vanished when somebody else changed clothes | offered while any player is dressed for it | lv10 (the marks; not walked up to her) |
+| M12 | High Noon locked one player and could unlock another, the first stayed frozen | the one who was locked is unlocked | lv12; the crossed case was not provoked |
+| M03, M06 | The rehearsal and the assassins' leader look at the clothes only of the first one to come in | of each one who comes in (`zoneagain=0`) | za3, za6 (the message; not in the right clothes) |
+| M02 | Leaving by helicopter could play for one player only | for everybody | not run |
+
+- Not a fault: M04 counts in +0x724 how many of the two boxes of the medical wing are occupied. A recount per player was tried and taken out: lv4b shows 2, 1, 0 as it should be.
+- Left as it is: M11, the accident at the fire show can hit the player the arranger deals with instead of the one at the show (rare); M05, the FBI vans stop for good once a player has died (helps the players); M10, floor keycards work for the one who carries them; M03 and M04, a few marks for hiding dropped weapons.
+- Death in a scene with "if anyone dies", mission failed, restart: no crash (cr2). `check.py` reports GONE in runs with a scene, because the body of its player is hidden meanwhile.
+- New test steps: `tell NAME MESSAGE` sends a message of the game by its name; `wear` refuses things that are not clothes (it crashed the game).

@@ -125,6 +125,11 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
+**25 December, night (newest):** reports 66 to 72 are dealt with (`REPORTS.md`); what was chosen while the owner slept is at the end of `DECISIONS.md`. Causes, table and runs: NOTES.md, last section.
+- New files: `cut.h` (a scene ends when its player goes down or the other one is killed; subtitles only for its player), `level.h` (what single missions note about "Hitman": clothes, bottles, lock at High Noon).
+- All level scripts and level controls were read for "only one player". Not seen working in play yet: therapy targets, the woman at the bar and the journalist noticing players 2-4; the rescued agent following the right player; the helicopter film for everybody.
+- **Waiting for the owner:** `splitscreen.log` and the folder "crash reports" of the other PC, for the crashes 61 and 63.
+
 **24 December, midday (newest):** second round of the owner's wishes is built and tested (numbers 41 to 56 in `REPORTS.md`; NOTES.md, last section). Order agreed with the owner: unfinished features, cut scene walls and first-person aim, package, then the crash (23).
 - Crash after a restart (23): closed for now, as far as can be observed (owner, 24 December); cause not proven, never seen in a test. If it comes back: **newest files of the folder "crash reports" of the other PC.**
 - Only people can test: vibration, unplugging and swapping controllers, holding to throw, a long session with four.

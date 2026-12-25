@@ -117,3 +117,11 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Crash after a restart: regarded as fixed as far as can be observed. The remaining test runs for it are left out for now.
 - More than four players (5 to 8): only a question so far. The game has four player slots of its own; a trial with a fifth would come first, once four are solid.
 - Confirmed by the owner (24 December, report 62): clothes that lie ready in a mission can be taken once by each player, in all missions. Clothes from a body stay with one player, as decided before.
+
+## Chosen during the night of 25 December, for the owner to look over
+
+- Cut scene or talk: it ends when its player goes down (not only when he is dead), so that he can be revived.
+- Subtitles are shown only to the player whose scene it is. Scenes for everybody (the ways out) show them to everybody.
+- Till Death Do Us Part: "perform the ceremony" is offered while anybody is dressed as the priest, but only he can do it.
+- A House of Cards: "check in" and the waitress are offered while any player is dressed for it.
+- A House of Cards, floor keycards: work for the one who carries them, they can be dropped for the others. **Question:** should one card open the lift for the whole team?

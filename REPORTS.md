@@ -7,7 +7,7 @@ Every problem or wish that came up while playing, newest at the top of each list
 - **Tested**: fixed, and shown with the test players. Nobody has played it yet.
 - **Confirmed**: tried by real players and fine.
 
-"Package" says which zip has it. The last one sent is **24 December, 12:19** (before it: 03:59 and 01:33 of the same day); "next" is the one after it.
+"Package" says which zip has it. The last one made is **25 December, 01:49** (before it: 25 December, 01:11 and 24 December, 12:19); "next" is the one after it.
 
 **Order of work of 24 December:** 36, 33, 37, 12, 38, 39 and 40 are all done.
 
@@ -15,6 +15,9 @@ Every problem or wish that came up while playing, newest at the top of each list
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 72 | 25 Dec | The display of the other players disappears whenever a cut scene is running | **Fixed, tested, not played yet.** Subtitles take the place of health and weapon, and the game has one line of them for the whole screen: everybody lost his display and read the talk of somebody else. Now only the one whose scene it is sees them (cd0 before, cd1 after). The live map with three players also stays open during scenes of players 2 and 3 |
+| 71 | 25 Dec | A cut scene does not end, and its player is stuck, when somebody kills the other person in it | **Fixed, tested, not played yet.** The scene ends and the player can go on at once (cd2 Flatline, cd6 cloakroom of Curtains Down). In Flatline the death of the agent still fails the mission, that is the rule of the game |
+| 70 | 25 Dec | A cut scene does not end, and its player is stuck, when that player is shot during it | **Fixed, tested, not played yet.** The scene ends as soon as he goes down; he lies there and can be revived as usual (cd0 before: stuck standing in the picture; cd1, cd4 after) |
 | 41 | 24 Dec | Blood does not look right: too shiny, cut off | It is the splashes, not the puddles. Same in all views, so nothing of ours is mixed up. Pieces that ran down differently: corrected, not yet seen in a picture. Cut at corners and shine: the original's way; the owner leaves it as it is (24 December) |
 | 69 | 25 Dec | Laser sight wrong while another player is in a cut scene, seen with the SMG; "check all weapons" | **Fixed, not played yet.** Every view poses the bodies again, and the last one drawn stayed: with another player or a scene looking on, the gun of a player in first person was measured from the wrong pose, and laser and shots went off to the side or up. His own pose is now put back after all views. Shown with the real Silverballer with laser (lq1 before, lq2 after). SMG, M4, shotgun and sniper rifle: the same gun angle with four players as with one (ls3, lr1, lr2), and it stays the same through two scenes (lf2); those four were handed out by the test, which shows no gun model |
 | 68 | 25 Dec | "Clearing notoriety isn't set between all 4 players?" (owner: yes, seen in play) | **Not reproduced; tested for all four.** There is one notoriety number for the team. With 95, guards judge all four players by 95; after it is cleared, the next start of the level has 0 for all four (nt4). A camera tape taken by player 3 counts for the team (nt6). Not played through: the bribe page itself; it lowers the same number. If it shows again: which player, which mission, what the guards did |
