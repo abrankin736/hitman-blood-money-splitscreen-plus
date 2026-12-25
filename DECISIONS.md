@@ -124,4 +124,9 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Subtitles are shown only to the player whose scene it is. Scenes for everybody (the ways out) show them to everybody.
 - Till Death Do Us Part: "perform the ceremony" is offered while anybody is dressed as the priest, but only he can do it.
 - A House of Cards: "check in" and the waitress are offered while any player is dressed for it.
-- A House of Cards, floor keycards: **decided 25 December: one card works for the whole team** (lift buttons, card readers at the rooms, locked doors, the checkpoint guard). It stays with its owner; a card carried by a player who is out still counts. Only this mission (`cards=2` in the settings: every mission).
+- A House of Cards, floor keycards: **decided 25 December: one card works for the whole team** (lift buttons, card readers at the rooms, locked doors, the checkpoint guard). It stays with its owner; a card carried by a player who is out still counts. **In every mission since 25 December, later that day** (owner; `cards=1`: only here, `cards=0`: only the carrier).
+
+## Third audit, 25 December
+
+- Keycards count for the whole team in every mission. Real keys, passes and invitations stay with the one who carries them ("keycard" was the wish).
+- Left as they are, to be decided by the owner if they bother anybody: the rescue button also works in contracts; Curtains Down, player 1's cloakroom ticket disappears when somebody else hands his in (one collection either way).

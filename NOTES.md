@@ -872,3 +872,33 @@ Not tested: a long scene with the fix; a one-player run with the real Silverball
 - Left alone: two players taking the same body within half a second; the second lock picker walking away resets the first; two bodies into one container at once; stick turning speed (there is a slider).
 - Test settings: `inspectlog=1`, `swaylog=1`. A disguise is only seen through from close by: beyond about 2.5 m nothing happened in M10 (in6).
 - Regression: reg26 (four players, random buttons, M04, 59 to 60 fps), sl26 (save and load).
+
+## 25 December: third audit, whole code and every mission
+
+Six read-only passes (missions M00 to M03, M04 to M08, M09 to M13, characters, display and cameras, saves and contracts), each finding checked again in the PC program before anything was changed.
+
+| What was wrong with several players | Now | Off with | Shown by |
+|---|---|---|---|
+| Saving while player 2-4 carries something that belongs to the mission (diamond case, a guard's gun): after loading it was a copy the mission does not know. In M10 "Escape" would then read a missing object (0x6C3D8B) | the very same object stays in the save and goes back to him, also into his hand; if the case is missing all the same, the mission ends without reading it | `missionitems=0` | si0 (old: objects gone), si2 (the same objects back). The exit of M10 itself was not played |
+| After loading, everybody counted as dressed like the last one who changed (M04, M09, M10, M12) | kept per player and save slot | | not seen |
+| M09: "perform the ceremony" often not offered: every message was judged by the clothes of whoever's turn it was, and only the first one in the area was looked at | only "clothes changed" (0x81F) is personal; each one who comes in is announced | `levels=0`, `zoneagain=0` | pr2 (marks and announcement; not up to the wedding) |
+| M03 cloakroom guard, M08 waiter, M11 party arranger, M12 marine entrance looked only at the first one in | at each one | `zoneagain=0` | the same code as pr2, these four not run |
+| M03: the worker at the winch did not notice the bombs of players 3 and 4 (two boxes, one bomb each) | a box follows the bomb that lies in it | | wb3 |
+| M04: the guard of the metal door blamed the player he dealt with for the stolen keycard, not the thief | the thief, if he sees him (0x8A1) | | kg1 |
+| M04: no change of music when a reader was opened with somebody else's card | as with one's own | | not heard |
+| M11: thrown knives of the assassin hurt only player 1 with friendly fire off | hurt everybody | | not seen |
+| M09: a dancer with nobody near for a minute could stop the game | the clock waits | | not seen |
+| Contracts stayed on after being switched off, or with one player | off | | co1, one2 |
+| A second conversation left the first player locked | the first one ends | | did not come up: the receptionist in M10 waits by herself (tk3) |
+| The body of a dead player still kept some places occupied | a living player is asked about | `deadzone=0` | not seen |
+| Harmless passers-by: every second entry of the list of those just told off was skipped | all | `everybody=0` | not seen |
+| Heartbeat while aiming through scope, binoculars, keyhole or from a wardrobe: read at the wrong place for players 2-4, missing with one player | as in the guide | | not seen |
+| The small event picture: pause menu and inventory counted against each other, it could stay away | separate | `pipown=0` | it1 (pause), wb1 (inventory): back at 0 |
+
+- Keycards in every mission (`cards=2` is the default now): seen in M03 (kd8), M04 (kd4), M08 (kd3), before in M10 (kc4, kc6). Other missions: the same four places, not run.
+- Reported by the passes and wrong: "ranks forget deeds after loading" (`left.h` keeps them).
+- Not checked, only suspected: a search at a gate that is interrupted by a shot may switch off later searches; M08, who gets the key of the key guard; M11, fire show; M13, human shield; loading a save made while player 1 is dead; the hideout with several players.
+- Two mistakes of the first version, found by the tests: P[1].ref is still 0 before the players are made (si1), and the two messages are fixed numbers, not names (pr1).
+- Regression: reg27 (four players, random buttons, M04, 59 fps on average, lowest 54.6), si2 (save and load with four).
+- The crash of 10:05 on this PC was a wrong call of `tools/play.sh` without a mission; the script refuses that now.
+- Test helpers: `take NAME hand`, `winchlog=1`.

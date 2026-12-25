@@ -19,7 +19,8 @@ static void TalkWith(u8* actor, const char* s) {
 }
 typedef void(__fastcall* Talk_t)(void*, void*, u8*, u8*, const char*, const char*, const char*, int, int, int, int, int);
 static void __fastcall hTalk(u8* t, void*, u8* one, u8* two, const char* s, const char* s1, const char* s2, int from, int b1, int b2, int b3, int b4) {
-    int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (g_n > 1) { g_talker = TalkerOf(t, one, two); if (a || b) TalkWith(a ? two : one, s); if (a) one = P[g_talker].geom; else if (b) two = P[g_talker].geom; Log("conversation '%.40s': player %d (it was the turn of %d, named %d/%d)", s ? s : "-", g_talker, now, a, b); }
+    int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two); if (g_n > 1) { int next = TalkerOf(t, one, two); if ((a || b) && (t[0x54] & 1) && next != g_talker && g_talker >= 1 && g_talker <= g_n) { Log("conversation of player %d ends: player %d begins one", g_talker, next); AsPlayer(g_talker, [&] { ((Void1_t)0x6450F0)(t, 0); if ((t[0x54] & 1) || (t[0x55] & 4)) ((Void1_t)0x644AB0)(t, 0); }); if (g_talkGuard) g_talkGuard->hush = GetTickCount(); g_talkGuard = 0; }      /* the game has one conversation at a time and unlocks only the one who talks last */
+        g_talker = next; if (a || b) TalkWith(a ? two : one, s); if (a) one = P[g_talker].geom; else if (b) two = P[g_talker].geom; Log("conversation '%.40s': player %d (it was the turn of %d, named %d/%d)", s ? s : "-", g_talker, now, a, b); }
     AsPlayer(g_talker, [&] { ((Talk_t)0x644E00)(t, 0, one, two, s, s1, s2, from, b1, b2, b3, b4); }); g_talkNow = t;
 }
 static void __fastcall hTalkFrame(u8* t, void* e) { if (g_n < 2 || !(t[0x54] & 1)) { oTalkFrame(t, e); return; } g_talkNow = t; AsPlayer(g_talker, [&] { oTalkFrame(t, e); }); if (!(t[0x54] & 1)) { Log("conversation of player %d is over", g_talker); if (g_talkGuard) g_talkGuard->hush = GetTickCount(); g_talkGuard = 0; } }

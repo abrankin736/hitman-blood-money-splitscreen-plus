@@ -125,7 +125,11 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**25 December, day (newest):** one keycard for the team in A House of Cards (`cards.h`); climbing, suspicion, first person and aiming compared with the guide, ten differences fixed (`audit26.h`; table in NOTES.md, last section, with what was seen and what was only built).
+**25 December, after the third audit (newest):** keycards for the team in every mission; the whole code and all missions compared with the guide once more. What was wrong, what was seen working and what is only built: table in NOTES.md, last section.
+- Next: what the players report, and `splitscreen.log` plus "crash reports" of the other PC (61, 63, 66). The audit found no cause for those two crashes.
+- `tools/build.bat` also copies into the test game: not while a game is open.
+
+**25 December, day:** one keycard for the team in A House of Cards (`cards.h`); climbing, suspicion, first person and aiming compared with the guide, ten differences fixed (`audit26.h`; table in NOTES.md, last section, with what was seen and what was only built).
 - Next: what the players report, and the log of the other PC (61, 63, 66).
 
 **25 December, night:** reports 66 to 72 are dealt with (`REPORTS.md`); what was chosen while the owner slept is at the end of `DECISIONS.md`. Causes, table and runs: NOTES.md, last section.
