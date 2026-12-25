@@ -8,8 +8,8 @@ static bool Blocked(const float* from, float x, float y, float z, u32 mask, floa
 static bool FloorAt(float x, float y, float z, float* h) {      // floor at about this height, also a step to each side
     static const float D[5][2] = { { 0, 0 }, { 30, 0 }, { -30, 0 }, { 0, 30 }, { 0, -30 } }; for (int k = 0; k < 5; k++) { float a[3] = { x + D[k][0], y + 60, z + D[k][1] }, hit[3]; if (!Blocked(a, 0, -120, 0, 0x40, hit) && !Blocked(a, 0, -120, 0, 0x20, hit)) return false; if (!k) *h = hit[1]; } return true;
 }
-static bool Beside(int who, float px, float pz, float* to) {      // px, pz: where he would like to stand, seen from player 1. False: no good place, so to = player 1's own
-    float a[3]; WorldPos(P[1].geom, a); memcpy(to, a, 12); float len = sqrtf(px * px + pz * pz); if (len < 40) { px = 120; pz = 0; len = 120; }
+static bool Beside(int who, float px, float pz, float* to, const float* from = 0) {      // px, pz: where he would like to stand, seen from player 1 (or from another place). False: no good place, so to = player 1's own
+    float a[3]; if (from) memcpy(a, from, 12); else WorldPos(P[1].geom, a); memcpy(to, a, 12); float len = sqrtf(px * px + pz * pz); if (len < 40) { px = 120; pz = 0; len = 120; }
     for (int k = 0; k < 24; k++) { float w = k / 8 * 0.2f + 0.0f, s = 1 - w, t = (k % 8 + 1) / 2 * (k % 2 ? 1 : -1) * 0.785398f, x = (px * cosf(t) - pz * sinf(t)) * s, z = (px * sinf(t) + pz * cosf(t)) * s, d = len * s, h; bool free = true;
         for (int i = 2; i <= g_n; i++) if (i != who) { float b[3]; WorldPos(P[i].geom, b); if (fabsf(b[1] - a[1]) < 150 && (b[0] - a[0] - x) * (b[0] - a[0] - x) + (b[2] - a[2] - z) * (b[2] - a[2] - z) < 55 * 55) free = false; } if (!free) continue;
         float o = 35 / d; for (float up : { 50.0f, 110.0f }) for (u32 mask : { 0x40u, 0x20u }) { float f[3] = { a[0] + x * o, a[1] + up, a[2] + z * o }; if (Blocked(f, x * (1 - o) * 1.2f, 0, z * (1 - o) * 1.2f, mask, 0)) free = false; } if (!free || !FloorAt(a[0] + x, a[1], a[2] + z, &h)) continue;
@@ -19,10 +19,14 @@ static bool Beside(int who, float px, float pz, float* to) {      // px, pz: whe
 static volatile int g_call;      // the player who asks for it (0: nobody)
 static void MovePlayer(int i, const float* to); static int State(u8* p);
 static bool KeysHere() { DWORD id = 0; GetWindowThreadProcessId(GetForegroundWindow(), &id); return id == GetCurrentProcessId(); }      // the game's window is in front
+// Where everybody last stood on a floor. The rescue button brought all to where player 1 is, also while he jumped from a balcony or hung on a pipe: they appeared in mid-air (audit of 25 December; may be report 66). And who was saved on a ladder came back beside it without holding on.
+static float g_stood[MAXP + 1][3]; static LONG g_stoodOf[MAXP + 1], LevelNo();
+static void StoodFrame() { static DWORD last; DWORD now = GetTickCount(); if (now - last < 300 || g_n < 2) return; last = now; for (int i = 1; i <= g_n; i++) { if (State(P[i].geom) > 7) continue; float w[3], h; WorldPos(P[i].geom, w); if (FloorAt(w[0], w[1], w[2], &h) && fabsf(h - w[1]) < 40) memcpy(g_stood[i], w, 12), g_stoodOf[i] = LevelNo(); } }
+static const float* Stood(int i) { return State(P[i].geom) > 7 && g_stoodOf[i] == LevelNo() ? g_stood[i] : 0; }      // only while he climbs or jumps; else 0
 static void Gather() {
     static int drop = Ini("drop", 0); if (drop && g_n > 3 && (int)(GetTickCount() - g_botStart) > drop * 1000) { drop = 0; float a[3]; WorldPos(P[1].geom, a); a[1] -= 1000; MovePlayer(4, a); Log("test: player 4 is put under the map"); }      // test: drop=s, then rescue=s
     static int test = Ini("rescue", 0); if (test && g_n > 1 && (int)(GetTickCount() - g_botStart) > test * 1000) { test = 0; g_call = 1; } static bool down; bool now = g_n > 1 && KeysHere() && (GetAsyncKeyState(VK_F9) & 0x8000); if (now && !down) g_call = 1; down = now;
     if (!g_call) return; int by = g_call; g_call = 0; if (g_n < 2) return; Log("player %d calls everybody to player 1", by); static const int PLACE[5][2] = { { 0, 0 }, { 0, 0 }, { 1, 0 }, { 0, -1 }, { 1, -1 } };
     for (int i = 2; i <= g_n; i++) { int s = State(P[i].geom); float w[3], to[3]; WorldPos(P[i].geom, w); if (s > 7) { Log("  player %d is busy (state %d), stays where he is", i, s); continue; }      // guide: EHM3MovementControllers; up to 7 = walking, falling
-        Beside(i, PLACE[i][0] * 100.0f, PLACE[i][1] * 100.0f, to); MovePlayer(i, to); Log("  player %d from %.0f %.0f %.0f (state %d) to %.0f %.0f %.0f", i, w[0], w[1], w[2], s, to[0], to[1], to[2]); }
+        if (const float* a = Stood(1)) { if (i == 2) Log("  player 1 is climbing (state %d): to where he last stood, %.0f %.0f %.0f", State(P[1].geom), a[0], a[1], a[2]); Beside(i, PLACE[i][0] * 100.0f, PLACE[i][1] * 100.0f, to, a); } else Beside(i, PLACE[i][0] * 100.0f, PLACE[i][1] * 100.0f, to); MovePlayer(i, to); Log("  player %d from %.0f %.0f %.0f (state %d) to %.0f %.0f %.0f", i, w[0], w[1], w[2], s, to[0], to[1], to[2]); }
 }

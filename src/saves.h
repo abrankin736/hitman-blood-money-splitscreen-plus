@@ -71,6 +71,7 @@ static void DeedsKeep(int slot), DeedsStart(int slot), SleepKeep(int slot), Slee
 static void Keep(int slot) {
     if (slot < 0 || slot >= 8) return; for (int i = 1; i <= MAXP; i++) memset(&g_kept[slot][i], 0, sizeof(Kept)); CountFor(0, 0); g_statKept[slot].on = true; memcpy(g_statKept[slot].stat, g_stat, sizeof g_stat); memcpy(g_statKept[slot].total, g_statTotal, sizeof g_statTotal);
     DeedsKeep(slot); SleepKeep(slot); for (int i = 2; i <= g_n; i++) { Kept& k = g_kept[slot][i]; u8* p = P[i].geom; k.on = true; ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, k.grp, k.grp + 9); ((GetXf_t)0x4E5370)(p, 0, k.own, k.own + 9);
+        if (const float* a = Stood(i)) { float w[3]; WorldPos(p, w); for (int c = 0; c < 3; c++) k.grp[9 + c] += a[c] - w[c]; Log("save: player %d is climbing (state %d): kept where he last stood", i, State(p)); }
         k.health = *(float*)(p + 0xFA4); k.dead = Gone(i); u8* s = *(u8**)(p + 0xFD0); k.suit = s && Readable(s, 8) ? IdOf(*(u8**)(s + 4)) : 0; k.hats = max(0, min(3, *(char*)(p + 0xFF4))); memcpy(k.hat, p + 0xFDC, sizeof k.hat); k.bloody = p[0x1344] != 0;      // guide: m_aAccessoryGeoms, m_iNumAccessoryGeoms, m_bBloodyDress
         void* h = InHand(i); Things(i, k); BombsKeep(i, k);
         Log("save: slot %d, player %d at %.0f %.0f %.0f, health %.0f, wears '%s', %d accessories, in his hand '%s', %d things", slot, i, k.grp[9], k.grp[10], k.grp[11], k.health, Suit(i), k.hats, h ? GeomName((u8*)h) : "nothing", k.items); }

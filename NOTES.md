@@ -850,3 +850,25 @@ Not tested: a long scene with the fix; a one-player run with the real Silverball
 - Lift buttons: level control slot 0x7AF07C (`CanHMOperateElevatorButton`). Card readers: `GetKeyCard` 0x5C7E40 (call 0x5C82B3); somebody else's card skips the swipe (call 0x5C83A1) and goes to `PerformValidOperations` 0x5C74B0. Doors: 0x5B6830 (call 0x5B8AEF). Checkpoint guard: script function 0x7F22BC.
 - kc4: player 3 in the lift is offered two buttons, three as soon as player 2 has the card; the guard lets him pass. kc6: eight room doors, without a card "none", with player 2's cards all eight open. The locked door without a reader (0x5B8AEF): hooked, not seen.
 - New test steps: `find TEXT`, `use TEXT`. An action with receiver 0 goes to its own object (guide: ZAction::AddAction).
+
+**Second comparison with the guide: climbing, suspicion and notoriety, first person and aiming** (asked for by the owner; `audit26.h`, `split.cpp`, `gather.h`, `saves.h`, `pads.h`)
+
+| What was wrong with several players | Now | Off with | Shown by |
+|---|---|---|---|
+| A guard only looked through the disguise of the one player he dealt with | he looks at every disguised player he sees (`LookOver`; guide: OnObjectVisible, PC 0x63871B) | `inspects=0` | in7: two guards on player 1's list while both deal with player 2; one without it |
+| Rescue button while player 1 hung on a pipe or jumped: the others landed in mid-air | they come to where he last stood | | rs3 |
+| The wardrobe a player hides in vanished for everybody | only in his own view | `closetview=0` | cl2 |
+| The small event picture went away for all when one used scope, binoculars or map | only in his own view, and not over the shared map | `pipown=0` | sw4 (scope; binoculars, talk and map not looked at) |
+| The scope hardly ever swayed with a controller (it waited for mouse steps) | sways with the stick beyond 0.7 | `sway=0` | sw1: 1.0 up to 10, then back down |
+| Player 1's mouse speed and "invert mouse" also turned every controller | controllers are free of them | | not run with other mouse settings |
+| "He slipped past the gate" was put on the wrong player | on the one who did | `gateblame=0` | not seen |
+| Notoriety, "is he recognised": one roll a second for all four; warnings for trespassing and lock picking once for all | each player his own | `ownrolls=0` | values found in M01 (cl2), effect not seen |
+| Somebody right in front of one camera vanished for the others too | only in that view | `closeup=0` | not seen |
+| Player 1's open map kept others from putting the scope away | each his own display | | not seen |
+| Saved while player 2-4 climbs: loaded hanging in the air. Loaded while player 1 climbs: he lost his hold | saved where he last stood; player 1's hold given back | | not seen (an ordinary save and load: sl26) |
+
+- Event picture: both its cameras must be off for one view: its own is on while +0x1BC and not +0x691, the frame's is at +0x1E4 (flag 0x20). SetOverrideScissor is never read on PC (sw1 to sw3 failed on that).
+- Checked and the same as in the guide: movement of each 47, all camera modes, crosshair, zoom, needles, wire, laser; run, sneak and weapon distances, suspicion bar, witnesses, tape, notoriety after a mission.
+- Left alone: two players taking the same body within half a second; the second lock picker walking away resets the first; two bodies into one container at once; stick turning speed (there is a slider).
+- Test settings: `inspectlog=1`, `swaylog=1`. A disguise is only seen through from close by: beyond about 2.5 m nothing happened in M10 (in6).
+- Regression: reg26 (four players, random buttons, M04, 59 to 60 fps), sl26 (save and load).

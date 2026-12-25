@@ -125,7 +125,10 @@ How it works, for whoever changes it:
 
 ## 5. Open
 
-**25 December, night (newest):** reports 66 to 72 are dealt with (`REPORTS.md`); what was chosen while the owner slept is at the end of `DECISIONS.md`. Causes, table and runs: NOTES.md, last section.
+**25 December, day (newest):** one keycard for the team in A House of Cards (`cards.h`); climbing, suspicion, first person and aiming compared with the guide, ten differences fixed (`audit26.h`; table in NOTES.md, last section, with what was seen and what was only built).
+- Next: what the players report, and the log of the other PC (61, 63, 66).
+
+**25 December, night:** reports 66 to 72 are dealt with (`REPORTS.md`); what was chosen while the owner slept is at the end of `DECISIONS.md`. Causes, table and runs: NOTES.md, last section.
 - New files: `cut.h` (a scene ends when its player goes down or the other one is killed; subtitles only for its player), `level.h` (what single missions note about "Hitman": clothes, bottles, lock at High Noon).
 - All level scripts and level controls were read for "only one player". Not seen working in play yet: therapy targets, the woman at the bar and the journalist noticing players 2-4; the rescued agent following the right player; the helicopter film for everybody.
 - **Waiting for the owner:** `splitscreen.log` and the folder "crash reports" of the other PC, for the crashes 61 and 63.
