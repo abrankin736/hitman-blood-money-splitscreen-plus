@@ -844,3 +844,9 @@ Not tested: a long scene with the fix; a one-player run with the real Silverball
 - Left as it is: M11, the accident at the fire show can hit the player the arranger deals with instead of the one at the show (rare); M05, the FBI vans stop for good once a player has died (helps the players); M10, floor keycards work for the one who carries them; M03 and M04, a few marks for hiding dropped weapons.
 - Death in a scene with "if anyone dies", mission failed, restart: no crash (cr2). `check.py` reports GONE in runs with a scene, because the body of its player is hidden meanwhile.
 - New test steps: `tell NAME MESSAGE` sends a message of the game by its name; `wear` refuses things that are not clothes (it crashed the game).
+
+## 25 December, day: one keycard for the team (`src/cards.h`), second comparison with the guide
+
+- Lift buttons: level control slot 0x7AF07C (`CanHMOperateElevatorButton`). Card readers: `GetKeyCard` 0x5C7E40 (call 0x5C82B3); somebody else's card skips the swipe (call 0x5C83A1) and goes to `PerformValidOperations` 0x5C74B0. Doors: 0x5B6830 (call 0x5B8AEF). Checkpoint guard: script function 0x7F22BC.
+- kc4: player 3 in the lift is offered two buttons, three as soon as player 2 has the card; the guard lets him pass. kc6: eight room doors, without a card "none", with player 2's cards all eight open. The locked door without a reader (0x5B8AEF): hooked, not seen.
+- New test steps: `find TEXT`, `use TEXT`. An action with receiver 0 goes to its own object (guide: ZAction::AddAction).

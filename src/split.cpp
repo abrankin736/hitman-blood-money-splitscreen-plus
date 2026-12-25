@@ -1087,6 +1087,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "film.h"
 #include "cut.h"
 #include "level.h"
+#include "cards.h"
 #include "climb.h"
 #include "asleep.h"
 #include "contracts.h"
@@ -1134,7 +1135,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); PoolHook(); EventRamHook(); MapMarkHook(); KeepHook(); DeadHook(); FilmHook(); CutHook(); LevelHook(); SuitsHook(); BundleHook(); ClimbHook(); SleepHook(); ColourHook(); FlowHook(); LaserHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); SlowedHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); LeftHook(); FellHook(); EverybodyHook(); DanceHook(); BackupHook(); BloodHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); PoolHook(); EventRamHook(); MapMarkHook(); KeepHook(); DeadHook(); FilmHook(); CutHook(); LevelHook(); CardHook(); SuitsHook(); BundleHook(); ClimbHook(); SleepHook(); ColourHook(); FlowHook(); LaserHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); SlowedHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); LeftHook(); FellHook(); EverybodyHook(); DanceHook(); BackupHook(); BloodHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     { void** v = (void**)0x7619AC; if ((u32)v[4] == 0x4751D0) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); else Log("draw buffer differs: interface not scaled"); }      // ZDrawBufferSimple
     { static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C }; if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs"); }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");

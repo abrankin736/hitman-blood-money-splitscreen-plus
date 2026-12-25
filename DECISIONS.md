@@ -124,4 +124,4 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - Subtitles are shown only to the player whose scene it is. Scenes for everybody (the ways out) show them to everybody.
 - Till Death Do Us Part: "perform the ceremony" is offered while anybody is dressed as the priest, but only he can do it.
 - A House of Cards: "check in" and the waitress are offered while any player is dressed for it.
-- A House of Cards, floor keycards: work for the one who carries them, they can be dropped for the others. **Question:** should one card open the lift for the whole team?
+- A House of Cards, floor keycards: **decided 25 December: one card works for the whole team** (lift buttons, card readers at the rooms, locked doors, the checkpoint guard). It stays with its owner; a card carried by a player who is out still counts. Only this mission (`cards=2` in the settings: every mission).
