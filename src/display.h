@@ -1,0 +1,67 @@
+// Display per view: place, size, health, compass.
+// ---- on-screen display ----
+// Menus of the display (guide: ZOSD::DrawBufferViewUpdate draws pick-up, action, drop, container). Everybody sees his own (UiSwap); without that they are player 1's.
+typedef void(__fastcall* Menu_t)(void*, void*, void*, void*, void*, void*);
+template<u32 F> static void __fastcall hMenu(void* t, void* e, void* a, void* b, void* c, void* d) { if (g_side < 2 || g_uiOf == g_side) ((Menu_t)F)(t, e, a, b, c, d); }
+// Everything on the display ends in this one Draw(buffer, camera, matrix, position). Side by side only the middle half of the picture is kept, so what lies outside is moved in.
+static Menu_t oDraw; static bool g_inHud, g_inHudY; static int g_drawDepth;
+typedef void*(__fastcall* Sprites_t)(void*, void*, u32, void*, const float*, const float*, u32, u32, u32); static Sprites_t oSprites; static void* __fastcall hSprites(void*, void*, u32, void*, const float*, const float*, u32, u32, u32);
+static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float* pos) {
+    float q[3], w = 0; if (g_inHud && !g_drawDepth && pos) { w = (float)*(int*)(*(u8**)0x81F820 + 0x84); memcpy(q, pos, 12); if (q[0] < w / 4) q[0] += w / 4; else if (q[0] > w * 3 / 4) q[0] -= w / 4; pos = q; } if (g_inHudY && !g_drawDepth && pos) { w = (float)*(int*)(*(u8**)0x81F820 + 0x88); memcpy(q, pos, 12); if (q[1] < w / 4) q[1] += w / 4; else if (q[1] > w * 3 / 4) q[1] -= w / 4; pos = q; }
+    g_drawDepth++; oDraw(t, e, a, b, c, pos); g_drawDepth--;
+}
+// It is laid out for the whole screen. Side by side each player sees only the middle half of his picture, so it is moved inwards while it is drawn; in the 2x2 grid nothing
+// is cut off. Each player gets his own health and compass.
+typedef void(__fastcall* SetItem_t)(void*, void*, int, int); static SetItem_t oSetItem; static void __fastcall hSetItem(void* t, void* e, int type, int large) { g_boxType[g_player] = type; oSetItem(t, e, type, large); }      // ZWeaponDisplay::SetCurrentItem
+static void BoxTexts(u8* o, int i) {      // name and bullets of the current player's weapon, written into the shared text objects just before his box is drawn
+    // Setting a text frees its letters, and the draw buffer still points at them until the view is finished: so only at the first call of a view.
+    static u32 frame; static int pass; if (frame == g_frame && pass == g_pass) return; frame = g_frame; pass = g_pass;
+    u8* wd = *(u8**)(o + 0x9C); static int told; if (told < 8) { told++; Log("weapon box of player %d in view %d: shown %d, bullets shown %d (%d/%d), kind %d", i, g_pass, wd ? wd[0xA0] : -1, wd ? wd[0xA1] : -1, wd ? *(int*)(wd + 0x98) : -1, wd ? *(int*)(wd + 0x9C) : -1, g_boxType[i]); }
+    if (!wd || !wd[0xA0]) return; typedef void(__fastcall* Text_t)(void*, void*, const char*); typedef void(__fastcall* Alpha_t)(void*, void*, int); int a = i == 1 ? (int)(*(float*)(wd + 0x70) * 254) : 254;
+    auto put = [&](int at, const char* s) { for (int k = 0; k < 2; k++) if (u8* x = *(u8**)(wd + at + k * 4)) { (*(Text_t**)x)[0x240 / 4](x, 0, s); (*(Alpha_t**)x)[0x214 / 4](x, 0, a); } };
+    char path[256], n[32]; sprintf_s(path, "AllLevels/Items/%s/Shortname", ((const char*(__cdecl*)(int))0x648CA0)(g_boxType[i])); void* res = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98); typedef const char*(__fastcall* Res_t)(void*, void*, const char*, const char*);
+    if (const char* name = (**(Res_t**)res)(res, 0, "", path)) put(0x30, name); if (wd[0xA1]) { sprintf_s(n, "%d/%d", *(int*)(wd + 0x98), *(int*)(wd + 0x9C)); put(0x8C, n); }
+}
+// The keys beside "pick up", "do" and "drop" (OSD +0x1C0, +0x1E8, +0x1D4; guide: m_rButtonSymbolChar_PcOnly) are plain texts: +0x40, outline +0x44, +0x48 = needs the wide frame. The game writes the keyboard's names (0x66D9E0). Who plays with a controller
+// sees the button of his own make there. Written at the start of a view, like the weapon's name, and only if the last view had other ones.
+static void KeyLabels(u8* o, int i) {
+    static u32 frame, at; static int pass, shown; static u8* last; if (frame == g_frame && pass == g_pass) return; frame = g_frame; pass = g_pass; static int pretend = Ini("make", -1); int dev = g_dev[i], make = pretend >= 0 ? (i + pretend) % 4 : dev >= 0 ? 1 + g_make[dev] : i > 1 || g_bot ? 1 : 0;
+    if (last != o) { last = o; shown = 0; at = 0; } if (make == shown && (!make || g_frame - at < 30)) return; at = g_frame; static const char* N[4][3] = { {}, { "B", "A", "Y" }, { "O", "X", "TRI" }, { "A", "B", "X" } };      // keyboard, Xbox, PlayStation, Nintendo
+    static const int AT[3] = { 0x1C0, 0x1E8, 0x1D4 }; if (make != shown) { static int said; if (said++ < 12) Log("prompts of player %d: %s", i, !make ? "keyboard" : make == 1 ? "Xbox" : make == 2 ? "PlayStation" : "Nintendo"); }
+    for (int k = 0; k < 3; k++) { u8* m = *(u8**)(o + AT[k]); if (!m || !*(u8**)(m + 0x40) || !*(u8**)(m + 0x44)) continue; if (!make) { ((Void1_t)0x66D9E0)(m, 0); continue; } typedef void(__fastcall* Text_t)(void*, void*, const char*); m[0x48] = N[make][k][1] != 0; for (int q : { 0x40, 0x44 }) { u8* x = *(u8**)(m + q); (*(Text_t**)x)[0x240 / 4](x, 0, N[make][k]); } } shown = make;
+}
+// In the 2x2 grid every picture is halved, letters are then 7 dots high at 1920x1080. Everything on the display goes through one function of the draw buffer (slot 4, guide: ZDrawBuffer::DrawSpriteArray) with a size matrix and a place in front of the camera;
+// there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at depth +0x8C4: +0x8BC, +0x8C0 of the display.
+ static float g_zoom, g_edgeX = 1, g_edgeY = 1; static float* g_edge;
+static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local, u32 mask) {
+    if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {      // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still points at what it stands on
+        float k = UiScale(); if (k > 1) { float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9]; for (int j = 0; j < 9; j++) b[j] = m[j] * k; return oSprites(t, e, prim, arr, b, q, prio, local, mask); } }
+    if (!g_zoom || (g_zoom <= 1 && g_edgeY == 1) || !(local & 0xFF) || !m || !p || !g_edge || !g_edge[2]) return oSprites(t, e, prim, arr, m, p, prio, local, mask);
+    // Health and alarm bar, compass line and crosshair have a size of their own (guide: SSpriteArrayElementRaw::fScale, +0x5C behind the 12 bytes of the list) that the matrix does not change: so a bigger copy, one per view, because the picture is only drawn later.
+    static const int OWN[] = { 0x314, 0x3AC, 0x43C, 0x63C }; static u8 copy[MAXP + 1][4][0x80]; u8* osd = (u8*)g_edge - 0x8BC; u32 at = (u32)((u8*)arr - osd); if (at >= 0x4BC && at < 0x63C) return oSprites(t, e, prim, arr, m, p, prio, local, mask);      // these three fill the picture of a security camera
+    for (int k = 0; k < 4; k++) if (at == (u32)OWN[k] && g_pass >= 0 && g_pass <= MAXP) { u8* c = copy[g_pass][k]; memcpy(c, arr, 0x80); for (int j = 0; j < 3; j++) if (*(u8**)(c + j * 4) == (u8*)arr + 12) *(u8**)(c + j * 4) = c + 12; *(float*)(c + 0x68) *= g_zoom; *(float*)(c + 0x6C) *= g_zoom; arr = c; break; }
+    float q[3] = { p[0], p[1], p[2] }, b[9]; for (int k = 0; k < 9; k++) b[k] = m[k] * g_zoom;
+    for (int k = 0; k < 2; k++) { float edge = fabsf(g_edge[k] * p[2] / g_edge[2]) * (k ? 1 : g_edgeX), a = fabsf(p[k]) < .15f * edge ? 0 : p[k] < 0 ? -edge : edge; q[k] = a * (k ? g_edgeY : 1) + (p[k] - a) * g_zoom; } return oSprites(t, e, prim, arr, b, q, prio, local, mask);
+}
+// What the mod itself writes on the picture goes away with the game's own display (wish of the players). Guide: ZOSD::DrawBufferViewUpdate leaves out everything when the display is off (PC +0x12; death, briefing, fades) or a scene runs, and the bottom part (health, weapon) also while there are subtitles (+0x19).
+static LONG g_hudLow[MAXP + 1], g_hudTop[MAXP + 1]; static bool HudLow(int v) { return g_frame - g_hudLow[v] <= 1; } static bool HudTop(int v) { return g_frame - g_hudTop[v] <= 1; }
+static void HudSeen(u8* o, int v) { if (!*(int*)0x8031D0 || !o[0x12] || FilmCount()) return; g_hudTop[v] = g_frame; if (o[0x19]) g_hudLow[v] = g_frame; }
+typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*); static Hud_t oHud;      // ZOSD slot 0xE0 (DrawBufferViewUpdate)
+static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
+    // It switches itself off for good when the 47 whose view it is has died (+0x12); it is one for all, so with "If everyone dies" the living would lose theirs
+    struct Stay { u8* o; u8 was; bool on; ~Stay() { if (on) o[0x12] = was; } } stay = { (u8*)t, ((u8*)t)[0x12], false }; { int i = g_n > 1 ? IndexOf(Current().ptr) : 0; stay.on = i && Gone(i) && OthersLive(i); }
+    u8* o = (u8*)t; P[g_side].huds++; int W = *(int*)(*(u8**)0x81F820 + 0x84); bool two = g_two && g_side, stack = two && Stacked(), crop = two && g_views == 2 && !stack;
+    static float hud = Ini("hud", 160) / 100.0f; float big = HudScale() * (two && !crop && !stack ? hud : 1); bool grid = big > 1; static int lines; static u8* linesOf; int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48; static LONG linesAt; if (linesOf != o || linesAt != g_changes) { linesOf = o; linesAt = g_changes; lines = W - 48; }
+    if (lines != want) { lines = want; for (int k : { 0x54, 0x58 }) if (u8* text = *(u8**)(o + k)) { typedef void(__fastcall* Width_t)(void*, void*, int); (*(Width_t**)text)[0x25C / 4](text, 0, want); } }      // subtitles
+    static int texts = Ini("boxtext", 1); if (g_n > 1 && texts) BoxTexts(o, g_player); if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1); auto zoom = [&] { g_edgeY = stack ? 0.5f : 1; if (!grid && !stack) return; void** v = *(void***)buf; if (!oSprites) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); if (v[4] == hSprites) { g_edge = (float*)(o + 0x8BC); g_edgeX = crop ? 0.5f : 1; g_zoom = max(big, 1.0f); } else { static bool said; if (!said) { said = true; Log("display: another draw buffer, not enlarged"); } } };
+    SubsKeep subs(o, two ? g_side : 0);
+    if (!two) { zoom(); bool r = oHud(t, e, buf, cam); g_zoom = 0; HudSeen(o, 0); return r; }
+    if (g_side > 1) ((Void1_t)0x661140)(o, 0);      // compass: reads the camera, which is this player's during his view
+    ((void(__fastcall*)(void*, void*, int))0x661860)(o, 0, (int)max(0.0f, Health(P[g_side].geom))); if (g_guardFix) ShowBar(o, g_side);
+    static const int LEFT[] = { 0x40, 0x394, 0x3A0, 0x42C, 0x1B0, 0x1C4, 0x1D8, 0x1EC }, RIGHT[] = { 0x80, 0x8C, 0x10C, 0x118, 0x124, 0x130, 0x144, 0x150 }; float keep[16]; int n = 0, by = crop ? W / 4 : 0;
+    for (int k : LEFT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) += by; } for (int k : RIGHT) { keep[n++] = *(float*)(o + k); *(float*)(o + k) -= by; }
+    if (g_uiMade[2]) { UiSwap(g_side); UiDraw(o); } zoom(); g_inHud = crop; g_inHudY = stack && !g_zoom; bool r = oHud(t, e, buf, cam); g_inHud = g_inHudY = false; g_zoom = 0; HudSeen(o, g_side); UiSwap(g_base); n = 0; for (int k : LEFT) *(float*)(o + k) = keep[n++]; for (int k : RIGHT) *(float*)(o + k) = keep[n++]; return r;
+}
+// The mouse pointer (guide: ZWINDOWS::SetMousePos, PC slot 0x298): the game keeps it on the screen; with bigger menus only the middle of its plane is seen, so it is kept there.
+typedef u32(__fastcall* Mouse_t)(void*, void*, float*); static Mouse_t oMouse;
+static u32 __fastcall hMouse(void* t, void* e, float* v) { float k = v && MenuUp() ? UiScale() : 1; if (k <= 1) return oMouse(t, e, v); int* s = (int*)(*(u8**)0x81F820 + 0x84); float q[2]; for (int i = 0; i < 2; i++) { float m = s[i] / 2.0f, r = m / k; q[i] = max(m - r, min(m + r - 2, v[i])); } return oMouse(t, e, q); }
