@@ -153,7 +153,7 @@ static Cam MainCamera(u8* draw, bool log) {     // same walk as the game: views 
     return best;
 }
 // Size of the display. The game lays it out in dots, so at 2560x1440 it is tiny. Every piece is made bigger where it is handed to the draw buffer (hSprites). The menus are made for 1024x768 and only moved to the middle of a bigger screen; they go the same way.
-static bool MenuUp(), HudLow(int v), HudTop(int v), Gone(int i), OthersLive(int but), PatchCall(u32 at, u32 want, void* to); static int& FilmCount(); static bool g_mission;      // a mission's level is loaded, not the main menu
+static void NotorFrame(), SleepFrame(), SleepForget(); static bool MenuUp(), HudLow(int v), HudTop(int v), Gone(int i), OthersLive(int but), PatchCall(u32 at, u32 want, void* to); static int& FilmCount(); static bool g_mission;      // a mission's level is loaded, not the main menu
 static float FitScale() { int* s = (int*)(*(u8**)0x81F820 + 0x84); return max(1.0f, min(s[0] / 1024.0f, s[1] / 768.0f)); } static int SizeOf(bool hud);      // options: 0 the game's own size, 1 fits the screen, 2 and 3 larger still (wish of the players)
 static float Larger(bool hud) { int k = SizeOf(hud); return k == 3 ? (hud ? 1.5f : 1.4f) : k == 2 ? (hud ? 1.25f : 1.2f) : 1; } static float UiScale() { return SizeOf(false) ? FitScale() * Larger(false) : 1; } static float HudScale() { return SizeOf(true) ? FitScale() * Larger(true) : 1; }      // menus; display while playing
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
@@ -374,7 +374,7 @@ static char g_scene[80]; static void LeftAfter(); static void RecStart(); static
 static void PoolLine(const char* when); static void __fastcall hRenderFrame(void* t, void* e) {
     // Counted in frames alone, a PC with 144 frames a second would make the others after 0.4 s instead of 1 s; everything was tested with 1 s. So the time has to have passed as well.
     if (g_spawnAt && g_alive >= g_spawnAt && GetTickCount() - g_aliveAt >= (DWORD)g_spawnAt * 1000 / 60) { u8* g = GameData(); u8* now = g ? *(u8**)(g + 0xA40) : 0; static bool lay; bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24; if (lies != lay) { lay = lies; Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up"); } if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) { g_spawnAt = 0; P[1].geom = now; g_n = 1; LeftAfter(); if (Ini("survey", 0)) Survey(); if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_); for (int i = 2; i <= g_want && TrySpawn(i); i++) {} g_botStart = GetTickCount() - Ini("botskip", 0) * 1000; Log("%d of %d players in the level", g_n, g_want); PoolLine("with all players there"); StatsStart(g_n); FindSaved(); SaveBack(); RecStart(); } }
-    MemFrame(); BundlesFrame(); LeapFrame(); SwapWatch(); SwapAtStart(); NameFrame(); TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Mob(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); ContractFrame(); InvFrame(); PointFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
+    MemFrame(); BundlesFrame(); LeapFrame(); NotorFrame(); SleepFrame(); SwapWatch(); SwapAtStart(); NameFrame(); TestArm(); TestGive(); TestDiffer(); Finish(); Errand(); Hunt(); Mob(); Stage(); Tour(); FarCheck(); PipTest(); Sweep(); Shield(); Play(); ExitsShow(); EarsLine(); Gather(); DyingFrame(); ContractFrame(); InvFrame(); PointFrame(); TestOrders(); for (int i = 2; i <= g_n; i++) Attachments(i);
     if (g_n > 1 && g_bot == 2) BotMeasure(); static DWORD lt; if (g_n > 1 && GetTickCount() - lt > 1000) { lt = GetTickCount(); PlayerLines(); AnimLine(); GuardLine(); WarnLine(); }
     oRenderFrame(t, e);
 }
@@ -669,6 +669,10 @@ static void __fastcall hCloth(void* t, void* e) {
     float &w = *(float*)(o + 0x188), &goal = *(float*)(o + 0x168), g = goal; w = g_bar[i].worn; goal = 0; { int turn = g_inTurn ? g_player : 0; CountFor(turn, turn); About a(i); oCloth(t, e); CountFor(i, i); }      // "covers blown" is counted in there (0x5BDB53)
     g_bar[i].worn = w; g_bar[i].seen = max(g_bar[i].seen, goal); w = g_bar[1].worn; goal = g;
 }
+// test (notoriety=80): sets that number in memory and writes down which one each player's list works with (guide: ZClothTracker::CalculateNotorietyModifiers; PC 0x5BC9A0, +0x78 number, +0x7C speed, +0x80 distance), and the camera's tape
+static void NotorFrame() { static int want = Ini("notoriety", -1); if (want < 0 || g_n < 1) return; u8* g = GameData(); u32& v = *(u32*)(g + 0xAD8 + *(u32*)(g + 0x6664) * 0x16F0); if (v != (u32)want) { Log("notoriety: was %lu, now %d", v, want); v = want; } static DWORD at; if (GetTickCount() - at < 2000) return; at = GetTickCount(); char b[200] = "";
+    for (int i = 1; i <= g_n; i++) { u8* t = i == 1 ? ClothSlot() : g_cloth[i]; if (t && Readable(t, 0x88)) sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d %lu speed %.2f distance %.2f", i, *(u32*)(t + 0x78), *(float*)(t + 0x7C), *(float*)(t + 0x80)); else sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d nobody looked yet", i); }
+    u8* lc = *(u8**)(g + 0xA48); Log("notoriety %lu%s | tape %d, stolen %d", v, b, ((int*)0x9B2538)[0xEC / 4], lc ? lc[0x1B0] : -1); }
 // Gates where people are searched (guide: ZFriskBox) also know only the current 47. Their notes about him (inside, coming in or out, dealt with, case looked at) are kept per player.
 static DWORD g_loudAt; static int g_zoneOf, g_loud = 1;      // g_zoneOf: a place this player just came to sends messages (zones.h); g_loud: who shot last
 static int g_searchOf; static struct Gate { u8* box; unsigned short is[MAXP + 1]; } g_gate[24]; static int g_atGate; static u8* g_gateBox; static Void1_t oGate; static const unsigned short GATE = 0x47F;
@@ -1079,6 +1083,7 @@ static bool PatchCall(u32 at, u32 want, void* to) { u8* c = (u8*)at; if (c[0] !=
 #include "dying.h"
 #include "film.h"
 #include "climb.h"
+#include "asleep.h"
 #include "contracts.h"
 #include "fell.h"
 #include "left.h"
@@ -1124,7 +1129,7 @@ static bool HookInput() {
     if ((u32)*slot != 0x6044B0 || (u32)*cam != 0x5DE990) return false; PadsInit();
     if (!Detour(0x44B0D0, ax, 5, hAxis, (void**)&oAxis) || !Detour(0x44B020, bt, 10, hButton, (void**)&oButton)) return false;
     void **sc = (void**)(0x75FD34 + 0x98), **cmd = (void**)(VT_HITMAN + 0x164), **hud = (void**)(0x79EFE4 + 0xE0);
-    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); PoolHook(); EventRamHook(); MapMarkHook(); KeepHook(); DeadHook(); FilmHook(); SuitsHook(); BundleHook(); ClimbHook(); ColourHook(); FlowHook(); LaserHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); SlowedHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); LeftHook(); FellHook(); EverybodyHook(); DanceHook(); BackupHook(); BloodHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
+    if ((u32)*sc == 0x45E320 && (u32)*cmd == 0x600760 && (u32)*hud == 0x661BB0) { oSceneChange = (Void1_t)PatchSlot(sc, hSceneChange); GuardHooks(); ShakeHooks(); PoolHook(); EventRamHook(); MapMarkHook(); KeepHook(); DeadHook(); FilmHook(); SuitsHook(); BundleHook(); ClimbHook(); SleepHook(); ColourHook(); FlowHook(); LaserHook(); MapHook(); SaveHooks(); StatsHooks(); ResHook(); EarsHook(); SlowedHook(); ZonesHook(); TalkHook(); LightsHook(); PartHook(); VbHook(); ExitHook(); BombHook(); ContractHooks(); LeftHook(); FellHook(); EverybodyHook(); DanceHook(); BackupHook(); BloodHook(); oCommand = (Command_t)PatchSlot(cmd, hCommand); oHud = (Hud_t)PatchSlot(hud, hHud); } else Log("level change, message or display function differs");
     { void** v = (void**)0x7619AC; if ((u32)v[4] == 0x4751D0) oSprites = (Sprites_t)PatchSlot(v + 4, hSprites); else Log("draw buffer differs: interface not scaled"); }      // ZDrawBufferSimple
     { static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C }; if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs"); }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 }; if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");

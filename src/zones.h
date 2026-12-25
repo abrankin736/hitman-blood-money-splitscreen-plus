@@ -4,7 +4,7 @@
 //  ZHFlow::FlowInstanceCollision (0x5ADF20): the crowd makes room for everybody; it runs away from whoever shot last. ZSecurityCamera::Command (0x5BBFC0): about the player it sees.
 static struct Zone { u8* t; int who; u8 is[MAXP + 1]; u8 dress, watch; } g_zone[1024]; static int g_zones; static Zone* g_multi; static Void1_t oSecure, oMetal, oInside, oMulti, oRoom, oFlow, oFlowPush; static Command_t oTape;
 static Zone* ZoneOf(void* t) { u32 h = ((u32)t >> 4) * 2654435761u >> 22; for (int k = 0; k < 1024; k++, h = (h + 1) & 1023) { if (g_zone[h].t == t) return &g_zone[h]; if (!g_zone[h].t) { if (g_zones > 900) return 0; g_zones++; g_zone[h].t = (u8*)t; g_zone[h].who = 1; return &g_zone[h]; } } return 0; }
-static void EscapeForget(); static void ZonesForget() { memset(g_zone, 0, sizeof g_zone); g_zones = 0; g_multi = 0; g_loud = 1; EscapeForget(); }
+static void EscapeForget(); static void ZonesForget() { memset(g_zone, 0, sizeof g_zone); g_zones = 0; g_multi = 0; g_loud = 1; EscapeForget(); SleepForget(); }
 static bool ZonesOn() { static int on = Ini("zones", 1); return on && g_n > 1; }
 static const char* ZoneName(u8* t) { u8* g = *(u8**)(t + 0x24); return g ? GeomName(g) : "-"; }
 static void ZoneSays(u8* t, const char* what, int i, bool in) { static int said; if (said++ < 400) Log("zone %s '%s': player %d %s", what, ZoneName(t), i, in ? "is in" : "has left"); }
@@ -12,10 +12,11 @@ template<int AT, Void1_t* OLD> static void __fastcall hEach(u8* t, void* e) {   
     Zone* z = ZonesOn() ? ZoneOf(t) : 0; if (!z) { (*OLD)(t, e); return; } z->is[1] = t[AT];
     for (int i = 1; i <= g_n; i++) { t[AT] = z->is[i]; g_zoneOf = i; { About a(i); (*OLD)(t, e); } g_zoneOf = 0; if (!t[AT] != !z->is[i]) ZoneSays(t, AT == 0xA4 ? "metal detector" : "security", i, t[AT] != 0); z->is[i] = t[AT]; } t[AT] = z->is[1];
 }
+static u8* g_trigNow; static bool g_trigIn;      // the trigger whose messages are being sent, and whether somebody came in (asleep.h)
 static void __fastcall hInside(u8* t, void* e) {
     Zone* z = ZonesOn() ? ZoneOf(t) : 0; if (!z || ((u8*(__fastcall*)(void*, void*))0x542340)(t, 0) != P[1].geom) { oInside(t, e); return; }
     int in = 0; for (int i = 1; i <= g_n && !in; i++) if (((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom)) in = i; bool was = t[0x4A] != 0; if (in) z->who = in;
-    if (!was) g_zoneOf = in; { About a(z->who); ((void(__fastcall*)(void*, void*, void*))0x5425E0)(t, 0, P[in ? in : z->who].geom); } g_zoneOf = 0; t[0x4B] = 0; if (was != (t[0x4A] != 0)) ZoneSays(t, "trigger", z->who, !was), z->watch = 4;
+    if (!was) g_zoneOf = in; g_trigNow = t; g_trigIn = in != 0; { About a(z->who); ((void(__fastcall*)(void*, void*, void*))0x5425E0)(t, 0, P[in ? in : z->who].geom); } g_zoneOf = 0; g_trigNow = 0; t[0x4B] = 0; if (was != (t[0x4A] != 0)) ZoneSays(t, "trigger", z->who, !was), z->watch = 4;
     // Some rooms allow changing clothes (47 +0x102D, m_bChangingClothesAllowed; guide: ZHM3LevelControlM04::Command): the mission marks only the one it takes for Hitman, for the others it was suspicious. Which trigger does it shows when the mark changes right after somebody came in.
     if (z->watch && !z->dress && in) { z->watch--; if (P[z->who].geom[0x102D]) { bool other = false; for (int k = 0; k < 1024; k++) other |= g_zone[k].t && g_zone[k].dress; if (!other) z->dress = 1, Log("zone '%s': changing clothes is allowed in here, now for each player", ZoneName(t)); } } else if (!in) z->watch = 0;
     if (z->dress) for (int i = 1; i <= g_n; i++) P[i].geom[0x102D] = ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom);

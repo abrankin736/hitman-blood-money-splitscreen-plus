@@ -769,3 +769,22 @@ The owner remembers: the level had loaded, player 1 was **alone** in the picture
 Not run: a jump right after a restart, with an inventory open, ledges and windows with several players.
 
 check.py marks rb2 as failed: three engine checks on bone turns (0x5EC306, 0x5EC3A9, 0x436B65) and one `STRETCHED`, all in the one frame in which the test put player 3 beside the ladder; not seen in any other run.
+
+## 25 December: people put to sleep by the level (report 67), notoriety (report 68)
+
+- **Cause (observed, hc2).** M10: trigger `CasinoPauseTrigger` around the upper floors sends 0x812 (sleep) to everybody in the box `CasinoPause`, 0x813 (wake) on leaving. Our triggers count the team as inside from the first who enters to the last who leaves, so one player upstairs stopped the casino for all: about 116 active people down to 35.
+- **`asleep.h`** hooks the two calls (0x6A9BB9 -> 0x654AA0; crowd of M11 0x6AB589 -> 0x6C5FC0). A box stopped when somebody ENTERS a trigger sleeps only while every living player is in that trigger (0x5D44A0). A box stopped on LEAVING stays awake only for a player inside the box. The M11 crowd of Hell stops only while Hell sleeps. Checked again every 200 ms. With one player, and with `sleepers=0`, as the original.
+- "Ready" in the log is the number of active people and scripts; it also changes with distance and scenes.
+
+| Run | What | Result |
+|---|---|---|
+| hc2 | M10, before the fix, player 1 on the 7th floor | ready 116 -> 35 |
+| sl2 | M10, fixed, player 1 up | 114-116 stay awake |
+| sl3, sl9 | M10, one up, then all up, then player 2 back in the lobby (sl9: final build) | awake; asleep (35-40 ready); awake again within 0.2 s. check.py ok |
+| sl7 | M11, player 1 to Heaven, the others at the start | Heaven wakes, Hell is not put to sleep. check.py ok. **Nobody was in Hell** |
+| sl8 | M02, start only | no sleep message came, so the rule was not used there. check.py ok |
+| sl5 | M11 | not valid: the players fell through the floor at the chosen place |
+
+Not tested: a player in Hell while another is in Heaven; M02's boxes; saving and loading while the casino sleeps. Known gaps: the memory of what sleeps is kept per save slot only until the game is closed; entering Heaven in M11 also switches off the fire and confetti effects of Hell for players still there.
+
+- **Notoriety (read in guide and program):** one number in the profile (`notoriety=N` sets it for a test). Each guard's list per player takes it when the list is made. nt2 with 95: player 2's list has 95, speed 1.40, distance 1.50; player 1's had 0 only because the test set the number after his list existed. The tape (0x5C7220) clears the recording for the team and stops further recording. Not run: the bribe page, a tape stolen by players 2-4.
