@@ -919,7 +919,8 @@ Asked for by the owner after a look through the whole code; five points chosen, 
 Asked for by the owner. Five steps, one commit each; the mod does the same as before.
 
 - `split.cpp` (1470 long lines) is cut up by topic; what these notes call "`X` in split.cpp" is now in one of the files listed there (`grep -n "X(" src/*.h`). The list in `split.cpp` has a line about each file.
-- One style, one statement per line, comments at most 130 wide (`.clang-format`, `tools/format.sh`). About 3,900 lines became 23,600; `git blame` for older lines: `git log -S`.
+- One style, one statement per line, comments at most 130 wide (`.clang-format`, `tools/format.sh`). About 4,050 lines became 23,850; `git blame` for older lines: `git log -S`.
 - Test code in `src/test`. What the mod itself needs from it went to `people.h` (`Dead_`, `People`, `Carried`).
 - Removed: six unused names, 43 throwaway scripts `tools/q*.py`, `tools/untested.sh` (all in the git history).
 - **Proof** (`tools/same.sh`): the compiler's listing before and after, compared by name: 1547 functions, all the same. One exception, looked at by hand: `hRate` no longer reads a value that nobody used. The DLL file itself differs, because the compiler orders data by file names.
+- `tools/key.sh` on the tidied build: all six checks passed.
