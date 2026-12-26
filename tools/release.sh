@@ -4,6 +4,6 @@ cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Pro
 [ -n "$1" ] || no "say what is new"; [ -f "$Z" ] || no "no package"; [ -z "$(git status --porcelain)" ] || no "there are changes that are not committed"
 V=$(grep -aoE "Split Screen Plus, version [^,]+" "$D/out/runs/key_buttons/splitscreen.log" | cut -d" " -f5-); R=$(sed -E 's/.*\((.*)\)/\1/' <<< "$V"); T="package-$(cut -c1-16 <<< "$V" | tr ' ' '-' | tr -d ':')"
 [[ "$T" =~ ^package-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$ ]] || no "version '$V' looks wrong"
-[ "$(unzip -p "$Z" '*dinput8.dll' | sha256sum | cut -c1-64)" = "$(cat "$D/out/key_ok.txt")" ] || no "the zip does not hold the build that passed tools/key.sh"
+[ "$(python -I -c "import sys,zipfile,hashlib; z=zipfile.ZipFile(sys.argv[1]); print(hashlib.sha256(z.read(next(n for n in z.namelist() if n.endswith('/dinput8.dll')))).hexdigest(),end='')" "$(cygpath -m "$Z")")" = "$(cat "$D/out/key_ok.txt")" ] || no "the zip does not hold the build that passed tools/key.sh"
 git push -q origin HEAD:main && git tag -a "$T" "$R" -m "Version $V" && git push -q origin "$T" || no "git"
 gh release create "$T" "$Z" --latest --verify-tag --title "Version of $(cut -c1-10 <<< "$V")" --notes "$1" && echo "RELEASE OK: $T"
