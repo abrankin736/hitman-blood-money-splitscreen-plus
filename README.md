@@ -130,6 +130,8 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Sharp distant surfaces | on | floors and walls stay sharp far away. The game can do it but leaves it switched off |
 | More blood marks | off | about twice as many stay |
 | Red death screen | on | off: no red, smeared picture while a player goes down |
+| Field of view | Original | how much you see to the left and right, from 70 to 110 degrees across the whole picture (the game: 86). Scopes, binoculars and cutscenes stay as they are |
+| Bodies falling at once | 24 | how many people can fall loosely at the same moment. The game stops at 12, after that they only play an animation |
 
 **Menus and display**
 
@@ -138,6 +140,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Show current rank | on | the rank so far, by the game's own rule, above each player's health |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
+| Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
 
 **Gameplay**
 
@@ -152,6 +155,9 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 |---|---|---|
 | No falling through floors | on | a climb through a window that is broken off could leave 47 without collision for the rest of the mission |
 | Best lock pick works | on | the best lock pick did nothing for whoever had bought the cheaper one before |
+| Bribes need enough money | on | bribes and a new identity worked in full with an empty account |
+| Keep the best mission result | on | a worse replay could replace the better result of a mission. The higher earnings count, with the lower notoriety of the two |
+| Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects. The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
 
 **Controllers**
 

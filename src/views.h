@@ -61,9 +61,13 @@ static int OptNum(int k);  // options.h
 static bool g_two;
 static bool Stacked();
 
-static float Wider(float angle) {
+static float FovBy(int who);  // camera.h
+
+// who: whose view it is
+static float Wider(float angle, int who) {
     static float k = Ini("stackwide", 130) / 100.0f;
-    return Stacked() && angle > 1.2f && angle < 2 ? 2 * atanf(tanf(angle / 2) * k) : angle;
+    float by = FovBy(who) * (Stacked() && angle > 1.2f && angle < 2 ? k : 1);
+    return by == 1 ? angle : min(2.6f, 2 * atanf(tanf(angle / 2) * by));
 }
 
 static int g_views = 1, g_pass;  // how many views this frame shows, and which one is being drawn now (0 = none)
@@ -117,7 +121,7 @@ static Cam MainCamera(u8* draw, bool log) {
 // the draw buffer (hSprites). The menus are made for 1024x768 and only moved to the middle of a bigger screen; they go the same
 // way.
 // a mission's level is loaded, not the main menu
-static void NotorFrame(), SleepFrame(), SleepForget();
+static void NotorFrame(), TimingFrame(), SleepFrame(), SleepForget();
 static bool MenuUp(), HudLow(int v), HudTop(int v), Gone(int i), OthersLive(int but), PatchCall(u32 at, u32 want, void* to);
 static int& FilmCount();
 static bool g_mission;

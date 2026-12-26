@@ -113,16 +113,20 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     bool mine = g_n > 1 && cam.geom;
     if (mine)
         EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base);
-    else if (cam.geom && g_n == 1)
+    else if (cam.geom && g_n == 1) {
         RedView(1);
+        SoloView(true);
+    }
     Relight(draw, 1);
     WipeTest();
     oDrawFrame(t, e, rend);
     if (g_two) ArmsNote(1);
     if (mine)
         LeaveView();
-    else if (cam.geom && g_n == 1)
+    else if (cam.geom && g_n == 1) {
+        SoloView(false);
         RedView(0);
+    }
     g_pass = 0;
     double b = Ms();
     cost[0] += b - a;

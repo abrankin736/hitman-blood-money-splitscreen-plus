@@ -22,8 +22,9 @@ enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
     O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN,
     O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART,
-    O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FIXFLOOR, O_FIXPICK, O_UPDATE, O_NAME, O_NAMELAST =
-    O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
+    O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK,
+    O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_TAGS,
+    O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -72,7 +73,12 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "uiscale", "Menu size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_SIZES, "hudscale", "In-game display size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_PICTURE, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
+    { PG_PICTURE, "fov", "Field of view", 0, "Original|70 degrees|80 degrees|90 degrees|95 degrees|100 degrees|105 degrees|110 degrees" },      // FOVS, camera.h; the original is 86
+    { PG_PICTURE, "bodies", "Bodies falling at once", 24, "12 (original)|16|24|32" },      // ragdolls.h
+    { PG_SIZES, "apart", "Keep names apart", 1, "" },      // over the heads (names.h) and on the map (onmap.h)
     { PG_FIXES, "fixfloor", "No falling through floors", 1, "" }, { PG_FIXES, "fixpick", "Best lock pick works", 1, "" },      // fixes.h
+    { PG_FIXES, "fixbribe", "Bribes need enough money", 1, "" }, { PG_FIXES, "fixbest", "Keep the best mission result", 1, "" },
+    { PG_FIXES, "fixtime", "Game timing", 2, "Original|Like 30 fps|Like 60 fps" },      // timing.h
     { PG_EXTRA, "updates", "Check for updates", 1, "Off|On" },      // update.h; a slider, because the game has only so many pictures of boxes
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
     { PG_NAMES, "suit1", "Colour of player 1", 0, SUITWORDS }, { PG_NAMES, "suit2", "Colour of player 2", 0, SUITWORDS }, { PG_NAMES, "suit3", "Colour of player 3", 0, SUITWORDS }, { PG_NAMES, "suit4", "Colour of player 4", 0, SUITWORDS },      // his suit (suits.h) and everything written about him (names.h, ColourOf)

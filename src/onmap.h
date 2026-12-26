@@ -140,7 +140,8 @@ static float NameUp(u8* t, u32 at) {
 }
 
 static void __fastcall TextAnim(u8* t, void* e, u32 how, float* size, float* up, u32* colour) {
-    static int on = Ini("mapstack", 1);
+    static int may = Ini("mapstack", 1);
+    const bool on = may && Opt(O_APART);
     const u32 at = g_mapText;
     ((TextAnim_t)0x662C30)(t, 0, how, size, up, colour);
     if (on && g_n > 1) *up += NameUp(t, at);

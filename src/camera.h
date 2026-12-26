@@ -47,6 +47,26 @@ static u32 CamCopy(u8* buf, bool save) {
 
 static u8* CamGeom() { return *(u8**)(g_cam + 0x24); }
 
+// 47's camera when he plays alone: nothing is swapped then and g_cam stays empty
+static u8* SoloCam() {
+    u8* c = g_n == 1 && !g_cam && P[1].geom ? *(u8**)(P[1].geom + 0xB50) : 0;
+    return c && Readable(c, 0xD4) && *(u32*)c == 0x78C99C ? c : 0;
+}
+
+// Option "Field of view", as in the guide's port (fieldofviewsdl.cpp): only what 47 sees over his shoulder (camera mode 1) and
+// through his own eyes (2); scopes, binoculars, keyholes, closets and conversations set their own. The game's usual angle is 1.5
+// (86 degrees across the whole picture); the option says how wide that one becomes, and every other angle grows in proportion.
+static float FovBy(int who) {
+    static const float FOVS[] = { 0, 70, 80, 90, 95, 100, 105, 110 };
+    const int k = OptNum(O_FOV);
+    if (k < 1 || k > 7) return 1;
+    u8 *solo = SoloCam(), *c = solo ? solo : who < 1 || who > MAXP ? 0 : who == g_camOf ? g_cam : P[who].cam;
+    if (!c) return 1;
+    const int mode = *(int*)(c + 0xD0);
+    if (mode != 1 && mode != 2) return 1;
+    return tanf(FOVS[k] * 3.14159265f / 360) / tanf(.75f);
+}
+
 static void GetXf(u8* geom, float* x) { ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, x, x + 9); }
 
 static void SetXf(u8* geom, float* x) {
@@ -275,7 +295,7 @@ static void Spot(int v, float f, float rt, float up, float w, float h, float& nx
     // of two views only half of the picture is shown: measured on the whole, then on what is shown
     static int on = Ini("scopetags", 1);
     Player& p = P[v];
-    float half = tanf(Wider(p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f) / 2);
+    float half = tanf(Wider(p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f, v) / 2);
     const bool two = g_two && g_views == 2;
     float cutX = two && !Stacked() ? 2.0f : 1, cutY = Stacked() ? 2.0f : 1;
     w *= cutX;

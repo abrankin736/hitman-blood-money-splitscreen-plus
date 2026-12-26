@@ -14,7 +14,8 @@ static float g_planeP;
 
 static void __fastcall hPlanes(u8* c, void* e, float fov, float nr, float fr, int w, int h, float px) {
     oPlanes(c, e, fov, nr, fr, w, h, px);
-    if (g_cam && c == CamGeom()) {
+    u8* solo = SoloCam();
+    if (solo ? c == *(u8**)(solo + 0x24) : g_cam && c == CamGeom()) {
         g_planeW = w;
         g_planeH = h;
         g_planeP = px;

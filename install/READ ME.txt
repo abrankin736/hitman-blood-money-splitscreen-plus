@@ -74,7 +74,8 @@ Play
   - Left bumper: map, everybody has his own. Hold it to point at something
     for the others (player 1 on the keyboard: F or middle mouse button).
   - Options > Enhancements: things that also help with one player, and
-    under "Game fixes" repaired faults of the original game. Under
+    under "Game fixes" repaired faults of the original game. Each one can
+    be switched off. "Picture" has the field of view. Under
     "Controllers" (two or more players) there are look speed, vibration
     and your own buttons.
   - Options > Graphics > Render options > Screen resolution now lists every

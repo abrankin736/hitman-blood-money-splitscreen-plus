@@ -29,9 +29,112 @@ static bool __fastcall hLockPick(void* t, void* e, int type, u32* item) {
     return r;
 }
 
+// Bribes and a new identity after a mission: the price is only taken off as far as there is money (guide:
+// ZBribesNavigator::Click,
+// ZLevelLinking::IncMoney stops at 0), the notoriety goes down in full: with an empty account everything was free. Now the box
+// that costs too much is unticked and a line says why; the page stays open.
+typedef void(__fastcall* Bribes_t)(u8*, void*, int, int, void*);
+static Bribes_t oBribes;
+static DWORD g_poorAt;
+static int g_poorBy;
+
+static void __fastcall hBribes(u8* t, void* e, int event, int sub, void* gui) {
+    static const struct {
+        const char* name;
+        int price;
+    } ALL[] = { { "BribesCivi", 0x198 }, { "BribesPolice", 0x19C }, { "BribesIdentity", 0x1A0 } };
+
+    u8 *g = GameData(), *link = g + 0xA58, *prices = *(u8**)(g + 0x6984);
+    if (event == *(int*)(t + 0x6C) && Opt(O_FIXBRIBE) && prices) {
+        int left = *(int*)(link + 0x7C + *(u32*)(link + 0x5C0C) * 0x16F0);
+        bool poor = false;
+        for (auto& b : ALL) {
+            u8* box = ((u8 * (__fastcall*)(void*, void*, const char*))0x563CE0)(*(u8**)(g + 0xA1C), 0, b.name);
+            if (!box) continue;
+            u32* v = *(u32**)box;
+            // the game itself does not look whether the last one can be chosen at all
+            if ((b.price != 0x1A0 && !box[0xA0]) || !((int(__fastcall*)(void*, void*))v[0x38 / 4])(box, 0)) continue;
+            int cost = *(int*)(prices + b.price);
+            if (cost <= left) {
+                left -= cost;
+                continue;
+            }
+            Log("fix: '%s' costs %d, there is %d", b.name, cost, left);
+            poor = true;
+            g_poorBy = cost - left;
+            ((void(__fastcall*)(void*, void*, int))v[0x3C / 4])(box, 0, 0);  // value off
+            ((void(__fastcall*)(void*, void*))v[0x40 / 4])(box, 0);  // the others can be chosen again
+        }
+        if (poor) {
+            g_poorAt = GetTickCount() | 1;
+            return;
+        }
+    }
+    oBribes(t, 0, event, sub, gui);
+}
+
+static bool PoorShown() { return g_poorAt && GetTickCount() - g_poorAt < 5000; }
+
+static void PoorText(int W, int H) {
+    if (!PoorShown()) return;
+    char t[80];
+    sprintf_s(t, "Not enough money: $%d missing", g_poorBy);
+    float s = OvScale(H) * 1.2f;
+    OvLine(F_MENU, (W - OvWidth(F_MENU, t, s)) / 2, H * 0.08f, s, t, 0xFFFFFFFF);
+}
+
+// The best result of a mission (guide: ZHM3LevelControl, end of the mission; PC 0x6AF085). A mission played again replaces the
+// kept result if it earned more OR brought less notoriety; then the whole result of the worse run is kept, only with the better
+// money written into it. The page with the bribes writes the last run over it once more, always (0x6788A4). And "earned more" is
+// compared without a sign, so that a loss counts as a fortune (0x6AF099, ja; put right with timing.h's list).
+// Now: whichever earned more is kept as a whole, with the lower notoriety of the two.
+struct Result {
+    int v[0x43];
+};
+
+enum { R_LEVEL = 6, R_MONEY = 40, R_NOTOR = 57, R_TOTAL = 58, R_BRIBES = 60 };
+
+typedef void(__fastcall* PutResult_t)(u8*, void*, Result);
+
+static bool OldResult(u8* link, int level, Result& r) {
+    return ((bool(__fastcall*)(u8*, void*, int, Result*))0x6B0BD0)(link, 0, level, &r);
+}
+
+static void __fastcall hPutEnd(u8* link, void* e, Result now) {
+    Result old = {};
+    const bool again = link[0x1628 + *(u32*)(link + 0x5C0C) * 0x16F0] != 0;
+    if (Opt(O_FIXBEST) && again && OldResult(link, now.v[R_LEVEL], old)) {
+        const Result& run = *(Result*)0x9B2538;  // this run as it was; the game has already mixed the two in "now"
+        const bool better = run.v[R_MONEY] > old.v[R_MONEY];
+        now = better ? run : old;
+        now.v[R_NOTOR] = min(run.v[R_NOTOR], old.v[R_NOTOR]);
+        Log("fix: result of mission %d: before %d, now %d, the %s one is kept", now.v[R_LEVEL], old.v[R_MONEY], run.v[R_MONEY],
+            better ? "new" : "old");
+    }
+    ((PutResult_t)0x6B0C00)(link, 0, now);
+}
+
+static void __fastcall hPutBribes(u8* link, void* e, Result now) {
+    Result old = {};
+    if (Opt(O_FIXBEST) && OldResult(link, now.v[R_LEVEL], old)) {
+        const int total = now.v[R_TOTAL], bribes = now.v[R_BRIBES], low = min(now.v[R_NOTOR], old.v[R_NOTOR]);
+        if (old.v[R_MONEY] > now.v[R_MONEY]) now = old;
+        now.v[R_NOTOR] = low;
+        now.v[R_TOTAL] = total;  // how things stand, not how good the run was
+        now.v[R_BRIBES] = bribes;
+    }
+    ((PutResult_t)0x6B0C00)(link, 0, now);
+}
+
 static void FixHook() {
     static const u8 on[] = { 0xFF, 0x89, 0x48, 0x07, 0, 0 };
     bool a = Detour(0x526FA0, on, 6, (void*)hCollisionOn, (void**)&oCollisionOn),
          b = PatchCall(0x5B58C6, 0x6AF8F0, (void*)hLockPick);
     Log("fixes of the game: floor %s, lock pick %s", a ? "yes" : "NO", b ? "yes" : "NO");
+    static const u8 click[] = { 0x8B, 0x44, 0x24, 0x04, 0x8B, 0x51, 0x6C };
+    a = Detour(0x6786F0, click, 7, (void*)hBribes, (void**)&oBribes);
+    b = PatchCall(0x6AF0F1, 0x6B0C00, (void*)hPutEnd) && PatchCall(0x6788A4, 0x6B0C00, (void*)hPutBribes);
+    Log("fixes of the game: bribes %s, best result %s", a ? "yes" : "NO", b ? "yes" : "NO");
+    TimingHook();
+    BodiesHook();
 }

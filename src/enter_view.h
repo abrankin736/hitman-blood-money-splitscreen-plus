@@ -25,10 +25,10 @@ static void TieView(int side) {
 
 static bool Stacked() { return g_two && g_views == 2 && OptNum(O_LAYOUT) == 1; }
 
-static void WideView(bool in) {
+static void WideView(bool in, int who = 0) {
     static float was;
     static u8* of;
-    u8* c = g_cam ? CamGeom() : 0;
+    u8 *solo = SoloCam(), *c = solo ? *(u8**)(solo + 0x24) : g_cam ? CamGeom() : 0;
     if (of && !in) {
         *(float*)(of + 0x40) = was;
         *(u32*)(of + 0x2C) |= 2;
@@ -36,7 +36,7 @@ static void WideView(bool in) {
     }
     if (!in || !c) return;
     float& a = *(float*)(c + 0x40);
-    float to = Wider(a);
+    float to = Wider(a, who);
     if (to == a) return;
     was = a;
     of = c;
@@ -111,7 +111,7 @@ static void EnterView(int side) {
     CamRecord(side);
     LodView(side);
     ColourView(side);
-    WideView(true);
+    WideView(true, side);
     ViewPlanes();
     PipView(side);
     if (MaskView(side) && g_shot)
@@ -158,3 +158,18 @@ static void LeaveView() {
 // everybody has his own switch.
 // whose view is being drawn (0 = none; one full view, as while a menu is open, is the base player's)
 static int Viewer() { return g_side ? g_side : g_pass ? g_base : 0; }
+
+// one player: nothing is swapped, only the wider picture (option "Field of view")
+static void SoloView(bool in) {
+    static bool wide;
+    if (in) {
+        if (FovBy(1) == 1) return;
+        wide = true;
+        WideView(true, 1);
+    } else {
+        if (!wide) return;
+        wide = false;
+        WideView(false);
+    }
+    if (u8* c = SoloCam()) Planes(*(u8**)(c + 0x24));
+}

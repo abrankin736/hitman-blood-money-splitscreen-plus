@@ -1043,7 +1043,20 @@ Left: View and Menu pressed a moment apart may open the pause menu first (needs 
 |---|---|---|
 | Collision stays off after a broken off climb through a window: 47 falls through the floor | 0x526FA0 | fixed (`fixes.h`), not run |
 | Best lock pick ignored by whoever owns the cheaper upgrade | 0x5B58D5 | fixed, not run |
-| A replay with less notoriety but a worse rating replaces the record; expenses above income count as four billion | 0x6AF099 | proposed: writes into the profile |
-| Bribes can be bought without the money | 0x6786F0 | proposed |
-| **Timing by frames instead of time:** disguises are seen through half as fast at 60 pictures a second as at 30 (0x5BD19C), locks open faster (0x60EEB4), guards calm down faster (0x63DF7C), aim follows a moving 47 closer (0x5EB80B), thrown things fly farther (0x60E510), falling things hurt less (0x5BAAC0) | | proposed: changes how hard the game is |
+| A replay with less notoriety but a worse rating replaces the record; expenses above income count as four billion | 0x6AF099, 0x6788A4 | see below |
+| Bribes can be bought without the money | 0x6786F0 | see below |
+| **Timing by frames instead of time:** disguises are seen through half as fast at 60 pictures a second as at 30 (0x5BD19C), locks open faster (0x60EEB4), guards calm down faster (0x63DF7C), aim follows a moving 47 closer (0x5EB80B), thrown things fly farther (0x60E510), falling things hurt less (0x5BAAC0) | | see below |
 | Event music lost after walking through a bar in M06; dead people moan; blood stays on changed clothes | guide only | not checked in the PC program |
+
+**Then built as options (owner: "add options to fix it"; written and compiled on 26 December, NOT run yet):**
+
+| Option (key) | How | Look at when testing |
+|---|---|---|
+| Game timing (`fixtime`; `timing.h`) | eight places in the program get numbers of ours, worked out once a frame from its length (the ninth in the list belongs to the next but one row), lock and falling things have a function of their own; "Original" puts the game's bytes back. At exactly the chosen rate nothing differs | log line "timing: 9 of 9 places"; disguise, lock and throw at 30 and at 60 |
+| Bribes need enough money (`fixbribe`; `fixes.h`) | before the page takes the money, a box that costs too much is unticked, a line says how much is missing, the page stays open | bribe page with an empty account: `fix: 'BribesPolice' costs ...` |
+| Keep the best mission result (`fixbest`; `fixes.h`) | the run with the higher earnings is kept as a whole, with the lower notoriety of both. The bribe page writes the last run over the record once more (0x6788A4), so it had to be put right there too | replay a mission worse, look at the profile. **Back up the profile first** |
+| Field of view (`fov`; `FovBy` in `camera.h`) | camera modes 1 (over the shoulder) and 2 (own eyes) only, together with the planes that decide what is drawn; also with one player (`SoloView`) | edges of the picture: missing walls; arms in first person |
+| Bodies falling at once (`bodies`; `ragdolls.h`) | the PC version has 12, not 4 as on the console (0x7FD5C8). Up to 20 of ours are lent out once those are in use | big fight, log "bodies: 13 fall at once"; next level; save and load |
+| Keep names apart (`apart`; `TagsApart` in `names.h`) | the lower name stays, whoever overlaps moves up a line. Tried outside the game with 200,000 random groups | four players close together |
+
+A save made while more than 12 bodies are falling would crash the game WITHOUT the mod (it does not check whether it got one, 0x470DDE). Very rare: they only count until they lie still.

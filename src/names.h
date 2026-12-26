@@ -263,6 +263,39 @@ static bool InvOpen(int i);
 
 static bool TagsOn() { return g_n > 1 && Opt(O_TAGS) && g_frame - g_lastUpd <= 3; }
 
+struct Tag {
+    float x, y, w;
+    int i;
+    DWORD a;
+    char t[40];
+};
+
+// Names of players who stand close together lay on top of each other (wish of the owner; on the map: NameUp, onmap.h). The lower
+// one stays, whatever it covers moves up by a line. Who is above only changes when one is clearly higher than the other, so
+// that nothing flickers.
+static void TagsApart(Tag* g, int n, int v, float line) {
+    static bool above[MAXP + 1][MAXP + 1][MAXP + 1];
+    auto& up = above[v];
+    for (int a = 0; a < n; a++)
+        for (int b = 0; b < a; b++) {
+            float d = g[b].y - g[a].y;  // downwards on the screen
+            bool& it = up[g[a].i][g[b].i];
+            if (d > line / 2) it = true;
+            if (d < -line / 2) it = false;
+            up[g[b].i][g[a].i] = !it;
+        }
+    // from the lowest up
+    for (int a = 1; a < n; a++)
+        for (int b = a; b > 0 && up[g[b - 1].i][g[b].i]; b--) {
+            Tag s = g[b];
+            g[b] = g[b - 1], g[b - 1] = s;
+        }
+    for (int a = 1; a < n; a++)
+        for (int again = 0; again < n; again++)
+            for (int b = 0; b < a; b++)
+                if (g[a].x < g[b].x + g[b].w && g[b].x < g[a].x + g[a].w && fabsf(g[a].y - g[b].y) < line) g[a].y = g[b].y - line;
+}
+
 static void TagsText(int W, int H) {
     if (!TagsOn() || !g_two) return;
     float s = OvScale(H) * 0.85f;
@@ -270,6 +303,8 @@ static void TagsText(int W, int H) {
         if (InvOpen(v) || HasMap(v) || Watching(v) || !HudTop(v)) continue;
         RECT r = PartOf(v, W, H);
         float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top), *c = CamXf(v);
+        Tag tag[MAXP];
+        int n = 0;
         for (int i = 1; i <= g_n; i++)
             if (i != v) {
                 float p[3], d[3], f, rt, up;
@@ -281,17 +316,22 @@ static void TagsText(int W, int H) {
                 Spot(v, f, rt, up, w, h, nx, ny);
                 if (fabsf(nx) > 0.95f || fabsf(ny) > 0.93f) continue;
                 float far_ = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) / 100;
-                char t[40];
+                Tag& g = tag[n++];
                 if (far_ > 12)
-                    sprintf_s(t, "%s  %.0f m", Who(i), far_);
+                    sprintf_s(g.t, "%s  %.0f m", Who(i), far_);
                 else
-                    strcpy_s(t, Who(i));
-                float tw = OvWidth(F_MENU, t, s),
-                      x = max(r.left + 4 * s, min(r.right - tw - 4 * s, r.left + w / 2 + nx / 2 * w - tw / 2)),
-                      y = r.top + h / 2 - ny / 2 * h - 8 * s;
-                DWORD a = far_ < 15 ? 235 : far_ < 60 ? (DWORD)(235 - (far_ - 15) * 2.4f) : 127;
-                OvLine(F_MENU, x + s, y + s, s, t, a / 2 << 24);
-                OvLine(F_MENU, x, y, s, t, (ColourOf(i) & 0xFFFFFF) | a << 24);
+                    strcpy_s(g.t, Who(i));
+                g.i = i;
+                g.w = OvWidth(F_MENU, g.t, s);
+                g.x = max(r.left + 4 * s, min(r.right - g.w - 4 * s, r.left + w / 2 + nx / 2 * w - g.w / 2));
+                g.y = r.top + h / 2 - ny / 2 * h - 8 * s;
+                g.a = far_ < 15 ? 235 : far_ < 60 ? (DWORD)(235 - (far_ - 15) * 2.4f) : 127;
             }
+        if (Opt(O_APART)) TagsApart(tag, n, v, 17 * s);
+        for (int k = 0; k < n; k++) {
+            Tag& g = tag[k];
+            OvLine(F_MENU, g.x + s, g.y + s, s, g.t, g.a / 2 << 24);
+            OvLine(F_MENU, g.x, g.y, s, g.t, (ColourOf(g.i) & 0xFFFFFF) | g.a << 24);
+        }
     }
 }

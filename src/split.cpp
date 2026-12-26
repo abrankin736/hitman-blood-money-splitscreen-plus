@@ -91,6 +91,8 @@
 #include "point.h"            // pointing at things
 #include "onmap.h"            // everybody on the map
 #include "update.h"           // is there a newer version?
+#include "timing.h"           // the same timing at every frame rate
+#include "ragdolls.h"         // more bodies that fall by themselves
 #include "fixes.h"            // faults of the original game put right
 #include "menu.h"             // our options in the game's own menus
 

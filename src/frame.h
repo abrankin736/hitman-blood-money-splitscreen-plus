@@ -56,6 +56,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     LeapFrame();
     StoodFrame();
     NotorFrame();
+    TimingFrame();
     SleepFrame();
     SwapWatch();
     SwapAtStart();
