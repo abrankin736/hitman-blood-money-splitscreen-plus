@@ -152,7 +152,7 @@ All rules in detail: [docs/CONTRACTS.md](docs/CONTRACTS.md).
 | What | What to do |
 |---|---|
 | All controllers move player 1 | switch Steam Input off for this game (Install, step 3) |
-| Another mod already uses `dinput8.dll` | nothing to do: the installer then puts this one in as `dsound.dll` or `winmm.dll`, and both can stay. A `d3d9.dll` of another mod is left alone too |
+| Another mod already uses `dinput8.dll` | nothing to do: the installer then puts this one in as `dsound.dll` or `winmm.dll`, and both can stay. If you add such a mod later, let it replace the file and run the installer again. A `d3d9.dll` of another mod is left alone too |
 | The game does not start after installing | update the graphics driver, or delete `d3d9.dll` from the game's folder: the mod works without it, only slower |
 | Text is too small | Options > Enhancements > Menu size and In-game display size |
 | Somebody is stuck or fell off the map | both sticks pressed in for a second, or F9 |

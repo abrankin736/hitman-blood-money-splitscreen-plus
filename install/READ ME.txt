@@ -107,5 +107,7 @@ screen works without it, only slower.
 Which version you have: bottom right on the pages Split screen, Contracts
 and Enhancements in the options.
 Other mods: if one already uses the file "dinput8.dll", this mod is put
-in as "dsound.dll" or "winmm.dll" by itself, and both can stay.
+in as "dsound.dll" or "winmm.dll" by itself, and both can stay. If you
+add such a mod later, let it replace the file and run "Install split
+screen.bat" again.
 Uses SDL 3 and DXVK, see the licences in the folder "files".

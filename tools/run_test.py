@@ -32,6 +32,14 @@ def wins():
             r.append((c.value, t.value, x.value))
         return True
     u.EnumWindows(cb, 0); return r
+def front_now():
+    @C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+    def cb(w, _):
+        q = W.DWORD(); u.GetWindowThreadProcessId(w, C.byref(q))
+        if q.value == p.pid and u.IsWindowVisible(w): u.keybd_event(0x12, 0, 0, 0); u.keybd_event(0x12, 0, 2, 0); u.SetForegroundWindow(w); return False
+        return True
+    u.EnumWindows(cb, 0)
+loaded = None
 try:
     late = None      # the seconds are meant for a start of about 30 s; when the PC is busy the game needs a minute, and the run gets that much longer
     while p.poll() is None and time.time() - t0 < secs + (90 if late is None else late):
@@ -43,6 +51,10 @@ try:
         try:
             log = open(game + r'\splitscreen.log', errors='replace').read()
             if late is None and 'level change: loaded' in log: late = max(0, time.time() - t0 - 32)
+            # a game that loses the front while it loads never draws its first picture until it has it again (runs foc_old, foc_new; the mod before these changes does the same), and only from then on it runs in the background too: so it is brought to the front once it waits for that
+            if 'level change: loaded' in log and 'first swap chain present' not in log and not fr:
+                loaded = loaded or time.time()
+                if time.time() - loaded > 6: print('%.1fs waits for its window: brought to the front' % (time.time() - t0)); front_now(); late = max(late, time.time() - t0 - 24); loaded = time.time()
             if 'DONE' in log: time.sleep(.5); print('got all shots at %.1fs' % (time.time() - t0)); break
         except OSError: pass
         time.sleep(.2)

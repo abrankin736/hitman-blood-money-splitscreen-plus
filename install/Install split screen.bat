@@ -41,7 +41,9 @@ if (Test-Path -LiteralPath $saves) {
 foreach ($f in 'dinput8.dll', 'dsound.dll', 'winmm.dll') { if ($f -ne $as -and $known[$f] -and (Test-Path -LiteralPath (Join-Path $game $f)) -and -not (Is-Foreign $f)) { Remove-Item -LiteralPath (Join-Path $game $f) } }      # from an earlier version, under another name
 $new = foreach ($f in $put.Keys) { $to = Join-Path $game $put[$f]; Copy-Item -LiteralPath (Join-Path $from $f) -Destination $to -Force; '{0}|{1}' -f $put[$f], (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash }
 Set-Content -LiteralPath $list -Value $new -Encoding ASCII
-if ($as -ne 'dinput8.dll') { Write-Host "Another mod uses dinput8.dll, so this one was put in as $as. Both can stay." }
+Write-Host ''
+if ($as -eq 'dinput8.dll') { Write-Host 'The mod is in the game folder as dinput8.dll.' } else { Write-Host "Another mod uses dinput8.dll, so this one was put in as $as. Both can stay." }
+Write-Host 'It works as dinput8.dll, dsound.dll or winmm.dll. If you add another mod later that needs the same file name, let it replace the file and run this installer again: it then takes a free name by itself.'
 if (-not $put.Contains('d3d9.dll')) { Write-Host 'Another mod uses d3d9.dll. It was left alone, so DXVK is not used (the game may run slower with several players).' }
 Write-Host ''; Write-Host 'Done. Start the game from Steam as always.' -ForegroundColor Green
 Write-Host 'Number of players, names, controllers and everything else: Options, Split screen (main menu or pause menu).'
