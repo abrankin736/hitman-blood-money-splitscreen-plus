@@ -3,7 +3,7 @@
 Every problem or wish that came up while playing, with its number and where it stands, newest first.
 
 - **Open**: not solved, or solved without proof that it was the same fault.
-- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **25 December, 13:24**.
+- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **26 December, 13:53**.
 
 Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, section 5.
 
@@ -27,6 +27,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Asked | What | Where it stands |
 |---|---|---|---|
+| 73 | 26 Dec | (found while taking pictures) The tie of a red suit looks pale pink, in the shade almost white | Not a fault of the display: the tie takes the colour of the name, which is lighter than the suit so that it can be read, and it keeps its light in the shade (`suits.h`, `tielight`). Seen in M05. Better: the colour of the suit itself, a little lighter |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
 

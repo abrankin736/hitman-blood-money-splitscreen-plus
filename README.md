@@ -2,6 +2,8 @@
 
 Play Hitman: Blood Money with up to 4 players on one PC. Everybody is a 47 of his own, with his own view, camera, controller, map and inventory, in one running copy of the game.
 
+![Four players in A New Life, each in his own quarter of the screen](docs/pictures/four-players.jpg)
+
 - **Every mission** for 1 to 4 players, with guards that treat each player as the original treats its one 47
 - **Contracts**, a competitive mode: a random target, a given method, and an escape the others try to stop
 - **Enhancements** that also help when you play alone: every screen resolution, menus and display that grow with it, inventory without pausing, and more
@@ -53,6 +55,12 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 
 ## Options
 
+The mod adds three pages to the game's own Options menu.
+
+| The page "Split screen" | A colour for every player |
+|---|---|
+| ![Options page](docs/pictures/options.jpg) | ![Panel with 24 suit colours](docs/pictures/suit-colours.jpg) |
+
 ### Split screen
 
 | Option | At first | What it does |
@@ -70,6 +78,10 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 | Screen with 2 players | Side by side | or "Top and bottom" |
 | Empty view with 3 players | Live map | the fourth quarter shows the map with everybody on it, or stays black |
 | Names and colours | | a page of its own: a name and one of 24 colours for everybody. The colour is that of the suit, the tie and the name over the head, on the map and on the results page |
+
+| Three players: the live map fills the empty quarter | The inventory opens in your own view, the others play on |
+|---|---|
+| ![Three players and a map with all of them on it](docs/pictures/three-players-live-map.jpg) | ![Inventory list of player 1](docs/pictures/inventory.jpg) |
 
 ### Contracts
 
@@ -114,6 +126,8 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 - **The results page** has a column for each player and one rating for the team.
 
 ## Contracts
+
+![Two players side by side get a new target and the method](docs/pictures/contracts-two-players.jpg)
 
 For 2 to 4 players, in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond. The target has to die in the way shown on the screen, and everybody gets the tool for it.
 

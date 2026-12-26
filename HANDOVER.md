@@ -78,7 +78,7 @@ Good to know when testing (Git Bash):
 
 ## 5. Open
 
-Every report with its number is in `docs/REPORTS.md`. The newest package is of 25 December, 13:24 (tag `package-2026-12-25-1324`); the players have not reported on it yet.
+Every report with its number is in `docs/REPORTS.md`. The newest package is of 26 December, 13:53 (tag `package-2026-12-26-1353`), the first release on GitHub; the players have not reported on it yet. Tags of releases hold the time of the build, older `package-*` tags the time of packing.
 
 1. **Crashes after a restart or the end of a level (23, 61, 63).** One crash at a restart was caught here on 25 December and fixed (`bigblock.h`; notes, last section). It fits these reports, but it is not proven to be the same.
    Needed from the other PC: folders "crash reports" and "older logs", `splitscreen.log`. Look for `CRASH at 0044d29e` or `NOT THERE` first; another address is another fault.
