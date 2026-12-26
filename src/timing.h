@@ -1,19 +1,22 @@
 // The same timing at every frame rate.
 
 // Some things of the original count frames instead of time. The faster the PC, the slower a disguise is seen through, the sooner
-// a lock gives way and a guard calms down, and the shorter a throw. Option "Game timing" (Game fixes): these things run as they
+// a lock gives way and a guard calms down, and the farther a throw goes. Option "Game timing" (Game fixes): these things run as
+// they
 // do at 30 or at 60 frames a second, whatever the PC manages. At exactly that rate nothing is different from the original. The
 // places, each one read in the PC program:
 //   0x5BD197  clothes checked ten times a second, but with the length of one frame as the step
 //   0x60EECD  picking a lock: one try per frame
 //   0x63DF7C  a guard's alarm fades by 0.0002 per frame
 //   0x5EB82D  where guards aim follows a running 47 by a fifth per frame
-//   0x60E510  the force of a throw contains the length of a frame
+//   0x60E513  a throw: how far the thing moves in its first frame, 30 * length + 0.125. The 0.125 is there however short the
+//             frame is, so as a speed it is 30 + 0.125 * frames a second: 34 at 30, 37.5 at 60, 48 at 144 (the guide measured
+//             the Steam version at 144 and found just that). Here (30 + 0.125 * rate) * length, and nothing is added
 //   0x5F7472  how dark it is around 47 is followed by a tenth per frame (0x5F7539: the same for his noise and posture)
 //   0x5BA8F0  things that fall hurt by the distance they moved in one frame
 // "Original" puts the game's own bytes back.
 // frames: how many frames at the chosen rate the last one was worth
-static float g_tick = 1 / 60.0f, g_throwBy = .5f, g_calm = .9998f, g_aimBy = .2f, g_darkBy = .1f, g_frames = 1;
+static float g_tick = 1 / 60.0f, g_throwBy = 37.5f, g_nothing = 0, g_calm = .9998f, g_aimBy = .2f, g_darkBy = .1f, g_frames = 1;
 static int g_rate;  // 0: as the game does it
 
 struct Site {
@@ -21,7 +24,8 @@ struct Site {
     int n;
     u8 was[9];
     float* by;  // which number of ours
-    int kind;  // what stands there now: 0 = fld (then room is filled up), 1 = fmul, 2 = not a number: ja becomes jg (fixes.h)
+    // what stands there now: 0 = fld (then room is filled up), 1 = fmul, 2 = not a number: ja becomes jg (fixes.h), 3 = fadd
+    int kind;
     bool ok, on;
 };
 
@@ -31,7 +35,8 @@ static Site g_site[] = {
     { 0x5EB82D, 6, { 0xD8, 0x0D, 0xE8, 0xFE, 0x75, 0x00 }, &g_aimBy, 1 },
     { 0x5EB843, 6, { 0xD8, 0x0D, 0xE8, 0xFE, 0x75, 0x00 }, &g_aimBy, 1 },
     { 0x5EB852, 6, { 0xD8, 0x0D, 0xE8, 0xFE, 0x75, 0x00 }, &g_aimBy, 1 },
-    { 0x60E510, 9, { 0xD9, 0x41, 0x50, 0xD8, 0x0D, 0x10, 0x88, 0x76, 0x00 }, &g_throwBy, 0 },
+    { 0x60E513, 6, { 0xD8, 0x0D, 0x10, 0x88, 0x76, 0x00 }, &g_throwBy, 1 },
+    { 0x60E51E, 6, { 0xD8, 0x05, 0x38, 0x8A, 0x76, 0x00 }, &g_nothing, 3 },
     { 0x5F7472, 6, { 0xD8, 0x0D, 0x30, 0x5E, 0x75, 0x00 }, &g_darkBy, 1 },
     { 0x5F7539, 6, { 0xD8, 0x0D, 0x30, 0x5E, 0x75, 0x00 }, &g_darkBy, 1 },
     { 0x6AF099, 2, { 0x77, 0x04 }, 0, 2 },
@@ -46,7 +51,7 @@ static void SiteTo(Site& s, bool on) {
     else if (on) {
         memset(b, 0x90, sizeof b);
         b[0] = s.kind ? 0xD8 : 0xD9;
-        b[1] = s.kind ? 0x0D : 0x05;
+        b[1] = s.kind == 1 ? 0x0D : 0x05;
         *(u32*)(b + 2) = (u32)s.by;
     }
     DWORD o;
@@ -66,7 +71,7 @@ static void TimingFrame() {  // once a frame
     if (!(dt >= 0)) dt = 0;
     g_frames = min(4.0f, dt * g_rate);
     g_tick = 1.0f / g_rate;
-    g_throwBy = 30.0f / g_rate;
+    g_throwBy = 30 + .125f * g_rate;
     g_calm = powf(.9998f, g_frames);
     g_aimBy = 1 - powf(.8f, g_frames);
     g_darkBy = 1 - powf(.9f, g_frames);
