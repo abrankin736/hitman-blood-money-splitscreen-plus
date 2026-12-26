@@ -91,6 +91,7 @@
 #include "point.h"            // pointing at things
 #include "onmap.h"            // everybody on the map
 #include "update.h"           // is there a newer version?
+#include "fixes.h"            // faults of the original game put right
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

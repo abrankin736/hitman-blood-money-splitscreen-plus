@@ -30,9 +30,9 @@ Play
   - When a mission starts and somebody has no controller yet, the game asks
     for it by itself ("Assign at mission start" switches that off).
   - A cutscene in the middle of a mission plays only for the player who
-    sets it off (Options > Split screen).
+    sets it off (Options > Split screen > Views).
   - Red, smeared picture while somebody is dying: Options > Enhancements >
-    "Red death screen" switches it off.
+    Picture > "Red death screen" switches it off.
   - Options > Contracts, for 2 to 4 players. Everybody gets the same random
     target and the method to use. Whoever makes the kill is marked and has
     to reach the exit; from then on the others can shoot him. Escaping
@@ -68,17 +68,19 @@ Play
     colour for the suit of each player. With two or more players
     each tie has the colour of the suit. "Show names on the map" is
     there too.
-  - Options > Split screen > "Mission fails": if anyone dies, or only if
+  - Options > Split screen > Team rules > "Mission fails": if anyone dies, or only if
     everyone dies. Then the dead watch the others.
   - Your rank so far is shown above your health.
   - Left bumper: map, everybody has his own. Hold it to point at something
     for the others (player 1 on the keyboard: F or middle mouse button).
-  - Options > Enhancements: things that also help with one player. Under
-    "Controllers" there are look speed, vibration and your own buttons.
+  - Options > Enhancements: things that also help with one player, and
+    under "Game fixes" repaired faults of the original game. Under
+    "Controllers" (two or more players) there are look speed, vibration
+    and your own buttons.
   - Options > Graphics > Render options > Screen resolution now lists every
     size your screen can do. Choose a high one: with four players everybody
     has a quarter of the screen. Menus and display grow with it. Still too
-    small? Enhancements > Menu size and In-game display size > Large or
+    small? Enhancements > Menus and display > both sizes > Large or
     Largest. "Original" is the size the game had.
 
 Update

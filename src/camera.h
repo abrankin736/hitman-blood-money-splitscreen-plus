@@ -398,6 +398,17 @@ static void Syringes(int was, int who) {
     memcpy(at, g_syringe[who], 12);
 }
 
+// for a save, and back: the level itself only holds those of whoever's turn it is (saves.h, always player 1)
+static void SyringesKeep(int i, u32* to) {
+    u8* lc = *(u8**)(GameData() + 0xA48);
+    if (lc) memcpy(to, i == g_player || lc != g_syringeOf ? (u32*)(lc + 0x2FC) : g_syringe[i], 12);
+}
+
+static void SyringesBack(const u32* from) {  // his turn
+    u8* lc = *(u8**)(GameData() + 0xA48);
+    if (lc && lc == g_syringeOf) memcpy(lc + 0x2FC, from, 12);
+}
+
 // how many people he has put to sleep with a syringe
 static int Drugged(int i) {
     u8* lc = *(u8**)(GameData() + 0xA48);

@@ -6,7 +6,7 @@ Play Hitman: Blood Money with up to 4 players on one PC. Everybody is a 47 of hi
 
 - **Every mission** for 1 to 4 players, with guards that treat each player as the original treats its one 47
 - **Contracts**, a competitive mode: a random target, a given method, and an escape the others try to stop
-- **Enhancements** that also help when you play alone: every screen resolution, menus and display that grow with it, inventory without pausing, and more
+- **Enhancements** that also help when you play alone: every screen resolution, menus and display that grow with it, repaired faults of the original game, and more
 
 No networking. The game's own files are not changed, and you need your own copy of the game.
 
@@ -55,7 +55,7 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 
 ## Options
 
-The mod adds three pages to the game's own Options menu.
+The mod adds three pages to the game's own Options menu, each with smaller pages below it.
 
 | The page "Split screen" | A colour for every player |
 |---|---|
@@ -67,6 +67,14 @@ The mod adds three pages to the game's own Options menu.
 |---|---|---|
 | Players (needs restart) | 4 | 1 to 4, from the next start of a mission |
 | Player 1 controls | Keyboard and mouse | or a controller; then player 1 presses a button first |
+| Names and colours | | a page of its own: a name and one of 24 colours for everybody. The colour is that of the suit, the tie and the name over the head, on the map and on the results page. Names over the heads and on the map can be switched off |
+
+"Player statistics" shows what everybody has done in all missions so far. "Controllers" is the same page as under Enhancements.
+
+**Team rules**
+
+| Option | At first | What it does |
+|---|---|---|
 | Revives per player | Unlimited | how often each player can be revived in one mission. To revive, stand beside the player and press or hold the action button |
 | Mission fails | If anyone dies | or "If everyone dies": the dead watch the others, the action button switches between them |
 | Slow motion when down | off | as in the game with one player; it slows everybody down |
@@ -74,10 +82,14 @@ The mod adds three pages to the game's own Options menu.
 | Friendly fire | on | off: the others' shots and explosions do nothing to a player; his own bomb still does |
 | One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split up | on | guards who fight spread over the players |
+
+**Views**
+
+| Option | At first | What it does |
+|---|---|---|
 | Cutscenes only for one player | on | a scene in the middle of a mission plays only for whoever sets it off. Scenes at the start and the end are for everybody |
 | Screen with 2 players | Side by side | or "Top and bottom" |
 | Empty view with 3 players | Live map | the fourth quarter shows the map with everybody on it, or stays black |
-| Names and colours | | a page of its own: a name and one of 24 colours for everybody. The colour is that of the suit, the tie and the name over the head, on the map and on the results page. Names over the heads and on the map can be switched off |
 
 | Three players: the live map fills the empty quarter | The inventory opens in your own view, the others play on |
 |---|---|
@@ -91,29 +103,59 @@ The mod adds three pages to the game's own Options menu.
 | Type | Kill and escape | or First to kill, or Elusive target |
 | Points to win | 5 | 1 to 20 |
 | Keep the map | off | only for First to kill: no restart of the map between two targets |
-| Any method after | 5 minutes | 1 to 20 minutes |
 | Wrong method costs a point | off | otherwise it only gives no point |
 | Show last seen (Elusive target) | off | tells in which part of the map the target was last seen, renewed once a minute |
 | Own target for each player | off | everybody hunts somebody else, with a method of their own |
 | Random starting places | off | everybody starts somewhere else, outside the guarded areas |
-| Allowed methods | all | a page of its own with the eight ways |
+
+**Allowed methods**
+
+| Option | At first | What it does |
+|---|---|---|
+| The eight methods | all on | which ways of killing can be asked for |
+| Any method after | 5 minutes | 1 to 20 minutes |
 
 ### Enhancements
 
 | Option | At first | What it does |
 |---|---|---|
-| Inventory without pausing | on | a list in your own part of the screen; the others play on |
-| Skip cutscenes | off | |
-| Controllers | | a page of its own: vibration, look speed, inverted look and other buttons, for each player |
-| Red death screen | on | off: no red, smeared picture while a player goes down |
+| Check for updates | on | asks GitHub once at the start of the game whether there is a newer version, and says so in the main menu. Nothing is downloaded, nothing about you is sent |
+
+**Picture**
+
+| Option | At first | What it does |
+|---|---|---|
 | Simpler shadows | off | faster: with three or four views bodies cast no shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | faster: the game's simpler models are taken from a shorter distance in small views |
 | Sharp distant surfaces | on | floors and walls stay sharp far away. The game can do it but leaves it switched off |
 | More blood marks | off | about twice as many stay |
+| Red death screen | on | off: no red, smeared picture while a player goes down |
+
+**Menus and display**
+
+| Option | At first | What it does |
+|---|---|---|
 | Show current rank | on | the rank so far, by the game's own rule, above each player's health |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
-| Check for updates | on | asks GitHub once at the start of the game whether there is a newer version, and says so in the main menu. Nothing is downloaded, nothing about you is sent |
+
+**Gameplay**
+
+| Option | At first | What it does |
+|---|---|---|
+| Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
+| Skip cutscenes | off | |
+
+**Game fixes** (faults of the original game)
+
+| Option | At first | What it does |
+|---|---|---|
+| No falling through floors | on | a climb through a window that is broken off could leave 47 without collision for the rest of the mission |
+| Best lock pick works | on | the best lock pick did nothing for whoever had bought the cheaper one before |
+
+**Controllers**
+
+Vibration for each player and giving out the controllers anew, with two pages below it: "Controller buttons" and "Look settings" (speed, inverted look). They count with two or more players; alone, the game reads its own controls.
 
 **Resolutions:** Graphics > Render options > Screen resolution lists every size your graphics driver offers. The game alone only knows 16 sizes from 2006.
 
@@ -154,7 +196,7 @@ All rules in detail: [docs/CONTRACTS.md](docs/CONTRACTS.md).
 | All controllers move player 1 | switch Steam Input off for this game (Install, step 3) |
 | Another mod already uses `dinput8.dll` | nothing to do: the installer then puts this one in as `dsound.dll` or `winmm.dll`, and both can stay. If you add such a mod later, let it replace the file and run the installer again. A `d3d9.dll` of another mod is left alone too |
 | The game does not start after installing | update the graphics driver, or delete `d3d9.dll` from the game's folder: the mod works without it, only slower |
-| Text is too small | Options > Enhancements > Menu size and In-game display size |
+| Text is too small | Options > Enhancements > Menus and display > Menu size and In-game display size |
 | Somebody is stuck or fell off the map | both sticks pressed in for a second, or F9 |
 | The game crashes, or something is wrong | see below |
 

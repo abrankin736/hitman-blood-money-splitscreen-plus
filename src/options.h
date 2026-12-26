@@ -1,23 +1,29 @@
-// What the players can switch on and off themselves, on three pages of the game's own Options menu (menu.h). Kept in options.ini
+// What the players can switch on and off themselves, on pages of the game's own Options menu (menu.h). Kept in options.ini
 // beside the dll, because splitscreen.ini is written anew by every test run; a test can force one with its key in
 // splitscreen.ini.
 // steps: empty = a box to tick; * = something that is done when it is chosen (a name to type); otherwise a slider with a word for
 // every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the
 // place in the list.
-enum { PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_WAYS, PG_PADS, PG_BUTTONS, PG_LOOK, PG_N };
+enum {
+    PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
+    PG_BUTTONS, PG_LOOK, PG_N
+};
 
-static const char* const PAGE[PG_N] = { "Split screen",    "Contracts",   "Enhancements",       "Names and colours",
-                                        "Allowed methods", "Controllers", "Controller buttons", "Look settings" };
-// opened from which page (-1: from the game's own options). At most eight boxes on one page is what was tried: the game has only
-// so many pictures of them (menu.h, hPicture)
-static const int UNDER[PG_N] = { -1, -1, -1, PG_SPLIT, PG_RACE, PG_EXTRA, PG_PADS, PG_PADS };
+static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",    "Enhancements",    "Names and colours",
+                                        "Team rules",         "Views",        "Allowed methods", "Picture",
+                                        "Menus and display",  "Gameplay",     "Game fixes",      "Controllers",
+                                        "Controller buttons", "Look settings" };
+// opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
+// page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
+static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,
+                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
     O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN,
     O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART,
-    O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT,
-    O_SUITLAST = O_SUIT + 3, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
+    O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FIXFLOOR, O_FIXPICK, O_UPDATE, O_NAME, O_NAMELAST =
+    O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -30,42 +36,43 @@ static void NameStart(int i), NamesLoad(), BtnLoad();  // names.h: whose name is
 static struct Option { int page; const char *key, *text; int on; const char* steps; } g_opt[O_N] = {
     { PG_SPLIT, "players", "Players (needs restart)", 4, "1|2|3|4" },
     { PG_SPLIT, "pad1", "Player 1 controls", 0, "Keyboard and mouse|Controller" },
-    { PG_SPLIT, "revive", "Revives per player", 1, "None|Unlimited|One|Two|Three|Five" },      // the value is the place in the list (REVIVES, dying.h); 1 was "on" when it was a box
-    { PG_SPLIT, "fails", "Mission fails", 0, "If anyone dies|If everyone dies" },      // the dead watch the others (dying.h, WatchFrame)
-    { PG_SPLIT, "slowmo", "Slow motion when down", 0, "" },
-    { PG_SPLIT, "together", "All players needed at exit", 0, "" },
-    { PG_SPLIT, "hurt", "Friendly fire", 1, "" },
-    { PG_SPLIT, "warn", "One warning guard per player", 1, "" },
-    { PG_SPLIT, "share", "Guards split up", 1, "" },
-    { PG_SPLIT, "ownfilm", "Cutscenes only for one player", 1, "" },
-    { PG_SPLIT, "layout", "Screen with 2 players", 0, "Side by side|Top and bottom" },      // Stacked(), enter_view.h
-    { PG_SPLIT, "livemap", "Empty view with 3 players", 1, "Black|Live map" },      // livemap.h
+    { PG_RULES, "revive", "Revives per player", 1, "None|Unlimited|One|Two|Three|Five" },      // the value is the place in the list (REVIVES, dying.h); 1 was "on" when it was a box
+    { PG_RULES, "fails", "Mission fails", 0, "If anyone dies|If everyone dies" },      // the dead watch the others (dying.h, WatchFrame)
+    { PG_RULES, "slowmo", "Slow motion when down", 0, "" },
+    { PG_RULES, "together", "All players needed at exit", 0, "" },
+    { PG_RULES, "hurt", "Friendly fire", 1, "" },
+    { PG_RULES, "warn", "One warning guard per player", 1, "" },
+    { PG_RULES, "share", "Guards split up", 1, "" },
+    { PG_SCREEN, "ownfilm", "Cutscenes only for one player", 1, "" },
+    { PG_SCREEN, "layout", "Screen with 2 players", 0, "Side by side|Top and bottom" },      // Stacked(), enter_view.h
+    { PG_SCREEN, "livemap", "Empty view with 3 players", 1, "Black|Live map" },      // livemap.h
     { PG_RACE, "contracts", "Contracts mode", 0, "" },
     { PG_RACE, "racerules", "Type", 0, "Kill and escape|First to kill|Elusive target" },
     { PG_RACE, "racepoints", "Points to win", 5, "1|2|3|5|7|10|15|20" },
     { PG_RACE, "samemap", "Keep the map (First to kill)", 0, "" },
-    { PG_RACE, "racetime", "Any method after", 5, "1 minute|2 minutes|3 minutes|5 minutes|10 minutes|20 minutes" },
+    { PG_WAYS, "racetime", "Any method after", 5, "1 minute|2 minutes|3 minutes|5 minutes|10 minutes|20 minutes" },
     { PG_RACE, "racefine", "Wrong method costs a point", 0, "" },
     { PG_RACE, "raceseen", "Show last seen (Elusive target)", 0, "" },      // off: only who and how (wish of the owner, 24 December)
     { PG_RACE, "owntarget", "Own target for each player", 0, "" },
     { PG_RACE, "places", "Random starting places", 0, "" },
     { PG_WAYS, "way1", "Gun", 1, "" }, { PG_WAYS, "way2", "Headshot", 1, "" }, { PG_WAYS, "way3", "Fiber wire", 1, "" }, { PG_WAYS, "way4", "Poison syringe", 1, "" },
     { PG_WAYS, "way5", "Melee weapon", 1, "" }, { PG_WAYS, "way6", "Thrown item", 1, "" }, { PG_WAYS, "way7", "Accident", 1, "" }, { PG_WAYS, "way8", "Bomb", 1, "" },
-    { PG_EXTRA, "owninv", "Inventory without pausing", 1, "" },
-    { PG_EXTRA, "skip", "Skip cutscenes", 0, "" },
+    { PG_PLAY, "owninv", "Inventory without pausing", 1, "" },
+    { PG_PLAY, "skip", "Skip cutscenes", 0, "" },
     { PG_LOOK, "turn1", "Look speed of player 1", 100, TURNWORDS }, { PG_LOOK, "turn2", "Look speed of player 2", 100, TURNWORDS }, { PG_LOOK, "turn3", "Look speed of player 3", 100, TURNWORDS }, { PG_LOOK, "turn4", "Look speed of player 4", 100, TURNWORDS },
     { PG_LOOK, "inverty1", "Invert look of player 1", 0, "" }, { PG_LOOK, "inverty2", "Invert look of player 2", 0, "" }, { PG_LOOK, "inverty3", "Invert look of player 3", 0, "" }, { PG_LOOK, "inverty4", "Invert look of player 4", 0, "" },
     { PG_PADS, "shake1", "Vibration of player 1", 1, "" }, { PG_PADS, "shake2", "Vibration of player 2", 1, "" }, { PG_PADS, "shake3", "Vibration of player 3", 1, "" }, { PG_PADS, "shake4", "Vibration of player 4", 1, "" },
     { PG_PADS, "swap", "Assign controllers", 0, "!" },
     { PG_PADS, "swapstart", "Assign at mission start", 1, "" },
-    { PG_EXTRA, "slim", "Simpler shadows", 0, "" },
-    { PG_EXTRA, "lod", "Simpler distant models", 0, "" },
-    { PG_EXTRA, "sharp", "Sharp distant surfaces", 1, "" },      // the game's own MaxAnisotropy (sharp.h)
-    { PG_EXTRA, "blood", "More blood marks", 0, "" },      // blood.h
-    { PG_EXTRA, "rank", "Show current rank", 1, "" },
-    { PG_EXTRA, "uiscale", "Menu size", 1, "Original|Scaled to screen|Large|Largest" },
-    { PG_EXTRA, "hudscale", "In-game display size", 1, "Original|Scaled to screen|Large|Largest" },
-    { PG_EXTRA, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
+    { PG_PICTURE, "slim", "Simpler shadows", 0, "" },
+    { PG_PICTURE, "lod", "Simpler distant models", 0, "" },
+    { PG_PICTURE, "sharp", "Sharp distant surfaces", 1, "" },      // the game's own MaxAnisotropy (sharp.h)
+    { PG_PICTURE, "blood", "More blood marks", 0, "" },      // blood.h
+    { PG_SIZES, "rank", "Show current rank", 1, "" },
+    { PG_SIZES, "uiscale", "Menu size", 1, "Original|Scaled to screen|Large|Largest" },
+    { PG_SIZES, "hudscale", "In-game display size", 1, "Original|Scaled to screen|Large|Largest" },
+    { PG_PICTURE, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
+    { PG_FIXES, "fixfloor", "No falling through floors", 1, "" }, { PG_FIXES, "fixpick", "Best lock pick works", 1, "" },      // fixes.h
     { PG_EXTRA, "updates", "Check for updates", 1, "Off|On" },      // update.h; a slider, because the game has only so many pictures of boxes
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
     { PG_NAMES, "suit1", "Colour of player 1", 0, SUITWORDS }, { PG_NAMES, "suit2", "Colour of player 2", 0, SUITWORDS }, { PG_NAMES, "suit3", "Colour of player 3", 0, SUITWORDS }, { PG_NAMES, "suit4", "Colour of player 4", 0, SUITWORDS },      // his suit (suits.h) and everything written about him (names.h, ColourOf)

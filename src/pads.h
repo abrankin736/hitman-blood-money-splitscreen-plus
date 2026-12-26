@@ -93,12 +93,12 @@ static void XRead(DWORD t, bool sdl) {
     static DWORD retry[4], less, look;
     static bool on, has[4];
     if (sdl && !on) {
-        if ((int)(t - look) < 0) return;
+        if (look && (int)(t - look) < 0) return;
         look = t + 1000;
     }
     int have = 0, shown = 0;
     for (int i = 0; i < 4; i++) {
-        if ((int)(t - retry[i]) < 0) continue;
+        if (retry[i] && (int)(t - retry[i]) < 0) continue;  // 0: never yet (after 25 days without a restart t is "below" 0)
         Raw r = {};
         XINPUT_STATE s;
         has[i] = XGet && !XGet(i, &s);
@@ -150,7 +150,7 @@ static DWORD WINAPI JoyThread(void* p) {
         }
         XRead(t, sdl);
         for (int i = 4; i < 12; i++) {
-            if ((int)(t - retry[i]) < 0) continue;
+            if (retry[i] && (int)(t - retry[i]) < 0) continue;
             if (!lay[i]) {
                 if (t - asked < 300) continue;
                 asked = t;

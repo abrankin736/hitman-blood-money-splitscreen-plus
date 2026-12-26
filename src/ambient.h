@@ -128,6 +128,11 @@ static void __fastcall hLine(u8* t, void* e) {  // twice a second everybody in t
         oLine(t, e);
         return;
     }
+    static LONG level;  // the sounds of the level before are gone; without this the list was full after some levels
+    if (level != g_changes) {
+        memset(l, 0, sizeof l);
+        level = g_changes;
+    }
     DWORD now = GetTickCount();
     int k = 0;
     while (k < 31 && l[k].t && l[k].t != t) k++;

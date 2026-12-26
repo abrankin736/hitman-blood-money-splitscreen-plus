@@ -54,7 +54,7 @@ static struct {
 static struct CHit {
     int by, kind, bone;
     DWORD at;
-    bool thrown;
+    bool thrown, other;  // other: it was somebody of the mission, a guard for example
     char weapon[64];
 } g_cHit;
 
@@ -695,7 +695,7 @@ static bool NextTarget() {
         u32 ref = RefOf(all[k]);
         int role = *(int*)(all[k] + 0x900);
         bool mine = false;
-        for (u32 r : g_c.last) mine |= r == ref;
+        for (u32 r : g_c.last) mine |= r == ref && Dead_(all[k]);  // alive again on a new map: only a target if drawn
         mine |= SomebodysGoal(ref);
         if ((role == 3 || role == 6) && !mine) {
             Role(ref, 2);
@@ -818,13 +818,15 @@ static bool NextTarget() {
         sprintf_s(w, "%d", ways);
         want = w[g_c.round % strlen(w)] - '0';
     }
-    for (auto& w : CWAY) all_ += w.weight;
+    auto weight = [](int w) { return WayAllowed(w) ? CWAY[w].weight : 0; };
+    for (int w = 0; w < CM_N; w++) all_ += weight(w);
     do {
-        int r = rand() % all_;
+        int r = all_ ? rand() % all_ : 0;
         g_c.way = 0;
-        while (r >= CWAY[g_c.way].weight) r -= CWAY[g_c.way++].weight;
+        while (g_c.way < CM_N - 1 && r >= weight(g_c.way)) r -= weight(g_c.way++);
         if (want >= 0) g_c.way = want;
-    } while (((want < 0 && !WayAllowed(g_c.way)) || !GiveAll(g_c.way)) && ++tries < 60);
+        if (want < 0 && !all_) tries = 60;
+    } while (tries < 60 && !GiveAll(g_c.way) && ++tries < 60);
     if (tries >= 60) {
         g_c.way = CM_ANY;
         Log("contract: none of the allowed ways can be done here, any way counts");
@@ -888,7 +890,8 @@ static int BombOf(u8* bomb);
 
 static void ContractHit(u8* who, u32* d) {  // from hSend: the target is hurt
     // an explosion names the bomb as the owner of the weapon (guide: ZHM3ItemBomb::ProjectileHitEvent)
-    if (g_c.state != C_HUNT) return;
+    // own targets on the same map: the others go on while "... scores" is shown
+    if (g_c.state != C_HUNT && !(Own() && !g_c.loud && (g_c.state == C_SHOW || g_c.state == C_WAIT))) return;
     if (!g_goalOf && Own()) {
         if (d[10] == 7) DeedBy(ByRef(d[7]), 2, who);
         for (int k = 1; k <= g_n; k++) {
@@ -906,6 +909,8 @@ static void ContractHit(u8* who, u32* d) {  // from hSend: the target is hurt
     g_cHit.kind = d[10];
     g_cHit.bone = d[9];
     g_cHit.at = GetTickCount();
+    u8* actor = by ? 0 : GeomOf(d[7]);
+    g_cHit.other = actor && Readable(actor, 8) && *(u32*)actor == 0x795334;
     strcpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "");
     g_cHit.thrown = by && w && InHand(by) != w && (strstr(g_cHit.weapon, "CC_") != 0 || d[10] != 1) && d[10] != 7 && d[10] != 4 &&
                     d[10] != 13;
@@ -929,7 +934,7 @@ static void __fastcall hUsed(void* t, void* e, u32 weapon, u32 victim) {
             strcpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "");
             if (int i = IndexOf(Current().ptr))
                 if (GetTickCount() - g_cHit.at > 1500)
-                    g_cHit.by = i, g_cHit.at = GetTickCount(), g_cHit.kind = 0, g_cHit.thrown = false;
+                    g_cHit.by = i, g_cHit.at = GetTickCount(), g_cHit.kind = 0, g_cHit.thrown = g_cHit.other = false;
             Log("contract: '%s' was used on the target, current player %d", g_cHit.weapon, IndexOf(Current().ptr));
         }
     }
@@ -1081,7 +1086,8 @@ static void Settle(u8* t, int mine, DWORD now) {
     // a shot gas can names nobody: whoever hurt him last (hits.h, hBlast)
     bool accident = (t[0xA3F] & 8) != 0;
     int by = accident ? WhoseAccident(t) : g_cHit.by && now - g_cHit.at < 20000 ? g_cHit.by : 0;
-    if (!by) by = HurtBy(t);
+    // a guard's shot that killed him is nobody's, even if a player had hurt him before
+    if (!by && !(g_cHit.other && now - g_cHit.at < 3000)) by = HurtBy(t);
     bool ok = by && (!mine || by == mine) && WayMet(g_c.way, accident);
     const char* how = HowItWas(accident);
     // his target is gone: he gets another one, the rest go on
@@ -1116,6 +1122,7 @@ static void Settle(u8* t, int mine, DWORD now) {
         g_c.points[by]++;
         RecAdd(by, R_POINTS, 1);
         sprintf_s(g_c.news, "%s scores", Who(by));
+        if (mine) g_c.target = 0;  // done with; the others' targets stay
     } else if (!by)
         strcpy_s(g_c.news, "Target lost. No points.");
     else if (Opt(O_FINE) && g_c.points[by] > 0) {
@@ -1136,6 +1143,16 @@ static void Settle(u8* t, int mine, DWORD now) {
     }
 }
 
+static bool PlayerNear(u8* t) {
+    float w[3], p[3];
+    WorldPos(t, w);
+    for (int i = 1; i <= g_n; i++) {
+        WorldPos(P[i].geom, p);
+        if (fabsf(p[0] - w[0]) + fabsf(p[1] - w[1]) + fabsf(p[2] - w[2]) < 1000) return true;
+    }
+    return false;
+}
+
 static void OwnHunt(int k, DWORD now) {  // player k's target, already put into g_c
     u8* t = g_c.target;
     if (!t) {
@@ -1152,7 +1169,7 @@ static void OwnHunt(int k, DWORD now) {  // player k's target, already put into 
         Settle(t, k, now);
         return;
     }
-    if (NotHere(t)) {
+    if (NotHere(t) && !PlayerNear(t)) {
         if (!g_goalGone)
             g_goalGone = now;
         else if (now - g_goalGone > 3000) {
@@ -1190,8 +1207,36 @@ static void GoalsOnMap(int side) {
     hid = side != 0;
 }
 
+// "Own target" or "Elusive target" switched in the middle of a hunt: new targets for everybody, the old marks go. Points stay.
+static void RulesChanged(DWORD now) {
+    static int was = -1;
+    int is = Own() | Elusive() << 1;
+    if (is == was) return;
+    bool hunt = was >= 0 && g_c.state == C_HUNT;
+    was = is;
+    if (!hunt) return;
+    auto away = [](u8* t, u32 ref) {
+        if (t && Readable(t, 8) && *(u32*)t == 0x795334 && !Dead_(t)) Role(ref, 2);
+    };
+    UseGoal(0);
+    away(g_c.target, g_c.ref);
+    for (int k = 1; k <= MAXP; k++) away(g_goal[k].target, g_goal[k].ref);
+    NoGoals();
+    g_c.state = C_WAIT;
+    g_c.at = now;
+    Log("contract: the rules were changed, new targets");
+}
+
 static void ContractFrame() {  // once a frame
     DWORD now = GetTickCount();
+    static DWORD last;
+    DWORD step = last ? now - last : 0;
+    last = now;
+    if (g_n > 1 && ContractOn() && g_c.state != C_LOAD && Paused()) {  // the clocks stand still
+        g_c.at += step;
+        g_goalAt += step;
+        for (auto& o : g_goal) o.at += step;
+    }
     if (!Opt(O_CONTRACT)) {
         if (g_c.state != C_OFF) {
             bool again = g_n > 1 && RaceLevel();
@@ -1230,10 +1275,20 @@ static void ContractFrame() {  // once a frame
         g_c.target = 0;
         g_c.stories = 0;
         NoGoals();
+        g_deeds = 0;
+        // left while "... wins!" was still up (Restart, main menu): that race is over
+        bool over = false;
+        for (int i = 1; i <= MAXP; i++) over |= g_c.points[i] >= PointsToWin();
+        if (over) {
+            memset(g_c.points, 0, sizeof g_c.points);
+            memset(g_c.last, 0, sizeof g_c.last);
+            g_c.round = 0;
+        }
         if (Opt(O_PLACES)) RandomPlaces();
         for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, g_c.home[i]);
         Log("contract: %s, %d points to win", g_c.round ? "next round" : "a new race", PointsToWin());
     }
+    RulesChanged(now);
     // whoever stops him gets a point (owner, 24 December); if it was a guard nobody does
     for (int i = 1; i <= g_n; i++) {
         u8* g = P[i].geom;
@@ -1301,7 +1356,8 @@ static void ContractFrame() {  // once a frame
             bool any = false;
             for (int k = 1; k <= g_n; k++) {
                 GoalOf o(k);
-                if (g_c.target && Readable(g_c.target, 8) && !Dead_(g_c.target)) {
+                // dead by now: that counts, see OwnHunt
+                if (g_c.target && Readable(g_c.target, 8) && *(u32*)g_c.target == 0x795334) {
                     any = true;
                     continue;
                 }
@@ -1344,14 +1400,7 @@ static void ContractFrame() {  // once a frame
         }
         {
             static DWORD gone;
-            bool near_ = false;
-            float w[3], p[3];
-            WorldPos(t, w);
-            for (int i = 1; i <= g_n; i++) {
-                WorldPos(P[i].geom, p);
-                near_ |= fabsf(p[0] - w[0]) + fabsf(p[1] - w[1]) + fabsf(p[2] - w[2]) < 1000;
-            }
-            if (near_ || Dead_(t) || !NotHere(t))
+            if (Dead_(t) || !NotHere(t) || PlayerNear(t))
                 gone = 0;
             else if (!gone)
                 gone = now;

@@ -30,7 +30,7 @@ $say = if ($test) { 'test' } else {
 $name = 'Split Screen Plus report ' + (Get-Date -Format 'yyyy-MM-dd HH.mm.ss')
 $tmp = Join-Path ([IO.Path]::GetTempPath()) $name; New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-    $user = [regex]::Escape($env:USERNAME)      # your Windows name is taken out of everything that is text
+    $user = '(?:' + ((@($env:USERNAME, (Split-Path $env:USERPROFILE -Leaf)) | Where-Object { $_ } | Select-Object -Unique | Sort-Object Length -Descending | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')'      # your Windows name is taken out of everything that is text; the folder can be called differently
     foreach ($f in $files) {
         $sub = if ($f.DirectoryName -eq (Get-Item -LiteralPath $game).FullName) { $tmp } else { Join-Path $tmp $f.Directory.Name }
         if (-not (Test-Path -LiteralPath $sub)) { New-Item -ItemType Directory -Path $sub | Out-Null }

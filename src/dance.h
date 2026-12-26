@@ -116,6 +116,7 @@ static u8* g_nearDancer;
 
 static float NearDancer(u8* t, int i, bool tell = false) {  // the way 0x6C2E34 goes through the list
     float a[3], b[3], least = 999;
+    g_nearDancer = 0;
     WorldPos(P[i].geom, a);
     u8* list = t + 0x634;
     void** f = *(void***)list;

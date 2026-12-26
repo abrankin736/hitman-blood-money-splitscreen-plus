@@ -147,4 +147,10 @@ Built since then: A1, A2, M3, M5.
 | Own suit colour in every mission | also where 47 starts in other clothes (M00, M12, M13) | not asked yet | medium |
 | Preparing the picture once for all views | the biggest gain in speed left | not asked yet | large |
 | Preparing models while loading | fewer hitches when something is seen for the first time | not asked yet | medium |
+| Timing as at 30 or 60 pictures a second, whatever the screen does (NOTES.md, 26 December, evening) | the same difficulty on every PC | proposed | medium |
+| Bribes only with enough money; the better result stays on record | two faults of the original less | proposed | small |
+| Controller, look speed and inventory without pausing for one player too | the enhancements count alone as well | proposed | medium |
+| Field of view as an option | more to see, above all in half a screen | proposed | medium |
+| More bodies that fall loosely (the game has 4 at a time) | big fights look right | proposed | medium |
+| Names over the heads stacked like on the map | no names on top of each other | proposed | small |
 | Five to eight players | the game has four player slots; a trial with a fifth would come first | only a question | large |

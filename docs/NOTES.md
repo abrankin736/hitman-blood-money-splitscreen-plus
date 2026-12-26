@@ -999,3 +999,51 @@ Asked for by the owner. The mod itself is unchanged; the package of 25 December,
 - **Ties (73; `suits.h`).** The cloth's picture (stage 0) is dyed evenly; the stripes also lie in the picture of what shines (stage 2, one byte per spot, 71 on the tie, 8 on the jacket), which gets the jacket's value on the tie.
 - **Other file names (75; `stand_in.h`, `forwards.inc`, `split.def`).** Observed: Windows takes `dsound.dll` (asked for by the game) and `winmm.dll` (by `binkw32.dll`) from the game's folder, and at that moment the program is already unpacked, so the one call of DirectInput8Create (0x44F1A6) can be caught. What is asked of the file goes on to Windows' own file of that name. If the program were not unpacked yet, the log would lack "build ok".
 - **Tests that stop at frame 0** (pic2, key_extras, key_buttons): the window lost the front while the level was loading; the first picture comes the moment it is back (foc_old with the released version, foc_new). `run_test.py` now brings it to the front after 6 s of waiting.
+
+## 26 December, evening: other mods, fourth audit, faults of the original game (the game was not started for any of this)
+
+**Other mods for this game (their GitHub pages; Nexus and PCGamingWiki do not let programs read them):**
+
+| Mod | What it is | What it means here |
+|---|---|---|
+| [hbm-coop](https://github.com/OrfeasZ/hbm-coop) (October 2026) | two players online, installer only, no source; as `dinput8.dll` | adds a second 47 like ours: never both. The installer refuses. Its reports are worth reading: same kinds of faults |
+| [Requiem](https://github.com/Stenda-Group/Requiem) (December 2026) | picture, HD textures, wider view, outlines, 3D sound, mods of its own; loaded as `nvCPL.dll`, brings a `dsound.dll`; no licence named | never tried together; the installer says so. Its source led to the collision fault below |
+| [RouletteBM](https://github.com/Stenda-Group/RouletteBM), [Blood Money Roulette](https://github.com/getrogamer/blood-money-roulette) | random contracts for one player | the competition for our "contracts alone" idea |
+| [Blood Money Timing](https://github.com/getrogamer/blood-money-timing) | game at 60 steps a second, picture faster | see "timing" below |
+| [GiveAll fix](https://github.com/96dot/HitmanGiveAllFix-Fork), [ZombieFix](https://github.com/azeeeee/HBM_ZombieFix) | bigger stores for items and moves | ours are three times as big since 24 December (`pools.h`) |
+| [ReHitman](https://github.com/ReGlacier/ReHitman), [BMEdit](https://github.com/ReGlacier/BMEdit) | the game taken apart, level editor | names and addresses |
+
+- **The crash at the start of a level is the original game's.** Report 27 of hbm-coop (Windows 7, with and without DXVK; "the old problem of crash at the newspaper screen") has three logs that end at 0x44D299 with esi = 05A5C8A0 and 05732040: the bytes wanted, 90 and 87 MB, the texture block of a level. The same place and cause as ours of 25 December, so `bigblock.h` covers it.
+- Report 11 there: throwing a mine with a suitcase in the left hand stops at 0x60E3A2 (int 3: something is still in a hand that should be free). Not looked into here yet. Report 23: people do not react to the second player at a keyhole. Not checked here yet.
+- The guide has moved on from 502fcd8 to 263a37c (fetched, our copy not changed): custom levels, and saves refused when they were made with another loadout, because loading them crashed. Whether the PC version does that too is not known.
+
+**Fourth audit (two fresh readers, every find checked in the code). Changed, compiled, not yet run:**
+
+| Fault | Now |
+|---|---|
+| Syringe counts of players 2-4 were not in a save | kept per player (`SyringesKeep`, `SyringesBack`) |
+| Contracts: a guard's shot that killed the target counted for whoever had hurt him before | nobody's (`CHit::other`) |
+| Contracts: level left while "... wins!" was up: next race began with the winner at full points | points start again |
+| Contracts: a target of the mission stayed marked after having been drawn in an earlier round | only while he is dead |
+| Contracts, own targets: kill while another player's score is shown was lost; old deeds counted for accidents; target swapped beside a player | all three put right |
+| Contracts: pausing ran down "Any method after"; "Own target" or "Elusive" switched during a hunt left marks behind; one single allowed method could still give "Any method" | clocks stand still, new targets, drawn among the allowed ones only |
+| List of line sounds never emptied (32 places) | emptied with each level |
+| Controllers without SDL not read when Windows has run for more than 25 days; button page deaf when that player's controller is off | put right |
+| Installer: put back a `d3d9.dll` the player had deleted; lost track of its files when a copy broke off | remembers both (nine steps on a made-up folder, all right) |
+| Report tool: Windows name stayed in when the user folder is called differently | both names taken out (tested) |
+| Texts promised look speed, own buttons and inventory without pausing for one player | say "two or more" |
+
+Left: View and Menu pressed a moment apart may open the pause menu first (needs a real controller); whether a guard who is dead still gets a turn (`hGuardUpdate`) was only a guess.
+
+**Options in sub-pages:** Split screen > Names and colours, Team rules, Views, Controllers; Contracts > Allowed methods; Enhancements > Picture, Menus and display, Gameplay, Game fixes, Controllers. Pages are lettered now (`SplitScreenMenuA`). The keys in `options.ini` are the same. Not seen in the game yet.
+
+**Faults of the original game, checked in the PC program:**
+
+| Fault | Place | State |
+|---|---|---|
+| Collision stays off after a broken off climb through a window: 47 falls through the floor | 0x526FA0 | fixed (`fixes.h`), not run |
+| Best lock pick ignored by whoever owns the cheaper upgrade | 0x5B58D5 | fixed, not run |
+| A replay with less notoriety but a worse rating replaces the record; expenses above income count as four billion | 0x6AF099 | proposed: writes into the profile |
+| Bribes can be bought without the money | 0x6786F0 | proposed |
+| **Timing by frames instead of time:** disguises are seen through half as fast at 60 pictures a second as at 30 (0x5BD19C), locks open faster (0x60EEB4), guards calm down faster (0x63DF7C), aim follows a moving 47 closer (0x5EB80B), thrown things fly farther (0x60E510), falling things hurt less (0x5BAAC0) | | proposed: changes how hard the game is |
+| Event music lost after walking through a bar in M06; dead people moan; blood stays on changed clothes | guide only | not checked in the PC program |

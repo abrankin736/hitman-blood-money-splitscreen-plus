@@ -61,10 +61,10 @@ static void BtnStart(int row) {
     Log("buttons: player %d chooses one for '%s'", BtnPlayer(), g_opt[O_BTN + row].text);
 }
 
-// once a frame while a button is being chosen. His own controller counts, or anybody's if he has none yet
+// once a frame while a button is being chosen. His own controller counts, or anybody's if he has none or it is off
 static void BtnFrame() {
     int i = BtnPlayer();
-    bool own = g_bot || g_dev[i] >= 0;
+    bool own = g_bot || (g_dev[i] >= 0 && PadOf(i).on);
     u32 b = 0;
     for (int k = 1; k <= MAXP; k++)
         if (!own || k == i || (g_bot && k == 1)) {

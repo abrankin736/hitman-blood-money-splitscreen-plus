@@ -27,6 +27,7 @@ struct Kept {
     u32 suit, hat[6];
     char hats;
     bool bloody;
+    u32 syringe[3];
     int bombs;
 
     struct {
@@ -467,6 +468,7 @@ static void Keep(int slot) {
         k.hats = max(0, min(3, *(char*)(p + 0xFF4)));
         memcpy(k.hat, p + 0xFDC, sizeof k.hat);
         k.bloody = p[0x1344] != 0;
+        SyringesKeep(i, k.syringe);
         void* h = InHand(i);
         Things(i, k);
         BombsKeep(i, k);
@@ -503,6 +505,7 @@ static void GiveBack(int i, Kept& k) {
     int was = SwitchTo(i);
     u8* p = P[i].geom;
     *(float*)(p + 0xFA4) = max(1.0f, k.health);
+    SyringesBack(k.syringe);
     u8* sys = *(u8**)0x81F820;
     bool locked = sys[0x953] != 0;
     if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0);
@@ -533,9 +536,10 @@ static void GiveBack(int i, Kept& k) {
     ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, x, x + 9);
     void* h = InHand(i);
     // dead when it was saved ("mission fails: if everyone dies"): he came back standing, with no health, neither alive nor dead
-    Log("load: player %d is back at %.0f %.0f %.0f, health %.0f, wears '%s', %d accessories, in his hand '%s', %d of %d things",
+    Log("load: player %d is back at %.0f %.0f %.0f, health %.0f, wears '%s', %d accessories, in his hand '%s', %d of %d things, "
+        "syringes %u %u %u",
         i, x[9], x[10], x[11], *(float*)(p + 0xFA4), Suit(i), *(char*)(p + 0xFF4), h ? GeomName((u8*)h) : "nothing", given,
-        k.items);
+        k.items, k.syringe[0], k.syringe[1], k.syringe[2]);
     if (k.dead) {
         Log("load: player %d was dead", i);
         (*(Command_t**)p)[0x164 / 4](p, 0, *(unsigned short*)(p + 0xF80), 0);

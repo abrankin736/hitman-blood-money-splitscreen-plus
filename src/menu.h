@@ -11,8 +11,8 @@ typedef int(__fastcall* OptGet_t)(void*, void*, const char*, int);
 static OptGet_t oOptGet;
 typedef void(__fastcall* OptPut_t)(void*, void*, const char*, int, int);
 static OptPut_t oOptPut;
-// our names in the menu's text: SplitScreen_<key> a row, SplitScreen_<key>__<n> the word of its step n, SplitScreen<n> and
-// SplitScreenMenu<n> a page
+// our names in the menu's text: SplitScreen_<key> a row, SplitScreen_<key>__<n> the word of its step n, SplitScreen<A..> and
+// SplitScreenMenu<A..> a page
 static const char OPT[] = "SplitScreen_";
 
 static int OptOf(const char* n, int* step = 0) {
@@ -68,7 +68,7 @@ static const char* __fastcall hText(void* t, void* e, const char* where, const c
     int step = -1, k = OptOf(n, &step);
     if (k < 0) {
         static char page[PG_N][32];
-        int g = n[strlen(n) - 1] - '0';
+        int g = n[strlen(n) - 1] - 'A';
         if (g < 0 || g >= PG_N) g = 0;
         strcpy_s(page[g], PAGE[g]);
         return _strupr(page[g]);
@@ -229,13 +229,11 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     page +=
         "\n<ButtonGraphicDefinition Name=\"SplitScreenEmpty\" H=\"14\" GraphicsOnly=\"True\"></ButtonGraphicDefinition>\n<Template Name=\"SplitScreenRow\" Type=\"CheckBox\" BGChecked=\"SplitScreenEmpty\" BGUnchecked=\"SplitScreenEmpty\" Template=\"LeftPosX\" />";
     for (int g = PG_N - 1; g >= 0; g--) {
-        char d[2] = { (char)('0' + g), 0 };
+        char d[2] = { (char)('A' + g), 0 };  // letters: there are more than ten pages
         std::string one = std::string("\n<GuiElement Type=\"OpenWindow\" Text=\"Options/SplitScreen") + d +
                           "\" Window=\"SplitScreenMenu" + d + "\" Template=\"LeftPosX\" />";
-        if (UNDER[g] >= 0)
-            sub[UNDER[g]] = one + sub[UNDER[g]];
-        else
-            links = one + links;
+        (UNDER[g] >= 0 ? sub[UNDER[g]] : links).insert(0, one);
+        if (g == PG_PADS) sub[PG_SPLIT].insert(0, one);  // looked for there as well, so it opens from both
         page += std::string("\n<Window Name=\"SplitScreenMenu") + d + "\" Template=\"Window\"><GuiElement Template=\"Header\" />";
         for (auto& o : g_opt)
             if (o.page == g) {
