@@ -90,6 +90,7 @@
 #include "felt.h"             // when a controller shakes
 #include "point.h"            // pointing at things
 #include "onmap.h"            // everybody on the map
+#include "update.h"           // is there a newer version?
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

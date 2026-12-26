@@ -1,0 +1,35 @@
+name: Report a problem
+description: A crash, or something that does not work as it should
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Double-click **"Report a problem.bat"** first (it came with the mod). It puts everything that helps into one zip on your desktop.
+        This page is public: everybody can read it and open the zip. It holds logs, the names of the players and what kind of PC you have. If you would rather not, send the zip to whoever gave you the mod.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      placeholder: "The game crashed when the mission started again after player 2 had died."
+    validations:
+      required: true
+  - type: input
+    id: mission
+    attributes:
+      label: Mission
+      placeholder: Flatline
+  - type: dropdown
+    id: players
+    attributes:
+      label: Players
+      options: ["1", "2", "3", "4"]
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen again?
+      options: ["Once so far", "Sometimes", "Every time"]
+  - type: textarea
+    id: zip
+    attributes:
+      label: The zip
+      description: Drag "Split Screen Plus report ... .zip" from your desktop into this box.

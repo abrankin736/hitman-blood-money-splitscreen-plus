@@ -4,9 +4,9 @@
 // Only for what the game does not know about. A fault in the game itself, or in what the mod does for it (turns, guards, saving),
 // is not hidden: going on with half-done work would only move the crash somewhere else. extras=0: nothing is caught. Test step:
 // "break rank".
-static const char* const EXTRA[X_N] = { "letters",  "ask",   "names", "dying",     "exit",    "rank",
-                                        "contract", "point", "pads",  "inventory", "panel",   "pause",
-                                        "stats",    "share", "fail",  "version",   "livemap", "vibration" };
+static const char* const EXTRA[X_N] = { "letters", "ask",     "names",     "dying",   "exit",     "rank",  "contract",
+                                        "point",   "pads",    "inventory", "panel",   "pause",    "stats", "share",
+                                        "fail",    "version", "update",    "livemap", "vibration" };
 
 static struct {
     int faults;

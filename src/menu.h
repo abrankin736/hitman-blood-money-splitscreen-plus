@@ -358,8 +358,8 @@ static void ExtraGone(int k) {
 static bool g_ovAny;
 
 static void OvAsk(int, int) {
-    bool any = PauseShown() || g_naming || StatsShown() || VersionShown() || FailShown() || PadsAsk() || TagsOn() || InvAny() ||
-               ExitWaits() || ContractOn() || RankOn();
+    bool any = PauseShown() || g_naming || StatsShown() || VersionShown() || UpdateShown() || FailShown() || PadsAsk() ||
+               TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -368,7 +368,7 @@ static IDirect3DDevice9* g_ovAsk;
 static bool g_ovReady;
 
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
-    if (!d || !rt || (g_n < 2 && !g_naming && !RankOn() && !StatsShown() && !VersionShown())) return;
+    if (!d || !rt || (g_n < 2 && !g_naming && !RankOn() && !StatsShown() && !VersionShown() && !UpdateShown())) return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;
     IDirect3DSurface9* was = 0;
@@ -381,10 +381,10 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_NAMES, TagsText },        { X_DYING, DyingText },    { X_EXIT, ExitText },   { X_RANK, RankText },
-                    { X_CONTRACT, ContractText }, { X_POINT, PointText },    { X_PADS, PadsText },   { X_INV, InvText },
-                    { X_PANEL, NameText },        { X_PAUSE, PauseText },    { X_STATS, StatsText }, { X_SHARE, ShareText },
-                    { X_FAIL, FailText },         { X_VERSION, VersionText } };
+        } ALL[] = { { X_NAMES, TagsText },        { X_DYING, DyingText },     { X_EXIT, ExitText },    { X_RANK, RankText },
+                    { X_CONTRACT, ContractText }, { X_POINT, PointText },     { X_PADS, PadsText },    { X_INV, InvText },
+                    { X_PANEL, NameText },        { X_PAUSE, PauseText },     { X_STATS, StatsText },  { X_SHARE, ShareText },
+                    { X_FAIL, FailText },         { X_VERSION, VersionText }, { X_UPDATE, UpdateText } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

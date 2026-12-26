@@ -80,6 +80,21 @@ Play
     small? Enhancements > Menu size and In-game display size > Large or
     Largest. "Original" is the size the game had.
 
+Update
+  When there is a newer version, the main menu says so and where to get it.
+  Download it, unzip it and double-click its "Install split screen.bat".
+  Your options stay. The game only asks GitHub for the newest version;
+  nothing is downloaded and nothing about you is sent. Off: Options >
+  Enhancements > "Check for updates".
+
+Problems
+  Double-click "Report a problem.bat". It asks what happened and puts the
+  logs, crash reports and settings of the mod into one zip on your
+  desktop. Nothing is sent by itself. Send the zip to whoever gave you the
+  mod, or report it on the GitHub page it offers to open (needs a free
+  account, and everybody can read it). The zip holds the names of the
+  players and what kind of PC you have.
+
 Remove
   Double-click "Remove split screen.bat". The game is then as before. Your
   saves are not touched.
@@ -88,11 +103,6 @@ Only for the Steam version. Needs a graphics driver with Vulkan 1.4, so
 update the driver first if yours is old. If the game does not start after
 the installation, delete "d3d9.dll" from the game's folder: the split
 screen works without it, only slower.
-If the game crashes, there is a new folder "crash reports" in the game's
-folder. Please send the two newest files in it (.txt and .dmp). They say
-where it happened. If there is nothing new in it, send "splitscreen.log"
-instead. After the next start of the game it is in the folder "older
-logs", which keeps the last ten.
 Which version you have: bottom right on the pages Split screen, Contracts
 and Enhancements in the options.
 Uses SDL 3 and DXVK, see the licences in the folder "files".

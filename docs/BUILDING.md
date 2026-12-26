@@ -16,14 +16,14 @@ One after the other, with no game open:
 2. `tools/make.sh` builds and copies the DLL into the test copy. It ends with BUILD OK or BUILD FAILED.
 3. `tools/key.sh` plays the six standard checks (saving, restart after deaths, contracts, keycards, a failing extra, random buttons), about six minutes.
 4. `tools/package.sh` puts folder and zip into `out/package`, and keeps the DLL with its list of functions in `out/released` for reading crash reports. It refuses a build that has not passed step 3.
-5. Tag `package-YYYY-MM-DD-HHMM`, push.
+5. `tools/release.sh "what is new"` puts the zip on GitHub, with a tag that holds the time of the build. **From then on everybody with an older version is told in the main menu**, so only release what is meant for the players.
 
 ## The tools
 
 | Tool | What it does |
 |---|---|
 | `make.sh`, `build.bat` | build |
-| `key.sh`, `package.sh` | standard checks, package |
+| `key.sh`, `package.sh`, `release.sh` | standard checks, package, new version on GitHub |
 | `format.sh` | brings the source into one style; run it before a commit |
 | `same.sh base`, then `same.sh` | shows whether a change left the program the same, function by function |
 | `play.sh <run> <mission> <players> <seconds> '<script>'` | the bot plays a small script; the steps are at the top of `src/test/play.h` |

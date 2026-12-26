@@ -18,11 +18,12 @@ No networking. The game's own files are not changed, and you need your own copy 
 
 **Only for the Steam version** (app 6860, build `blood-build3-20060601-26089`). On any other build the mod does nothing.
 
-1. Unzip the package and close the game.
+1. Download the zip from [Releases](https://github.com/abrankin736/hitman-blood-money-splitscreen-plus/releases/latest), unzip the whole folder and close the game.
 2. Double-click `Install split screen.bat`. It finds the game, copies your saves to a second folder in Documents and adds three files.
 3. In Steam: the game > Properties > Controller > **Disable Steam Input**. Otherwise all controllers may move player 1.
 4. Start the game from Steam as always. Everything is chosen under Options, in the main menu or the pause menu.
 
+When there is a newer version, the main menu says so. To update, download it and run its install file again; your options stay.
 `Remove split screen.bat` takes the three files out again; your saves are not touched.
 The package needs a graphics driver with Vulkan 1.4, see [Problems](#problems). How to make a package from this repository: [docs/BUILDING.md](docs/BUILDING.md).
 
@@ -100,6 +101,7 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 | Show current rank | on | the rank so far, by the game's own rule, above each player's health |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
+| Check for updates | on | asks GitHub once at the start of the game whether there is a newer version, and says so in the main menu. Nothing is downloaded, nothing about you is sent |
 
 **Resolutions:** Graphics > Render options > Screen resolution lists every size your graphics driver offers. The game alone only knows 16 sizes from 2006.
 
@@ -139,7 +141,10 @@ All rules in detail: [docs/CONTRACTS.md](docs/CONTRACTS.md).
 | The game does not start after installing | update the graphics driver, or delete `d3d9.dll` from the game's folder: the mod works without it, only slower |
 | Text is too small | Options > Enhancements > Menu size and In-game display size |
 | Somebody is stuck or fell off the map | both sticks pressed in for a second, or F9 |
-| The game crashes | send the two newest files (`.txt` and `.dmp`) of the folder "crash reports" in the game's folder. If there are none: `splitscreen.log`, or after the next start the newest file in "older logs" |
+| The game crashes, or something is wrong | see below |
+
+**Reporting a problem:** double-click `Report a problem.bat` from the package. It asks what happened and puts the logs, the crash reports and the mod's settings into one zip on your desktop. Nothing is sent by itself.
+Then send the zip to whoever gave you the mod, or [report it here](https://github.com/abrankin736/hitman-blood-money-splitscreen-plus/issues/new?template=bug_report.yml) (needs a free GitHub account, and everybody can read it). The zip holds the names of the players and what kind of PC you have; a crash report can also hold your Windows name.
 
 Known faults and what has been fixed: [docs/REPORTS.md](docs/REPORTS.md). The version stands bottom right on the mod's option pages.
 

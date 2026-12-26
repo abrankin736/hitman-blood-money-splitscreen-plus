@@ -74,6 +74,7 @@ Good to know when testing (Git Bash):
 - **Extras** (`extras.h`): everything new of our own on the screen belongs into the list in `Overlay` (`menu.h`) with a name there, so that a fault in it does not take the game along.
 - **Memory for a level** (`bigblock.h`): 56 + 104 MB of addresses are set aside when the program starts, for the zip of the mission and its textures.
 - **Rules of our own**, because the game has none for several players: how a guard chooses between two equally bad players (the nearer one), who hears what, who owns a kill, and what is in `docs/DECISIONS.md`.
+- **Releases**: `tools/release.sh` puts a package on GitHub, and every older version then tells its player (`update.h`). Problems come in through "Report a problem.bat" and the repo's Issues.
 
 ## 5. Open
 

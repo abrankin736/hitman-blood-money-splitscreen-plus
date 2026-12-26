@@ -980,3 +980,10 @@ Asked for by the owner. The mod itself is unchanged; the package of 25 December,
 - The builds the players had before there was `out/released` are in there now (`2026-12-24_b2e8b4a`, `_423de93`, `_78430e5`; the first without a list of functions).
 - Tools removed: `asm.py`, `clean.sh`, `dump_image.py`, `launch_probe.py`, `steam_check_diag.py` (first day, replaced by `hbm.py` and `launch_trace.py`). `play_two_view_test.bat` is now `Play test copy.bat`.
 - One branch, `main`; `turns`, `additions`, `menus` and `untested-scenes` were contained in it. `join` was taken out too on the owner's wish and is kept as a file in `local`. Documents are in `docs`, `PLAN.md` is gone, what was still open in it is in `DECISIONS.md`.
+
+## 26 December: public, check for updates, reporting a problem
+
+- **The repo is public** (owner). Before that the whole history was searched: no mail address, passwords, game files, decompiled code or logs in any version; the first name of the owner stands in folder paths.
+- **Check for updates (`update.h`, option "Check for updates", on).** GitHub's `/releases/latest` leads on to the newest release; its tag holds the time of the build (`tools/release.sh`), compared with `Version()`. Asked once at the start on a thread of its own, the answer is only that address, nothing is downloaded. Seen: upd1 (`updatetest=1`: message in the main menu and the profile pages, 1280x720; GitHub answered within half a second). Without internet: "no answer" in the log, derived from the code, not run.
+- The option is a slider with "Off" and "On", not a box to tick: the game has only so many pictures of boxes (`hPicture`).
+- **`install/Report a problem.bat`**: newest four crash reports and older logs, `splitscreen.log`, settings, kind of PC, one line of what happened, as a zip on the desktop. The Windows name is taken out of text files, not out of a `.dmp`. Tried on a made-up game folder: right files, nothing else, name replaced; without a log it says so. The two questions at the end (open the page) were not tried. For tests: `HBM_REPORT=` folder for the zip.

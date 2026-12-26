@@ -66,6 +66,7 @@ static void Install() {
     ProfileStart();
     HeapHook();
     CrashStart();
+    UpdateStart();
     if (Ini("sample", 0)) CloseHandle(CreateThread(0, 0, Sampler, 0, 0, 0));
     if (!HookGetXf()) {
         Log("camera helper differs, standing down");
