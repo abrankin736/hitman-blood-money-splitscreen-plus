@@ -85,7 +85,7 @@ static void ClosetView(int side) {
     }
 }
 
-static void PipView(int side), AllView(bool in);
+static void PipView(int side);
 
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) {
@@ -96,7 +96,6 @@ static void EnterView(int side) {
             g[0x104B] = 1;
         }
     }
-    AllView(true);
     ClosetView(side);
     TieView(side);
     SwitchTo(side);
@@ -131,7 +130,6 @@ static void EnterView(int side) {
 }
 
 static void LeaveView() {
-    AllView(false);
     PipView(0);
     ClosetView(0);
     FilmView(0);

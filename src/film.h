@@ -141,9 +141,9 @@ static int FilmWho(void* data) {
 // Scenes for everybody (the way out of M01, M03 and M11, the end of the game; report 82). They were made for one 47:
 // 1. They always took player 1's body, also when somebody else left or player 1 was dead. Now it is the one who sets it off, in
 // M13 player 1, and never a dead one.
-// 2. The other players stood about in the picture. They are not drawn during it (AllView, for each picture).
-// 3. A map that was open or closed during it brought back player 1's camera (guide: CIngameMap::OnWindowClose) in front of it.
-// allscene=0: 1 and 2 as before.
+// 2. A map that was open or closed during it brought back player 1's camera (guide: CIngameMap::OnWindowClose) in front of it.
+// The other players may stand about in the picture (owner, 26 December: "showing more 47s ... is fine").
+// allscene=0: 1 as before.
 static int FilmActor() {
     static int on = Ini("allscene", 1);
     if (!on) return 0;
@@ -152,23 +152,6 @@ static int FilmActor() {
     for (int i = 1; i <= g_n; i++)
         if (Fit(i)) return i;
     return 0;
-}
-
-static void* InHand(int i);
-
-static void AllView(bool in) {
-    static u8* put[MAXP + 1];
-    auto hide = [](u8* t, u32 off) { ((void(__fastcall*)(void*, void*, u32))(*(u32**)t)[0xA8 / 4])(t, 0, off); };
-    for (auto& t : put) {
-        if (t) hide(t, 0);
-        t = 0;
-    }
-    if (!in || !g_filmAs || !FilmAll()) return;
-    for (int i = 1; i <= g_n; i++)
-        if (i != g_filmAs) {
-            P[i].geom[0x104B] = 0;
-            if (u8* t = (u8*)InHand(i)) hide(put[i] = t, 1);
-        }
 }
 
 // the map was closed during a scene for everybody
