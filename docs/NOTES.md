@@ -1,5 +1,8 @@
 # Hitman: Blood Money - local split screen (2-4 players, one game process, no networking)
 
+History of the work, oldest first; the newest section is the last one. `PLAN.md`, named in some headings, was the plan of 23 December; it is done and only in the git history. The same goes for files that no longer exist.
+What counts today: `../HANDOVER.md`.
+
 Goal set by the owner 2026-12-22: 2-4 players, one PC, one running copy, no multiplayer/networking.
 Playbook: cranebeaker/coop-anything AGENTS.md (commit 0d47b39), "split screen inside one copy".
 
@@ -10,7 +13,7 @@ Playbook: cranebeaker/coop-anything AGENTS.md (commit 0d47b39), "split screen in
 
 ## Observed
 - The start-up wrapper loads Steam's own steam.dll by search path. Started directly: "Failed to find Steam". With the Steam folder
-  first on PATH (tools/launch_trace.py) the copy boots; Steam's own ownership check still runs. SteamAppId alone does not help.
+  first on PATH (`tools/launch_trace.py`) the copy boots; Steam's own ownership check still runs. SteamAppId alone does not help.
 - Unpacked image: out/dump/image_running.bin (offset + 0x400000 = address). 1344 RTTI type names.
 - vtables: ZHitman3 0x78FE8C (written at 0x600546, 0x602CAA), ZPlayer 0x7760E4, ZHM3GameData 0x7A7B4C, ZSysInputWintel 0x75E75C,
   ZRenderWintelD3D 0x7628EC, ZRenderEntryCameraD3D 0x76509C, ZCAMERA 0x768A44, ZHM3CameraClass 0x78CF5C,
@@ -298,7 +301,7 @@ In M03, M08 and M09 the check first said `STUCK`: the bot had the briefing or th
 
 ## The owner's first session with four players (23 December 2026) and what came of it
 
-Log: `local/session4.log` (not in the repo). M03, about ten minutes. Labels as in HANDOVER.md.
+Log: `local/session 2026-12-23 14.12 (own play).log` (not in the repo). M03, about ten minutes. Labels as in HANDOVER.md.
 
 **Characters froze or fell seconds later** (my fault, observed and measured). `ValsLine()`, a leftover test line, read the ini file after every character's turn; the scheduler then ran out of time and most of them had to wait. Longest wait for a turn 20156 ms (fall_old), now 922 ms (fall_new); one player in the original: 1625 ms (fall_one). `check.py` fails above 4000 ms or a usual wait above 1000 ms. Test runs now have the sound engine on (mute), because the owner plays with it.
 
@@ -968,3 +971,12 @@ The standard check `key_contracts` (M06, two players, the level starts again) en
 - **Shown:** `bigsplit=88` cuts the free memory into pieces of at most 88 MB before the restart. bb4 with `bigblock=0`: the same crash, same address, same amount. bb5 with the fix: the level starts again, both players there. `key_contracts` now always runs with the pieces.
 - **The owner's crashes** ("almost always after a restart or a level finish", 23, 61, 63): this fits, but it is not proven. A crash report of the other PC would show it: `CRASH at 0044d29e`, or `NOT THERE` in the log of a newer version. If a report names another place, it is another fault.
 - Smaller blocks (models up to 24 MB) are not set aside. The log says for each big block how large the largest free piece was.
+
+## 26 December: tidied up
+
+Asked for by the owner. The mod itself is unchanged; the package of 25 December, 13:24, is still the newest.
+
+- Deleted: test runs up to 25 December, crash reports of our own tests, old test builds, working copies of the source, stage copies in `local` (in git as `stage*`). The names of runs in these notes stay as a record.
+- The builds the players had before there was `out/released` are in there now (`2026-12-24_b2e8b4a`, `_423de93`, `_78430e5`; the first without a list of functions).
+- Tools removed: `asm.py`, `clean.sh`, `dump_image.py`, `launch_probe.py`, `steam_check_diag.py` (first day, replaced by `hbm.py` and `launch_trace.py`). `play_two_view_test.bat` is now `Play test copy.bat`.
+- One branch, `main`; `turns`, `additions`, `menus` and `untested-scenes` were contained in it. `join` stays. Documents are in `docs`, `PLAN.md` is gone, what was still open in it is in `DECISIONS.md`.

@@ -1,55 +1,51 @@
 # Reports from playing
 
-Every problem or wish that came up while playing, newest at the top of each list. One line each, with where it stands.
+Every problem or wish that came up while playing, with its number and where it stands, newest first.
 
-- **Open**: known, not fixed yet.
-- **Built**: written, not tested yet.
-- **Tested**: fixed, and shown with the test players. Nobody has played it yet.
-- **Confirmed**: tried by real players and fine.
+- **Open**: not solved, or solved without proof that it was the same fault.
+- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **25 December, 13:24**.
 
-"Package" says which zip has it. The last one made is **25 December, 13:24** (before it: 25 December, 11:43, 10:14, 09:24 and 01:49); "next" is the one after it.
-
-**Order of work of 24 December:** 36, 33, 37, 12, 38, 39 and 40 are all done.
+Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, section 5.
 
 ## Open
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
-| 72 | 25 Dec | The display of the other players disappears whenever a cut scene is running | **Fixed, tested, not played yet.** Subtitles take the place of health and weapon, and the game has one line of them for the whole screen: everybody lost his display and read the talk of somebody else. Now only the one whose scene it is sees them (cd0 before, cd1 after). The live map with three players also stays open during scenes of players 2 and 3 |
-| 71 | 25 Dec | A cut scene does not end, and its player is stuck, when somebody kills the other person in it | **Fixed, tested, not played yet.** The scene ends and the player can go on at once (cd2 Flatline, cd6 cloakroom of Curtains Down). In Flatline the death of the agent still fails the mission, that is the rule of the game |
-| 70 | 25 Dec | A cut scene does not end, and its player is stuck, when that player is shot during it | **Fixed, tested, not played yet.** The scene ends as soon as he goes down; he lies there and can be revived as usual (cd0 before: stuck standing in the picture; cd1, cd4 after) |
-| 41 | 24 Dec | Blood does not look right: too shiny, cut off | It is the splashes, not the puddles. Same in all views, so nothing of ours is mixed up. Pieces that ran down differently: corrected, not yet seen in a picture. Cut at corners and shine: the original's way; the owner leaves it as it is (24 December) |
-| 69 | 25 Dec | Laser sight wrong while another player is in a cut scene, seen with the SMG; "check all weapons" | **Fixed, not played yet.** Every view poses the bodies again, and the last one drawn stayed: with another player or a scene looking on, the gun of a player in first person was measured from the wrong pose, and laser and shots went off to the side or up. His own pose is now put back after all views. Shown with the real Silverballer with laser (lq1 before, lq2 after). SMG, M4, shotgun and sniper rifle: the same gun angle with four players as with one (ls3, lr1, lr2), and it stays the same through two scenes (lf2); those four were handed out by the test, which shows no gun model |
 | 68 | 25 Dec | "Clearing notoriety isn't set between all 4 players?" (owner: yes, seen in play) | **Not reproduced; tested for all four.** There is one notoriety number for the team. With 95, guards judge all four players by 95; after it is cleared, the next start of the level has 0 for all four (nt4). A camera tape taken by player 3 counts for the team (nt6). Not played through: the bribe page itself; it lowers the same number. If it shows again: which player, which mission, what the guards did |
-| 67 | 25 Dec | A House of Cards: everybody on the ground floor freezes when one player goes up in the lift | Fixed and tested, not played yet. The level itself stops the casino when Hitman goes up, because alone he cannot see it; one player upstairs was enough. Now it stops only when all living players are up, and starts again when one comes back (sl2, sl3, sl9). Same rule in You Better Watch Out and A Dance with the Devil, there only checked to do no harm |
 | 66 | 24 Dec | Everybody is teleported to the balcony, next to the one who jumps, on the riverboat (seen by the owner in play) | **Open: not reproduced; second safeguard added.** Correction: the earlier runs (bk, bl, bm, bf) were in M06, which is The Murder of Crows; the riverboat, Death on the Mississippi, is M08. Now run in M08: player 1 jumps in first person while player 3 climbs a ladder and the others walk (rb2), player 1 vaults a fence (rb1): each only moves himself. In M06: first person (cb3), with a map open and a player down (cb8). Jumping in first person needs a run-up. With both protections off (rb3) the jump breaks off and player 1 falls out of the level, but the others are not carried along, so the old fault does not fully explain the report. New: climb.h refuses a climbing place that is not the player's own (cb4). Other possible cause: the rescue button (both sticks for a second, everybody to player 1), if player 1 was the one jumping. The log now tells: "calls everybody to player 1", "CLIMB" or "LEAP". All four players then jumped the riverboat balcony one after another, in first person (ja1) and in third person (ja3, ja5): each moved only himself. **25 December:** one way it could happen is found and closed: the rescue button pressed while player 1 jumps or climbs put the others beside him in the air. They now come to where he last stood (rs3). Whether that was it, only the log can tell. Needed: the log of the other PC |
 | 63 | 24 Dec | Crash when the game has to restart because a player died during the cutscene (Flatline) | **Open: not reproduced.** Tried on this PC with memory checks on: a scene still running at the restart (fc3, fe2), death of another player and of the talking player himself during the talk with Agent Smith (fc4, fc5), three dead and the last one dying in that talk (all4). No crash. As a precaution a running scene is now switched off properly before the level is left, and the count of running scenes can no longer fall below zero, where the game stops itself. The crash report of the other PC is needed **25 December: a crash at a restart happened here for the first time, cause found and fixed** (no piece of memory large enough for the level; NOTES.md, last section). It fits this report, but whether it is the same one only the crash report of the other PC can tell |
-| 62 | 24 Dec | Some players could not change disguise in Flatline | Fixed. The patient clothes in the changing room were there once; whoever took them left nothing for the others (shown in run bd4). Clothes that lie ready in a mission now stay until every player has taken them once (bd5: three players). Changing in that room is now allowed for everyone in it, not only for the first who came in |
-| 64 | 24 Dec | When a player changes into a disguise and back, the other suits disappear | Fixed. The game has a single bundle for 47's suit, so four players shared one: the next who changed took it off the floor (bd4). Now there are as many per player as the original has for one (bd5); they are kept in a save (lie2) |
-| 65 | 24 Dec | Wish: the time to be saved should stand still while somebody revives | Done. Run dt1: 10.4 s left at the start of reviving, 10.5 s three seconds later |
 | 61 | 24 Dec | Crash in Flatline after three players had died (23 is therefore open again) | On the other PC; its crash report is needed. Not known yet: which package, and whether it was while playing on or at a restart. Run fl1 (M04, four players, three die, the last one plays on, dies, restart; memory checks on): no crash, no memory fault. Without a gunfight 25 December: found and fixed that the body of a dead player could fly out of the level while the others play on; whether that has to do with this crash is not known **25 December: a crash at a restart happened here for the first time, cause found and fixed** (no piece of memory large enough for the level; NOTES.md, last section). It fits this report, but whether it is the same one only the crash report of the other PC can tell |
 | 23 | 23 Dec | Crashes, almost always after a restart or at the end of a level, mostly after deaths and with many people shooting (also: Flatline when completed) | **Closed for now, as far as can be observed (owner, 24 December).** The crash itself was never seen in a test, so its cause is not proven. What was found and fixed at the place the owner described (level loaded, player 1 alone, the others about to appear): copies of 47 took over old memory contents; a copy that fails starts the level again instead of crashing; the wait before the others appear is a full second on every PC. 72 restarts without a crash since, 24 of them out of big fights. If it comes back: newest files of "crash reports" |
 
-## Wishes
+## Left as it is
+
+| # | Reported | What | Where it stands |
+|---|---|---|---|
+| 41 | 24 Dec | Blood does not look right: too shiny, cut off | It is the splashes, not the puddles. Same in all views, so nothing of ours is mixed up. Pieces that ran down differently: corrected, not yet seen in a picture. Cut at corners and shine: the original's way; the owner leaves it as it is (24 December) |
+
+## Wishes, not built
 
 | # | Asked | What | Where it stands |
 |---|---|---|---|
-| 52 | 24 Dec | Short team messages, as an option | Low priority |
-| 57 | 24 Dec | Wish: the tie of the suit in the colour of the player | Built. The tie always has the colour of the player's name, no setting; it keeps it in the shade too, where the original's turns black (owner, 24 December). Seen in M03 (tie71) and, knot and shade included, in M05 (tie80) |
-| 58 | 24 Dec | First person and climbing: not possible to go in a straight line | Fixed. The least slant of a stick counted as a full step to the side (a rule for keys); came in with the exact sticks of 24 December, 03:47. Now the original's rules for controllers. Run fps2: stick 10 degrees off, before 45 degrees off course, now 0; the same on a drain pipe |
-| 59 | 24 Dec | First person: hands do not have the chosen suit colour | Fixed. That view has sleeves of its own, which the colouring did not know. Run hn3: blue, red and green sleeves, the original black one unchanged; the gloves stay black, a disguise keeps its own sleeves (sn2) |
-| 60 | 24 Dec | After reviving somebody the sound stays slowed down | Fixed. Happened when two players were down at the same time. Shown in run sn1 (old way: sound stays low), gone in run sn2; also when somebody dies for good and the others play on |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
-
-## Built, still to be tested
-
-| # | Asked | What |
-|---|---|---|
+| 52 | 24 Dec | Short team messages, as an option | Low priority |
 
 ## Tested, not played yet
 
 | # | Reported | What | Package |
 |---|---|---|---|
+| 72 | 25 Dec | **The display of the other players disappears whenever a cut scene is running.** Subtitles take the place of health and weapon, and the game has one line of them for the whole screen: everybody lost his display and read the talk of somebody else. Now only the one whose scene it is sees them (cd0 before, cd1 after). The live map with three players also stays open during scenes of players 2 and 3 | 25 Dec, 01:49 |
+| 71 | 25 Dec | **A cut scene does not end, and its player is stuck, when somebody kills the other person in it.** The scene ends and the player can go on at once (cd2 Flatline, cd6 cloakroom of Curtains Down). In Flatline the death of the agent still fails the mission, that is the rule of the game | 25 Dec, 01:49 |
+| 70 | 25 Dec | **A cut scene does not end, and its player is stuck, when that player is shot during it.** The scene ends as soon as he goes down; he lies there and can be revived as usual (cd0 before: stuck standing in the picture; cd1, cd4 after) | 25 Dec, 01:49 |
+| 69 | 25 Dec | **Laser sight wrong while another player is in a cut scene, seen with the SMG; "check all weapons".** Every view poses the bodies again, and the last one drawn stayed: with another player or a scene looking on, the gun of a player in first person was measured from the wrong pose, and laser and shots went off to the side or up. His own pose is now put back after all views. Shown with the real Silverballer with laser (lq1 before, lq2 after). SMG, M4, shotgun and sniper rifle: the same gun angle with four players as with one (ls3, lr1, lr2), and it stays the same through two scenes (lf2); those four were handed out by the test, which shows no gun model | 25 Dec, 01:11 |
+| 67 | 25 Dec | **A House of Cards: everybody on the ground floor freezes when one player goes up in the lift.** The level itself stops the casino when Hitman goes up, because alone he cannot see it; one player upstairs was enough. Now it stops only when all living players are up, and starts again when one comes back (sl2, sl3, sl9). Same rule in You Better Watch Out and A Dance with the Devil, there only checked to do no harm | 25 Dec, 00:27 |
+| 65 | 24 Dec | **The time to be saved should stand still while somebody revives.** Run dt1: 10.4 s left at the start of reviving, 10.5 s three seconds later | 24 Dec, 23:34 |
+| 64 | 24 Dec | **When a player changes into a disguise and back, the other suits disappear.** The game has a single bundle for 47's suit, so four players shared one: the next who changed took it off the floor (bd4). Now there are as many per player as the original has for one (bd5); they are kept in a save (lie2) | 24 Dec, 23:34 |
+| 62 | 24 Dec | **Some players could not change disguise in Flatline.** The patient clothes in the changing room were there once; whoever took them left nothing for the others (shown in run bd4). Clothes that lie ready in a mission now stay until every player has taken them once (bd5: three players). Changing in that room is now allowed for everyone in it, not only for the first who came in | 24 Dec, 23:34 |
+| 60 | 24 Dec | **After reviving somebody the sound stays slowed down.** Happened when two players were down at the same time. Shown in run sn1 (old way: sound stays low), gone in run sn2; also when somebody dies for good and the others play on | 24 Dec, 23:00 |
+| 59 | 24 Dec | **First person: hands do not have the chosen suit colour.** That view has sleeves of its own, which the colouring did not know. Run hn3: blue, red and green sleeves, the original black one unchanged; the gloves stay black, a disguise keeps its own sleeves (sn2) | 24 Dec, 23:00 |
+| 58 | 24 Dec | **First person and climbing: not possible to go in a straight line.** The least slant of a stick counted as a full step to the side (a rule for keys); came in with the exact sticks of 24 December, 03:47. Now the original's rules for controllers. Run fps2: stick 10 degrees off, before 45 degrees off course, now 0; the same on a drain pipe | 24 Dec, 22:41 |
+| 57 | 24 Dec | **The tie of the suit in the colour of the player.** The tie always has the colour of the player's name, no setting; it keeps it in the shade too, where the original's turns black (owner, 24 December). Seen in M03 (tie71) and, knot and shade included, in M05 (tie80) | 24 Dec, 14:11 |
 | 56 | 24 Dec | (found while testing) Remote bombs of players 2 to 4 were lost after loading a save, and they had player 1's instead | 24 Dec, 12:19 |
 | 55 | 24 Dec | (found while testing) With a map open, the red picture of a player who is down showed in the other views too | 24 Dec, 12:19 |
 | 54 | 24 Dec | (found while testing) During a cut scene of one player the colours of the others changed a little | 24 Dec, 12:19 |
@@ -107,5 +103,3 @@ Every problem or wish that came up while playing, newest at the top of each list
 |---|---|---|---|
 | 2 | 23 Dec | Memory leaks on restart | None: memory stays level over many restarts |
 | 1 | 22 Dec | Stretched geometry, lines from the heads | Never seen again in a test; a watcher for it exists (`meshwatch=1`) |
-
-Causes and test runs of each: `NOTES.md`. What to do next: `HANDOVER.md`, section 5.

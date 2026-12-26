@@ -1,6 +1,10 @@
-# Decisions made while the owner was away
+# Decisions and ideas
 
-Started 24 December 2026, 02:20. Each one took the option that looked best at the time and can still be changed. "Undo" says how.
+What was decided, by whom and why, in the order it came up; a later entry counts over an earlier one. Ideas that are still open are at the end.
+
+## Chosen while the owner was away, 24 December
+
+Started at 02:20. Each one took the option that looked best at the time and can still be changed. "Undo" says how.
 
 | # | About | Question | Chosen | Why | Undo |
 |---|---|---|---|---|---|
@@ -20,10 +24,10 @@ Started 24 December 2026, 02:20. Each one took the option that looked best at th
 
 - 1, 2, 4, 5, 7, 9, 10, 11: shown to the owner, no change asked for. 3 (count of head shots starts again after a revive): kept.
 - **6 changed:** a suit or own weapon left behind by any player counts, the rating loses its points once.
-- **8 changed:** ties as in the original, so they turn black in the shade again (`tielight=1` brings the correction back).
+- **8 changed:** ties as in the original, so they turn black in the shade again (`tielight=1` brings the correction back). Changed again that afternoon, see below.
 - **New:** one colour per player. The colour chosen for the suit is also the colour of his name and of everything written about him. The separate setting "Colour of player" is gone.
 - **New:** "Mission failed" names the players who died instead of "Agent 47".
-- To be built from the ideas below: 1, 2 and 6.
+- To be built from the ideas of that night: "Restart" shows who and why, look settings per player, each player's share of the rating. (Done.)
 - Next: find everything that still works for player 1 only although it should work for everybody.
 
 Chosen while building, still open to change:
@@ -36,25 +40,9 @@ Chosen while building, still open to change:
 | 15 | Share of the lost rating | The team's loss is divided in proportion to what each player would have lost alone | The figures then add up to the team's |
 | 16 | Name colour of a player in the original black suit | One of the four colours from before (blue, green, yellow, orange), one that nobody has chosen | Black letters cannot be read; dark suit colours are shown lighter for the same reason |
 
-# Ideas for later, to choose from
-
-Nothing here is built. The first four are the ones I would pick.
-
-| | Idea | What the players get | Effort |
-|---|---|---|---|
-| 1 | "Restart" shows who and why | On "Mission failed": who died, where and by whom, before the restart | small |
-| 2 | Look speed, invert and vibration per player | These three are one setting for all today | small |
-| 3 | Loadouts kept per player | Everybody's last choice of weapons is offered again in the next mission | medium |
-| 4 | Contracts alone | The contracts mode for one player, against the clock (you liked it earlier) | medium |
-| 5 | Contracts: weekly list | The same row of targets and methods for everyone who types the same word, to compare scores | medium |
-| 6 | Team rating with a share | The results page says how much of the rating each player cost or saved | small |
-| 7 | Own suit in every mission | The chosen colour also on the special suits (M00, M12, M13) where 47 starts in other clothes | medium |
-| 8 | Speed | Preparing the picture once for all four views instead of four times; the biggest gain left, and the hardest | large |
-| 9 | Save partner's place | Players 2-4 come back where they were after loading a save (benched by you so far) | medium |
-
 ## Gameplay ideas for 2 to 4 players (asked for by the owner, 24 December)
 
-Nothing here is built. Each would be an option on the Split screen page; the missions themselves and the rules for one player stay as they are.
+Built since then: G3, G9, G10, G11 (as random starting places), G13, G15. The missions themselves and the rules for one player stay as they are.
 
 | | Idea | What it solves | Effort |
 |---|---|---|---|
@@ -96,6 +84,8 @@ Second round, with the answers of the owner (24 December):
 | M5 | Sharper floors and walls at a distance through DXVK | setting of DXVK; to check whether the game does it already | small |
 
 Found while building (24 December): M3: the PC version keeps 32 splashes and 32 pools, not 15 (that was the PlayStation version). M5: the game can do it itself (`MaxAnisotropy`), but it is switched off and in no menu.
+
+Built since then: A1, A2, M3, M5.
 
 **Answers of the owner, 24 December:** A1 fix, A2 fix, M3 as an option, M5 check. Also to look at: blood textures (the owner noticed a fault), and culling and camera faults (#17, #18). A3, A4, M1, M2, M4: no.
 
@@ -139,3 +129,22 @@ Found while building (24 December): M3: the PC version keeps 32 splashes and 32 
 - "older logs" keeps ten. The remover deletes them, but leaves "crash reports" and the player statistics and says so.
 - No package without a passed `tools/key.sh` of exactly that build, made from a commit.
 - All test runs up to 25 December were deleted (owner: "clean all the tests"), 44 GB. The run names in the notes stay as a record of what was tried; their logs and pictures are gone. The log of the owner's own session of 23 December is in `local`.
+
+## Ideas, not built
+
+"Not now" and "maybe" are the owner's words. What the owner turned down is in the tables above.
+
+| Idea | What the players get | Owner | Effort |
+|---|---|---|---|
+| Contracts alone | the contracts mode for one player, against the clock | wanted, not now | medium |
+| Contract codes | the same targets and methods for everyone who types the same word, to compare scores | not now | medium |
+| Loadouts kept per player | everybody's last choice of weapons is offered again in the next mission | not now | medium |
+| Contracts made by playing | end of `CONTRACTS.md` | not now | large |
+| Teams, contracts together, "Hunted" (one player is the target) | more ways to play contracts | later | medium |
+| Short team messages | "Target killed by ...", "... is being searched" | option, low priority | small |
+| Countdown 3-2-1 | two kills or a distraction at the same moment | maybe, contracts only | small |
+| Joining and leaving during a mission | branch `join`, compiled, never run | benched | - |
+| Own suit colour in every mission | also where 47 starts in other clothes (M00, M12, M13) | not asked yet | medium |
+| Preparing the picture once for all views | the biggest gain in speed left | not asked yet | large |
+| Preparing models while loading | fewer hitches when something is seen for the first time | not asked yet | medium |
+| Five to eight players | the game has four player slots; a trial with a fifth would come first | only a question | large |

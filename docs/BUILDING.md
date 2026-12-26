@@ -1,0 +1,40 @@
+# Building and testing
+
+## What you need
+
+- Visual Studio 2022 Build Tools (32-bit C++), Git Bash, Python 3 with `pillow`; for the analysis scripts also `capstone`, and Ghidra for `tools/ghidra`.
+- A **test copy** of the game in a folder of its own. Nothing here ever builds into the Steam folder.
+- `SDL3.dll` (official `win32-x86` release, tested with 3.4.22) and DXVK's `d3d9.dll` (from the **x32** folder, tested with 3.2.1) beside the game's exe. Without the first the mod uses an older way for controllers, without the second the game is slower: 26 to 29 frames a second instead of 35 to 44 in fights with four players.
+- The folder paths at the top of the scripts are fixed to one PC and need changing elsewhere.
+- Steam has to be running, and the PC must not be locked.
+
+## Making a package
+
+One after the other, with no game open:
+
+1. Commit. A package is only made from a commit, so that the version in a log names it.
+2. `tools/make.sh` builds and copies the DLL into the test copy. It ends with BUILD OK or BUILD FAILED.
+3. `tools/key.sh` plays the six standard checks (saving, restart after deaths, contracts, keycards, a failing extra, random buttons), about six minutes.
+4. `tools/package.sh` puts folder and zip into `out/package`, and keeps the DLL with its list of functions in `out/released` for reading crash reports. It refuses a build that has not passed step 3.
+5. Tag `package-YYYY-MM-DD-HHMM`, push.
+
+## The tools
+
+| Tool | What it does |
+|---|---|
+| `make.sh`, `build.bat` | build |
+| `key.sh`, `package.sh` | standard checks, package |
+| `format.sh` | brings the source into one style; run it before a commit |
+| `same.sh base`, then `same.sh` | shows whether a change left the program the same, function by function |
+| `play.sh <run> <mission> <players> <seconds> '<script>'` | the bot plays a small script; the steps are at the top of `src/test/play.h` |
+| `t.sh <run> <players> [seconds] [settings]` | usual short test in the first mission |
+| `all.sh <name> <seconds> ["M02 M03"]` | missions in turn, random buttons |
+| `saveload.sh`, `finish.sh`, `ends.sh`, `gates.sh`, `errand.sh` | saving and loading; mission 1 to its end; the way out of any mission; search gates; one kind of thing with every player |
+| `br.sh`, `run_test.py` | what the ones above are built on: run the test copy, collect log and pictures |
+| `check.py <run>` | looks for faults in a log; runs by itself after every test |
+| `sheet.py`, `compare.py`, `black.py`, `prof.py` | pictures of a run on one sheet; split view against the ordinary one (`compare=1`); black areas; where the time goes (`prof=1`) |
+| `hbm.py`, `show.py` | disassemble the unpacked program, find callers |
+| `pcnames.py`, `names47.py`, `scriptnames.py` | names from the guide for addresses in the PC program |
+| `launch_trace.py`, `make_pe.py`, `ghidra/gh.sh` | get the unpacked program out of the running test copy, prepare it for analysis, decompile functions |
+
+Results of a run are in `out/runs/<run>`. Old runs are deleted now and then; the notes keep their names and what they showed.

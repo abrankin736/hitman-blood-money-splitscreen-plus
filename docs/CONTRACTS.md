@@ -6,7 +6,7 @@ Idea of the owner (2026-12-23). Everything is in `src/contracts.h`. Somebody on 
 - **First to kill** (1, the first version): the kill itself gives the point.
 - **Elusive target** (2, wish of the players, 24 December): as Kill and escape, but nothing leads to the target.
 
-What was tested and what was not is in `HANDOVER.md`. The older idea, contracts made by playing them, is at the end.
+What is still open is in `../HANDOVER.md`. The older idea, contracts made by playing them, is at the end.
 
 ## Kill and escape
 
