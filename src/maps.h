@@ -97,7 +97,7 @@ static void MenuSays(u32 open) {
 static void MapPeople(u8* map);
 extern int g_live;
 extern bool g_liveView;
-static void LiveEnd(), LiveFrame();
+static void LiveEnd(), LiveFrame(), FilmKeepsView();
 static bool LiveAsked(), LiveShut();
 
 static bool MapJoin(int i) {  // somebody reads it already
@@ -204,6 +204,7 @@ static bool __fastcall hMapDone(void* t, void* e, u32 prev, u32 pop) {
     g_mapMute = (pop & 255) && LiveShut();
     AsMapOwner([&] { r = oMapDone(t, e, prev, pop); });
     g_mapMute = false;
+    if (pop & 255) FilmKeepsView();
     if (pop & 255) {
         Log("player %d closes the map", g_mapOf);
         g_mapOf = 0;
@@ -262,6 +263,7 @@ typedef void(__fastcall* ShowMap_t)(void*, void*, u32);
 static ShowMap_t oShowMap;
 
 static void __fastcall hShowMap(void* t, void* e, u32 show) {
+    if ((show & 255) && FilmAll()) return;
     static int several = Ini("maps", 1);
     if (several && g_n > 1 && g_mapOf) {
         if (show & 255) {
@@ -302,6 +304,14 @@ static void MapView(int side) {  // side 0: after the view, everything as the ga
     n = 0;
     if (!side || !g_mapOf || !g_map || !o) return;
     osd = o[0x12];
+    // Below, the player's camera is switched on for whoever reads no map. In a scene for everybody it would lie over the scene.
+    if (FilmAll()) {
+        u32& f = *(u32*)(CamGeom() + 0x2C);
+        c[n++] = { CamGeom(), f & 0x20 };
+        f &= ~0x20u;
+        o[0x12] = 1;
+        return;
+    }
     bool mine = g_liveView || HasMap(side);
     const int reader = g_liveView ? 0 : side;
     o[0x12] = !mine;

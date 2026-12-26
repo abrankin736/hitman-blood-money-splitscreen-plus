@@ -86,6 +86,9 @@ struct Cam {
 // film.h
 static bool IsFilmCam(u8* geom), Watching(int v);
 static int FilmOf();
+// a scene for everybody is running; the player whose body plays in it (0: none noted)
+static bool FilmAll();
+static int g_filmAs;
 static void FilmTurn(int who), FilmView(int side), FilmForget(), FilmHook(), LaserForget(), LaserHook(), LaserTurn(int i),
     AimTurn(int i);
 

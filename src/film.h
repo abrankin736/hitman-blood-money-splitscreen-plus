@@ -21,8 +21,11 @@ static u8* g_filmEv;
 static Guard* g_filmMan;
 static u8* g_films[32];
 static int g_filmN;
+static bool g_filmCamBack;
 
 static int& FilmCount() { return *(int*)(*(u8**)(*(u8**)0x81F820 + 0x97C) + 0x300); }
+
+static bool FilmAll() { return g_n > 1 && FilmCount() > 0 && !g_film.cam; }
 
 static void FilmTurn(int who) {
     if (g_film.cam) FilmCount() = who == g_film.who;
@@ -54,6 +57,8 @@ static void FilmForget() {
     g_filmN = 0;
     g_filmMan = 0;
     g_filmOns = 0;
+    g_filmAs = 0;
+    g_filmCamBack = false;
 }
 
 static void FilmView(int side) {  // side 0: after the view
@@ -76,7 +81,7 @@ static void FilmView(int side) {  // side 0: after the view
 }
 
 static u32 Film47(u32 ref) {  // the scenes name player 1's 47, or the group he stands in
-    int w = g_film.cam ? g_film.who : g_filmWho;
+    int w = g_film.cam ? g_film.who : g_filmWho ? g_filmWho : g_filmAs;
     if (w < 2 || w > g_n || !ref) return ref;
     u8* b = BaseOf(ref);
     u8* g = b ? *(u8**)(b + 0x60) : 0;
@@ -133,6 +138,58 @@ static int FilmWho(void* data) {
     return best;
 }
 
+// Scenes for everybody (the way out of M01, M03 and M11, the end of the game; report 82). They were made for one 47:
+// 1. They always took player 1's body, also when somebody else left or player 1 was dead. Now it is the one who sets it off, in
+// M13 player 1, and never a dead one.
+// 2. The other players stood about in the picture. They are not drawn during it (AllView, for each picture).
+// 3. A map that was open or closed during it brought back player 1's camera (guide: CIngameMap::OnWindowClose) in front of it.
+// allscene=0: 1 and 2 as before.
+static int FilmActor() {
+    static int on = Ini("allscene", 1);
+    if (!on) return 0;
+    int c = strstr(g_scene, "\\M13") ? 1 : IndexOf(Current().ptr);
+    if (c && Fit(c)) return c;
+    for (int i = 1; i <= g_n; i++)
+        if (Fit(i)) return i;
+    return 0;
+}
+
+static void* InHand(int i);
+
+static void AllView(bool in) {
+    static u8* put[MAXP + 1];
+    auto hide = [](u8* t, u32 off) { ((void(__fastcall*)(void*, void*, u32))(*(u32**)t)[0xA8 / 4])(t, 0, off); };
+    for (auto& t : put) {
+        if (t) hide(t, 0);
+        t = 0;
+    }
+    if (!in || !g_filmAs || !FilmAll()) return;
+    for (int i = 1; i <= g_n; i++)
+        if (i != g_filmAs) {
+            P[i].geom[0x104B] = 0;
+            if (u8* t = (u8*)InHand(i)) hide(put[i] = t, 1);
+        }
+}
+
+// the map was closed during a scene for everybody
+static void FilmKeepsView() {
+    if (!FilmAll() || !g_cam) return;
+    *(u32*)(CamGeom() + 0x2C) &= ~0x20u;
+    g_filmCamBack = true;
+    Log("the map is closed during a scene for everybody: the player's camera waits until it is over");
+}
+
+static void FilmViewBack() {  // it is over: the game only switches on what was on when it began, and that was the map
+    if (!g_filmCamBack || FilmCount() > 0) return;
+    g_filmCamBack = false;
+    if (g_mapOf || !g_cam) return;
+    if (g_map)
+        for (u32 at : { 0xC0u, 0xC4u, 0xC8u, 0xCCu, 0x1ACu })
+            if (u8* c = GeomOf(*(u32*)(g_map + at))) *(u32*)(c + 0x2C) &= ~0x20u;
+    *(u32*)(CamGeom() + 0x2C) |= 0x20;
+    Log("the scene is over, the player's camera is on again");
+}
+
 // he deals with nobody else until it is over: what he hands over at the end goes to the right one
 static void FilmMan(void* data, int w) {
     g_filmMan = 0;
@@ -171,8 +228,10 @@ static int __fastcall hFilmOrder(u8* ev, void* e, u32 msg, void* data) {
         int w = FilmWho(data);
         g_filmWho = w;
         g_filmEv = ev;
+        g_filmAs = w ? 0 : FilmActor();
         if (w) FilmMan(data, w);
-        Log("scene '%s' for %s%d (turn of %d)", name, w ? "player " : "everybody, ", w, g_player);
+        Log("scene '%s' for %s%d (turn of %d), body of player %d, map of %d", name, w ? "player " : "everybody, ", w, g_player,
+            w ? w : max(1, g_filmAs), g_mapOf);
     }
     int w = ev == g_filmEv ? g_filmWho : 0;
     if (w)
@@ -183,6 +242,7 @@ static int __fastcall hFilmOrder(u8* ev, void* e, u32 msg, void* data) {
         Log("scene '%s' %s", name, end ? "is over" : "did not start");
         g_filmWho = 0;
         g_filmEv = 0;
+        g_filmAs = 0;
         if (g_filmMan) g_filmMan->hush = GetTickCount();
         g_filmMan = 0;
     }
@@ -213,7 +273,17 @@ static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
         Log("scene camera '%s' goes off with a count of %d, set to 1", GeomName(*(u8**)(ev + 0x24)), FilmCount());
         FilmCount() = 1;
     }
-    if (g_n < 2 || !g_cam || !(on ? g_filmWho != 0 : off && g_film.ev == ev)) return oFilmCam(ev, e, msg, data);
+    if (g_n < 2 || !g_cam || !(on ? g_filmWho != 0 : off && g_film.ev == ev)) {
+        // It sets the camera of the current 47 to "over the shoulder" and back again. It may start in anybody's turn, but it ends
+        // in
+        // nobody's, which is player 1's.
+        if (on && g_n > 1 && g_cam)
+            AsPlayer(1, [&] { r = oFilmCam(ev, e, msg, data); });
+        else
+            r = oFilmCam(ev, e, msg, data);
+        if (off && g_n > 1) FilmViewBack();
+        return r;
+    }
     // the game counts down itself and may start the next one at once
     if (off) {
         int w = g_film.who;

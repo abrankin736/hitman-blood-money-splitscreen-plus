@@ -1070,3 +1070,12 @@ A save made while more than 12 bodies are falling would crash the game WITHOUT t
 - **Gloves and shoes (`suits.h`, option `gloves`).** Gloves: jacket picture, left half, above 0.44; shoes: trousers picture, right of 0.79, above 0.505, soles below. Seen in the pictures of run tie2. To check: closed jacket (`_TORSO`), hands in first person.
 
 Test plan, each short: (1) three players, live map comes while each of them does something, briefing opened and closed; (2) a scene with subtitles (`subs=1`), three and four players, once with `edges=0` to prove the cause; (3) gloves and shoes with open and closed jacket and in first person; (4) death page with two, three and four players.
+
+## 26 December, night: endings and the rating (82, 84), compiled, not run yet
+
+- **How levels end (guide, names in the level files).** M01, M03 and M11 have a scene "EscapeCut", M02 "EndCutVidPlayer" (helicopter only), M13 "EndCut" and then a film. The others have none: they fade out in a second. A film stops everything else (guide: ZVideoPlayer), so maps cannot get in its way.
+- **Cause 1 (derived).** CIngameMap::OnWindowClose (0x6647E0) ends by switching on the camera of the 47 (0x664A91). LiveTick put the live map away as soon as a scene ran, so that camera came on after the scene had switched it off. And MapView switched it on in every picture for whoever reads no map, so any open map was enough. Earlier runs (lv1, lv3, lv11) had no map open.
+- **Now:** the map stays as it is during a scene for everybody, is not drawn, cannot be opened; if it closes all the same, the camera waits for the end (`FilmKeepsView`, `FilmViewBack`).
+- **Body:** `g_filmAs`, the one who sets the scene off, never a dead one; the others and what they hold are not drawn (`AllView`). `allscene=0`: as before.
+- **Rating:** what is nobody's is now named below the row (`g_shareWhy`). Place of that line not seen in a picture yet.
+- **To test:** M01 with three players and the live map, player 3 leaves; the same with four and player 2's map open; player 1 dead and player 2 leaves ("fails=1"); M03 and M11 once each; Professional, a weapon out of the crate left behind.

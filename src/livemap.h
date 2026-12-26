@@ -69,7 +69,14 @@ static void LiveTick(bool busy) {  // once a frame
         if (g_live == 2) MapClose();
         return;
     }
-    bool film = FilmOf() ? FilmOf() == 1 : FilmCount() != 0;
+    // A scene for everybody has switched the map's cameras off itself and switches them on again. Putting the map away during it
+    // brought back player 1's camera, in front of the scene (report 82).
+    if (FilmAll()) {
+        calm = now;
+        wait = 1500;
+        return;
+    }
+    bool film = FilmOf() == 1;
     if (g_live == 2 && !film && !busy && !Paused() && g_two) {
         if (!g_mapOf) {
             g_live = 0;

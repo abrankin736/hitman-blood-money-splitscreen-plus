@@ -9,6 +9,7 @@
 // same function, and the team's loss is divided in that proportion, so the figures add up to it.
 static int g_gunsStart[MAXP + 1], g_share[MAXP + 1], g_shareAll = -1;
 static u32 g_taped;
+static char g_shareWhy[60];  // what nobody's part of it is
 static LONG g_tapedOf;
 
 static int GunCount(int i) {
@@ -108,11 +109,13 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
     int rest[0x120 / 4];
     memcpy(rest, st, 0x10C);
     rest[0x3C / 4] = rest[0xF4 / 4] = rest[0xA4 / 4] = 0;
+    bool owned = false;
     for (int i = 1; i <= g_n; i++) {
         int own[0x120 / 4];
         memcpy(own, st, 0x10C);
         Deeds(i, own);
         own[0xF4 / 4] = on && left > 0 && held[i] < g_gunsStart[i];
+        owned |= own[0xF4 / 4] != 0;
         own[0xA4 / 4] = suit[i];
         own[0xEC / 4] = st[0xEC / 4] && g_tapedOf == g_changes && (g_taped >> i & 1) ? st[0xEC / 4] : 0;
         for (int k = 0; k < COUNTERS; k++) {
@@ -128,6 +131,10 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
         sum += raw[i];
     }
     // whole numbers that add up: the largest remainders are rounded up
+    // A weapon out of the crate belongs to no player: it was missing in everybody's figure, and the team's 5 could not be
+    // explained
+    // (report 84)
+    rest[0xF4 / 4] = on && left > 0 && !owned;
     raw[0] = Lost(rest);
     sum += raw[0];
     g_shareAll = (int)(all + 0.5f);
@@ -145,7 +152,23 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
         g_share[best]++;
         given++;
     }
-    if (g_share[0]) Log("rating: %d of it is nobody's", g_share[0]);
+    *g_shareWhy = 0;
+    if (g_share[0]) {
+        static const struct {
+            int at;
+            const char* text;
+        } WHY[] = { { 0xF4, "a weapon left behind" }, { 0xEC, "the camera tape" }, { 0xD0, "a body found" },
+                    { 0xD8, "a body found" },         { 0x40, "somebody killed" }, { 0x50, "somebody killed" },
+                    { 0x58, "somebody killed" },      { 0x48, "somebody hurt" },   { 0x54, "somebody hurt" },
+                    { 0x5C, "somebody hurt" },        { 0xC8, "a failed search" }, { 0xDC, "a cover blown" } };
+
+        const char* why = 0;
+        for (auto& w : WHY)
+            if (rest[w.at / 4] > 0 && !why) why = w.text;
+        sprintf_s(g_shareWhy, "%d for the team: %s", g_share[0], why ? why : "nobody's doing");
+        Log("rating: %s (enemies hurt %d, police hurt %d, innocents hurt %d, own weapons left %d)", g_shareWhy, rest[0x48 / 4],
+            rest[0x54 / 4], rest[0x5C / 4], left);
+    }
     *b = 0;
     for (int i = 1; i <= g_n; i++)
         sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d %d (alone %.1f)", i, g_share[i], raw[i]);
@@ -168,6 +191,8 @@ static void ShareText(int W, int H) {  // one line more on the results page, in 
     }
     sprintf_s(b, "%d", g_shareAll);
     put(522, b);
+    if (*g_shareWhy)
+        OvLine(1, W / 2 + (119 - 320) * s, H / 2 + (160 + 21 * 10.62f + 5 - 240) * s, s * 0.75f, g_shareWhy, 0xFFB0B0B0, 0);
 }
 
 static void LeftHook() {
