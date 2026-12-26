@@ -37,7 +37,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 |---|---|
 | The mod | `P\src\split.cpp`: list of all files in their order, one line about each. Test code (bots, scripted runs, measuring) is in `P\src\test` |
 | Building, testing, packages, all tools | `docs/BUILDING.md` |
-| Git | private repo github.com/abrankin736/hitman-blood-money-splitscreen-plus, branch `main`. Tags: `package-*` = every zip made, `stage*` and `step*` = the first days. Branch `join`: joining and leaving during a mission, compiled, never run, **benched by the owner** |
+| Git | github.com/abrankin736/hitman-blood-money-splitscreen-plus, **public since 26 December 2026** (owner), branch `main`: whatever is pushed can be read by everybody. Tags: `package-*` = every zip made, `stage*` and `step*` = the first days. Joining and leaving during a mission (compiled, never run, **benched by the owner**) is kept as a git bundle in `P\local`; `git fetch "local/join - joining and leaving during a mission.bundle" join:join` brings it back |
 | Test copy of the game | `W\game` (log and ini there while running); the owner starts it with `P\Play test copy.bat` |
 | Saves of the test copy | `W\home` = games started with that file, never reset; `W\home_test` = tests, reset from the backup before every run |
 | Test runs | `W\out\runs\<run>`; deleted now and then, only the names in the notes remain |

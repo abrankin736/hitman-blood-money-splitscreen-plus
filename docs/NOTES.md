@@ -979,4 +979,4 @@ Asked for by the owner. The mod itself is unchanged; the package of 25 December,
 - Deleted: test runs up to 25 December, crash reports of our own tests, old test builds, working copies of the source, stage copies in `local` (in git as `stage*`). The names of runs in these notes stay as a record.
 - The builds the players had before there was `out/released` are in there now (`2026-12-24_b2e8b4a`, `_423de93`, `_78430e5`; the first without a list of functions).
 - Tools removed: `asm.py`, `clean.sh`, `dump_image.py`, `launch_probe.py`, `steam_check_diag.py` (first day, replaced by `hbm.py` and `launch_trace.py`). `play_two_view_test.bat` is now `Play test copy.bat`.
-- One branch, `main`; `turns`, `additions`, `menus` and `untested-scenes` were contained in it. `join` stays. Documents are in `docs`, `PLAN.md` is gone, what was still open in it is in `DECISIONS.md`.
+- One branch, `main`; `turns`, `additions`, `menus` and `untested-scenes` were contained in it. `join` was taken out too on the owner's wish and is kept as a file in `local`. Documents are in `docs`, `PLAN.md` is gone, what was still open in it is in `DECISIONS.md`.

@@ -143,7 +143,7 @@ Built since then: A1, A2, M3, M5.
 | Teams, contracts together, "Hunted" (one player is the target) | more ways to play contracts | later | medium |
 | Short team messages | "Target killed by ...", "... is being searched" | option, low priority | small |
 | Countdown 3-2-1 | two kills or a distraction at the same moment | maybe, contracts only | small |
-| Joining and leaving during a mission | branch `join`, compiled, never run | benched | - |
+| Joining and leaving during a mission | compiled, never run; kept outside the repo, see `../HANDOVER.md`, section 3 | benched | - |
 | Own suit colour in every mission | also where 47 starts in other clothes (M00, M12, M13) | not asked yet | medium |
 | Preparing the picture once for all views | the biggest gain in speed left | not asked yet | large |
 | Preparing models while loading | fewer hitches when something is seen for the first time | not asked yet | medium |
