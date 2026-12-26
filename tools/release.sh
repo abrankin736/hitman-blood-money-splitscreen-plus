@@ -6,4 +6,4 @@ V=$(grep -aoE "Split Screen Plus, version [^,]+" "$D/out/runs/key_buttons/splits
 [[ "$T" =~ ^package-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$ ]] || no "version '$V' looks wrong"
 [ "$(python -I -c "import sys,zipfile,hashlib; z=zipfile.ZipFile(sys.argv[1]); print(hashlib.sha256(z.read(next(n for n in z.namelist() if n.endswith('/dinput8.dll')))).hexdigest(),end='')" "$(cygpath -m "$Z")")" = "$(cat "$D/out/key_ok.txt")" ] || no "the zip does not hold the build that passed tools/key.sh"
 git push -q origin HEAD:main && git tag -a "$T" "$R" -m "Version $V" && git push -q origin "$T" || no "git"
-gh release create "$T" "$Z" --latest --verify-tag --title "Version of $(cut -c1-10 <<< "$V")" --notes "$1" && echo "RELEASE OK: $T"
+gh release create "$T" "$Z" --latest --verify-tag --title "Version of $(cut -c1-16 <<< "$V")" --notes "$1" && echo "RELEASE OK: $T"
