@@ -84,6 +84,7 @@ typedef u32(__fastcall* Rate_t)(void*, void*, int*);
 static u32 __fastcall hRate(void* t, void* e, int* st) {
     if (g_n < 2 || !GameData()) return ((Rate_t)0x6CFE80)(t, e, st);
     static int on = Ini("teamleft", 1);
+    if (Ini("nobody", 0)) st[0x54 / 4]++;  // test: a policeman hurt by nobody
     int held[MAXP + 1] = {}, left = st[0xF4 / 4] + GunCount(max(1, IndexOf(Current().ptr)));
     bool suit[MAXP + 1] = {}, any = false;
     char b[200] = "";
@@ -192,7 +193,7 @@ static void ShareText(int W, int H) {  // one line more on the results page, in 
     sprintf_s(b, "%d", g_shareAll);
     put(522, b);
     if (*g_shareWhy)
-        OvLine(1, W / 2 + (119 - 320) * s, H / 2 + (160 + 21 * 10.62f + 5 - 240) * s, s * 0.75f, g_shareWhy, 0xFFB0B0B0, 0);
+        OvLine(1, W / 2 + (119 - 320) * s, H / 2 + (160 + 21 * 10.62f - 26 - 240) * s, s * 0.8f, g_shareWhy, 0xFFB0B0B0, 0);
 }
 
 static void LeftHook() {

@@ -80,8 +80,29 @@ static void FilmView(int side) {  // side 0: after the view
         c &= ~0x20u;
 }
 
+// The endings of M01, M03 and M11 are scenes of an older kind (guide: ZCutSequence, cutsequence.cpp) that never come through
+// hFilmOrder. They follow the way out, so the one who took it is remembered.
+static int g_leaver;
+static LONG g_leaverOf = -1;
+
+static void Leaves(int i) {
+    g_leaver = i;
+    g_leaverOf = g_changes;
+}
+
+static bool Fit(int i);
+
+static int Leaver() {
+    static int on = Ini("allscene", 1);
+    if (!on || g_leaverOf != g_changes || g_leaver < 1 || g_leaver > g_n) return 0;
+    if (Fit(g_leaver)) return g_leaver;
+    for (int i = 1; i <= g_n; i++)
+        if (Fit(i)) return i;
+    return 0;
+}
+
 static u32 Film47(u32 ref) {  // the scenes name player 1's 47, or the group he stands in
-    int w = g_film.cam ? g_film.who : g_filmWho ? g_filmWho : g_filmAs;
+    int w = g_film.cam ? g_film.who : g_filmWho ? g_filmWho : g_filmAs ? g_filmAs : Leaver();
     if (w < 2 || w > g_n || !ref) return ref;
     u8* b = BaseOf(ref);
     u8* g = b ? *(u8**)(b + 0x60) : 0;

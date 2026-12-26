@@ -109,6 +109,8 @@ static void LiveTick(bool busy) {  // once a frame
         }
         return;
     }
+    // It was put away because somebody wants a menu, which opens a moment later. Back at once it stood in the way of every menu.
+    if (g_frame - g_laterAt < 40) return;
     if (g_mapOf || now - calm < wait || tried == g_changes || !Osd()) return;
     if (!LiveMute() && (Looking(P[1].geom) > 2 || Gone(1) || State(P[1].geom) > 7)) return;
     // the window itself switches off the second camera of a scope, whoever looks through it

@@ -112,6 +112,7 @@ static void __fastcall hBlast(u8* t, void* e, void* info) {
     }
     u8* b = v[2] ? GeomOf(v[2]) : 0;
     int by = b ? BombOf(b) : 0;
+    if (by) g_loud = by, g_loudAt = GetTickCount();  // what the bomb sets off is his too
     if (!by && g_loudAt && GetTickCount() - g_loudAt < 3000) by = g_loud;
     static int said;
     if (said++ < 60) Log("explosion '%s' hits %p: player %d's", b && Readable(b, 8) ? GeomName(b) : "-", t, by);

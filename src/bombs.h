@@ -68,6 +68,8 @@ static void __fastcall hBombFrame(u8* t, void* e) {
         if (told != t) {
             told = t;
             Log("bomb %p explodes, placed by player %d", t, who);
+            // what it sets off in turn is his as well (hBlast): a gas bottle it blew up was nobody's (report 84)
+            if (who) g_loud = who, g_loudAt = GetTickCount();
         }
     }
     About a(who);

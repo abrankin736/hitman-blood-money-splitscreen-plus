@@ -16,6 +16,7 @@
 //  stain NAME     a puddle of blood under this person (the game's own function), dead or not
 //  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
+//  press rt 3 0 on  the same, but the next step comes at once      hands           what he holds, and how
 //  press a 0.1    a b x y up down left right start back lt rt ls rs         walk 2 0 1       seconds, stick right, stick forward
 //      (then the other stick: right, up; and "all": everybody)
 //  say TEXT       notes where everybody is and what he is offered            list NAME      which objects have such a name
@@ -237,6 +238,7 @@ static void PlayLeave(int who, const char* what = 0) {
             AsPlayer(who, [&] {
                 int was = g_actBy;
                 g_actBy = who;
+                if (!what) Leaves(who);
                 typedef int(__fastcall * Send_t)(void*, void*, u32, u32, u32);
                 (*(Send_t**)g)[0x124 / 4](g, 0, to, *(unsigned short*)(a + 0x34), P[who].ref);
                 g_actBy = was;
@@ -522,6 +524,15 @@ static void Play() {
             PlaySay(c > 1 ? a[1] : "-");
             continue;
         }
+        if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked
+            u8* h = (u8*)InHand(who);
+            u32* f = (u32*)(P[who].geom + 0x7CC);
+            Log("play: trigger of p%d: state %d | %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx", who, State(P[who].geom), f[2], f[3],
+                f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
+            Log("play: hands of p%d: '%s' how %d, locked %d times, map of %d", who, h ? GeomName(h) : "-",
+                h ? (*(int(__fastcall***)(void*, void*))h)[0x258 / 4](h, 0) : -1, *(int*)(P[who].geom + 0x5A0), g_mapOf);
+            continue;
+        }
         if (!strcmp(v, "list")) {
             Log("play: objects called '%s'", c > 1 ? a[1] : "");
             Named(c > 1 ? a[1] : "", false, 0, 40);
@@ -569,7 +580,7 @@ static void Play() {
             g_play.ly = num(3, 0);
             g_play.who = who;
             g_play.until = now + (DWORD)(num(2, .12f) * 1000);
-            next = g_play.until + 250;
+            next = c > 4 ? now + 50 : g_play.until + 250;
             char w[120];
             bool pk;
             if (!OffersHere(who, w, pk)) strcpy_s(w, "nothing");

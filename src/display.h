@@ -227,6 +227,32 @@ static void FreshEdges(u8* o, void* cam) {
     if (!same) o[0x10] = 1;
 }
 
+// The game breaks a line by the letters' own widths, but draws them with the space between two letters on top (guide: FormatText,
+// against ZCHAROBJ's drawing with ZFONT::GetKerning). On a whole screen nobody sees it; in a quarter the last word ran out of the
+// picture. So the width to break at, for a line that may be drawn `want` wide. Text +0xA0, font +0x98.
+static int BreakAt(u8* text, int want) {
+    const char* t = *(const char**)(text + 0xA0);
+    void** f = *(void***)(text + 0x98);
+    if (!t || !f || !Readable(t, 1) || !*t) return want;
+    typedef u8*(__fastcall * Letter_t)(void*, void*, u32);
+    typedef int(__fastcall * Between_t)(void*, void*, u32, u32);
+    int own = 0, all = 0;
+    u32 last = 0;
+    for (int k = 0; *t && k < 600; k++) {
+        u32 c = ((u32(__cdecl*)(const char**))0x439110)(&t);
+        u8* g = c == '\n' || c == '\r' ? 0 : (*(Letter_t**)f)[0x238 / 4](f, 0, c);
+        if (!g) {
+            last = 0;
+            continue;
+        }
+        int step = *(signed char*)(g + 0x10);
+        own += step;
+        all += step - (last ? (*(Between_t**)f)[0x244 / 4](f, 0, last, c) : 0);
+        last = c;
+    }
+    return own > 0 && all > own ? want * own / all : want;
+}
+
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*);
 static Hud_t oHud;  // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 
@@ -254,24 +280,19 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     static float hud = Ini("hud", 160) / 100.0f;
     float big = HudScale() * (two && !crop && !stack ? hud : 1);
     bool grid = big > 1;
-    static int lines;
-    static u8* linesOf;
-    int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)((W - 48) / big) - 8 : W - 48;
-    static LONG linesAt;
-    if (linesOf != o || linesAt != g_changes) {
-        linesOf = o;
-        linesAt = g_changes;
-        lines = W - 48;
-    }
-    // subtitles
-    if (lines != want) {
-        lines = want;
-        for (int k : { 0x54, 0x58 })
-            if (u8* text = *(u8**)(o + k)) {
-                typedef void(__fastcall * Width_t)(void*, void*, int);
-                (*(Width_t**)text)[0x25C / 4](text, 0, want);
-            }
-    }
+    int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)(W / big) - 64 : W - 48;
+    // Subtitles: they start 48 from the left, made bigger as well, so the line has to end that much earlier. The game sets its
+    // own
+    // width again at times (guide: ZOSD::InitElementPositions), so the text itself is asked (ZLINEOBJ::m_iWidth, PC +0xA4).
+    for (int k : { 0x54, 0x58 })
+        if (u8* text = *(u8**)(o + k)) {
+            typedef void(__fastcall * Width_t)(void*, void*, int);
+            int had = *(int*)(text + 0xA4), at = two && o[0x13] ? BreakAt(text, want) : want;
+            if (had == at) continue;
+            (*(Width_t**)text)[0x25C / 4](text, 0, at);
+            static int said;
+            if (said++ < 12) Log("subtitles: %d wide, lines broken at %d, was %d", want, at, had);
+        }
     static int texts = Ini("boxtext", 1);
     if (g_n > 1 && texts) BoxTexts(o, g_player);
     if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1);

@@ -55,6 +55,7 @@ static void __fastcall hActRun(u8* a, void* e, u32 who) {
             g_exit = { i, m, GetTickCount() };
             return;
         }
+        Leaves(i);
     }
     if (i && !LevelMay(i, a)) return;
     int was = g_actBy;
