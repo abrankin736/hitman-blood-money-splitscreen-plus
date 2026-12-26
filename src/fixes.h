@@ -1,4 +1,4 @@
-// Faults of the original game that can be put right (wish of the owner, 26 December): Options > Enhancements > Game fixes. Only
+// Faults of the original game that can be put right (wish of the owner, 26 December): Options > Enhancements > Bug fixes. Only
 // what is plainly not what its authors meant, each one checked in the PC program. They count for one player as well.
 
 // 47 falls through the floor. Climbing switches his collision off and on again with a counter (guide: ZPlayer::DisableCollision,

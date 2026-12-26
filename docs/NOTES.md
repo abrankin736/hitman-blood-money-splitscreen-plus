@@ -1035,7 +1035,7 @@ Asked for by the owner. The mod itself is unchanged; the package of 25 December,
 
 Left: View and Menu pressed a moment apart may open the pause menu first (needs a real controller); whether a guard who is dead still gets a turn (`hGuardUpdate`) was only a guess.
 
-**Options in sub-pages:** Split screen > Names and colours, Team rules, Views, Controllers; Contracts > Allowed methods; Enhancements > Picture, Menus and display, Gameplay, Game fixes, Controllers. Pages are lettered now (`SplitScreenMenuA`). The keys in `options.ini` are the same. Not seen in the game yet.
+**Options in sub-pages:** Split screen > Names and colours, Team rules, Views, Controllers; Contracts > Allowed methods; Enhancements > Picture, Menus and display, Gameplay, Bug fixes, Controllers. Pages are lettered now (`SplitScreenMenuA`). The keys in `options.ini` are the same. Not seen in the game yet.
 
 **Faults of the original game, checked in the PC program:**
 

@@ -1,9 +1,9 @@
 // The same timing at every frame rate.
 
 // Some things of the original count frames instead of time. The faster the PC, the slower a disguise is seen through, the sooner
-// a lock gives way and a guard calms down, and the farther a throw goes. Option "Game timing" (Game fixes): these things run as
-// they
-// do at 30 or at 60 frames a second, whatever the PC manages. At exactly that rate nothing is different from the original. The
+// a lock gives way and a guard calms down, and the farther a throw goes. Option "Game timing" (Bug fixes): these things run as
+// they do at 30 or at 60 frames a second, whatever the PC manages. At exactly that rate nothing is different from the original.
+// The
 // places, each one read in the PC program:
 //   0x5BD197  clothes checked ten times a second, but with the length of one frame as the step
 //   0x60EECD  picking a lock: one try per frame

@@ -149,7 +149,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
 
-**Game fixes** (faults of the original game)
+**Bug fixes** (faults of the original game)
 
 | Option | At first | What it does |
 |---|---|---|

@@ -11,7 +11,7 @@ enum {
 
 static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",    "Enhancements",    "Names and colours",
                                         "Team rules",         "Views",        "Allowed methods", "Picture",
-                                        "Menus and display",  "Gameplay",     "Game fixes",      "Controllers",
+                                        "Menus and display",  "Gameplay",     "Bug fixes",       "Controllers",
                                         "Controller buttons", "Look settings" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
 // page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
