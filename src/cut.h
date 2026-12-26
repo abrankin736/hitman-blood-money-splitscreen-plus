@@ -166,7 +166,19 @@ SubsKeep::SubsKeep(u8* osd, int v) : o(0) {
     if (on && v && g_subOf && g_subOf != v && osd[0x13]) o = osd, was = osd[0x13], osd[0x13] = 0;
 }
 
+// The map and the end of a conversation wipe the subtitle (guide: CIngameMap::OnWindowOpen, DeactivateCurrentCameraMode): with
+// one
+// 47 it is always his own. Now nobody wipes that of another player's scene, and the live map wipes none.
+static void __fastcall hSubWipe(void* osd, void* e) {
+    if (g_mapMute) return;
+    int i = g_n > 1 ? IndexOf(Current().ptr) : 0;
+    if (i && g_subOf && g_subOf != i && ((u8*)osd)[0x13]) return;
+    ((Void1_t)0x660190)(osd, 0);
+}
+
 static void CutHook() {
+    if (!PatchCall(0x667CEE, 0x660190, (void*)hSubWipe) || !PatchCall(0x5DF435, 0x660190, (void*)hSubWipe))
+        Log("subtitles: wiped in another way");
     static const u8 b[] = { 0x53, 0x8A, 0x1D, 0x9C, 0xBA, 0x8A, 0 };
     if (!Detour(0x6616F0, b, sizeof b, hSub, (void**)&oSub)) Log("subtitles: the program looks different");
 }

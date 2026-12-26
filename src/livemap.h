@@ -1,14 +1,32 @@
 // Three players: the fourth part of the screen shows the map all the time (owner, 24 December: "could be good"; option "Empty
-// view with 3 players"). It is the game's own map window with a reader that is nobody: number 0 of g_maps (maps.h). Opened
-// through player 1, who gets his controls back at once;
-// after that everybody can still open his own. Put away for menus, scenes and at the end of a level, back a moment later. It
-// shows the floor most players are on, all of them in the picture.
+// view with 3 players"). It is the game's own map window with a reader that is nobody: number 0 of g_maps (maps.h). Everybody can
+// still open his own. Put away for menus, scenes and at the end of a level, back a moment later. It shows the floor most players
+// are on, all of them in the picture.
+// The window opens in player 1's turn, and the game does to him what it does to whoever opens the map (guide:
+// CIngameMap::OnWindowOpen, OnWindowClose): the trigger let go, controls and small menus off, the subtitle wiped, half a second
+// without menus afterwards. He got his controls back at once, but whatever he was doing was over, each time the map came or went
+// (report 78). So all of that is left out while it opens or closes for nobody (g_mapMute). livemute=0: as before.
 int g_live;
 bool g_liveView;  // 0 no, 1 asked for, 2 there; its picture is being drawn
 
+static bool g_liveShut;  // it is put away, and player 1 does not read a map himself
+
+static bool LiveMute() {
+    static int on = Ini("livemute", 1);
+    return on != 0;
+}
+
+static bool LiveAsked() { return g_live == 1 && LiveMute(); }
+
+static bool LiveShut() {
+    bool is = g_liveShut;
+    g_liveShut = false;
+    return is;
+}
+
 static bool LiveWanted() { return g_n == 3 && g_want == 3 && OptNum(O_LIVEMAP) == 1; }
 
-// before the window closes for good: closing gives player 1 his controls back, so they are taken first (they are counted)
+// before the window closes for good
 static void LiveEnd() {
     if (!g_live) return;
     bool there = g_live == 2;
@@ -16,7 +34,9 @@ static void LiveEnd() {
     g_maps[0].open = false;
     if (!there || !g_map) return;
     g_mapOf = 1;
-    if (!g_maps[1].open)
+    g_liveShut = !g_maps[1].open && LiveMute();
+    // closing gives player 1 his controls back, so they are taken first (they are counted)
+    if (!g_maps[1].open && !LiveMute())
         AsReader(1, [&] {
             u8* p = P[1].geom;
             (*(void(__fastcall***)(void*, void*, u32))p)[0x650 / 4](p, 0, 1);
@@ -24,10 +44,26 @@ static void LiveEnd() {
     Log("live map: put away");
 }
 
+static bool LiveTake() {  // the open window becomes the map of nobody
+    if (g_mapOf != 1 || !g_map || g_mapMany) return false;
+    MapSave(1);
+    g_mapMany = true;
+    memcpy(&g_maps[0], &g_maps[1], sizeof g_maps[0]);
+    g_maps[0].legend = 0;
+    g_live = 2;
+    if (LiveMute())
+        g_maps[1].open = false;  // nothing was taken from him
+    else
+        MapLeave(1);
+    g_mapOf = 1;
+    Log("live map: open");
+    return true;
+}
+
 static void LiveTick(bool busy) {  // once a frame
     // somebody else's scene does not put it away (it is opened through player 1)
-    static DWORD calm;
-    static LONG tried;
+    static DWORD calm, wait = 1500;
+    static LONG tried, had = -1;  // had: the level in which it was open already
     DWORD now = GetTickCount();
     if (!LiveWanted()) {
         if (g_live == 2) MapClose();
@@ -39,24 +75,19 @@ static void LiveTick(bool busy) {  // once a frame
             g_live = 0;
             calm = now;
         }
+        had = g_changes;
         return;
     }
     bool quiet = !busy && !Paused() && !FilmCount() && !FilmOf() && g_two;
     if (!quiet) {
         calm = now;
+        // A menu puts it away (one can save there), and it is back as soon as the menu is closed (report 80)
+        wait = !LiveMute() || had != g_changes ? 1500 : busy || Paused() ? 0 : 300;
         if (g_live == 2 && film) MapClose();
         return;
     }
     if (g_live == 1) {
-        if (g_mapOf == 1 && g_map && !g_mapMany) {
-            MapSave(1);
-            g_mapMany = true;
-            memcpy(&g_maps[0], &g_maps[1], sizeof g_maps[0]);
-            g_maps[0].legend = 0;
-            g_live = 2;
-            MapLeave(1);
-            g_mapOf = 1;
-            Log("live map: open");
+        if (LiveTake()) {
         } else if (now - calm > 6000) {
             Log("live map: the window does not open");
             g_live = 0;
@@ -71,14 +102,62 @@ static void LiveTick(bool busy) {  // once a frame
         }
         return;
     }
-    if (g_mapOf || now - calm < 1500 || tried == g_changes || Looking(P[1].geom) > 2 || Gone(1) || State(P[1].geom) > 7 || !Osd())
-        return;
+    if (g_mapOf || now - calm < wait || tried == g_changes || !Osd()) return;
+    if (!LiveMute() && (Looking(P[1].geom) > 2 || Gone(1) || State(P[1].geom) > 7)) return;
+    // the window itself switches off the second camera of a scope, whoever looks through it
+    for (int i = 1; i <= g_n; i++)
+        if (Looking(P[i].geom) == 3) return;
     g_live = 1;
     calm = now;
     g_mapOf = 0;
     int was = SwitchTo(1);
     oShowMap(Osd(), 0, 1);
     SwitchTo(was);
+    if (LiveMute()) LiveTake();
+}
+
+// what opening and closing the map do to the 47 who holds it
+typedef void(__fastcall* MapSays_t)(void*, void*, u32, u32);
+
+static void __fastcall hMapSays(void* gui, void* e, u32 open, u32 menu) {
+    if (!g_mapMute) ((MapSays_t)0x670830)(gui, 0, open, menu);
+}
+
+static void __fastcall hMapTrigger(void* fire, void* e) {
+    if (!g_mapMute) ((void(__fastcall*)(void*, void*))0x62DE60)(fire, 0);
+}
+
+static void __fastcall hMapSound(void* t, void* e, u32 which) {
+    if (!g_mapMute) ((void(__fastcall*)(void*, void*, u32))0x4C3130)(t, 0, which);
+}
+
+// binoculars, keyhole, closet, scope: put away and taken out again
+static void __fastcall hMapEyes(void* cam, void* e) {
+    if (!g_mapMute) ((void(__fastcall*)(void*, void*))0x5DE680)(cam, 0);
+}
+
+static void __fastcall hMapEyesBack(void* cam, void* e, u32 what) {
+    if (!g_mapMute) ((void(__fastcall*)(void*, void*, u32))0x5DE640)(cam, 0, what);
+}
+
+typedef void(__fastcall* Lock_t)(void*, void*, u32);
+static Lock_t oLock;
+
+static void __fastcall hLock(void* t, void* e, u32 but) {
+    if (!g_mapMute) oLock(t, 0, but);
+}
+
+static void LiveHook() {
+    void** lock = (void**)(VT_HITMAN + 0x650);
+    if (*(u32*)lock != 0x5EEEC0 || !PatchCall(0x667D03, 0x670830, (void*)hMapSays) ||
+        !PatchCall(0x66493D, 0x670830, (void*)hMapSays) || !PatchCall(0x667D5C, 0x62DE60, (void*)hMapTrigger) ||
+        !PatchCall(0x664816, 0x4C3130, (void*)hMapSound) || !PatchCall(0x667DD6, 0x5DE680, (void*)hMapEyes) ||
+        !PatchCall(0x66488A, 0x5DE640, (void*)hMapEyesBack) || !PatchCall(0x6648D2, 0x5DE640, (void*)hMapEyesBack) ||
+        !PatchCall(0x6648FD, 0x5DE640, (void*)hMapEyesBack)) {
+        Log("live map: the program looks different, it opens through player 1");
+        return;
+    }
+    oLock = (Lock_t)PatchSlot(lock, hLock);
 }
 
 static void LiveFrame() {  // the reader's turn: everybody in the picture

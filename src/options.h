@@ -23,8 +23,8 @@ enum {
     O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_FINE, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS, O_TURN,
     O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART,
     O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK,
-    O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_TAGS,
-    O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
+    O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES,
+    O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -82,6 +82,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_EXTRA, "updates", "Check for updates", 1, "Off|On" },      // update.h; a slider, because the game has only so many pictures of boxes
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
     { PG_NAMES, "suit1", "Colour of player 1", 0, SUITWORDS }, { PG_NAMES, "suit2", "Colour of player 2", 0, SUITWORDS }, { PG_NAMES, "suit3", "Colour of player 3", 0, SUITWORDS }, { PG_NAMES, "suit4", "Colour of player 4", 0, SUITWORDS },      // his suit (suits.h) and everything written about him (names.h, ColourOf)
+    { PG_NAMES, "gloves", "Gloves and shoes in player colour", 1, "" },      // suits.h
     { PG_NAMES, "tags", "Show names", 1, "" },
     { PG_NAMES, "mapnames", "Show names on the map", 1, "" },      // onmap.h
     { PG_SPLIT, "records", "Player statistics", 0, "!" },      // "!": opens something

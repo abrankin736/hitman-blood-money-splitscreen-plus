@@ -1060,3 +1060,13 @@ Left: View and Menu pressed a moment apart may open the pause menu first (needs 
 | Keep names apart (`apart`; `TagsApart` in `names.h`) | the lower name stays, whoever overlaps moves up a line. Tried outside the game with 200,000 random groups | four players close together |
 
 A save made while more than 12 bodies are falling would crash the game WITHOUT the mod (it does not check whether it got one, 0x470DDE). Very rare: they only count until they lie still.
+
+## 26 December, late evening: reports 78 to 83 (written, NOT run: Steam was closed)
+
+- **Live map opens for nobody (`livemap.h`, `g_mapMute`; off: `livemute=0`).** `OnWindowOpen` 0x667C60 lets go of the trigger (0x62DE60), locks 47 (slot 0x650), tells the interface (0x670830, which also blocks the menus for 0.4 s afterwards) and wipes the subtitle (0x660190); `OnWindowClose` 0x6647E0 the other way round. All left out while it opens or closes for nobody. Observed from the code only: what exactly was cancelled for players 2 to 4 is not proven; check with somebody strangling, dragging and holding a throw.
+- **Back at once after a menu:** waits 0 instead of 1.5 s, and no longer for what player 1 is doing. It still closes for pause and briefing: a save with the map window open was never tried.
+- **Edges of the display (`FreshEdges`, `display.h`; off: `edges=0`).** `m_bFirstDraw` (+0x10): edges +0x8BC are worked out once (0x439D40 with the camera's own lens). Now again whenever the lens differs. Also matters for the option "Field of view". Log: "subtitle in the view of player".
+- **Subtitle wiped by others (`hSubWipe`, `cut.h`).** Map 0x667CEE and end of a conversation 0x5DF435 wipe the one line there is; not any more if it is another player's.
+- **Gloves and shoes (`suits.h`, option `gloves`).** Gloves: jacket picture, left half, above 0.44; shoes: trousers picture, right of 0.79, above 0.505, soles below. Seen in the pictures of run tie2. To check: closed jacket (`_TORSO`), hands in first person.
+
+Test plan, each short: (1) three players, live map comes while each of them does something, briefing opened and closed; (2) a scene with subtitles (`subs=1`), three and four players, once with `edges=0` to prove the cause; (3) gloves and shoes with open and closed jacket and in first person; (4) death page with two, three and four players.

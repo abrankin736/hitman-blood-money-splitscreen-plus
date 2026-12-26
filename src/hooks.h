@@ -89,6 +89,7 @@ static bool HookInput() {
         FlowHook();
         LaserHook();
         MapHook();
+        LiveHook();
         SaveHooks();
         StatsHooks();
         ResHook();

@@ -149,6 +149,7 @@ template<int K> static bool __fastcall hLift(void* t, void* e) {
 static Void1_t oUnlock;
 
 static void __fastcall hUnlock(u8* t, void* e) {
+    if (g_mapMute) return;  // the live map goes: nobody was locked for it
     if (g_n > 1 && *(int*)(t + 0x5A0) <= 0) {
         static int said;
         if (said++ < 50) Log("player %d was unlocked without being locked, ignored", IndexOf(t));

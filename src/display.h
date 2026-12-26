@@ -207,6 +207,26 @@ static void HudSeen(u8* o, int v) {
     if (o[0x19]) g_hudLow[v] = g_frame;
 }
 
+// Where the picture's edges lie the display works out once, at its first picture (guide: ZOSD::DrawBufferViewUpdate,
+// m_bFirstDraw;
+// PC +0x10, edges +0x8BC from 0x439D40), and keeps. The camera of a scene has another lens: made bigger from the wrong edges its
+// subtitle could end up outside the picture (report 77), and so would the display with another field of view. So they are worked
+// out again whenever the lens is another one. edges=0: as before.
+static void FreshEdges(u8* o, void* cam) {
+    static int on = Ini("edges", 1), said;
+    if (!on || !cam || o[0x10]) return;
+    static const float half[2] = { -0.5f, -0.5f };
+    float e[3] = { 0, 0, 10 }, *h = (float*)(o + 0x8BC);
+    ((void(__fastcall*)(void*, void*, float*, const float*))0x439D40)(cam, 0, e, half);
+    bool same = fabsf(e[0] - h[0]) <= 0.002f * fabsf(h[0]) && fabsf(e[1] - h[1]) <= 0.002f * fabsf(h[1]);
+    if (o[0x13] && FilmCount() && said < 20) {
+        said++;
+        Log("subtitle in the view of player %d: edges %.2f %.2f, the display has %.2f %.2f, shown %d", g_side, e[0], e[1], h[0],
+            h[1], o[0x12]);
+    }
+    if (!same) o[0x10] = 1;
+}
+
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*);
 static Hud_t oHud;  // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 
@@ -275,6 +295,7 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     SubsKeep subs(o, two ? g_side : 0);
     if (!two) {
         zoom();
+        FreshEdges(o, cam);
         bool r = oHud(t, e, buf, cam);
         g_zoom = 0;
         HudSeen(o, 0);
@@ -302,6 +323,7 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     zoom();
     g_inHud = crop;
     g_inHudY = stack && !g_zoom;
+    FreshEdges(o, cam);
     bool r = oHud(t, e, buf, cam);
     g_inHud = g_inHudY = false;
     g_zoom = 0;

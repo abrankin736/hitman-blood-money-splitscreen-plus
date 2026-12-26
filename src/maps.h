@@ -98,6 +98,7 @@ static void MapPeople(u8* map);
 extern int g_live;
 extern bool g_liveView;
 static void LiveEnd(), LiveFrame();
+static bool LiveAsked(), LiveShut();
 
 static bool MapJoin(int i) {  // somebody reads it already
     // the second camera of a scope is switched off and on by the window itself
@@ -187,7 +188,9 @@ static bool __fastcall hMapOpen(void* t, void* e, u32 prev, u32 push) {
         MapPeople(g_map);
     }
     bool r = false;
+    g_mapMute = (push & 255) && LiveAsked();
     AsMapOwner([&] { r = oMapOpen(t, e, prev, push); });
+    g_mapMute = false;
     return r;
 }
 
@@ -198,7 +201,9 @@ static bool __fastcall hMapDone(void* t, void* e, u32 prev, u32 pop) {
         if (g_mapOf) AsMapOwner([&] { MapLoad(g_mapOf); });
     }
     bool r = false;
+    g_mapMute = (pop & 255) && LiveShut();
     AsMapOwner([&] { r = oMapDone(t, e, prev, pop); });
+    g_mapMute = false;
     if (pop & 255) {
         Log("player %d closes the map", g_mapOf);
         g_mapOf = 0;

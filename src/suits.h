@@ -1,5 +1,6 @@
-// A colour for each player's own suit (wish 33, page "Suit colours"). Only the cloth of jacket and trousers changes: skin, shirt,
-// tie, gloves, belt and shoes stay, and so does every disguise.
+// A colour for each player's own suit (wish 33, page "Suit colours"): the cloth of jacket and trousers, the tie, and by option
+// the
+// gloves and shoes. Skin, shirt and belt stay, and so does every disguise.
 // PC: the picture is first written down as a list (0x4B1950 for a body) and drawn afterwards by 0x4B0360; entry 0x11 of the list
 // is a row of parts and goes through 0x473770 (only called at 0x4B0C53).
 // A part: +4 its place in the material (+4 again: the layer, whose +4 is the name of the material), +8 the base of the object it
@@ -51,6 +52,10 @@ static int SuitColour(int i) {
 
 static u8* TieOf(int i);
 static bool SuitLeft(int i);
+
+// Gloves and shoes (wish 79) have the colour of the tie. The gloves are painted above the shirt in the picture of the jacket, the
+// shoes on the right of that of the trousers, their soles below them (seen in run tie2): those stay. On average 17 bright.
+static const int GLOVES = 0x4000000;  // goes with the tie's colour
 
 static const int DULL = -1;  // instead of a tie's colour: the picture of what shines
 
@@ -136,6 +141,18 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int colour, int kind,
         float v = (y + 0.5f) / d.Height;
         for (u32 k = 0; k < d.Width; k++, p += 4) {
             float u = (k + 0.5f) / d.Width;
+            if (tie & GLOVES) {
+                int top = max(p[0], max(p[1], p[2]));
+                float much = jacket ? (u < 0.5f && v < 0.44f && top > 2 && top < 60 ? 1.0f : 0)
+                             : kind == CUT_LEGS && u > 0.79f && v < 0.505f
+                                 ? max(0.0f, min(1.0f, (9 - (p[2] - p[0])) / 5.0f))  // not the brown rim of the sole
+                                 : 0;
+                if (much > 0) {
+                    float w = min(1.5f, top / 17.0f) * (tie & 0x2000000 ? 1 : 0.62f);
+                    for (int c = 0; c < 3; c++) p[c] = (u8)min(255.0f, p[c] * (1 - much) + (tie >> c * 8 & 255) * w * much);
+                    continue;
+                }
+            }
             // the painted tie: on average 67 bright
             if (tie && jacket && (kind == CUT_OPEN ? u > 0.21f && u < 0.5f : u > 0.12f && u < 0.28f) && v > 0.42f && p[2] > 22 &&
                 p[2] > 1.2f * max(p[1], p[0])) {
@@ -251,7 +268,8 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
     }
     if (g_suit && g_suitKind && tex && stage == 0) {
         bool hangs = g_suitKind == CUT_TIE;
-        int c = hangs ? 0 : SuitColour(g_suit), tie = g_suitKind == CUT_LEGS || !g_suitKind ? 0 : TieColour(g_suit);
+        int c = hangs ? 0 : SuitColour(g_suit), own = TieColour(g_suit), more = own && !hangs && Opt(O_GLOVES) ? GLOVES : 0,
+            tie = g_suitKind == CUT_LEGS && !more ? 0 : own | more;
         if (c || tie) tex = SuitTex(tex, c, hangs ? CUT_OPEN : g_suitKind, tie);
     }
     if (g_suit && tex && stage == 2 && (g_suitKind == CUT_TIE || g_suitKind == CUT_OPEN || g_suitKind == CUT_CLOSED) &&

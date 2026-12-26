@@ -6,6 +6,7 @@ static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot >= 3); }
 // whose turn it is with the map (0: nobody has it open), it is to be put away, more than one had it open, the map object (maps.h)
 static int g_mapOf;
 static bool g_mapAway, g_mapMany, g_mapQuiet;
+static bool g_mapMute;  // the live map opens or closes just now: nobody holds it (livemap.h)
 static u8* g_map;
 
 static struct MapOf {
