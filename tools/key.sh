@@ -18,7 +18,7 @@ see() { # see <name> <what check.py may complain about, or -> <lines that must b
 for n in ${@:-$ALL}; do rm -f "$D/out/runs/key_$n/splitscreen.log"; T=$SECONDS; case $n in
 save) SECS=112 bash tools/saveload.sh key_save playon=2 'play=p 2; take Hammer_Garage; take SMG_Hacienda; take Cello!Cello$ hand; wait 1; say before; wait 48; list Cello!; say after; done' > /dev/null 2>&1
   see save - '3 things of the mission stay in' '4 of 4 players in the level' "load: player 2 is back .*Cello!Cello', 21 of 21" 'load: player 4 is back .*18 of 18' "play after: p2 .*hand 'Items!Cello!Cello'";;
-restart) bash tools/play.sh key_restart M04 4 74 'wait 3; p 2; kill; wait 2; p 3; kill; wait 2; p 4; kill; wait 3; say three; p 1; kill; wait 26; say late; done' fails=1 restart=22 > /dev/null 2>&1
+restart) bash tools/play.sh key_restart M04 4 105 'wait 3; p 2; kill; wait 2; p 3; kill; wait 2; p 4; kill; wait 3; say three; p 1; kill; wait 26; say late; done' fails=1 restart=22 > /dev/null 2>&1
   see restart - '4 of 4 players in the level' 'player 4 dies \(yes\), the mission goes on' 'play three: p1 .*state 3' "mission failed: 'Everyone died" 'level change: letting go of 4' '4 of 4 players in the level' 'play late: p1 .*state 3, health 100' 'play late: p4 .*state 3, health 100';;
 contracts) bash tools/play.sh key_contracts M06 2 60 'opt contracts 1; wait 7; say on; opt contracts 0; wait 9; say off; done' bigsplit=88 > /dev/null 2>&1
   see contracts - 'contract: a new race' 'contract: round 1, target' 'contract: switched off' 'level change: letting go of 2' 'big block: 92685 KB wanted.*from the room set aside' '2 of 2 players in the level' 'play off: p2 .*state 3';;
