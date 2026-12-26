@@ -17,8 +17,10 @@ static const char* g_suitPart;
 
 // The tie (wish 57) is an object of its own (ZHitman3 +0xFD8) in M04 to M06 and M09, and part of the jacket in M02, M03, M08, M10
 // and M11. Both take their colour from the picture of the jacket: the dark red strip and the knot, left below, further right for
-// the open jacket (runs tie31, tie70). It always has the colour of its owner's name; one player alone in the black suit keeps the
-// red one. It keeps that colour in the shade, where the original's turns black (tielight, lights.h). ties=0: red for everybody.
+// the open jacket (runs tie31, tie70). It has the very colour of the suit (owner, 26 December: "the same
+// colour"), its stripes only just visible; with the black suit that of its owner's name; one player alone in the black suit keeps
+// the red one. It keeps that colour in the shade, where the original's turns black (tielight, lights.h). ties=0: red for
+// everybody.
 // in the order of SUITWORDS: how the cloth looks where the original is at its usual darkness
 enum { CUT_NONE, CUT_OPEN, CUT_CLOSED, CUT_LEGS, CUT_TIE };
 
@@ -50,9 +52,15 @@ static int SuitColour(int i) {
 static u8* TieOf(int i);
 static bool SuitLeft(int i);
 
+static const int DULL = -1;  // instead of a tie's colour: the picture of what shines
+
 static int TieColour(int i) {
     static int on = Ini("ties", 1);
-    return on && (g_n > 1 || SuitColour(i)) ? (ColourOf(i) & 0xFFFFFF) | 0x1000000 : 0;
+    const int suit = SuitColour(i);
+    if (!on || (g_n < 2 && !suit)) return 0;
+    if (!suit) return (ColourOf(i) & 0xFFFFFF) | 0x1000000;
+    const u8* c = SUITS[suit];
+    return D3DCOLOR_XRGB(c[0], c[1], c[2]) & 0xFFFFFF | 0x2000000;
 }
 
 static bool TiesDyed() { return TieColour(1) != 0; }
@@ -131,7 +139,7 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int colour, int kind,
             // the painted tie: on average 67 bright
             if (tie && jacket && (kind == CUT_OPEN ? u > 0.21f && u < 0.5f : u > 0.12f && u < 0.28f) && v > 0.42f && p[2] > 22 &&
                 p[2] > 1.2f * max(p[1], p[0])) {
-                float w = min(1.6f, p[2] / 67.0f) * 0.62f;
+                float w = tie & 0x2000000 ? max(0.92f, min(1.06f, p[2] / 67.0f)) : min(1.6f, p[2] / 67.0f) * 0.62f;
                 for (int c = 0; c < 3; c++) p[c] = (u8)min(255.0f, (tie >> c * 8 & 255) * w);
                 continue;
             }
@@ -158,12 +166,17 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int colour, int kind,
     return to;
 }
 
+static IDirect3DTexture9* TieDull(IDirect3DTexture9* from, int kind);
+
 static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int colour, int kind, int tie) {
     for (int k = 0; k < g_suitTexN; k++)
         if (g_suitTex[k].from == tex && g_suitTex[k].colour == colour && g_suitTex[k].kind == kind && g_suitTex[k].tie == tie)
             return g_suitTex[k].to ? g_suitTex[k].to : tex;
     if (g_suitTexN >= 96) return tex;
-    IDirect3DTexture9* to = tex->GetType() == D3DRTYPE_TEXTURE ? SuitDye((IDirect3DTexture9*)tex, colour, kind, tie) : 0;
+    IDirect3DTexture9 *flat = tex->GetType() == D3DRTYPE_TEXTURE ? (IDirect3DTexture9*)tex : 0,
+                      *to = !flat         ? 0
+                            : tie == DULL ? TieDull(flat, kind)
+                                          : SuitDye(flat, colour, kind, tie);
     g_suitTex[g_suitTexN++] = { tex, to, colour, kind, tie };
     if (to) {
         static int saved = 50;
@@ -171,6 +184,44 @@ static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int colour, in
         Log("suit: picture %p in colour %d for part %d", tex, colour, kind);
     }
     return to ? to : tex;
+}
+
+// How much each spot shines is a picture of its own (stage 2, one byte each, twice the size of the cloth's; run tie2). The
+// stripes
+// of the tie shine more than twice as much as the rest: they stayed bright over any colour. A tie in the suit's colour shines
+// like
+// the cloth. 0: not such a picture.
+static IDirect3DTexture9* TieDull(IDirect3DTexture9* from, int kind) {
+    static const u8 CLOTH = 8;  // the average of the jacket
+    D3DSURFACE_DESC d;
+    IDirect3DDevice9* dev = 0;
+    IDirect3DTexture9* to = 0;
+    if (FAILED(from->GetLevelDesc(0, &d)) || d.Format != D3DFMT_L8 || d.Pool != D3DPOOL_MANAGED || d.Width != 2 * d.Height ||
+        d.Height < 32)
+        return 0;
+    from->GetDevice(&dev);
+    if (!dev) return 0;
+    HRESULT h = dev->CreateTexture(d.Width, d.Height, from->GetLevelCount(), 0, d.Format, D3DPOOL_MANAGED, &to, 0);
+    dev->Release();
+    if (FAILED(h)) return 0;
+    for (DWORD l = 0; l < from->GetLevelCount(); l++) {
+        D3DLOCKED_RECT a, b;
+        from->GetLevelDesc(l, &d);
+        if (FAILED(from->LockRect(l, &a, 0, D3DLOCK_READONLY))) continue;
+        if (SUCCEEDED(to->LockRect(l, &b, 0, 0))) {
+            for (u32 y = 0; y < d.Height; y++) {
+                u8 *p = (u8*)a.pBits + y * a.Pitch, *q = (u8*)b.pBits + y * b.Pitch;
+                for (u32 x = 0; x < d.Width; x++) {
+                    float u = (x + 0.5f) / d.Width, v = (y + 0.5f) / d.Height;
+                    bool tie = v > 0.42f && (kind == CUT_CLOSED ? u > 0.12f && u < 0.28f : u > 0.21f && u < 0.5f);
+                    q[x] = tie ? min(p[x], CLOTH) : p[x];
+                }
+            }
+            to->UnlockRect(l);
+        }
+        from->UnlockRect(l);
+    }
+    return to;
 }
 
 static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* tex) {
@@ -203,6 +254,9 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
         int c = hangs ? 0 : SuitColour(g_suit), tie = g_suitKind == CUT_LEGS || !g_suitKind ? 0 : TieColour(g_suit);
         if (c || tie) tex = SuitTex(tex, c, hangs ? CUT_OPEN : g_suitKind, tie);
     }
+    if (g_suit && tex && stage == 2 && (g_suitKind == CUT_TIE || g_suitKind == CUT_OPEN || g_suitKind == CUT_CLOSED) &&
+        TieColour(g_suit) & 0x2000000)
+        tex = SuitTex(tex, 0, g_suitKind == CUT_TIE ? CUT_OPEN : g_suitKind, DULL);
     return oSetTex(t, stage, tex);
 }
 

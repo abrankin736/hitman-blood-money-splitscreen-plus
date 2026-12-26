@@ -77,7 +77,7 @@ The mod adds three pages to the game's own Options menu.
 | Cutscenes only for one player | on | a scene in the middle of a mission plays only for whoever sets it off. Scenes at the start and the end are for everybody |
 | Screen with 2 players | Side by side | or "Top and bottom" |
 | Empty view with 3 players | Live map | the fourth quarter shows the map with everybody on it, or stays black |
-| Names and colours | | a page of its own: a name and one of 24 colours for everybody. The colour is that of the suit, the tie and the name over the head, on the map and on the results page |
+| Names and colours | | a page of its own: a name and one of 24 colours for everybody. The colour is that of the suit, the tie and the name over the head, on the map and on the results page. Names over the heads and on the map can be switched off |
 
 | Three players: the live map fills the empty quarter | The inventory opens in your own view, the others play on |
 |---|---|
@@ -152,6 +152,7 @@ All rules in detail: [docs/CONTRACTS.md](docs/CONTRACTS.md).
 | What | What to do |
 |---|---|
 | All controllers move player 1 | switch Steam Input off for this game (Install, step 3) |
+| Another mod already uses `dinput8.dll` | nothing to do: the installer then puts this one in as `dsound.dll` or `winmm.dll`, and both can stay. A `d3d9.dll` of another mod is left alone too |
 | The game does not start after installing | update the graphics driver, or delete `d3d9.dll` from the game's folder: the mod works without it, only slower |
 | Text is too small | Options > Enhancements > Menu size and In-game display size |
 | Somebody is stuck or fell off the map | both sticks pressed in for a second, or F9 |
@@ -164,7 +165,7 @@ Known faults and what has been fixed: [docs/REPORTS.md](docs/REPORTS.md). The ve
 
 ## For developers
 
-The mod is a stand-in `dinput8.dll` that changes the running game in memory. Steam's ownership check stays as it is.
+The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file, only the name decides) that changes the running game in memory. Steam's ownership check stays as it is.
 
 | File | What is in it |
 |---|---|

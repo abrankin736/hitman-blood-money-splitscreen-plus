@@ -27,7 +27,6 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Asked | What | Where it stands |
 |---|---|---|---|
-| 73 | 26 Dec | (found while taking pictures) The tie of a red suit looks pale pink, in the shade almost white | Not a fault of the display: the tie takes the colour of the name, which is lighter than the suit so that it can be read, and it keeps its light in the shade (`suits.h`, `tielight`). Seen in M05. Better: the colour of the suit itself, a little lighter |
 | 53 | 24 Dec | Countdown for everybody, contracts only | Maybe |
 | 52 | 24 Dec | Short team messages, as an option | Low priority |
 
@@ -35,6 +34,11 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Package |
 |---|---|---|---|
+| 77 | 26 Dec | **Names on the map flicker where they overlap; an option to switch them off.** Names of players who stand close together are now stacked, so they no longer lie on top of each other (tie1, tie3). New: Split screen > Names and colours > "Show names on the map", on by default (nam1, nam2) | after 26 Dec, 13:53 |
+| 76 | 26 Dec | **Markers of the players on the map in their colours.** They were all green (fl2) | after 26 Dec, 13:53 |
+| 75 | 26 Dec | **Another mod may already use the same file name.** The mod now also works as `dsound.dll` or `winmm.dll`; the installer takes the first name that is free, and leaves another mod's `d3d9.dll` alone (as_dsound, as_winmm, each with somebody else's `dinput8.dll` beside it; installer tried in seven steps). Not tried with a real other mod | after 26 Dec, 13:53 |
+| 74 | 26 Dec | **The live map with three players flickers.** Each change of its size left the game's zoom frame, a see-through sheet, lying over the map. Before: three different tints within seconds (fl1, fl3); after: one and the same in 100 pictures (fl4) | after 26 Dec, 13:53 |
+| 73 | 26 Dec | **The tie in the very colour of the suit.** It had the lighter colour of the name, and its stripes shone (tie3) | after 26 Dec, 13:53 |
 | 72 | 25 Dec | **The display of the other players disappears whenever a cut scene is running.** Subtitles take the place of health and weapon, and the game has one line of them for the whole screen: everybody lost his display and read the talk of somebody else. Now only the one whose scene it is sees them (cd0 before, cd1 after). The live map with three players also stays open during scenes of players 2 and 3 | 25 Dec, 01:49 |
 | 71 | 25 Dec | **A cut scene does not end, and its player is stuck, when somebody kills the other person in it.** The scene ends and the player can go on at once (cd2 Flatline, cd6 cloakroom of Curtains Down). In Flatline the death of the agent still fails the mission, that is the rule of the game | 25 Dec, 01:49 |
 | 70 | 25 Dec | **A cut scene does not end, and its player is stuck, when that player is shot during it.** The scene ends as soon as he goes down; he lies there and can be revived as usual (cd0 before: stuck standing in the picture; cd1, cd4 after) | 25 Dec, 01:49 |

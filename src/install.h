@@ -37,7 +37,9 @@ static void Install() {
     static bool done;
     if (done) return;
     done = true;
+    if (!OnlyCopy()) return;
     g_t0 = GetTickCount();
+    if (g_caught >= 0) Log("loaded as %s", g_ownName);
     if (!Readable(BUILD, 32) || strncmp(BUILD, "blood-build3-20060601-26089", 27)) {
         Log("unknown game build, standing down");
         return;
@@ -121,14 +123,8 @@ static void Install() {
 }
 
 extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE h, DWORD v, REFIID r, void** o, IUnknown* u) {
-    typedef HRESULT(WINAPI * F)(HINSTANCE, DWORD, REFIID, void**, IUnknown*);
-    static F f;
-    if (!f) {
-        char p[MAX_PATH];
-        GetSystemDirectoryA(p, MAX_PATH);
-        strcat_s(p, "\\dinput8.dll");
-        f = (F)GetProcAddress(LoadLibraryA(p), "DirectInput8Create");
-    }
+    static InputCreate_t f;
+    if (!f) f = (InputCreate_t)WindowsOwn("DirectInput8Create");
     Install();
     return f(h, v, r, o, u);
 }

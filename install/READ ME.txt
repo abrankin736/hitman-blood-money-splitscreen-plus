@@ -66,7 +66,8 @@ Play
   - "Mission failed" says who died, where and how.
   - Options > Split screen > Names and colours > Suit colours: another
     colour for the suit of each player. With two or more players
-    each tie matches the colour of that player's name.
+    each tie has the colour of the suit. "Show names on the map" is
+    there too.
   - Options > Split screen > "Mission fails": if anyone dies, or only if
     everyone dies. Then the dead watch the others.
   - Your rank so far is shown above your health.
@@ -105,4 +106,6 @@ the installation, delete "d3d9.dll" from the game's folder: the split
 screen works without it, only slower.
 Which version you have: bottom right on the pages Split screen, Contracts
 and Enhancements in the options.
+Other mods: if one already uses the file "dinput8.dll", this mod is put
+in as "dsound.dll" or "winmm.dll" by itself, and both can stay.
 Uses SDL 3 and DXVK, see the licences in the folder "files".

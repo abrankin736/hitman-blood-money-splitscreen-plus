@@ -127,6 +127,7 @@
 #include "draw.h"             // one frame, several views
 
 // Start and end
+#include "stand_in.h"         // the file names it can be loaded under
 #include "install.h"          // checks the game's build, sets the hooks
 #include "forget.h"           // what is forgotten when a level ends
 
@@ -139,6 +140,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD r, void*) {
         *strrchr(g_dir, '\\') = 0;
         DisableThreadLibraryCalls(h);
         BigReserve();
+        StandIn(h);
     }
     if (r == DLL_PROCESS_DETACH && g_log) CrashEnd();
     return TRUE;

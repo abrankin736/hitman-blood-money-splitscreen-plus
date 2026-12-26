@@ -24,7 +24,13 @@ if (Get-Process HitmanBloodMoney -ErrorAction SilentlyContinue) { Stop-Here 'The
 if ((Get-FileHash -LiteralPath (Join-Path $game 'HitmanBloodMoney.exe') -Algorithm SHA256).Hash -ne 'B45BF59665F98B6547152218F33A0FE006836290F004960A49C37918F22D2713') { Stop-Here 'This is a different version of the game (the mod is made for the Steam version).' }
 $list = Join-Path $game 'splitscreen_files.txt'; $known = @{}
 if (Test-Path -LiteralPath $list) { foreach ($l in Get-Content -LiteralPath $list) { $a = $l -split '\|'; if ($a.Count -eq 2) { $known[$a[0]] = $a[1] } } }
-foreach ($f in $ours) { $to = Join-Path $game $f; if ((Test-Path -LiteralPath $to) -and $known[$f] -ne (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash) { Stop-Here "There is already a file $f in the game folder that is not from this mod. Please take the other mod out first." } }
+function Is-Foreign($f) { $to = Join-Path $game $f; (Test-Path -LiteralPath $to) -and $known[$f] -ne (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash }
+# The mod's own file works under three names; the first one that no other mod uses is taken.
+$as = 'dinput8.dll', 'dsound.dll', 'winmm.dll' | Where-Object { -not (Is-Foreign $_) } | Select-Object -First 1
+if (-not $as) { Stop-Here 'Other mods already use dinput8.dll, dsound.dll and winmm.dll. This mod needs one of these names. Please take one of the other mods out first.' }
+if (Is-Foreign 'SDL3.dll') { Stop-Here 'There is already a file SDL3.dll in the game folder that is not from this mod. Please take the other mod out first.' }
+$put = [ordered]@{ 'dinput8.dll' = $as; 'SDL3.dll' = 'SDL3.dll'; 'd3d9.dll' = 'd3d9.dll' }
+if (Is-Foreign 'd3d9.dll') { $put.Remove('d3d9.dll') }
 $saves = if ($env:HBM_SAVES) { $env:HBM_SAVES } else { Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Hitman Blood Money' }      # HBM_SAVES: only for testing this file
 if (Test-Path -LiteralPath $saves) {
     $copy = "$saves - copy before split screen " + (Get-Date -Format 'yyyy-MM-dd HH.mm.ss'); Copy-Item -LiteralPath $saves -Destination $copy -Recurse
@@ -32,8 +38,11 @@ if (Test-Path -LiteralPath $saves) {
     if ($n -ne $m) { Stop-Here "Your saves could not be copied completely ($m of $n files)." }
     Write-Host "Your saves were copied to: $copy"
 } else { Write-Host 'No saves found, so there was nothing to copy.' }
-$new = foreach ($f in $ours) { $to = Join-Path $game $f; Copy-Item -LiteralPath (Join-Path $from $f) -Destination $to -Force; '{0}|{1}' -f $f, (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash }
+foreach ($f in 'dinput8.dll', 'dsound.dll', 'winmm.dll') { if ($f -ne $as -and $known[$f] -and (Test-Path -LiteralPath (Join-Path $game $f)) -and -not (Is-Foreign $f)) { Remove-Item -LiteralPath (Join-Path $game $f) } }      # from an earlier version, under another name
+$new = foreach ($f in $put.Keys) { $to = Join-Path $game $put[$f]; Copy-Item -LiteralPath (Join-Path $from $f) -Destination $to -Force; '{0}|{1}' -f $put[$f], (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash }
 Set-Content -LiteralPath $list -Value $new -Encoding ASCII
+if ($as -ne 'dinput8.dll') { Write-Host "Another mod uses dinput8.dll, so this one was put in as $as. Both can stay." }
+if (-not $put.Contains('d3d9.dll')) { Write-Host 'Another mod uses d3d9.dll. It was left alone, so DXVK is not used (the game may run slower with several players).' }
 Write-Host ''; Write-Host 'Done. Start the game from Steam as always.' -ForegroundColor Green
 Write-Host 'Number of players, names, controllers and everything else: Options, Split screen (main menu or pause menu).'
 Write-Host 'To take the mod out again: "Remove split screen.bat".'

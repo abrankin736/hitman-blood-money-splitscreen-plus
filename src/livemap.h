@@ -113,6 +113,12 @@ static void LiveFrame() {  // the reader's turn: everybody in the picture
         if (hi[0] >= lo[0]) {
             static float each = (float)Ini("livesize", 30) / 10;
             float size = max(7000.0f, max((hi[0] - lo[0]) * 0.6f, hi[1] - lo[1]) * each);
+            // A new size is a zoom for the game: it plays the sound and brings out the zoom frame, a large see-through sheet,
+            // that is only put away when the zoom ends (guide: UpdateMapPosition, PositionUpdate). Here the next step came
+            // first, so it stayed and the map flickered between blue and olive (report 74). So the size is set beforehand,
+            // within the game's limits (+0x238, +0x244): then it only moves. livezoom=1: the old fault back.
+            static int zoom = Ini("livezoom", 0);
+            if (!zoom) *(float*)(g_map + 0x278) = min(max(size, *(float*)(g_map + 0x238)), *(float*)(g_map + 0x244));
             ((void(__fastcall*)(void*, void*, float, float, float, u32))0x664C40)(g_map, 0, (lo[0] + hi[0]) / 2,
                                                                                   (lo[1] + hi[1]) / 2, size, 1);
             static int said;

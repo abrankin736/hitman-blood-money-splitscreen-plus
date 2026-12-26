@@ -103,7 +103,7 @@ Built since then: A1, A2, M3, M5.
 - Decisions 12 to 16 and everything under "Chosen while building the second round": all kept.
 - Low frame rate in the M02 fight: this PC is slow, it was fine on the other one. Nothing to do.
 - New directions (contracts alone, codes, loadout per player, own contracts, public release): not now. **First big testing and crash hunting, and everything in our code that does not match the source and causes faults.**
-- Ties: always in the player's colour, no setting, in the shade as well (the original's turns black there). One player alone in the black suit keeps the red tie as the original has it.
+- Ties: the very colour of the suit (26 December: "Just have the tie the same colour for the suit"), with the original black suit the colour of the name; no setting, in the shade as well (the original's turns black there). One player alone in the black suit keeps the red tie as the original has it.
 - Crash after a restart: regarded as fixed as far as can be observed. The remaining test runs for it are left out for now.
 - More than four players (5 to 8): only a question so far. The game has four player slots of its own; a trial with a fifth would come first, once four are solid.
 - Confirmed by the owner (24 December, report 62): clothes that lie ready in a mission can be taken once by each player, in all missions. Clothes from a body stay with one player, as decided before.
