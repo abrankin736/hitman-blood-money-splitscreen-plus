@@ -142,8 +142,8 @@ static void Toss(u8* item, const float* v) {
     auto call = [&](void* data, const char* msg) {
         ((void(__fastcall*)(void*, void*, u32, void*, u32))0x4E0490)(ev, 0, 0x20, data, MsgOf(msg));
     };
-    struct {
-        float old[9], m[9], v[3], w[3];
+    struct {  // guide: SRigidBodyVelocity; the speed is the way from the old place to the new one
+        float old[9], m[9], from[3], v[3], time;
     } s = {};
     for (int k = 0; k < 9; k += 4) s.old[k] = s.m[k] = 1;
     memcpy(s.v, v, 12);
@@ -162,6 +162,7 @@ static void Coins(int n, u8* like, const float* at, const float* v, float spread
     for (; made < n && g_coinsMade < 200; made++, g_coinsMade++) {  // more would fill the game's lists
         u8* c = (*(u8 * (__fastcall***)(void*, void*, void*, u32, int, int)) tmpl)[0x24C / 4](tmpl, 0, root, 0x4954454D, 0, 0);
         if (!c) break;
+        (*(void(__fastcall***)(void*, void*, int, int))c)[0x25C / 4](c, 0, 2, 0);  // as at 0x5C4E23
         auto r = [&] { return (rand() % 2001 - 1000) / 1000.0f; };
         float p[3] = { at[0] + 6 * r(), at[1] + 6 * r(), at[2] + 6 * r() },
               w[3] = { v[0] + spread * r(), v[1] + spread * r(), v[2] + spread * r() };
@@ -171,14 +172,15 @@ static void Coins(int n, u8* like, const float* at, const float* v, float spread
     Log("wacky: %d coins, %d in this mission", made, g_coinsMade);
 }
 
-// the moment a thrown thing gets its speed (call at 0x60EAE3): data +0x48 is the speed
+// the moment a thrown thing gets its speed (call at 0x60EAE3)
 static void Thrown(u8* ev, const float* data) {
     const int i = g_player;
     u8* item = *(u8**)(ev + 0x34);
     if (!WackyHas(i, W_COINS) || !item || TypeOf(item) != 300) return;
     float at[3];
     WorldPos(item, at);
-    const float* v = data + 18;
+    const float v[3] = { data[21] - data[18], data[22] - data[19], data[23] - data[20] };
+    Log("wacky: player %d throws a coin, speed %.1f %.1f %.1f", i, v[0], v[1], v[2]);
     Coins(19, item, at, v, 0.25f * sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 }
 
@@ -222,10 +224,10 @@ static void Lucky(int i, u8* g) {
         MovePlayer(i, b);
     }
     if (what == 4) {
-        const float up[3] = { 0, 60, 0 };
+        const float up[3] = { 0, 5, 0 };
         WorldPos(g, a);
         a[1] += 120;
-        Coins(6, (u8*)Carried(i, 300), a, up, 40);
+        Coins(6, (u8*)Carried(i, 300), a, up, 3);
     }
     if (what == 5) g_ownHead[g_ownHeads++ % 32] = g;
 }
