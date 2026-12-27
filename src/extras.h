@@ -7,7 +7,7 @@
 static const char* const EXTRA[X_N] = { "letters",  "ask",       "names", "dying",     "exit",   "rank",
                                         "contract", "point",     "pads",  "inventory", "panel",  "pause",
                                         "stats",    "share",     "fail",  "version",   "update", "money",
-                                        "livemap",  "vibration", "clock", "briefing",  "sheets" };
+                                        "livemap",  "vibration", "clock", "briefing",  "sheets", "results" };
 
 static struct {
     int faults;

@@ -76,6 +76,8 @@ static void HitLine(u8* t, void* info) {
         gun ? GeomName((u8*)gun) : "no gun");
 }
 
+static int TypeOf(void* item);  // inv.h
+
 static void __fastcall hHit(u8* t, void* e, void* info) {
     HitLine(t, info);
     FallFrom(t);
@@ -86,6 +88,8 @@ static void __fastcall hHit(u8* t, void* e, void* info) {
         if (i && alone++ < 60) Log("player %d hits %p", i, t);
         return;
     }
+    u8* gun = GeomOf(((u32*)info)[2]);
+    if (gun && Readable(gun, 8)) HitWith(i, TypeOf(gun));
     int turn = g_inTurn ? g_player : 0;
     CountFor(turn, turn);
     {

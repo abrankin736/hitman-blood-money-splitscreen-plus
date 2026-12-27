@@ -218,6 +218,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     bool mine = AutoSaveMenu(s);
     mine |= BriefMenu(s);
     mine |= LoadoutMenu(s);
+    mine |= ResultsMenu(s);
     if (mine) return oParse(t, e, s.data(), (int)s.size(), last);
     size_t at = s.find("<Window Name=\"OptionMenu\""), end = at == s.npos ? at : s.find("</Window>", at),
            link = end == s.npos ? end : s.rfind("Window=\"ControlsMenu\"", end),
@@ -415,11 +416,11 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_NAMES, TagsText },  { X_DYING, DyingText },       { X_EXIT, ExitText },       { X_RANK, RankText },
-                    { X_CLOCK, ClockText }, { X_CONTRACT, ContractText }, { X_POINT, PointText },     { X_PADS, PadsText },
-                    { X_INV, InvText },     { X_PANEL, NameText },        { X_PAUSE, PauseText },     { X_STATS, StatsText },
-                    { X_SHARE, ShareText }, { X_FAIL, FailText },         { X_VERSION, VersionText }, { X_UPDATE, UpdateText },
-                    { X_POOR, PoorText } };
+        } ALL[] = { { X_NAMES, TagsText },      { X_DYING, DyingText },       { X_EXIT, ExitText },   { X_RANK, RankText },
+                    { X_CLOCK, ClockText },     { X_CONTRACT, ContractText }, { X_POINT, PointText }, { X_PADS, PadsText },
+                    { X_INV, InvText },         { X_PANEL, NameText },        { X_PAUSE, PauseText }, { X_STATS, StatsText },
+                    { X_RESULTS, ResultsText }, { X_SHARE, ShareText },       { X_FAIL, FailText },   { X_VERSION, VersionText },
+                    { X_UPDATE, UpdateText },   { X_POOR, PoorText } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

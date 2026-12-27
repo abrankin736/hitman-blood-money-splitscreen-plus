@@ -143,13 +143,19 @@ static float Larger(bool hud) {
     return k == 3 ? (hud ? 1.5f : 1.4f) : k == 2 ? (hud ? 1.25f : 1.2f) : 1;
 }
 
+static bool ResultsLarge();  // results.h: the pages after a mission
+static float ResultsScale();
 static bool BriefOn();  // brief.h: the briefing fills the screen
 static float BriefScale();
 static bool LoadoutOn();
 static float LoadoutScale();
 
 static float UiScale() {
-    return BriefOn() ? BriefScale() : LoadoutOn() ? LoadoutScale() : SizeOf(false) ? FitScale() * Larger(false) : 1;
+    return BriefOn()        ? BriefScale()
+           : LoadoutOn()    ? LoadoutScale()
+           : ResultsLarge() ? ResultsScale()
+           : SizeOf(false)  ? FitScale() * Larger(false)
+                            : 1;
 }
 
 static float HudScale() { return SizeOf(true) ? FitScale() * Larger(true) : 1; }

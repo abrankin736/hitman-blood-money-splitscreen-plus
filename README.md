@@ -240,7 +240,9 @@ Vibration for each player and giving out the controllers anew, with two pages be
 - **Clothes that lie ready** in a mission can be taken once by each player; clothes from a body are for one player.
 - **Weapons in the crate** of a mission are there once for the whole team.
 - **Saving during a mission** keeps place, health, clothes, weapons and items of everybody.
-- **The results page** has a column for each player and one rating for the team.
+- **The results page** has a column for each player and one for the team: rank, kills by kind, shots and accuracy, favourite weapon, disguises, bodies hidden and found, witnesses, and each player's part of the rating lost. Rows in which nobody has anything are left out. There is one rating for the team, as before.
+
+![The results page with four players: kills, shots, stealth and rating lost for each of them](docs/pictures/results.jpg)
 
 ## Contracts
 

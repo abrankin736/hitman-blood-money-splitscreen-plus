@@ -309,3 +309,16 @@ Files of the PS2 demo, betas or other versions do not go into the mod: they are 
   - Collected weapons (TMP and others) too, a smaller set. The profile has a mask of upgrades for every weapon (`sSuitcaseItem.lUpgradeMask`), only the shop asks for the agency's five. Guards share the record of a weapon (`ZHM3ItemTemplateWeapon`), so a player's weapon gets a copy of the record of its own (idea of the owner; `ZItem::m_rItemTemplate`, `SetItemTemplate`). To test: about 18 places compare records, saving, crate, inventory.
   - Holstering two-handed weapons: `m_eItemSize` (small or large) alone decides it, and also sends large ones to the crate. **Folding stock** (what the owner had in mind): the weapon goes under the suit like a pistol and is found in a search. No sling. For which two-handed weapons, and whether long sniper rifles are left out, is settled when it is built.
   - Open: what the plain game does with a profile that has such marks; if it is not safe, a file of our own.
+
+## Results page (27 December, evening; menu list, item 4)
+
+- Owner: besides rank, kills, shots, accuracy, witnesses and the shared rating "just any other stats the game collects".
+- **Draft shown to the owner, not built yet:** the table over the whole width, one column per player (name in his colour, his own rank below it) and one for the team; rows in three groups (kills, shots, stealth), rating lost at the foot, time, saves, left behind and account balance at the top; noughts dimmed. On narrow screens the names of the groups are left out.
+- From the game's table (`sStatStruct`) and kept per player already: kills by kind, head shots, close combat, accidents, shots, covers blown, wounded, failed searches, witnesses, bodies found, camera. To add in `stats.h`: fibre wire 0x74, sedated 0x44, bodies hidden 0x8C (dead ones, no targets), disguises (counted by the level control, `m_iNumDisguisesUsed`, written into the table at the end only), favourite weapon.
+- Left out: VIPs, alarms and agency pickups (never raised), kinds that say the same twice (missed shots, clean kills), notoriety and bribes (they have pages of their own).
+- **Owner on the draft:** good, but in the game it must not take the whole screen, because the page has a background. So: about two thirds of the width, as high as it has rows, and rows in which nobody has anything are left out.
+
+## Music of one's own (wish of the owner, 27 December: "more music? E.g. the other hitman games")
+
+- Music of other games cannot be part of the mod: it is not ours to give away, and the repository is public.
+- Proposed: a folder in which everybody puts tracks of their own (from games they own, or anything else), sorted by calm, tense and fight, played by the mod in place of the mission's music. An option, off at first. **Owner: wants a personal music pack for their own PC.** So the mod gets only the player and the empty folder; the pack itself stays on the owner's PC, outside the repository and the package. Not looked into yet: how the game changes between its tracks (`music.h`, guide: `ZMusicController`), and which formats can be played without another library.

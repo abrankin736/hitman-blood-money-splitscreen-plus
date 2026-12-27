@@ -1264,3 +1264,19 @@ the words before a mission). Letters are set a sixth wider than the text width s
 Not widened: a bought hint (200 at 0x685D02). The pages for weapons (weaponselect.xml, 640x480 on black) are only enlarged, all by the same factor: the turning
 weapon gets its place once, when its page opens. They exist only in the levels "Mxx_premission". Runs: bw1, bw2, up1 (all weapon pages), r43, r54, r219, r329,
 r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
+
+## Results page (`results.h`, 27 December; `newresults=0` brings back the original page with our columns)
+
+- `ResultsMenu` changes the text of the window "LevelPerformance" for two or more players: the panel, the account and nine of the ten rows go, one row stays far outside the picture (`hRow` in `stats.h` knows the page by it). `ResultsText` draws the table; how high it gets depends on the rows that have something in them. `ResultsLarge`: with a scaled menu size all pages after a mission are 0.9 of the screen's height.
+- The team's figures are the game's (0x6AFE20). A player's are taken when the mission is completed (`ResultsKeep`, `left.h`), because guards and witnesses are gone on the page.
+- **Favourite weapon.** The game's own count (WeaponUsed, 0x6ADC00) leaves kills out, a guard shot with his own rifle for example. So the weapon is noted at the hit (`HitWith`: `hHit`, `hUsed`) and counted with the kill, if that comes within five seconds.
+- **Wounded.** The game takes somebody off the wounded when he dies (guide: levelcontrolbase.cpp, `--lEnemiesWounded`). Ours did not, so a player's own rank and part of the rating were worse than right. Now off the killer, or else off the player with the most.
+- **Disguises.** Distinct clothes besides his own (47 +0xFD0 against +0xFD4); for the team every kind once, or the game's figure if that is higher.
+- Witnesses of the players can add up to more than the team's: one person may have seen two of them.
+
+| Run | What | Result |
+|---|---|---|
+| res2 | A New Life, four players, 1920x1080 | page there, disguises 1 and 2, camera player 3 |
+| res3 | A Vintage Year, 1280x1024, on with Continue | 1 kill, 3 shots, 3 hits; newspaper, saved |
+| res4 | the same, 2560x1080, everybody shoots | 23 kills = 5+9+6+3, 80 shots = 18+22+20+20, 38 hits, four weapons |
+| res6 | two players, 1280x720, original menu size | wounded 1 = 0+1; all pages after it, mission list |

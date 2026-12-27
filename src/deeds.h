@@ -95,6 +95,13 @@ static void __fastcall hUsed(void* t, void* e, u32 weapon, u32 victim) {
             Log("contract: '%s' was used on the target, current player %d", g_cHit.weapon, IndexOf(Current().ptr));
         }
     }
+    if (g_statOf > 1) {
+        u8 *w = GeomOf(weapon), *v = GeomOf(victim);
+        int by = v ? HurtBy(v) : 0;
+        if (!by) by = IndexOf(Current().ptr);
+        int type = w && Readable(w, 8) ? TypeOf(w) : 0;
+        HitWith(by, type);
+    }
     oUsed(t, e, weapon, victim);
 }
 

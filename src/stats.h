@@ -2,19 +2,20 @@
 // and every 47's shots, hits and kills go into it, so the total and the rating are the team's.
 // Here is only noted whose doing each step up was: during a player's own turn it is his, a guard's death belongs to whoever hurt
 // that guard last. The results page then shows every player and the total.
-enum { S_KILLS, S_FIRED, S_HIT, S_HEAD, S_CLOSE, S_ACCIDENT, S_COVER, S_N, S_WOUND };
+enum { S_KILLS, S_FIRED, S_HIT, S_HEAD, S_CLOSE, S_ACCIDENT, S_COVER, S_N, S_WOUND, S_MORE };
 
 static const char* const STAT[S_N] = { "kills",     "shots fired", "shots hit", "head shots", "close combat kills",
                                        "accidents", "covers blown" };
 
 // killed: enemies, policemen, innocents, targets. S_WOUND: wounded and failed searches, only kept in g_did, for the rating of one
-// player (contracts.h)
+// player (contracts.h). S_MORE: only for the results page (drugged or knocked out, fibre wire, bodies hidden)
 static const struct {
     short at;
     char kind;
 } COUNTER[] = { { 0x40, S_KILLS }, { 0x50, S_KILLS }, { 0x58, S_KILLS }, { 0x6C, S_KILLS },    { 0x1C, S_FIRED },
                 { 0x20, S_HIT },   { 0x28, S_HEAD },  { 0x78, S_CLOSE }, { 0x34, S_ACCIDENT }, { 0xDC, S_COVER },
-                { 0x48, S_WOUND }, { 0x54, S_WOUND }, { 0x5C, S_WOUND }, { 0xC8, S_WOUND } };
+                { 0x48, S_WOUND }, { 0x54, S_WOUND }, { 0x5C, S_WOUND }, { 0xC8, S_WOUND },    { 0x44, S_MORE },
+                { 0x74, S_MORE },  { 0x8C, S_MORE } };
 
 static const int COUNTERS = sizeof COUNTER / sizeof *COUNTER;
 // [0]: nobody's; how many players there were
@@ -41,6 +42,41 @@ static void Hurt(void* guard, int by) {
     g_hurt[(h + k) & 255] = { guard, by };
 }
 
+// For the results page (results.h): what each has killed with, and the clothes he has worn besides his own. Kept with a save
+// (left.h).
+struct UsedBy {
+    struct {
+        int type, kills;
+    } arm[12];
+
+    u32 suit[24];
+    int suits;
+};
+
+static UsedBy g_usedBy[MAXP + 1];
+
+static void KilledWith(int who, int type) {
+    if (who < 0 || who > MAXP || !type) return;
+    for (auto& a : g_usedBy[who].arm)
+        if (!a.kills || a.type == type) {
+            a.type = type;
+            a.kills++;
+            Log("results: player %d has killed %d with kind %d", who, a.kills, type);
+            return;
+        }
+}
+
+// The weapon of his last hit or grip. The game counts weapons too (WeaponUsed), but leaves some out: a guard shot with his own
+// rifle, run res3. So the weapon is noted at the hit and counted with the kill.
+static struct {
+    int type;
+    DWORD at;
+} g_armNow[MAXP + 1];
+
+static void HitWith(int who, int type) {
+    if (who >= 0 && who <= MAXP && type) g_armNow[who] = { type, GetTickCount() };
+}
+
 // what has gone up since the last time belongs to these two (0: nobody)
 static void DeedBy(int who, int kind, u8* thing);
 
@@ -53,9 +89,20 @@ static void CountFor(int kills, int rest) {
         g_statWas[k] = v;
         int what = COUNTER[k].kind,
             who = what == S_KILLS || what == S_HEAD || (what == S_WOUND && COUNTER[k].at != 0xC8 && kills) ? kills : rest;
-        if (d < 0 || d > 100) continue;
+        // Whoever dies of it is no longer "wounded" (guide: levelcontrolbase.cpp, --lEnemiesWounded): off the one who killed him,
+        // or else off the one with the most.
+        for (; what == S_WOUND && d < 0 && d >= -100; d++) {
+            int of = max(0, min(MAXP, who));
+            if (g_did[of][k] <= 0)
+                for (int i = 0; i <= MAXP; i++)
+                    if (g_did[i][k] > g_did[of][k]) of = i;
+            if (g_did[of][k] > 0) g_did[of][k]--;
+        }
+        if (d <= 0 || d > 100) continue;
         g_did[who][k] += d;
-        if (what == S_WOUND) continue;
+        if (what == S_KILLS && who >= 0 && who <= MAXP && GetTickCount() - g_armNow[who].at < 5000)
+            for (int q = 0; q < d; q++) KilledWith(who, g_armNow[who].type);
+        if (what >= S_N) continue;
         g_stat[who][what] += d;
         g_statTotal[what] += d;
         if (what == S_FIRED) DeedBy(who, 1, 0);
@@ -64,6 +111,30 @@ static void CountFor(int kills, int rest) {
     }
 }
 
+static void SuitWorn(int i, u32 now, u32 own) {
+    UsedBy& u = g_usedBy[i];
+    if (!now || now == own) return;
+    for (int k = 0; k < u.suits; k++)
+        if (u.suit[k] == now) return;
+    if (u.suits < 24) u.suit[u.suits++] = now;
+    Log("results: player %d has worn %d disguises", i, u.suits);
+}
+
+static u32 SuitRef(void* geom) { return geom ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(geom, 0) : 0; }
+
+static void WornFrame() {
+    if (g_statOf > 1 && g_n > 1)
+        for (int i = 1; i <= g_n; i++) SuitWorn(i, SuitRef(*(void**)(P[i].geom + 0xFD0)), SuitRef(*(void**)(P[i].geom + 0xFD4)));
+}
+
+// everybody's figures when the mission was completed (left.h): the game's table with his deeds only, his rank, his weapon
+static struct {
+    int st[0x120 / 4];
+    char rank[24], arm[24];
+    int suits;
+} g_result[MAXP + 1];
+
+static bool ResultsOn();  // results.h
 // what happened before the others were there was player 1's
 static void RecMission();
 
@@ -72,6 +143,7 @@ static void StatsStart(int players) {
     memset(g_did, 0, sizeof g_did);
     memset(g_statTotal, 0, sizeof g_statTotal);
     memset(g_hurt, 0, sizeof g_hurt);
+    memset(g_usedBy, 0, sizeof g_usedBy);
     g_statOf = players > 1 ? players : 0;
     int* s = (int*)0x9B2538;
     for (int k = 0; k < COUNTERS; k++) {
@@ -125,7 +197,7 @@ static bool StatsShown() {
 }
 
 static void StatsText(int W, int H) {
-    if (!StatsShown()) return;
+    if (!StatsShown() || ResultsOn()) return;
     float s = UiScale();
     auto put = [&](float right, float y, const char* t, D3DCOLOR c) {
         OvLine(1, W / 2 + (right - 320) * s - OvWidth(1, t, s, 0), H / 2 + (y - 11 - 240) * s, s, t, c, 0);

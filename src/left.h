@@ -19,6 +19,8 @@ static int GunCount(int i) {
     return n;
 }
 
+static bool LocText(const char* path, char* out, int size);  // inv.h
+
 static bool SuitLeft(int i) {
     u8* p = P[i].geom;
     return *(void**)(p + 0xFD0) != *(void**)(p + 0xFD4);
@@ -32,6 +34,7 @@ static struct {
     std::remove_reference<decltype(g_seen[0])>::type seen[512];
     int seenN;
     u32 taped;
+    UsedBy arms[MAXP + 1];
 } g_deedsKept[8];
 
 static void DeedsKeep(int slot) {
@@ -40,6 +43,7 @@ static void DeedsKeep(int slot) {
     k.on = true;
     memcpy(k.guns, g_gunsStart, sizeof k.guns);
     memcpy(k.did, g_did, sizeof k.did);
+    memcpy(k.arms, g_usedBy, sizeof k.arms);
     if (g_foundOf == g_changes) memcpy(k.found, g_found, sizeof k.found);
     if (g_seenOf == g_changes) memcpy(k.seen, g_seen, sizeof k.seen), k.seenN = g_seenN;
     k.taped = g_tapedOf == g_changes ? g_taped : 0;
@@ -54,6 +58,7 @@ static void DeedsStart(int slot) {  // everybody is there and has his things; sl
         auto& k = g_deedsKept[slot];
         memcpy(g_gunsStart, k.guns, sizeof k.guns);
         memcpy(g_did, k.did, sizeof k.did);
+        memcpy(g_usedBy, k.arms, sizeof k.arms);
         memcpy(g_found, k.found, sizeof k.found);
         g_foundOf = g_changes;
         memcpy(g_seen, k.seen, sizeof k.seen);
@@ -82,6 +87,44 @@ static bool OnTape(int i) { return g_tapedOf == g_changes && (g_taped >> i & 1);
 static float Lost(int* st) { return max(0.0f, 100 - (int)((u32(__fastcall*)(void*, void*, int*))0x6CFE80)(0, 0, st) / 100.0f); }
 
 typedef u32(__fastcall* Rate_t)(void*, void*, int*);
+
+// Rank and weapon are only known while the level is still there. [0]: the weapon most used by all together.
+static void ResultsKeep() {
+    UsedBy all = {};
+    for (int i = 0; i <= g_n; i++)
+        for (auto& a : g_usedBy[i].arm)
+            for (int k = 0; k < 12 && a.kills; k++)
+                if (!all.arm[k].kills || all.arm[k].type == a.type) {
+                    all.arm[k].type = a.type;
+                    all.arm[k].kills += a.kills;
+                    break;
+                }
+    for (int i = 0; i <= g_n; i++) {
+        auto& r = g_result[i];
+        auto* best = (i ? g_usedBy[i] : all).arm;
+        for (auto& a : (i ? g_usedBy[i] : all).arm)
+            if (a.kills > best->kills) best = &a;
+        strcpy_s(r.arm, "-");
+        if (best->kills) {
+            const char* n = ((const char*(__cdecl*)(int))0x648CA0)(best->type);
+            char p[200];
+            for (const char* how : { "Shortname", "Longname" }) {
+                sprintf_s(p, "AllLevels/Items/%s/%s", n, how);
+                if (LocText(p, r.arm, sizeof r.arm)) break;
+            }
+        }
+        if (i) strcpy_s(r.rank, RankOf(i));
+        for (int k = 0; i && k < g_usedBy[i].suits; k++) {  // the same clothes on two players count once for the team
+            bool had = false;
+            for (int q = 0; q < all.suits; q++) had |= all.suit[q] == g_usedBy[i].suit[k];
+            if (!had && all.suits < 24) all.suit[all.suits++] = g_usedBy[i].suit[k];
+        }
+        r.suits = g_usedBy[i].suits;
+        Log("results: %d: rank '%s', weapon '%s', %d disguises, %d witnesses", i, i ? r.rank : "-", r.arm, r.suits,
+            r.st[0x3C / 4]);
+    }
+    g_result[0].suits = all.suits;
+}
 
 static u32 __fastcall hRate(void* t, void* e, int* st) {
     if (g_n < 2 || !GameData()) return ((Rate_t)0x6CFE80)(t, e, st);
@@ -129,6 +172,7 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
             v = max(0, v - own[at / 4]);
         }
         if (own[0xEC / 4]) rest[0xEC / 4] = 0;
+        memcpy(g_result[i].st, own, 0x10C);
         raw[i] = Lost(own);
         sum += raw[i];
     }
@@ -175,11 +219,12 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
     for (int i = 1; i <= g_n; i++)
         sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d %d (alone %.1f)", i, g_share[i], raw[i]);
     Log("rating: %.1f of 100 lost, noise %d, violence %d%s", all, st[4], st[5], b);
+    ResultsKeep();
     return r;
 }
 
 static void ShareText(int W, int H) {  // one line more on the results page, in the empty bar at its foot
-    if (!StatsShown() || g_shareAll < 0) return;
+    if (!StatsShown() || g_shareAll < 0 || ResultsOn()) return;
     float s = UiScale();
     auto put = [&](float right, const char* t) {
         OvLine(1, W / 2 + (right - 320) * s - OvWidth(1, t, s, 0), H / 2 + (160 + 21 * 10.62f - 11 - 240) * s, s, t, 0xFFECECEC,
