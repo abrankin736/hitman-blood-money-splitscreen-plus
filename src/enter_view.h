@@ -85,6 +85,19 @@ static void ClosetView(int side) {
 
 static void PipView(int side);
 
+// The live map in the fourth view is drawn as player 1, but without the scope he may be looking through: its ring lay over the
+// map
+static void MapNoScope(bool on) {
+    static bool off;
+    u8* const c = ScopeCam();
+    if (!c || (on ? !g_liveView : !off)) return;
+    u32& f = *(u32*)(c + 0x2C);
+    if (on)
+        off = (f & 0x20) != 0, f &= ~0x20u;
+    else
+        off = false, f |= 0x20;
+}
+
 static void EnterView(int side) {
     for (int i = 1; i <= g_n; i++) {
         u8* g = P[i].geom;
@@ -102,6 +115,7 @@ static void EnterView(int side) {
             P[i].first = g_body[i].bones != 0;
             Layer(P[i].geom, i == side && g_body[i].bones ? 0x10 : 0);
         }
+    MapNoScope(true);
     ScopeView(side);
     RedView(side);
     MapView(side);
@@ -139,6 +153,7 @@ static void LeaveView() {
     LodView(0);
     ColourView(0);
     WideView(false);
+    MapNoScope(false);
     SwitchTo(g_base);
     MaskView(0);
     ScopeView(0);
