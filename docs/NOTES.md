@@ -1071,11 +1071,23 @@ A save made while more than 12 bodies are falling would crash the game WITHOUT t
 
 Test plan, each short: (1) three players, live map comes while each of them does something, briefing opened and closed; (2) a scene with subtitles (`subs=1`), three and four players, once with `edges=0` to prove the cause; (3) gloves and shoes with open and closed jacket and in first person; (4) death page with two, three and four players.
 
-## 26 December, night: endings and the rating (82, 84), compiled, not run yet
+## 26 December, night: reports 78 to 84, run
 
-- **How levels end (guide, names in the level files).** M01, M03 and M11 have a scene "EscapeCut", M02 "EndCutVidPlayer" (helicopter only), M13 "EndCut" and then a film. The others have none: they fade out in a second. A film stops everything else (guide: ZVideoPlayer), so maps cannot get in its way.
-- **Cause 1 (derived).** CIngameMap::OnWindowClose (0x6647E0) ends by switching on the camera of the 47 (0x664A91). LiveTick put the live map away as soon as a scene ran, so that camera came on after the scene had switched it off. And MapView switched it on in every picture for whoever reads no map, so any open map was enough. Earlier runs (lv1, lv3, lv11) had no map open.
-- **Now:** the map stays as it is during a scene for everybody, is not drawn, cannot be opened; if it closes all the same, the camera waits for the end (`FilmKeepsView`, `FilmViewBack`).
-- **Body:** `g_filmAs`, the one who sets the scene off, never a dead one. The others stay in the picture (owner: fine). `allscene=0`: as before.
-- **Rating:** what is nobody's is now named below the row (`g_shareWhy`). Place of that line not seen in a picture yet.
-- **To test:** M01 with three players and the live map, player 3 leaves; the same with four and player 2's map open; player 1 dead and player 2 leaves ("fails=1"); M03 and M11 once each; Professional, a weapon out of the crate left behind.
+- **Endings are films (observed).** M01, M02 (helicopter), M03, M11 play `Movies\M01_esca.bik` and so on; the game stops everything else meanwhile. The two causes derived first (player 1's camera coming on when a map closes; always player 1's body) are therefore **disproved for these endings**. The code stays, it is right for scenes inside a level: `FilmKeepsView`, `FilmViewBack`, `g_filmAs`, `Leaver`; `allscene=0`: as before.
+- **"Mission failed" came up empty (observed, fixed; off: `failwait=0`).** ZHM3LevelControl::MissionFailed (PC 0x6ABF00) opens its menu without looking for an open map. With the map window open the frame appears, its title, words and buttons do not. `FailTick` closes the map, the page follows two frames later.
+- **Long subtitles (observed, fixed).** FormatText (PC 0x554E40) breaks a line by the letters' own widths, the drawing adds the space between them (GetKerning), about a sixth more here. On a whole screen nobody sees it. `BreakAt` works out the width for each text. The width lies at +0xA4 of the text, the text at +0xA0, the font at +0x98.
+- **The live map and menus.** My first version of 78 put the map back at once and so blocked every menu; it now waits 40 frames after somebody asks for a menu (`g_laterAt`).
+- **Rating.** What a mine sets off in turn now belongs to its owner (bombs.h, hits.h). `nobody=1` (test): a policeman hurt by nobody.
+- **Which scenes have subtitles of their own:** only M00, M02, M03 (part "ShowSubtitle" in the level file). Test: M03, `opt skip 0; p 2; film 1`, `subs=1`. Talks: M04, `goto -6232 -480 -2060; use TalkToCIAAgent`.
+- **New test steps:** `hands` (what he holds), `press rt 3 0 on` (the next step comes at once), `kill` (the player dies; `die` is for other people), `press lb` is the map, `press back` the briefing. No `done` at the end of a script for `ends.sh` if the results page is wanted.
+
+| Run | What | Result |
+|---|---|---|
+| rat1; end3old, end3new | M01 left directly, 4 players; 3 players with live map, released and new | the film plays whole, full screen |
+| film1, film2 | released: player 3 leaves with a real A; player 2 presses A during the film | 14 s, not cut short |
+| rat4, rat5, rat6 to rat8 | coin and mine; mine that hurts; hurt by nobody | 0; counts for its owner; 0 0 0 0, team 5, with the reason |
+| wire0, wire1 | fibre wire held while the live map appears | let go; held |
+| sub1, sub2 | briefing with the live map | did not open (my fault); opens, map back after 0.2 s |
+| sub4, sub5, sub6 | M03 scene, 4 players new and released, 2 players released | subtitles only for whoever is in it |
+| talk3, talk6 | M04 talk, long line, released and new | last word cut off; whole |
+| fp2, fp3, fp3c, fp4 | player 2 dies: 2 players; 3 before; 3 after; 4, player 3 at the map | right; empty; right; right |
