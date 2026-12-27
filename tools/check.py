@@ -30,7 +30,7 @@ fall = sorted(int(m.group(1)) for l in L for m in [re.search(r'is dead (\d+) ms 
 if fall: print('%d people shot; from the last hit to the fall: middle %d ms, longest %d ms (a long one can also be somebody who lived on and died of something else)' % (len(fall), fall[len(fall) // 2], fall[-1]))
 for l in L:
     if '] bot p' in l or '] mash p' in l: print('  ', l.split('] ', 1)[1][:150])
-live, back = DOC + r'\Hitman Blood Money\Profiles', os.path.join(HERE, r'..\local\save-backup-2026-12-22\Documents\Profiles')
+live, back = DOC + r'\Hitman Blood Money\Profiles', os.path.join(HERE, r'..\local\save-backup-2026-12-27\Documents\Profiles')
 def files(r): return {os.path.relpath(os.path.join(d, f), r) for d, _, n in os.walk(r) for f in n}
 a, b = files(live), files(back); dif = sorted((a ^ b) | {f for f in a & b if not filecmp.cmp(os.path.join(live, f), os.path.join(back, f), False)})
 if dif: bad += 1; print('FAIL saves differ from the backup:', dif[:6])

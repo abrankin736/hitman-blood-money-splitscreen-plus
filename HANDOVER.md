@@ -44,7 +44,7 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 | Builds the players had | `W\out\released`: DLL and list of functions of each, for reading crash reports |
 | The guide, read only | `W\out\guide\open-blood-money` (commit 502fcd8); guards: `src\scripts\Alllevels\Alllevels_Guard.c`, `Alllevels_Perceptionconverter.c` |
 | Unpacked PC program | `W\out\dump\image_running.bin`; decompiled parts `W\out\dump\*.c` |
-| Save backup | `P\local\save-backup-2026-12-22`; live saves `C:\Users\Aidan\Documents\Hitman Blood Money\Profiles` |
+| Save backup | `P\local\save-backup-2026-12-22`, and as they were after the owner played on 27 December `P\local\save-backup-2026-12-27` (tools/check.py compares with it; after the owner has played again it needs a new one); live saves `C:\Users\Aidan\Documents\Hitman Blood Money\Profiles` |
 | Logs of the owner's own sessions | `P\local\*.log` |
 
 Good to know when testing (Git Bash):
