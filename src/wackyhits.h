@@ -164,10 +164,12 @@ static bool TricksOn(int i, u8* g) {
 
 static int g_wackyFaults;
 
-static bool WackyBefore(int i, u8* g) {  // hits.h: true if the shot itself does nothing
+static bool CannonShot(int i, u8* g, void* info);
+
+static bool WackyBefore(int i, u8* g, void* info) {  // hits.h: true if the shot itself does nothing, or not yet
     if (g_wackyFaults > 2 || i < 1 || !WackyAny() || !Readable(g, 0xA4C)) return false;
     __try {
-        return TricksOn(i, g);
+        return TricksOn(i, g) || CannonShot(i, g, info);
     } __except (1) { Log("wacky: a trick failed"), g_wackyFaults++; }
     return false;
 }
@@ -190,7 +192,6 @@ static void Rounds(int i, u8* g, void* info) {
         HitToo(i, g, near_[0], info);
     }
     if (!WackyNew(i)) return;
-    if (WackyHas(i, W_CANNON) && Human(g)) WackyPush(g, i, 1200, 260, false);
     if (WackyHas(i, W_BLAST)) {
         float a[3];
         WorldPos(g, a);
@@ -210,10 +211,63 @@ static void WackyHit(int i, u8* g, void* info) {  // hits.h, after the shot
     in = false;
 }
 
-// 47's own weapon gets its values anew (arms.h): +0xDC time between two shots, +0xD8 how hard it pushes a dead body
-static void WackyGun(int i, u8* t) {
-    if (WackyHas(i, W_HAIR)) *(float*)(t + 0xDC) /= 3;
-    if (WackyHas(i, W_CANNON)) *(float*)(t + 0xD8) *= 8;
+// Hair trigger, on every gun: a gun remembers when it fired last (guide: ZItemWeapon::m_fTimeLastShot, +0xA4) and is ready again
+// after the time that is the same for all guns of its kind (+0xDC of the pattern). So the gun in his hand is told that its last
+// shot was earlier; everybody else's guns of that kind stay as they are.
+static void HairTrigger(int i) {
+    static float told[MAXP + 1];
+    u8* gun = WackyHas(i, W_HAIR) && !Gone(i) ? (u8*)InHand(i) : 0;
+    if (!gun || !Readable(gun, 0xB0) || !IsKind(gun, 0x771B64 + 0x38)) return;
+    float& last = *(float*)(gun + 0xA4);
+    if (last <= 0 || last == told[i]) return;
+    u8* kind = (*(u8 * (__fastcall***)(void*, void*)) gun)[0x274 / 4](gun, 0);
+    if (!kind || !Readable(kind, 0xE0)) return;
+    const float wait = *(float*)(kind + 0xDC);
+    if (wait > 0 && wait < 5) last -= wait * 2 / 3;
+    told[i] = last;
+}
+
+// Cannon rounds: he flies first, and the shot counts when he comes down. The other way round a dead man would just fall over.
+static struct Shot {
+    u8* who;
+    int by;
+    u32 v[6];
+    u8 coli[0x68];
+    float at, from[3];
+} g_cannoned[8];
+
+static bool CannonShot(int i, u8* g, void* info) {
+    if (!WackyHas(i, W_CANNON) || !Human(g) || !info || !Readable((void*)*(u32*)info, 0x68)) return false;
+    for (auto& s : g_cannoned)
+        if (s.who == g) return true;  // in the air already
+    for (auto& s : g_cannoned) {
+        if (s.who) continue;
+        s.who = g, s.by = i, s.at = GameSeconds() + FLY_SECS + 0.1f;
+        memcpy(s.v, info, sizeof s.v);
+        memcpy(s.coli, (void*)s.v[0], sizeof s.coli);
+        WorldPos(g, s.from);
+        WackyPush(g, i, 1200, 260, false);
+        return true;
+    }
+    return false;
+}
+
+static void ShotsLand() {
+    for (auto& s : g_cannoned) {
+        if (!s.who || GameSeconds() < s.at) continue;
+        u8* g = s.who;
+        s.who = 0;
+        if (!Human(g)) continue;
+        float p[3];
+        WorldPos(g, p);
+        for (int k = 3; k <= 6; k += 3) {
+            float* c = (float*)s.coli + k;
+            if (fabsf(c[0] - s.from[0]) + fabsf(c[1] - s.from[1]) + fabsf(c[2] - s.from[2]) < 500)
+                for (int q = 0; q < 3; q++) c[q] += p[q] - s.from[q];
+        }
+        s.v[0] = (u32)s.coli;
+        HitToo(s.by, g, g, s.v);
+    }
 }
 
 // ---- where a coin lands
@@ -333,11 +387,14 @@ static void WackyTurn() {  // once a frame
             RootTo(f.who, f.m, f.p);
     }
     CoinsLand();
+    ShotsLand();
+    for (int i = 1; i <= g_n; i++) HairTrigger(i);
 }
 
 static void WackyHitsForget() {
     memset(g_bang, 0, sizeof g_bang);
     memset(g_landing, 0, sizeof g_landing);
     memset(g_iced, 0, sizeof g_iced);
+    memset(g_cannoned, 0, sizeof g_cannoned);
     memset(g_livedOn, 0, sizeof g_livedOn);
 }

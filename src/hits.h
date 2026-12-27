@@ -78,14 +78,14 @@ static void HitLine(u8* t, void* info) {
 
 static int TypeOf(void* item);  // inv.h
 
-static bool WackyBefore(int i, u8* g);  // wackyhits.h
+static bool WackyBefore(int i, u8* g, void* info);  // wackyhits.h
 static void WackyHit(int i, u8* g, void* info);
 
 static void __fastcall hHit(u8* t, void* e, void* info) {
     HitLine(t, info);
     FallFrom(t);
     int i = info ? ByRef(((u32*)info)[3]) : 0;
-    if (i && WackyBefore(i, t)) return;
+    if (i && WackyBefore(i, t, info)) return;
     if (!i || g_n < 2) {
         oHit(t, e, info);
         static int alone;

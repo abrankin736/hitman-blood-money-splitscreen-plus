@@ -29,7 +29,7 @@ static const struct {
                  { "Party rounds", "Up in the air, with coins", 366 },
                  { "Golden gun", "One hit is enough", 359 },
                  { "Endless magazine", "Never empty", 362 },
-                 { "Hair trigger", "Your own guns fire three times as fast", 363 },
+                 { "Hair trigger", "Three times as fast", 363 },
                  { "Bouncy mine", "Hops about, then explodes", 370 },
                  { "Freeze mine", "Holds everybody for 10 seconds", 370 },
                  { "Party mine", "Everybody up in the air", 370 },

@@ -22,7 +22,6 @@ struct Arm {
     ArmSet set[MAXP + 1];
 };
 
-static void WackyGun(int i, u8* t);  // wackyhits.h
 static Arm g_arm[16];
 static int g_armN;
 static bool g_armsOn;
@@ -153,7 +152,6 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
     if (effect) {
         s.plus = PlusMay(PackPlus(who, a->type == 3 ? 2 : a->type), LoadOwn(a->type));
         PlusApply(t, ArmAmmo(t), a->type, s.plus);
-        WackyGun(who, t);
     }
     ArmCopy(t, s, true);
     ArmBelongs(w, who);

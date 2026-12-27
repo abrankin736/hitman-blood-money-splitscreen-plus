@@ -255,7 +255,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Surprise me | at every start each player gets one of them by chance; the ticked ones, or all |
 | ***Rounds*** | |
 | Explosive rounds | every hit explodes. Mind the distance |
-| Cannon rounds | whoever is hit flies through the air |
+| Cannon rounds | whoever is hit flies through the air. The shot counts when they come down |
 | Zombie rounds | whoever is hit becomes a zombie. The shot itself does no harm |
 | Swap rounds | you and whoever you hit swap places. The shot itself does no harm |
 | Sleepy rounds | whoever is hit falls asleep. The shot itself does no harm |
@@ -268,7 +268,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Party rounds | whoever is hit goes up in the air in a shower of coins. The shot itself does no harm |
 | Golden gun | one hit is enough, wherever it lands |
 | Endless magazine | the magazine never gets empty |
-| Hair trigger | your five own guns fire three times as fast. Needs *Own loadout for each player* |
+| Hair trigger | every gun you hold fires three times as fast |
 | ***Mines*** | |
 | Black hole mine | with a mine in hand, Reload chooses it. It pulls everybody in for 4 seconds, then explodes |
 | Bouncy mine | with a mine in hand, Reload chooses it. It hops about for 6 seconds, then explodes |
