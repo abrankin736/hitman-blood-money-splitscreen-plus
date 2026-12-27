@@ -52,9 +52,7 @@ static bool Human(u8* g) {  // alive, a person and no 47 (+0xA48: the kind, 0 hu
     return g && Readable(g, 0xA4C) && *(u32*)g == 0x795334 && !*(u32*)(g + 0xA48) && !Dead_(g);
 }
 
-static void RootOf(u8* g, float* m, float* p) {
-    (*(void(__fastcall***)(void*, void*, float*, float*))g)[0x550 / 4](g, 0, m, p);
-}
+static void RootOf(u8* g, float* m, float* p) { (*(void(__fastcall***)(void*, void*, float*, float*))g)[0x550 / 4](g, 0, m, p); }
 
 static void RootTo(u8* g, const float* m, const float* p) {
     (*(void(__fastcall***)(void*, void*, const float*, const float*))g)[0x548 / 4](g, 0, m, p);
@@ -138,9 +136,11 @@ static void Toss(u8* item, const float* v) {
     auto call = [&](void* data, const char* msg) {
         ((void(__fastcall*)(void*, void*, u32, void*, u32))0x4E0490)(ev, 0, 0x20, data, MsgOf(msg));
     };
+
     struct {  // guide: SRigidBodyVelocity; the speed is the way from the old place to the new one
         float old[9], m[9], from[3], v[3], time;
     } s = {};
+
     for (int k = 0; k < 9; k += 4) s.old[k] = s.m[k] = 1;
     memcpy(s.v, v, 12);
     call(0, "Activate");
@@ -200,8 +200,8 @@ static void WackyPush(u8* g, int by, float far_, float high, bool pull), WackyPl
 
 static void Lucky(int i, u8* g) {
     static int always = Ini("luck", -1);
-    static const char* const WHAT[] = { "flies", "falls asleep", "health for the shooter", "they swap places", "coins",
-                                        "a bigger head" };
+    static const char* const WHAT[] = { "flies", "falls asleep", "health for the shooter", "they swap places",
+                                        "coins", "a bigger head" };
     int what = always >= 0 ? always : rand() % 6;
     if (Dead_(g) && (what < 2 || what == 3)) what = 4;
     float a[3];
@@ -257,12 +257,13 @@ static void HolePull(u8* bomb, float age) {  // once a frame, 3 to 7 s after it 
 
 // ---- big heads: the bones of a body have just been worked out (first_person.h)
 static bool g_bigHeads;
-static int Viewer();                          // enter_view.h
+static int Viewer();  // enter_view.h
 static float* BonesOf(u8* geom, int& n);  // first_person.h
 
 static bool g_tiny;
 
-static void Tiny(u8* geom, float* b, int n) {  // all bones about the place where he stands; once for each time they are worked out
+// all bones about the place where he stands; once for each time they are worked out
+static void Tiny(u8* geom, float* b, int n) {
     const float SIZE = 0.55f;
     const float* v = b + 12;
     if (sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) < 0.8f) return;

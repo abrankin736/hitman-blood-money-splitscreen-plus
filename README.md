@@ -286,6 +286,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Zombie syringe | whoever gets a syringe becomes a zombie |
 | Giant coin | a thrown coin gets huge and knocks out everybody where it lands |
 | Truth syringe | whoever gets a syringe tells you everything: every lock opens for you for 2 minutes |
+| Quick change | changing clothes takes a quarter of the time |
 | ***On the player*** | |
 | Big push | whoever is shoved flies through the air. It does not hurt |
 | Second life | once per mission you go on with full health instead of dying |
@@ -296,6 +297,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Bottomless pockets | large weapons can be put away like a pistol |
 | Hide anything | no search and no metal detector finds what is in your pockets |
 | ***Whole game*** | |
+| Low gravity | dead bodies and thrown things float down slowly |
 | Big heads | everybody has one, in every view |
 | Tiny 47s | all players are half as tall |
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |

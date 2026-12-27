@@ -165,7 +165,6 @@ static bool TricksOn(int i, u8* g) {
 static int g_wackyFaults;
 static u8* g_livedBefore;  // whom this shot meets, if he was alive
 
-
 static bool CannonShot(int i, u8* g, void* info);
 
 static bool WackyBefore(int i, u8* g, void* info) {  // hits.h: true if the shot itself does nothing, or not yet
@@ -329,7 +328,8 @@ static void WatchCoin(int i, u8* coin) {
 static void GiantCoin(int i, u8* coin) {
     u8* near_[16];
     const int n = PeopleNear(coin, 300, near_, 16);
-    for (int k = 0; k < n; k++) (*(int(__fastcall***)(void*, void*, u32, void*, void*))near_[k])[0x120 / 4](near_[k], 0, 0x92D, 0, 0);
+    for (int k = 0; k < n; k++)
+        (*(int(__fastcall***)(void*, void*, u32, void*, void*))near_[k])[0x120 / 4](near_[k], 0, 0x92D, 0, 0);
     float m[9], p[3];
     ((GetXf_t)0x4335B0)(*(void**)(coin + 4), 0, m, p);
     for (float& f : m) f *= 25;
@@ -472,7 +472,35 @@ static void EnergyFrame(int i) {  // every step he takes on a floor gets longer,
     memcpy(was[i], p, 12);
 }
 
-// Bottomless pockets: whether a weapon can be put away is one number of its pattern (guide: ZItemTemplate::GetItemSize, +0x50, 1 =
+// Quick change: both ways to change clothes play their movement at a speed that stands in the program as a number (guide:
+// ZHitmanActionChangeClothesFromBody and FromBundle, Execute). It is raised while his own begins.
+static const u32 FROM_BODY = 0x790664, FROM_BUNDLE = 0x7906D4;
+typedef bool(__fastcall* Clothes_t)(u8*, void*);
+static Clothes_t oFromBody, oFromBundle;
+
+static bool ClothesFast(Clothes_t begin, u8* a, u32 speedAt) {
+    float& speed = *(float*)speedAt;
+    const bool fast = WackyHas(IndexOf(*(void**)(a + 0x10)), W_CLOTHES);
+    if (fast) speed = 4, FlushInstructionCache(GetCurrentProcess(), &speed, 4);
+    const bool is = begin(a, 0);
+    if (fast) speed = 1, FlushInstructionCache(GetCurrentProcess(), &speed, 4);
+    if (fast) Log("wacky: a quick change of clothes");
+    return is;
+}
+
+static bool __fastcall hFromBody(u8* a, void* e) { return ClothesFast(oFromBody, a, 0x60D9FD); }
+
+static bool __fastcall hFromBundle(u8* a, void* e) { return ClothesFast(oFromBundle, a, 0x60DD7A); }
+
+static void LowGravity() {  // guide: g_lGravity, particle.cpp; for bodies and things, not for people on their feet
+    int& g = *(int*)0x7FD570;
+    bool low = false;
+    for (int i = 1; i <= g_n; i++) low |= WackyHas(i, W_GRAVITY);
+    if (g == (low ? 1500 : 300)) g = low ? 300 : 1500;
+}
+
+// Bottomless pockets: whether a weapon can be put away is one number of its pattern (guide: ZItemTemplate::GetItemSize, +0x50, 1
+// =
 // large). It is asked while his own code runs; the answer is for him only.
 static int __fastcall hSize(u8* t, void* e) {
     const int size = *(int*)(t + 0x50);
@@ -539,6 +567,13 @@ static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound,
 
 static void WackyHitsHook() {
     if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
+    DWORD o;
+    if (*(float*)0x60D9FD == 1 && *(float*)0x60DD7A == 1 && *(u32*)FROM_BODY == 0x60D9A0 && *(u32*)FROM_BUNDLE == 0x60DD50) {
+        VirtualProtect((void*)0x60D9FD, 0x400, PAGE_EXECUTE_READWRITE, &o);
+        oFromBody = (Clothes_t)PatchSlot((void**)FROM_BODY, hFromBody);
+        oFromBundle = (Clothes_t)PatchSlot((void**)FROM_BUNDLE, hFromBundle);
+    } else
+        Log("wacky: clothes are changed in another way");
     for (u32 table : { 0x798F54, 0x79993C }) {  // the patterns of weapons
         void** s = (void**)(table + 0x284);
         if ((u32)*s == 0x50DC70)
@@ -566,6 +601,7 @@ static void WackyTurn() {  // once a frame
     }
     CoinsLand();
     ShotsLand();
+    LowGravity();
     for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i), EnergyFrame(i);
 }
 

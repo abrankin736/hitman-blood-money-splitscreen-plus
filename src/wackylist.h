@@ -1,13 +1,48 @@
 // The wacky upgrades (wishes of the owner, 27 December): their names and signs. What they do: wacky.h, wackyhits.h, minekinds.h.
 // The boxes on the pages under Cheats stand in the same order (options.h, from O_W on).
 enum {
-    W_PUSH, W_LUCKY, W_HOLE, W_COINS, W_HEADS,
-    W_BLAST, W_CANNON, W_ZOMBIE, W_SWAP, W_SLEEPY, W_MAGNET, W_RICOCHET, W_VAMPIRE,  // rounds
-    W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR,  // rounds and guns
-    W_BOUNCY, W_FREEZE, W_PARTYMINE, W_CHAIN,  // mines
-    W_SWAPCOIN, W_BLASTCOIN, W_SECOND, W_RUBBER,  // coins, on the player
-    W_DECOY, W_ROULETTE, W_GHOST, W_TINY, W_SLOWHEAD, W_KEY, W_ZOMBIEDART,  // guns, on the player, everything else
-    W_DUCK, W_GIANT, W_TRUTH, W_ENERGY, W_MOON, W_POCKETS, W_HIDE,
+    W_PUSH,
+    W_LUCKY,
+    W_HOLE,
+    W_COINS,
+    W_HEADS,
+    W_BLAST,
+    W_CANNON,
+    W_ZOMBIE,
+    W_SWAP,
+    W_SLEEPY,
+    W_MAGNET,
+    W_RICOCHET,
+    W_VAMPIRE,  // rounds
+    W_SHARED,
+    W_PARTY,
+    W_GOLDEN,
+    W_ENDLESS,
+    W_HAIR,  // rounds and guns
+    W_BOUNCY,
+    W_FREEZE,
+    W_PARTYMINE,
+    W_CHAIN,  // mines
+    W_SWAPCOIN,
+    W_BLASTCOIN,
+    W_SECOND,
+    W_RUBBER,  // coins, on the player
+    W_DECOY,
+    W_ROULETTE,
+    W_GHOST,
+    W_TINY,
+    W_SLOWHEAD,
+    W_KEY,
+    W_ZOMBIEDART,  // guns, on the player, everything else
+    W_DUCK,
+    W_GIANT,
+    W_TRUTH,
+    W_ENERGY,
+    W_MOON,
+    W_POCKETS,
+    W_HIDE,
+    W_CLOTHES,
+    W_GRAVITY,
     W_N
 };
 
@@ -53,6 +88,8 @@ static const struct {
                  { "Energy drink", "Painkillers make you fast for 20 seconds", 336 },
                  { "Moon boots", "No fall hurts you", 368 },
                  { "Bottomless pockets", "Large weapons fit in as well", 369 },
-                 { "Hide anything", "No search finds your weapons", 369 } };
+                 { "Hide anything", "No search finds your weapons", 369 },
+                 { "Quick change", "New clothes in a moment", 364 },
+                 { "Low gravity", "Bodies and thrown things float", 335 } };
 
 static bool WackyHas(int i, int k);  // wacky.h

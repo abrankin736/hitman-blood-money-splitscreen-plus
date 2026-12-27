@@ -5,10 +5,13 @@
 // is never on (ZHitman3::StartActionPlaceTripwireBomb, PC 0x5F28D0): on a wall, a line of up to 5 m straight away from it that
 // wakes up after 3 s and goes off when somebody crosses it, one of the 47s as well. The other two are ours. They go off by the
 // order the wire uses ("HM3ExplodeBombNoDelay", number at 0x9B03EC).
-enum { MINE_REMOTE, MINE_WIRE, MINE_10, MINE_30, MINE_60, MINE_NEAR, MINE_HOLE, MINE_BOUNCY, MINE_FREEZE, MINE_PARTY, MINE_DUCK, MINE_N };
+enum {
+    MINE_REMOTE, MINE_WIRE, MINE_10, MINE_30, MINE_60, MINE_NEAR, MINE_HOLE, MINE_BOUNCY, MINE_FREEZE, MINE_PARTY, MINE_DUCK,
+    MINE_N
+};
 
-static const char* const MINE_NAME[] = { "Remote", "Trip wire", "10 seconds", "30 seconds", "60 seconds", "Proximity", "Black hole", "Bouncy",
-                                         "Freeze", "Party", "Rubber duck" };
+static const char* const MINE_NAME[] = { "Remote",     "Trip wire", "10 seconds", "30 seconds", "60 seconds", "Proximity",
+                                         "Black hole", "Bouncy",    "Freeze",     "Party",      "Rubber duck" };
 static int g_mineKind[MAXP + 1];
 static DWORD g_mineKey[MAXP + 1], g_mineWall[MAXP + 1];
 
@@ -28,7 +31,8 @@ static void HolePull(u8* bomb, float age);  // wacky.h
 static void MineTrick(u8* bomb, int who, bool freeze), MineHop(u8* bomb), DuckTurn(u8* bomb);  // wackyhits.h
 
 static bool MineHas(int i, int kind) {
-    if (kind >= MINE_HOLE) return WackyHas(i, kind == MINE_HOLE ? W_HOLE : kind == MINE_DUCK ? W_DUCK : W_BOUNCY + kind - MINE_BOUNCY);
+    if (kind >= MINE_HOLE)
+        return WackyHas(i, kind == MINE_HOLE ? W_HOLE : kind == MINE_DUCK ? W_DUCK : W_BOUNCY + kind - MINE_BOUNCY);
     return kind == MINE_REMOTE || GearHas(i, kind == MINE_WIRE ? OG_TRIP : kind == MINE_NEAR ? OG_NEAR : OG_TIMED);
 }
 
@@ -159,7 +163,8 @@ static void MineTurn(u8* t) {  // the turn of a bomb (bombs.h)
     if (m->kind == MINE_DUCK && age >= 2 && !in) DuckTurn(t);
     if (m->kind == MINE_DUCK && age >= 10 && SomebodyNear(t, in)) go = true;
     if (m->kind == MINE_BOUNCY && age >= 1 && !in) MineHop(t);
-    if ((m->kind == MINE_FREEZE || m->kind == MINE_PARTY) && age >= 3 && SomebodyNear(t, in)) {  // it stays there and can be used again
+    // it stays there and can be used again
+    if ((m->kind == MINE_FREEZE || m->kind == MINE_PARTY) && age >= 3 && SomebodyNear(t, in)) {
         MineTrick(t, m->who, m->kind == MINE_FREEZE);
         m->bomb = 0;
         return;
