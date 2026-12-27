@@ -102,7 +102,8 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Contracts mode | off | switches it on, also in the middle of a mission |
 | Type | Kill and escape | or First to kill, or Elusive target |
 | Points to win | 5 | 1 to 20 |
-| Keep the map | off | only for First to kill: no restart of the map between two targets |
+| Keep the map | off | the map does not start again between two targets, whatever the type |
+| Any method counts | off | no method is given, every kill of the target counts |
 | Wrong method costs a point | off | otherwise it only gives no point |
 | Show last seen (Elusive target) | off | tells in which part of the map the target was last seen, renewed once a minute |
 | Own target for each player | off | everybody hunts somebody else, with a method of their own |

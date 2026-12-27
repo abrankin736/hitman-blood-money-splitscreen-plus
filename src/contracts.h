@@ -332,7 +332,41 @@ static u8* MapIcon(u32 ref) {
     return map && Readable(map, 4) ? ((u8 * (__fastcall*)(void*, void*, u32))(*(void***)map)[0xD8 / 4])(map, 0, ref) : 0;
 }
 
-static void Role(u32 ref, int type) { ((void(__cdecl*)(u32, int, int))0x6A47E0)(ref, type, 0); }
+// On the harder difficulties the map leaves people out: guards from the third on, civilians on the hardest, only the targets of
+// the
+// mission always have an icon (guide: CIngameMap::AddIcon, s_aIconDefs; PC 0x663390, limits at 0x79F3A9, 0x14 apart). An icon is
+// how we know that somebody really belongs to the mission, so on "Professional" only its own targets were ever drawn (report 85).
+// Whoever is refused gets one that is not shown. hideicons=0: as before.
+struct Icon {
+    u32 ref;
+    u8 seen, pad[3];
+    u32 kind;
+};
+
+typedef void(__fastcall* AddIcon_t)(void*, void*, Icon*, u32);
+static AddIcon_t oAddIcon;
+
+static bool IconRefused(u32 kind) {
+    return kind < 30 && ((u32(__fastcall*)(void*, void*))0x69CF50)(GameData(), 0) >= *(u8*)(0x79F3A9 + kind * 0x14);
+}
+
+static void __fastcall hAddIcon(void* map, void* e, Icon* icon, u32 force) {
+    static int on = Ini("hideicons", 1);
+    u8* g = on && g_want > 1 && !(force & 0xFF) && IconRefused(icon->kind) ? GeomOf(icon->ref) : 0;
+    if (!g || !Readable(g, 8) || *(u32*)g != 0x795334) {
+        oAddIcon(map, 0, icon, force);
+        return;
+    }
+    Icon unseen = *icon;
+    unseen.seen = 0;
+    oAddIcon(map, 0, &unseen, 1);
+}
+
+static void Role(u32 ref, int type) {
+    ((void(__cdecl*)(u32, int, int))0x6A47E0)(ref, type, 0);
+    if (Icon* i = (Icon*)MapIcon(ref))
+        if (type == 3 || IconRefused(i->kind)) i->seen = type == 3;
+}
 
 static u32 RefOf(u8* g) { return ((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0); }
 
@@ -818,7 +852,7 @@ static bool NextTarget() {
         sprintf_s(w, "%d", ways);
         want = w[g_c.round % strlen(w)] - '0';
     }
-    auto weight = [](int w) { return WayAllowed(w) ? CWAY[w].weight : 0; };
+    auto weight = [](int w) { return WayAllowed(w) && !Opt(O_ANYWAY) ? CWAY[w].weight : 0; };
     for (int w = 0; w < CM_N; w++) all_ += weight(w);
     do {
         int r = all_ ? rand() % all_ : 0;
@@ -829,7 +863,7 @@ static bool NextTarget() {
     } while (tries < 60 && !GiveAll(g_c.way) && ++tries < 60);
     if (tries >= 60) {
         g_c.way = CM_ANY;
-        Log("contract: none of the allowed ways can be done here, any way counts");
+        if (!Opt(O_ANYWAY)) Log("contract: none of the allowed ways can be done here, any way counts");
     }
     memset(&g_cHit, 0, sizeof g_cHit);
     if (!Own()) g_deeds = 0;
@@ -891,7 +925,8 @@ static int BombOf(u8* bomb);
 static void ContractHit(u8* who, u32* d) {  // from hSend: the target is hurt
     // an explosion names the bomb as the owner of the weapon (guide: ZHM3ItemBomb::ProjectileHitEvent)
     // own targets on the same map: the others go on while "... scores" is shown
-    if (g_c.state != C_HUNT && !(Own() && !g_c.loud && (g_c.state == C_SHOW || g_c.state == C_WAIT))) return;
+    if (g_c.state != C_HUNT && !(Own() && !g_c.loud && (g_c.state == C_SHOW || g_c.state == C_WAIT || g_c.state == C_FLEE)))
+        return;
     if (!g_goalOf && Own()) {
         if (d[10] == 7) DeedBy(ByRef(d[7]), 2, who);
         for (int k = 1; k <= g_n; k++) {
@@ -1093,7 +1128,10 @@ static void Settle(u8* t, int mine, DWORD now) {
     // his target is gone: he gets another one, the rest go on
     Log("contract: the target is dead, by player %d, %s ('%s', kind %d, bone %d, accident %d), wanted %s: %s", by, how,
         g_cHit.weapon, g_cHit.kind, g_cHit.bone, accident, CWAY[g_c.way].text, ok ? "point" : "no point");
+    // "Keep the map" (all types since 27 December, wish of the owner): the next target is drawn on the same map
+    g_c.loud = Opt(O_SAMEMAP) ? 0 : 1;
     if (ok && Escape() && NearestExit(by, 0) >= 0) {
+        if (mine) g_c.target = 0;  // done with, or it would count again on the same map
         g_c.marked = by;
         g_c.gone = false;
         g_c.state = C_FLEE;
@@ -1131,7 +1169,6 @@ static void Settle(u8* t, int mine, DWORD now) {
         sprintf_s(g_c.news, "%s: wrong method\n%s, -1 point", Who(by), how);
     } else
         sprintf_s(g_c.news, "%s: wrong method\n%s, no points", Who(by), how);
-    g_c.loud = Opt(O_SAMEMAP) && !Escape() ? 0 : 1;
     g_c.state = C_SHOW;
     g_c.at = now;
     if (ok && g_c.points[by] >= PointsToWin()) {
@@ -1289,6 +1326,11 @@ static void ContractFrame() {  // once a frame
         Log("contract: %s, %d points to win", g_c.round ? "next round" : "a new race", PointsToWin());
     }
     RulesChanged(now);
+    if (Opt(O_ANYWAY) && g_c.state == C_HUNT)  // also when it is switched on in the middle of a hunt
+        for (int k = Own() ? 1 : 0; k <= (Own() ? g_n : 0); k++) {
+            GoalOf o(k);
+            g_c.way = CM_ANY;
+        }
     // whoever stops him gets a point (owner, 24 December); if it was a guard nobody does
     for (int i = 1; i <= g_n; i++) {
         u8* g = P[i].geom;
@@ -1299,7 +1341,7 @@ static void ContractFrame() {  // once a frame
                 Log("contract: marked player %d did not get away, stopped by player %d", i, by);
                 g_c.state = C_SHOW;
                 g_c.at = now;
-                g_c.loud = 2;
+                g_c.loud = Opt(O_SAMEMAP) && !gone ? 0 : 2;  // lying there: back at the start after five seconds, like everybody
                 g_c.marked = 0;
                 // cannot happen any more (hDie); he would sit out this round
                 if (by) {
@@ -1438,7 +1480,7 @@ static void ContractFrame() {  // once a frame
         Log("contract: player %d has escaped, %d point%s", by, won, won > 1 ? "s" : "");
         sprintf_s(g_c.news, "%s escaped\n%s%s%s", Who(by), rank, *rank ? ": " : "", won > 1 ? "2 points" : "1 point");
         g_c.marked = 0;
-        g_c.loud = 1;
+        g_c.loud = Opt(O_SAMEMAP) ? 0 : 1;
         g_c.state = C_SHOW;
         g_c.at = now;
         if (g_c.points[by] >= PointsToWin()) {
@@ -1849,6 +1891,10 @@ static void ContractHooks() {
             g_opt[O_FAILS].on = 0;
         }
     }
+    if (*(u32*)0x79F9B8 == 0x663390)
+        oAddIcon = (AddIcon_t)PatchSlot((void**)0x79F9B8, hAddIcon);
+    else
+        Log("contract: icons of the map: the program looks different");
     if (!Detour(0x6ABF00, a, 7, hFail, (void**)&oFail) || !Detour(0x6ABA80, b, 6, hDone, (void**)&oDone) ||
         !Detour(0x6AEC80, c, 6, hDone2, (void**)&oDone2) || !Detour(0x6ADC00, d, 6, hUsed, (void**)&oUsed) ||
         !PatchCall(0x6AED1D, 0x6AE250, hHome) || !PatchCall(0x6A879D, 0x6AC650, hFound)) {
