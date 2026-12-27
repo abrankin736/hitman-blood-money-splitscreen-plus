@@ -325,3 +325,10 @@ Files of the PS2 demo, betas or other versions do not go into the mod: they are 
 
 - Music of other games cannot be part of the mod: it is not ours to give away, and the repository is public.
 - Proposed: a folder in which everybody puts tracks of their own (from games they own, or anything else), sorted by calm, tense and fight, played by the mod in place of the mission's music. An option, off at first. **Owner: wants a personal music pack for their own PC.** So the mod gets only the player and the empty folder; the pack itself stays on the owner's PC, outside the repository and the package. How it can be done (read on 27 December, nothing built): the game has 62 named pieces (guide: `EType`, musiccontroller.h) in four lists, place, alarm, event and idle, and `hMusic` already sees which piece of which list plays and how loud (+0x198, +0x1ABC, +0x200). So the mod can keep the game's piece silent and play a file of the player's own in its place, with the game's own fades. Proposed folders beside the game: `music/calm`, `music/alarm`, `music/event`, `music/menu`; a file with the name of a piece (`HarpLoop.mp3`) replaces only that one. Windows itself can play mp3, m4a, wma and wav, so no other library is needed. Open: pieces that come out of a radio or a stage in the level stay the game's.
+
+## Music of one's own: shuffle (27 December 2026)
+Asked for: own music played along with the game's, on shuffle: sometimes the game's alarm music, sometimes the own; or only the
+game's, or only the own. Look at how the game does it before building.
+- Option "Music": Game only (at first) / Mixed / Mine only. Same for the alarm, the menu and the events, for each folder that has files.
+- The game's piece always runs on, silent while an own one plays, because missions wait for its end (NOTES, "How the game chooses its music").
+- Music that comes from an object in the level, and the opera in Curtains Down, stay the game's.

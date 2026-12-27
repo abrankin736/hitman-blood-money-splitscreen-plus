@@ -1284,3 +1284,24 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
 | res6 | two players, 1280x720, original menu size | wounded 1 = 0+1; all pages after it, mission list |
 | res8, res9 | A New Life, all three pages, newspaper | tables 2 and 3 there from res9 on; newspaper shown for the first time, our letters read those of the page before (now forgotten with the level) |
 | res10, res11, res12 | four players 1280x1024, one player, four players with a gunfight | same words everywhere, newspaper 7.5 s until the next press, profile saved, mission list, no fault |
+
+## How the game chooses its music (read in the guide, 27 December 2026)
+`ZMusicController` (musiccontroller.cpp), one per mission, fed by each mission's own callbacks (levelcontrolmNN.cpp). 63 pieces.
+- **Four lists**: place (every room has a number, walking into another one asks the mission), alarm, event (a target dies, clothes
+  change, a story moment), idle (only A New Life and Amendment XXV set a waiting time for it, 120 s).
+- **Nothing is drawn by chance.** Room or event decides. A piece is not cut by the next room of the same mood before it is 75 %
+  through or has less than 15 s left. After its end there is silence until the next room or event.
+- **Alarm**: tension above 90 fades the piece out in 0.4 s and plays the alarm list, one or two pieces per mission (`Action1`, `2`, `3`, `5`).
+  It ends a while after the tension is gone, longer by up to `m_fAdditionalActionTime`. Come back to, an alarm piece starts at the next of
+  several marked places (`AddMusicStartOffSet`), other pieces where they stopped.
+- **Conversations** bring it to half volume, back in 2 s. Priorities and flags (`CanPreempt`) decide what may cut what.
+- **Missions rely on the piece that is running**: `StoppedCallback` starts the next step (Curtains Down: the opera's playback and
+  the singer; A Vintage Year: the cello comes back), and many callbacks ask `GetCurrentMusic`. So the game's piece must never be
+  removed or shortened, only made silent.
+- Music from an object in the level (`PLF_AlienSource`, `Start3DMusic`, `Register3DMusicObject`): A Vintage Year, You Better Watch
+  Out, The Murder of Crows, and more. These are part of the place.
+- Main menu: sound objects `TitleMusic`, `CreditsMusic`, `MariaMusic` of the scene, no controller. The volume slider sets the sound
+  group `Music_User`.
+- PC: volume of a sound 0x4C46F0(sound, volume, 0), called by the fade at 0x6CD53D; `TitleMusic` looked up at 0x560812.
+- Windows' own decoder (Media Foundation, 32-bit test program): 32 of 32 FLAC files open, first sound after 30 to 390 ms from the USB
+  drive, 30 s decoded in 0.2 to 0.8 s, 3 MB memory, jumping works. The game's engine only knows the pieces packed into its levels.
