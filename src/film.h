@@ -260,6 +260,13 @@ static void __fastcall hFilmFrame(u8* ev, void* e) {
         g_films[g_filmN++] = ev;
         Log("scene %d of this level: '%s'", g_filmN, GeomName(*(u8**)(ev + 0x24)));
     }
+    // how long each one runs, alone as well: to compare with the original
+    static DWORD since[32];
+    for (int i = 0; i < g_filmN; i++)
+        if (g_films[i] == ev && FilmBusy(ev) != (since[i] != 0)) {
+            if (since[i]) Log("film %d ran for %.1f s", i + 1, (GetTickCount() - since[i]) / 1000.0f);
+            since[i] = FilmBusy(ev) ? GetTickCount() : 0;
+        }
     if (g_n > 1 && g_filmWho && ev == g_filmEv && (ev[0x6C] || ev[0x6D]))
         AsPlayer(g_filmWho, [&] { oFilmFrame(ev, e); });
     else

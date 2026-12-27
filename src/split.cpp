@@ -56,6 +56,7 @@
 #include "talk.h"             // things "Hitman" starts and the game finishes later
 #include "locks.h"            // controls and menus are locked for the right player
 #include "lights.h"           // lights on walls and furniture
+#include "looks.h"            // what each player looks like: themes and eight parts
 #include "suits.h"            // a colour for each player's suit and tie
 #include "colour.h"           // the colour correction of areas, per view
 #include "test/hunt.h"        // test: bots that fight, staged scenes with guards

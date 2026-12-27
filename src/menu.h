@@ -75,8 +75,7 @@ static const char* __fastcall hText(void* t, void* e, const char* where, const c
     }
     char* o = b[k * 24 + max(0, min(23, step + 1))];
     if (step < 0 && Picked(g_opt[k])) {
-        char w[40] = "";
-        OptWord(g_opt[k], OptStep(g_opt[k]), w, 40);
+        const char* w = LookWord(k - O_SUIT + 1);
         g_suitRow[k - O_SUIT + 1] = g_rowNow;
         sprintf_s(o, 64, "%s: %s", g_opt[k].text, w);
         return _strupr(o);

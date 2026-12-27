@@ -31,15 +31,32 @@ static bool Alike(D3DCOLOR a, D3DCOLOR b) {
 }
 
 static D3DCOLOR ColourOf(int i) {
-    static int was[MAXP + 1] = { -1 };
+    static u32 was[MAXP + 1] = { 1 };
     static D3DCOLOR now[MAXP + 1];
     bool same = was[0] == 0;
-    for (int k = 1; k <= MAXP; k++) same &= was[k] == SuitColour(k);
+    for (int k = 1; k <= MAXP; k++) same &= was[k] == LookMain(k);
     if (!same) {
         was[0] = 0;
+        auto light = [](u32 c) {
+            const u8 b[] = { (u8)(c >> 16), (u8)(c >> 8), (u8)c };
+            return Readably(b);
+        };
         for (int k = 1; k <= MAXP; k++) {
-            was[k] = SuitColour(k);
-            now[k] = was[k] ? Readably(SUITS[was[k]]) : 0;
+            was[k] = LookMain(k);
+            now[k] = was[k] ? light(was[k]) : 0;
+            // two with the same theme: the second is written in another colour of it
+            auto free_ = [&](D3DCOLOR d) {
+                for (int j = 1; j < k; j++)
+                    if (now[j] && Alike(now[j], d)) return false;
+                return true;
+            };
+            if (now[k] && !free_(now[k]))
+                for (int n = 0; n < 6; n++)
+                    if (u32 o = LookOther(k, n))
+                        if (free_(light(o))) {
+                            now[k] = light(o);
+                            break;
+                        }
         }
         for (int k = 1; k <= MAXP; k++)
             if (!now[k])
@@ -74,6 +91,7 @@ static void ShortName(int i, char* n) {
 
 static void NamesLoad() {
     char p[MAX_PATH], k[8];
+    LooksLoad();
     OptFile(p);
     for (int i = 1; i <= MAXP; i++) {
         sprintf_s(k, "name%d", i);

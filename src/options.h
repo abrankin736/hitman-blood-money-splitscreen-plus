@@ -25,12 +25,13 @@ enum {
     O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_CLOCK, O_UISCALE, O_HUDSCALE,
     O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST =
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
-    10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_N
+    10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
+    O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
 #define SUITWORDS                                                                                                                \
-    "Original|Charcoal|Grey|Light grey|White|Beige|Navy|Royal blue|Sky blue|Turquoise|Teal|Green|Lime|Olive|Brown|Gold|Yellow|Orange|Red|Burgundy|Pink|Magenta|Purple|Lilac"
+    "Original|Charcoal|Grey|Light grey|White|Beige|Navy|Royal blue|Sky blue|Turquoise|Teal|Green|Lime|Olive|Brown|Gold|Yellow|Orange|Red|Burgundy|Pink|Magenta|Purple|Lilac|Black|Cream|Coral|Mint|Dark green|Cyan|Electric blue|Indigo|Violet|Old rose|Copper|Neon green"
 static int g_naming;
 static void NameStart(int i), NamesLoad(), BtnLoad();  // names.h: whose name is being changed
 
@@ -88,7 +89,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_FIXES, "fixtime", "Game timing", 2, "Original|Like 30 fps|Like 60 fps" },      // timing.h
     { PG_EXTRA, "updates", "Check for updates", 1, "Off|On" },      // update.h; a slider, because the game has only so many pictures of boxes
     { PG_NAMES, "name1", "Name of player 1", 0, "*" }, { PG_NAMES, "name2", "Name of player 2", 0, "*" }, { PG_NAMES, "name3", "Name of player 3", 0, "*" }, { PG_NAMES, "name4", "Name of player 4", 0, "*" },
-    { PG_NAMES, "suit1", "Colour of player 1", 0, SUITWORDS }, { PG_NAMES, "suit2", "Colour of player 2", 0, SUITWORDS }, { PG_NAMES, "suit3", "Colour of player 3", 0, SUITWORDS }, { PG_NAMES, "suit4", "Colour of player 4", 0, SUITWORDS },      // his suit (suits.h) and everything written about him (names.h, ColourOf)
+    { PG_NAMES, "suit1", "Colours of player 1", 0, SUITWORDS }, { PG_NAMES, "suit2", "Colours of player 2", 0, SUITWORDS }, { PG_NAMES, "suit3", "Colours of player 3", 0, SUITWORDS }, { PG_NAMES, "suit4", "Colours of player 4", 0, SUITWORDS },      // his suit (suits.h) and everything written about him (names.h, ColourOf)
     { PG_NAMES, "gloves", "Gloves and shoes in player colour", 1, "" },      // suits.h
     { PG_NAMES, "tags", "Show names", 1, "" },
     { PG_NAMES, "mapnames", "Show names on the map", 1, "" },      // onmap.h
@@ -102,6 +103,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_CHEATS, "cheatquiet", "No notoriety", 0, "" }, { PG_CHEATS, "cheatmissions", "All missions", 0, "" },
     { PG_PLAY, "randomkit", "Random loadout", 0, "Off|Contracts only|Always" },      // kit.h
     { PG_FIXES, "fixmusic", "Bars keep their music", 1, "" },       // music.h, any47.h
+    { PG_NAMES, "teamtheme", "Team theme", 0, "Off|Sonic|Mario|Shrek|Turtles|Ghosts|Neon|Noir" }, { PG_NAMES, "skin", "Skin colours", 1, "" }, { PG_NAMES, "wear", "Disguise colours", 0, "Original|Tinted|Full" },      // looks.h
 };
 
 // clang-format on

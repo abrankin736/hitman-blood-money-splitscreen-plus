@@ -48,7 +48,7 @@
 //      than player 1 and so on
 //  pick TYPE 3    the same, but goes on to the item with this number
 //  take NAME      an item of the level goes into his pockets, wherever it is
-//  wear NAME      he puts on these clothes
+//  wear NAME      he puts on these clothes          wear Cloth 3   the fourth of all clothes of the level
 //  give TYPE 36   an item, 36 bullets in it                          home                 back to where he stood at first
 //  faults         tries the faults of the original (fixes.h: floor, lock pick) with the options on and off      money 500
 //      the account of the profile      prices 900000      what bribes cost
@@ -355,7 +355,10 @@ static void PlayUse(int who, const char* what, bool run) {
         if (run)
             AsPlayer(who, [&] {
                 typedef int(__fastcall * Send_t)(void*, void*, u32, u32, u32);
+                int was = g_actBy;  // as with a real press (exits.h)
+                g_actBy = who;
                 (*(Send_t**)g)[0x124 / 4](g, 0, to ? to : IdOf(*(u8**)(g + 4)), *(unsigned short*)(best + 0x34), P[who].ref);
+                g_actBy = was;
             });
     }
 }
@@ -1017,6 +1020,19 @@ static void Play() {
         }
         if (!strcmp(v, "wear")) {
             u8* own = *(u8**)(P[who].geom + 0xFD0);
+            if (own && c > 2) {  // wear x 3: the fourth of all clothes of the level
+                int at = atoi(a[2]);
+                u8* mgr = *(u8**)0x8B90C0;
+                u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+                for (u32 k = 0; k < top; k++) {
+                    u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+                    u8* o = Readable(b, 0x70) ? *(u8**)(b + 0x60) : 0;
+                    if (o && !((u32)o & 3) && Readable(o, 8) && *(u8**)(o + 4) == b && *(u32*)o == *(u32*)own && !at--) {
+                        g = o;
+                        break;
+                    }
+                }
+            }
             if (!own || *(u32*)g != *(u32*)own) {
                 Log("play: '%s' is not something to wear", GeomName(g));
                 next = now + 200;
