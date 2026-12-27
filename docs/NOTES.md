@@ -1392,7 +1392,7 @@ step `mine KIND`. Runs: mine1 (clock 10 s: off after 10.0 s; eye: awake after 3 
 
 Everything in a menu is enlarged around the middle of the screen. Two windows are not laid out from the middle: `InventoryMenu` (AlignV Bottom, 30) and
 `TrainingBriefing` (AlignV Top, 100). They are moved by (k-1) times half the height, so the edge stays. The ring of items in the inventory is a camera
-of its own that looks up by (height - 448) / 30 - 5 (PC 0x680AD3); it gets the height divided by k.
+of its own whose picture goes with the width of the screen and that looks up by (height - 448) / 30 - 5 (PC 0x680AD3): already right, left alone.
 
 ### Agent Smith can be skipped (`src/smith.h`, off: `skipsmith=0`)
 

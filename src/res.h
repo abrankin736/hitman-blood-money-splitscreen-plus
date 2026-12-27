@@ -100,39 +100,7 @@ static void __fastcall hPreview(void* t, void* e, const float* at, const float* 
     ((void(__fastcall*)(void*, void*, const float*, const float*))0x568820)(t, e, a, z);
 }
 
-// The things in the inventory turn in a ring before a camera of their own, which looks up the more, the higher the screen is
-// (guide: ZHM3InventoryMenu::UpdateItemView, PC 0x680AD8), so the ring stays with the window. With a larger window it has to be
-// the height of the plane that window is laid out on
-static int g_ringHigh;
-
-static void __stdcall RingHigh() { g_ringHigh = (int)(*(int*)(*(u8**)0x81F820 + 0x88) / max(1.0f, UiScale())); }
-
-static __declspec(naked) void hRing() {
-    __asm {
-        pushad
-        call RingHigh
-        popad
-        fild g_ringHigh
-        ret
-    }
-}
-
-static void RingHook() {
-    static const u8 want[] = { 0xA1, 0x20, 0xF8, 0x81, 0x00, 0xDB, 0x80, 0x88, 0x00, 0x00, 0x00 };
-    u8* at = (u8*)0x680AD3;
-    DWORD old;
-    if (memcmp(at, want, sizeof want) || !VirtualProtect(at, sizeof want, PAGE_EXECUTE_READWRITE, &old)) {
-        Log("inventory: the ring is placed in another way");
-        return;
-    }
-    memset(at, 0x90, sizeof want);
-    at[0] = 0xE8;
-    *(u32*)(at + 1) = (u32)hRing - (u32)at - 5;
-    VirtualProtect(at, sizeof want, old, &old);
-}
-
 static void ResHook() {
-    RingHook();
     if (!PatchCall(0x67DE8B, 0x568820, hPreview) || !PatchCall(0x689DE7, 0x568820, hPreview))
         Log("previews: placed in another way");
     if (!PatchCall(0x6952C2, 0x5A4400, hModeText)) Log("resolutions: the words are made in another way");
