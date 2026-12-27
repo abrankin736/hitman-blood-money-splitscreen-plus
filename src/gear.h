@@ -33,10 +33,11 @@ typedef bool(__fastcall* Pick_t)(u8*, void*, u8*);
 static Pick_t oPick;
 
 static bool __fastcall hPick(u8* door, void* e, u8* who) {
-    if (!GearHas(IndexOf(who), OG_PICK)) return oPick(door, e, who);
+    const bool any = WackyHas(IndexOf(who), W_KEY);
+    if (!any && !GearHas(IndexOf(who), OG_PICK)) return oPick(door, e, who);
     float& times = *(float*)(who + 0xFC4);
     const float was = times;
-    times *= 0.25f;
+    times *= any ? 0.01f : 0.25f;
     const bool done = oPick(door, e, who);
     times = was;
     return done;

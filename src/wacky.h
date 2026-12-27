@@ -13,6 +13,8 @@ static int g_wackyDraw[MAXP + 1];  // "Surprise me": what this player drew, coun
 static bool WackyBox(int k) { return Opt(O_WALL) || Opt(O_W + k); }
 
 static bool WackyAny() {
+    static bool test = Ini("wacky1", 0) || Ini("wacky2", 0) || Ini("wackyb1", 0) || Ini("wackyb2", 0);
+    if (test) return true;
     for (int k = 0; k < W_N; k++)
         if (WackyBox(k)) return true;
     return Opt(O_WSURPRISE);
@@ -22,8 +24,9 @@ static bool WackyTame(int i, int k) { return g_pack[i].tame[k / 32] >> k % 32 & 
 
 static bool WackyHas(int i, int k) {
     static int test[] = { 0, Ini("wacky1", 0), Ini("wacky2", 0), Ini("wacky3", 0), Ini("wacky4", 0) };
+    static int more[] = { 0, Ini("wackyb1", 0), Ini("wackyb2", 0), Ini("wackyb3", 0), Ini("wackyb4", 0) };  // from the 33rd on
     if (i < 1 || i > MAXP) return false;
-    if (test[i] >> k & 1) return true;
+    if ((k < 32 ? test : more)[i] >> k % 32 & 1) return true;
     if (Opt(O_WSURPRISE)) return g_wackyDraw[i] == k + 1;
     return WackyBox(k) && !(g_armsOn && !g_kitOn && WackyTame(i, k));
 }
@@ -257,21 +260,40 @@ static bool g_bigHeads;
 static int Viewer();                          // enter_view.h
 static float* BonesOf(u8* geom, int& n);  // first_person.h
 
+static bool g_tiny;
+
+static void Tiny(u8* geom, float* b, int n) {  // all bones about the place where he stands; once for each time they are worked out
+    const float SIZE = 0.55f;
+    const float* v = b + 12;
+    if (sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) < 0.8f) return;
+    float at[3];
+    WorldPos(geom, at);
+    if (fabsf(b[9] - at[0]) + fabsf(b[11] - at[2]) > 300) at[0] = at[1] = at[2] = 0;  // they are counted from him already
+    for (int k = 0; k < n; k++) {
+        for (int q = 0; q < 9; q++) b[k * 12 + q] *= SIZE;
+        for (int q = 0; q < 3; q++) b[k * 12 + 9 + q] = at[q] + (b[k * 12 + 9 + q] - at[q]) * SIZE;
+    }
+}
+
 static void BigHead(u8* geom) {
     bool big = g_bigHeads;
     for (auto g : g_ownHead) big |= g && g == geom;
-    if (!big || !geom || !Readable(geom, 0x70)) return;
+    if ((!big && !g_tiny) || !geom || !Readable(geom, 0x70)) return;
     const int i = IndexOf(geom);
-    if (!i && *(u32*)geom != 0x795334) return;
+    if (!i && (!big || *(u32*)geom != 0x795334)) return;
     if (i && (Viewer() == i || g_n < 2) && geom[0x104C]) return;  // he looks out of it
     int n;
     float* b = BonesOf(geom, n);
+    if (!b) return;
+    if (i && g_tiny) Tiny(geom, b, n);
+    if (!big) return;
     const int k = (*(int(__fastcall***)(void*, void*))geom)[0x344 / 4](geom, 0);
-    if (!b || k < 1 || k >= n) return;
+    if (k < 1 || k >= n) return;
+    const float size = i && g_tiny ? 1 : 1.8f;
     for (int r = 0; r < 3; r++) {
         float *v = b + k * 12 + r * 3, l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         if (l > 0.01f)  // to this length, whatever it was: nothing adds up when a body is not worked out anew
-            for (int q = 0; q < 3; q++) v[q] *= 1.8f / l;
+            for (int q = 0; q < 3; q++) v[q] *= size / l;
     }
 }
 
@@ -279,8 +301,8 @@ static void WackyTurn(), WackyHitsForget();  // wackyhits.h
 
 static void WackyFrame() {
     WackyTurn();
-    g_bigHeads = false;
-    for (int i = 1; i <= g_n; i++) g_bigHeads |= WackyHas(i, W_HEADS);
+    g_bigHeads = g_tiny = false;
+    for (int i = 1; i <= g_n; i++) g_bigHeads |= WackyHas(i, W_HEADS), g_tiny |= WackyHas(i, W_TINY);
 }
 
 static void WackyForget() {
@@ -288,7 +310,7 @@ static void WackyForget() {
     memset(g_flight, 0, sizeof g_flight);
     memset(g_ownHead, 0, sizeof g_ownHead);
     g_coinsMade = g_ownHeads = 0;
-    g_bigHeads = false;
+    g_bigHeads = g_tiny = false;
 }
 
 static void WackyText(int W, int H) {  // what he drew, for the first seconds
@@ -306,7 +328,10 @@ static void WackyText(int W, int H) {  // what he drew, for the first seconds
     }
 }
 
+static void WackyHitsHook();  // wackyhits.h
+
 static void WackyHook() {
+    WackyHitsHook();
     if (*(u32*)0x796384 == 0x642FF0)
         oPushTurn = (PushTurn_t)PatchSlot((void**)0x796384, hPushTurn);
     else

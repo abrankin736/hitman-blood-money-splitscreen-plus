@@ -16,6 +16,7 @@
 #include "recorder.h"         // faults of the game are written down
 #include "turn.h"             // whose turn it is
 #include "options.h"          // all options and their pages
+#include "wackylist.h"        // wacky upgrades: their names
 
 // Controllers, camera
 #include "pads.h"             // controllers (with sdl.h, shake.h, test/bots.h)
@@ -95,7 +96,6 @@
 #include "plus.h"             // upgrades of our own, in steps
 #include "arms.h"             // own weapons with values of their own per player
 #include "kit.h"              // random loadout
-#include "wackylist.h"        // wacky upgrades: their names
 #include "packs.h"            // what players 2 to 4 take along
 #include "clock.h"            // mission timer
 #include "fell.h"             // "Mission failed" says who and why

@@ -80,6 +80,7 @@ static int TypeOf(void* item);  // inv.h
 
 static bool WackyBefore(int i, u8* g, void* info);  // wackyhits.h
 static void WackyHit(int i, u8* g, void* info);
+static bool GhostNow(int i), ZombieDart(u8* g, u32* v);
 
 static void __fastcall hHit(u8* t, void* e, void* info) {
     HitLine(t, info);
@@ -116,6 +117,7 @@ static Round_t oBlast;
 
 static void __fastcall hBlast(u8* t, void* e, void* info) {
     u32* v = (u32*)info;
+    if (v && ZombieDart(t, v)) return;
     if (g_n < 2 || !v || v[0x80 / 4] != 7 || ByRef(v[3])) {
         oBlast(t, e, info);
         return;
@@ -151,6 +153,7 @@ static void __fastcall hVisible(u8* t, void* e, u32 seer, u32 seen, u32 vis, u32
     int i = 0;
     g_vision = t;
     if (int q = IndexOf(*(u8**)(t + 0x127C0 + (seen & 0xFF) * 24))) {
+        if (GhostNow(q)) vis &= ~0xFFu;
         g_looks[q]++;
         if (vis & 0xFF) g_yes[q]++;
     }

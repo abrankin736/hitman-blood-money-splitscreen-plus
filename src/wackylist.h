@@ -6,6 +6,7 @@ enum {
     W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR,  // rounds and guns
     W_BOUNCY, W_FREEZE, W_PARTYMINE, W_CHAIN,  // mines
     W_SWAPCOIN, W_BLASTCOIN, W_SECOND, W_RUBBER,  // coins, on the player
+    W_DECOY, W_ROULETTE, W_GHOST, W_TINY, W_SLOWHEAD, W_KEY, W_ZOMBIEDART,  // guns, on the player, everything else
     W_N
 };
 
@@ -37,6 +38,13 @@ static const struct {
                  { "Swap coin", "You go where it lands", 366 },
                  { "Exploding coin", "Explodes where it lands", 366 },
                  { "Second life", "Once per mission", 336 },
-                 { "Rubber vest", "Shots do little and push the shooter away", 365 } };
+                 { "Rubber vest", "Shots do little and push the shooter away", 365 },
+                 { "Decoy rounds", "People go and look where they land", 335 },
+                 { "Gun roulette", "Every kill brings another gun", 335 },
+                 { "Ghost suit", "Nobody sees you for 10 seconds when you are badly hurt", 335 },
+                 { "Tiny 47s", "All players are half as tall", 335 },
+                 { "Slow head shots", "Slow motion for a moment", 335 },
+                 { "Skeleton key", "Every lock opens at once", 337 },
+                 { "Zombie syringe", "The syringe makes a zombie", 367 } };
 
 static bool WackyHas(int i, int k);  // wacky.h

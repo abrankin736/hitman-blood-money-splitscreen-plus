@@ -269,6 +269,8 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Golden gun | one hit is enough, wherever it lands |
 | Endless magazine | the magazine never gets empty |
 | Hair trigger | every gun you hold fires three times as fast |
+| Decoy rounds | where a bullet goes into a wall, people come to look. The shot itself is as loud as ever |
+| Gun roulette | every kill with a gun brings you another small gun |
 | ***Mines*** | |
 | Black hole mine | with a mine in hand, Reload chooses it. It pulls everybody in for 4 seconds, then explodes |
 | Bouncy mine | with a mine in hand, Reload chooses it. It hops about for 6 seconds, then explodes |
@@ -278,11 +280,17 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | ***Coins and body*** | |
 | Big push | whoever is shoved flies through the air. It does not hurt |
 | Coin rain | one throw, twenty coins |
-| Big heads | everybody has one, in every view |
 | Swap coin | throw a coin and you go where it lands |
 | Exploding coin | throw a coin and it explodes where it lands |
 | Second life | once per mission you go on with full health instead of dying |
 | Rubber vest | shots do a fifth of the harm and push the shooter away |
+| Ghost suit | once per mission, when your health falls below 40 %, nobody sees you for 10 seconds |
+| ***Everything else*** | |
+| Big heads | everybody has one, in every view |
+| Tiny 47s | all players are half as tall |
+| Slow head shots | a hit in the head slows the game down for a moment, for everybody |
+| Skeleton key | every lock opens at once, with or without a keycard |
+| Zombie syringe | whoever gets a syringe becomes a zombie |
 
 ## What the team shares
 

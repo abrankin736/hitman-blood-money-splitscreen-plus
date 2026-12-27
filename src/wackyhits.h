@@ -163,19 +163,60 @@ static bool TricksOn(int i, u8* g) {
 }
 
 static int g_wackyFaults;
+static u8* g_livedBefore;  // whom this shot meets, if he was alive
+
 
 static bool CannonShot(int i, u8* g, void* info);
 
 static bool WackyBefore(int i, u8* g, void* info) {  // hits.h: true if the shot itself does nothing, or not yet
     if (g_wackyFaults > 2 || i < 1 || !WackyAny() || !Readable(g, 0xA4C)) return false;
     __try {
+        g_livedBefore = Dead_(g) ? 0 : g;
         return TricksOn(i, g) || CannonShot(i, g, info);
     } __except (1) { Log("wacky: a trick failed"), g_wackyFaults++; }
     return false;
 }
 
+static void Roulette(int i) {  // a gun he does not have yet, small enough to put away
+    Kinds from, all = KitHas(ALL_SMALL);
+    for (int t : KitHas(ALL_SMG)) all.push_back(t);
+    for (int t : all)
+        if (!Carried(i, t) && (u32)((int(__cdecl*)(int))0x648F00)(t) <= 1) from.push_back(t);
+    if (from.empty()) return;
+    const int type = from[KitRand((u32)from.size())], was = SwitchTo(i);
+    ((void*(__fastcall*)(void*, void*, int, bool))0x617DC0)(P[i].geom + 0xB40, 0, type, true);
+    SwitchTo(was);
+    Log("wacky: gun roulette, player %d gets '%s'", i, ItemName(type));
+}
+
+static DWORD g_slowUntil;
+static const float SLOW = 0.25f;
+
+static void SlowTime(bool on) {  // guide: Set_TimeMultiplier; does nothing while the last stand holds it (0x443320)
+    ((float(__fastcall*)(void*, void*, float))0x4432F0)(*(u8**)0x81F820, 0, on ? SLOW : 1);
+    g_slowUntil = on ? GetTickCount() + 1500 : 0;
+}
+
+static bool InTheHead(u8* g, void* info) {
+    const float* c = *(float**)info;
+    int n;
+    const float* b = BonesOf(g, n);
+    const int k = (*(int(__fastcall***)(void*, void*))g)[0x344 / 4](g, 0);
+    if (!b || k < 1 || k >= n || !Readable((void*)c, 36)) return false;
+    float at[3], h[3];
+    WorldPos(g, at);
+    memcpy(h, b + k * 12 + 9, 12);
+    if (fabsf(h[0] - at[0]) + fabsf(h[2] - at[2]) > 300) h[0] += at[0], h[1] += at[1], h[2] += at[2];
+    for (int q = 3; q <= 6; q += 3)
+        if (fabsf(c[q] - h[0]) + fabsf(c[q + 1] - h[1]) + fabsf(c[q + 2] - h[2]) < 45) return true;
+    return false;
+}
+
 static void Rounds(int i, u8* g, void* info) {
     if (*(u32*)g != 0x795334 || *(u32*)(g + 0xA48)) return;
+    if (g_livedBefore == g && Dead_(g) && WackyHas(i, W_ROULETTE)) Roulette(i);
+    if (WackyHas(i, W_SLOWHEAD) && !g_slowUntil && InTheHead(g, info)) SlowTime(true);
+    g_livedBefore = 0;
     if (WackyHas(i, W_GOLDEN)) {
         int k = 0;
         while (k < 15 && !Dead_(g)) HitToo(i, g, g, info), k++;
@@ -371,8 +412,46 @@ static float RubberVest(int i, float hurt) {  // gear.h: a shot hits him
     return hurt * 0.2f;
 }
 
+// "nobody sees him": when he first falls below 40 % of his health, once per mission
+static float g_ghost[MAXP + 1];  // seconds of the game when it began
+
+static bool GhostNow(int i) {  // hits.h: is he to be seen?
+    const float t = GameSeconds() - g_ghost[i];
+    return g_ghost[i] > 0 && t >= 0 && t < 10;
+}
+
+static void GhostFrame(int i) {
+    if (g_ghost[i] || !WackyHas(i, W_GHOST) || Gone(i)) return;
+    const float h = Health(P[i].geom);
+    if (h <= 0 || h >= 40) return;
+    g_ghost[i] = max(0.01f, GameSeconds());
+    Log("wacky: nobody sees player %d for 10 s", i);
+}
+
+// a syringe reaches somebody (hits.h, every kind of harm comes past there): kind 13 poison, 14 anaesthetic
+static bool ZombieDart(u8* g, u32* v) {
+    const u32 kind = v[0x80 / 4];
+    const int i = kind == 13 || kind == 14 ? ByRef(v[3]) : 0;
+    if (!i || !WackyHas(i, W_ZOMBIEDART) || !Human(g)) return false;
+    Log("wacky: the syringe of player %d makes a zombie of %p", i, g);
+    (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
+    return true;
+}
+
+// Decoy rounds: the sound of the bullet going into a wall counts as the clink of a coin (event 17 in place of 11), so they come
+// to look instead of being alarmed. The shot itself is as loud as ever.
+static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound, u32 event, u32 from, u32 x) {
+    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 300 && WackyHas(g_loud, W_DECOY)) event = 17;
+    return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
+}
+
+static void WackyHitsHook() {
+    if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
+}
+
 static void WackyTurn() {  // once a frame
     const float now = GameSeconds();
+    if (g_slowUntil && GetTickCount() > g_slowUntil) SlowTime(false);
     for (auto& b : g_bang) {
         if (!b.bomb || now < b.at) continue;
         u8* t = b.bomb;
@@ -388,7 +467,7 @@ static void WackyTurn() {  // once a frame
     }
     CoinsLand();
     ShotsLand();
-    for (int i = 1; i <= g_n; i++) HairTrigger(i);
+    for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i);
 }
 
 static void WackyHitsForget() {
@@ -397,4 +476,6 @@ static void WackyHitsForget() {
     memset(g_iced, 0, sizeof g_iced);
     memset(g_cannoned, 0, sizeof g_cannoned);
     memset(g_livedOn, 0, sizeof g_livedOn);
+    memset(g_ghost, 0, sizeof g_ghost);
+    if (g_slowUntil) SlowTime(false);
 }

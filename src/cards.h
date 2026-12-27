@@ -91,6 +91,7 @@ static void __fastcall hCardUse(void* man, void* e, void* card, void* geom, u32 
 typedef char(__fastcall* DoorKey_t)(void*, void*, u8*, const char*, u32);
 
 static char __fastcall hDoorKey(void* door, void* e, u8* man, const char* key, u32 tmpl) {
+    if (WackyHas(IndexOf(man), W_KEY)) return 1;
     DoorKey_t has = (DoorKey_t)0x5B6830;
     char r = has(door, 0, man, key, tmpl);
     if (r || !key || !CardName(key)) return r;
