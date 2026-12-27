@@ -255,7 +255,21 @@ Found in the guide on 27 December (read only, nothing run). Searched: functions 
 | Chloroform, dog, wheelchair | a kind of damage and two kinds of beings by name only | nothing behind them |
 | Vests, binoculars, lock picks | looked unused, but are the ordinary upgrades | not cut |
 
-To do, after the menus and the map; each an option in the Enhancements menu, off at first: 1. Requiem (what do the limo and the driver still do?), 2. the unused speech, 3. the hats, 4. the hostage scene in Amendment XXV.
+Gone through by system on 27 December (owner's wish; files and guide only, nothing run):
+
+| System | How it was searched | Found |
+|---|---|---|
+| Controls and movements | actions the program reads, movements in the animation files | **Leaning out**: `LeanOutLeft`/`LeanOutRight` on Z and C, each also with shooting (same keys, `clickhold`), are read all the time in the PC program, and nothing in the code of 47 uses them. The engine under it still has the moves for it (guide: `zmovement.cpp`, `m_LeanOutLeft`, `m_LeanOutLeftShoot`, step out and back); not checked whether 47 can still reach them. Movements `Hero#Lean_Out_Left`/`Right` and `/Cover/Out_Lean_*` are in the animation file. Also without a user by name: unpacking the FN2000, first person movements for a sword, three more ways of knocking out from the front, fence to ledge, ledge to window |
+| People and scripts | 436 scripts against the names in the levels | riverboat captain at the wheel (script yes, movement and person no), limo driver, sleeping gangster and others that look like older versions of people who are there |
+| Cut scenes | sections marked as archive in the texts | Requiem (car) and Death of a Showman, both above |
+| Films | 34 files against all names | `Intro_bi.bik` and `gfxlogo.bik` are named nowhere; not watched yet |
+| Pictures | by number against materials | no picture without a user; the test is weak (small numbers can match by chance) |
+| Sound | 4,010 streamed sounds, 73 of music | all music is named by a level; the speech is above |
+| Menus | windows in the menu files | only console and online windows (Eidos Online, Xbox) |
+| Texts | words no program or level names | mostly console and online; hints and help pages, not checked whether they are shown |
+| Levels | folders | no level besides the known ones; mission 7 left only names and texts |
+
+To do, after the menus and the map; each an option in the Enhancements menu, off at first: 1. Requiem (what do the limo and the driver still do?), 2. the unused speech, 3. the hats, 4. the hostage scene in Amendment XXV. Proposed on top, not decided: leaning out as the first of all, since it helps in every mission.
 
 Earliest builds people have found (list of the project HHCHunter/Hitman-BloodMoney on GitHub, not checked by us; the game came out in May 2006):
 
