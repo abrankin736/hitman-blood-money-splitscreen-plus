@@ -1,16 +1,16 @@
 // Wacky upgrades, third part: people who shoot. Rampage rounds: whoever is hit gets a gun and fires at whoever is nearest, the
-// players too, for 20 seconds; then he puts it away and goes on as before. Everybody armed: civilians who would run from a player
-// shoot at him instead.
+// players too, until somebody kills him; guards who see him shoot back. Everybody armed: civilians who would run from a player
+// shoot at him instead, for a while.
 // All of it is the original's own: every person can hold, aim and fire a weapon (guide: ZHM3Actor::CreateItemFromItemTemplate,
 // SetWeapon, ActivateItem, ZLNKWHANDS::SetAimTarget, ZHM3Actor::FireWeapon). Only his script does not get its turn meanwhile, or
 // it would make him run away or put the gun back.
 static struct Rager {
     u8* who;
     int by;  // the player whose round it was, 0: everybody armed
-    u32 target;  // whom he shoots at; everybody armed: always this player
-    float from, until, next, look, wait;
+    u32 target;  // whom he shoots at; by == 0: always this one
+    float from, until, next, look, seen;  // seen: when he last had somebody in sight
     int shots;
-} g_rager[24];
+} g_rager[40];
 
 static Rager* RagerOf(void* t) {
     for (auto& r : g_rager)
@@ -23,7 +23,14 @@ static bool RageStops(void* script) {  // scripts.h: no turn for his script
     for (auto& r : g_rager) any += r.who != 0;
     if (!any) return false;
     u8* o = *(u8**)((u8*)script + 0x24);
-    return o && Readable(o, 4) && *(u32*)o == 0x795334 && RagerOf(o);
+    if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return false;
+    Rager* const r = RagerOf(o);  // with nobody in sight he goes on as his script wants, until the next one comes along
+    return r && GameSeconds() - r->seen < 2;
+}
+
+static bool Rampant(u8* g) {  // wackyhits.h: from now on a hit is a hit, whatever the rounds are
+    Rager* const r = RagerOf(g);
+    return r && r->by && GameSeconds() - r->from > 0.2f;  // not the other pellets of the same shell
 }
 
 static u8* RageGun(int by) {  // the pattern: like the gun he was hit with, otherwise a small one this mission has
@@ -55,7 +62,7 @@ static bool Rage(u8* g, int by, u32 target, float lasts) {
     }
     ((void(__fastcall*)(void*, void*, u32, int))(*(void***)g)[0x6B8 / 4])(g, 0, gun, 8);  // 8 = LNKACTION_GetItemAlt
     const float now = GameSeconds();
-    *r = { g, by, target, now, now + lasts, now + 1.2f };
+    *r = { g, by, target, now, now + lasts, now + 1.2f, 0, now };
     Log("rampage: %p starts%s", g, by ? "" : ", he is armed like everybody");
     return true;
 }
@@ -87,7 +94,8 @@ static u8* RageTarget(Rager& r) {
     };
     if (!r.by) {
         const int i = ByRef(r.target);
-        if (i && !Gone(i) && !Dying(i)) look((u8*)P[i].geom);
+        u8* const g = i ? (Gone(i) || Dying(i) ? 0 : (u8*)P[i].geom) : GeomOf(r.target);
+        if (g && (i || Human(g))) look(g);
         return is;
     }
     for (int i = 1; i <= g_n; i++)
@@ -104,7 +112,7 @@ static void RageEnd(Rager& r) {
     r.who = 0;
     if (!Human(g)) return;
     ((void(__fastcall*)(void*, void*, float, int, int, int, int))(*(void***)g)[0x46C / 4])(g, 0, 0.0f, 0, 0, 0, 0);
-    // the gun goes back into the pocket and his script has its turn again
+    // alive: the gun goes back into the pocket and his script has its turn again
     ((bool(__fastcall*)(void*, void*, u32, int))(*(void***)g)[0x6BC / 4])(
         g, 0, ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x66C / 4])(g, 0), 1);
 }
@@ -127,29 +135,60 @@ static void EverybodyArmed() {  // civilians who have seen a player do something
     }
 }
 
+static void ShootBack(u8* at) {  // guards near him who are not busy with a player
+    float a[3], p[3];
+    WorldPos(at, a);
+    int n = 0;
+    for (auto& r : g_rager) n += r.who && !r.by && r.target == RefOf(at);
+    for (auto& g : g_guard) {
+        if (n >= 4) return;
+        if (!g.geom || g.geom == at || g.civil || !Human(g.geom) || RagerOf(g.geom) || NotHere(g.geom) || Angry(&g)) continue;
+        if (!((u32(__fastcall*)(void*, void*))(*(void***)g.geom)[0x674 / 4])(g.geom, 0)) continue;  // has no weapon of his own
+        WorldPos(g.geom, p);
+        const float x = a[0] - p[0], y = a[1] - p[1], z = a[2] - p[2];
+        const float eyes[3] = { p[0], p[1] + 150, p[2] };
+        if (x * x + z * z > 2000 * 2000.0f || Blocked(eyes, x * 0.95f, y - 20, z * 0.95f, 0x40, 0)) continue;
+        if (Rage(g.geom, 0, RefOf(at), 10)) n++;
+    }
+}
+
 static void RageTurn() {  // once a frame
     EverybodyArmed();
     const float now = GameSeconds();
     for (auto& r : g_rager) {
         if (!r.who) continue;
-        if (!Human(r.who) || now >= r.until || now < r.from) {
+        u8* const his = !r.by && !ByRef(r.target) ? GeomOf(r.target) : 0;
+        const bool over = !r.by && !ByRef(r.target) && (!his || !Human(his));
+        if (!Human(r.who) || over || now >= r.until || now < r.from) {
             RageEnd(r);
             continue;
         }
         u8* at = r.target ? GeomOf(r.target) : 0;
+        bool none = now - r.seen > 0.7f;
         if (now >= r.look || !at) {
             r.look = now + 0.6f;
             at = RageTarget(r);
             if (r.by) r.target = at ? RefOf(at) : 0;
-            r.wait = at ? 0 : 1;
+            if (at) r.seen = now;
+            none = !at;
+            if (at && r.by) ShootBack(r.who);
         }
-        if (!at || r.wait) continue;
+        if (none) {
+            r.next = now + 0.8f;
+            r.look = min(r.look, now + 0.3f);
+            continue;
+        }
         RageAim(r, at);
         if (now < r.next) continue;
         const u32 gun = ((u32(__fastcall*)(void*, void*))(*(void***)r.who)[0x66C / 4])(r.who, 0);
         u8* item = gun ? GeomOf(gun) : 0;
         if (!item || !IsKind(item, 0x771B64 + 0x38)) {
             RageEnd(r);
+            continue;
+        }
+        if ((*(u8 * (__fastcall***)(void*, void*)) r.who)[0x4CC / 4](r.who, 0) != item) {  // put away in the meantime
+            ((void(__fastcall*)(void*, void*, u32, int))(*(void***)r.who)[0x6B8 / 4])(r.who, 0, gun, 8);
+            r.next = now + 0.8f;
             continue;
         }
         r.next = now + 0.35f + KitRand(40) * 0.01f;

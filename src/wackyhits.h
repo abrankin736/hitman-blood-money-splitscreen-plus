@@ -135,6 +135,7 @@ static bool WackyNew(int i) {  // the pellets of one shell count once
 
 static bool Rage(u8* g, int by, u32 target, float lasts);  // rampage.h
 static void RageTurn(), RageForget();
+static bool Rampant(u8* g);
 
 static bool TrickRounds(int i) {
     return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SWAP) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_MAGNET) ||
@@ -142,7 +143,7 @@ static bool TrickRounds(int i) {
 }
 
 static bool TricksOn(int i, u8* g) {
-    if (!TrickRounds(i) || !Human(g)) return false;
+    if (!TrickRounds(i) || !Human(g) || Rampant(g)) return false;
     if (!WackyNew(i)) return true;
     Log("wacky: player %d plays a trick on %p", i, g);
     if (WackyHas(i, W_MAGNET)) {
@@ -163,7 +164,7 @@ static bool TricksOn(int i, u8* g) {
     if (WackyHas(i, W_ZOMBIE)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
     if (WackyHas(i, W_SLEEPY)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
     if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
-    if (WackyHas(i, W_RAMPAGE)) Rage(g, i, 0, 20);
+    if (WackyHas(i, W_RAMPAGE)) Rage(g, i, 0, 1e9f);
     return true;
 }
 
