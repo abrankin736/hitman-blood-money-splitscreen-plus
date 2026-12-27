@@ -113,6 +113,8 @@ static void AmmoTurn() {  // once a frame
 static bool QuietAny() {
     static DWORD at;
     static bool any;
+    static const int all = Ini("hearsay", 0);  // test
+    if (all) return true;
     if (GetTickCount() - at < 200) return any;
     at = GetTickCount(), any = false;
     for (int i = 1; i <= g_n; i++) any |= HandStep(i, PLUS_QUIET) != 0;

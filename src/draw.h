@@ -200,6 +200,8 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                 g_pass = v + 1;
                 g_liveView = live;
                 EnterView(g_side);
+                if (live)  // the map covers it all; the ring of player 1's scope stands before his eyes, so look the other way
+                    for (int k : { 0, 1, 2, 6, 7, 8 }) rec[k] = -rec[k];
                 Relight(draw, v + 1);
                 WipeTest();
                 oDrawFrame(t, e, rend);
