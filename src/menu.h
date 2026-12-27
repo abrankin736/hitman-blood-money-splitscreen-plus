@@ -215,7 +215,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
         }
     }
     std::string s(text, size > 0 ? size : 0);
-    if (AutoSaveMenu(s)) return oParse(t, e, s.data(), (int)s.size(), last);
+    if (AutoSaveMenu(s) || BriefMenu(s)) return oParse(t, e, s.data(), (int)s.size(), last);
     size_t at = s.find("<Window Name=\"OptionMenu\""), end = at == s.npos ? at : s.find("</Window>", at),
            link = end == s.npos ? end : s.rfind("Window=\"ControlsMenu\"", end),
            in = link == s.npos || link < at ? s.npos : s.find("/>", link);

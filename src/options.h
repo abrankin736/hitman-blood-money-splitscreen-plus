@@ -113,7 +113,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SPECIAL, "sp4", "One hit", 1, "" }, { PG_SPECIAL, "sp5", "Silent", 1, "" }, { PG_SPECIAL, "sp6", "Blackout", 1, "" },
     { PG_SPECIAL, "sp7", "Identical", 1, "" }, { PG_SPECIAL, "sp8", "No guns", 1, "" }, { PG_SPECIAL, "sp9", "Open season", 1, "" },
     { PG_PLAY, "quickkill", "Quick wire and syringe", 0, "" },      // quick.h; wish of the owner, 27 December
-    { PG_SIZES, "widebrief", "Full screen briefing", 1, "" },      // brief.h; wish of the owner, 27 December
+    { PG_SIZES, "widebrief", "Full screen briefing, weapons", 1, "" },      // brief.h; wish of the owner, 27 December
 };
 
 // clang-format on

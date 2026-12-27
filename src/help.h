@@ -45,7 +45,7 @@ static const struct {
     { "rank", "Your rank so far, above your health" },
     { "clock", "Time in the mission. Pauses do not count" },
     { "uiscale", "Size of all menus" },
-    { "widebrief", "The briefing fills the screen, with a new background" },
+    { "widebrief", "Briefing and choice of weapons fill the screen. From the next level on" },
     { "hudscale", "Size of health, weapon, compass and prompts" },
     { "redscreen", "Off: no red picture while a player goes down" },
     { "fov", "How much you see to the left and right. The original has 86 degrees" },

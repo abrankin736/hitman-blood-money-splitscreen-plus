@@ -1223,6 +1223,14 @@ instead (kind 0, 31 pictures): that is the game's rule and spoiled three of our 
 the same contents (sums 5A432391 and 623BC4A7; seen in M01, M04, M05, M12). A piece is 40 bytes: middle x y z, picture left right bottom top,
 width, height, order; at size 1 one unit is one dot of the screen. The game sets the picture in stage 0 **and in stage 1** (for the
 transparency): changed in stage 0 only, everything below 480/512 stayed black. Ours is made in exactly the size of the screen by D3DX, once per
-opening, and let go 300 pictures after the page is gone. The loadout ("Weapons select") is another page without this background and keeps its size.
+opening, and let go 300 pictures after the page is gone. The loadout ("Weapons select") is another page without this background.
 Runs: br5, bm1 to bm3 (four players, all pages), b43 (1280x1024: black above and below), b219 (1720x720), boff (off: as before). In the very first
 picture after opening the page still has its old size. `brieflog=1` tells the sums of unknown pictures.
+
+**Wider pages of the briefing** (`BriefMenu`, `src/brief.h`): the places are numbers in the menu's text (briefing.xml), changed when it is read (`hParse`), by `list`
+(objectives, Diana's words) and `text` (three columns) to each side; both follow from the shape of the screen, 58 and 24 at 4:3, 135 and 130 at 16:9, at most 168
+and 150. In the program: 0x684CCA (points to 220: "Not completed" from its objective), 0x687201 (points to 218: details from the text) and 0x685143 (155: middle of
+the words before a mission). Letters are set a sixth wider than the text width says. If the screen is made narrower during a level, the pages get smaller (`need`).
+Not widened: a bought hint (200 at 0x685D02). The pages for weapons (weaponselect.xml, 640x480 on black) are only enlarged, all by the same factor: the turning
+weapon gets its place once, when its page opens. They exist only in the levels "Mxx_premission". Runs: bw1, bw2, up1 (all weapon pages), r43, r54, r219, r329,
+r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).

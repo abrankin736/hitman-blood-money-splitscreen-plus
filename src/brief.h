@@ -14,7 +14,8 @@ static struct {
     void* tex[2];
     IDirect3DTexture9* pic;
     int w, h;
-    bool failed;
+    bool failed, on;  // on: the option when the level began, because the pages are laid out then
+    float need;  // how wide the pages are, in their own units
 } g_brief = { -1, -9, -9, -9 };
 
 static bool BriefLog() {
@@ -50,7 +51,7 @@ static void BriefLoad(int w, int h) {
     HGLOBAL g = r ? LoadResource(g_self, r) : 0;
     IDirect3DDevice9* dev = 0;
     if (b.tex[0]) ((IDirect3DTexture9*)b.tex[0])->GetDevice(&dev);
-    int high = min(h, w * 3 / 4);  // narrower than 4:3: black above and below
+    int high = min(h, (int)(480 * BriefScale() + 0.5f));  // narrower than 4:3: black above and below
     HRESULT ok = E_FAIL;
     if (load && g && dev)
         ok = load(dev, LockResource(g), SizeofResource(g_self, r), w, high, 1, 0, D3DFMT_X8R8G8B8, D3DPOOL_MANAGED, 3, 1, 0, 0, 0,
@@ -62,9 +63,20 @@ static void BriefLoad(int w, int h) {
         ok);
 }
 
-static bool BriefOn() { return Opt(O_WIDEBRIEF) && g_brief.pic && g_frame - g_brief.seen <= 1; }
+static bool BriefOn() { return g_brief.on && g_brief.pic && g_frame - g_brief.seen <= 1; }
 
 static float BriefScale() {
+    int w, h;
+    BriefScreen(w, h);
+    return min(w / max(640.0f, g_brief.need), h / 480.0f);  // less when the screen was made narrower in the middle of a level
+}
+
+// The pages for weapons before a mission (menu/weaponselect.xml) are 640x480 as well, on black. One size for all of them: the
+// turning weapon is given its place once, when its page opens (run bw2). Nothing else is shown in these levels
+// ("M01_premission").
+static bool LoadoutOn() { return g_brief.on && !g_mission && strstr(g_scene, "premission"); }
+
+static float LoadoutScale() {
     int w, h;
     BriefScreen(w, h);
     return min(w / 640.0f, h / 480.0f);
@@ -113,7 +125,7 @@ static u8* BriefPiece(u32 prim, u8* arr) {
     b.seen = g_frame;
     int w, h;
     BriefScreen(w, h);
-    if (!b.failed && Opt(O_WIDEBRIEF) && (!b.pic || w != b.w || h != b.h)) Extra(X_BRIEF, BriefLoad, w, h);
+    if (!b.failed && b.on && (!b.pic || w != b.w || h != b.h)) Extra(X_BRIEF, BriefLoad, w, h);
     if (!BriefOn()) return 0;
     auto& m = mine[k];
     m.n = 1;
@@ -177,4 +189,110 @@ static void BriefFrame() {
         b.pic->Release();
         b.pic = 0;
     }
+}
+
+// The pages themselves, wider (wish of the owner, 27 December: "make the small center briefing part take more of the screen").
+// Their places are numbers in the menu's text (menu/briefing.xml, read at the start of a level, menu.h), four are in the program:
+// how far "Not completed" is from its objective, the middle of the objectives' words, the details' distance from the text and the
+// width of a hint. Everything is moved by the same amount, to both sides. The height is used up already by the two bars.
+static struct {
+    float done, middle, details;
+} g_briefFar = { 220, 155, 218 };
+
+static bool BriefPatch(u32 at, u32 want, u32 to) {  // four bytes in the program
+    if (*(u32*)at != want && *(u32*)at != to) {
+        Log("briefing: 0x%X looks different (%08X)", at, *(u32*)at);
+        return false;
+    }
+    DWORD o;
+    VirtualProtect((void*)at, 4, PAGE_EXECUTE_READWRITE, &o);
+    *(u32*)at = to;
+    VirtualProtect((void*)at, 4, o, &o);
+    return true;
+}
+
+static bool BriefFar(int list, int text) {
+    static bool ok =
+        BriefPatch(0x684CCA, 0x7A3168, (u32)&g_briefFar.done) && BriefPatch(0x687201, 0x7A3480, (u32)&g_briefFar.details);
+    if (!ok) return false;
+    static u32 middle = 0x431B0000;
+    float m = 155.0f + list;
+    if (!BriefPatch(0x685143, middle, *(u32*)&m)) return false;
+    middle = *(u32*)&m;
+    g_briefFar.done = 220.0f + 2 * list;
+    g_briefFar.details = 218.0f + 2 * text;
+    return true;
+}
+
+// true: s was changed
+static bool BriefMenu(std::string& s) {
+    if (s.find("<Window Name=\"BriefingStandalone\"") == s.npos) return false;
+    g_brief.on = Opt(O_WIDEBRIEF);
+    g_brief.need = 640;
+    int w, h;
+    BriefScreen(w, h);
+    // how wide the screen is in units of the page, and how much wider the list and the middle of the three columns get on each
+    // side
+    const float all = max(640.0f, w / min(w / 640.0f, h / 480.0f));
+    const int list = g_brief.on ? (int)(min(all * 0.72f, 680.0f) - 343) / 2 : 0,
+              text = g_brief.on ? (int)min((all - 640) / 2 + 24, 150.0f) : 0;
+    if (!BriefFar(list, text) || !g_brief.on) return false;
+
+    struct Put {
+        const char *before, *after;  // the number stands between them
+        int is, by;
+    };
+
+    const Put PUT[] = {
+        // the list of objectives
+        { "X=\"", "\" Y=\"116\" W=\"343\"", 148, -list },
+        { "Y=\"116\" W=\"", "\" H=\"287\"", 343, 2 * list },
+        { "X=\"", "\" Y=\"116\" W=\"323\"", 158, -list },
+        { "Y=\"116\" W=\"", "\" H=\"287\"", 323, 2 * list },
+        { "Alignment=\"Center\" X=\"", "\" Y=\"", 151, -list },
+        { "Alignment=\"Center\" X=\"", "\" Y=\"", 161, -list },
+        { "TextOffsetX=\"", "\" TextOffsetY=\"-56\"", 152, list },
+        { "TextOffsetX=\"", "\" TextOffsetY=\"-65\"", 168, list },
+        { "Frame=\"True\" W=\"", "\" H=", 309, 2 * list },
+        { "Frame=\"True\" W=\"", "\" H=", 313, 2 * list },
+        { "Frame=\"True\" W=\"", "\" H=", 329, 2 * list },
+        { "Frame=\"True\" W=\"", "\" H=", 331, 2 * list },
+        { "Text=\"InfoList\" Alignment=\"Left\" X=\"", "\" Y=\"198\"", 100, -list },
+        // Diana's words
+        { "Name=\"DianaSpeechPos\" X=\"", "\"", 165, -list },
+        { "Width=\"", "\"", 270, 2 * list * 5 / 6 },  // the letters are set wider than the game reckons, by a sixth (BreakAt)
+        { "X=\"", "\" Y=\"410\"", 465, list },
+        { "X=\"", "\" Y=\"390\"", 465, list },
+        // three columns: objectives, words, details
+        { "X=\"", "\" Y=\"116\" W=\"254\"", 193, -text },
+        { "Y=\"116\" W=\"", "\" H=\"287\"", 254, 2 * text },
+        { "Name=\"BriefingInfoBackground\" Priority=\"9\" X=\"", "\"", 51, -text },
+        { "Name=\"BriefingDetailsBackground\" Priority=\"9\" X=\"", "\"", 450, text },
+        { "X=\"", "\" Y=\"134\"", 74, -text },
+        { "X=\"", "\" Y=\"134\"", 472, text },
+        { "Name=\"ObjectiveButtonPos\" X=\"", "\"", 56, -text },
+        { "Name=\"BriefPos\" X=\"", "\"", 55, -text },
+        { "Name=\"HintXPos\" X=\"", "\"", 314, text },
+        { "LineSpace=\"18\" Width=\"", "\"", 200, 2 * text * 5 / 6 },
+        { "X=\"", "\" Y=\"265\"", 285, text },
+        { "X=\"", "\" Y=\"245\"", 285, text },
+    };
+    std::string n = s;
+    int all_ = 0;
+    // the widths stand behind their places and are looked for with them, so places go first and in one pass each
+    for (auto& p : PUT) {
+        const std::string old = p.before + std::to_string(p.is) + p.after, to = p.before + std::to_string(p.is + p.by) + p.after;
+        int c = 0;
+        for (size_t at = 0; (at = n.find(old, at)) != n.npos; at += to.size(), c++) n.replace(at, old.size(), to);
+        if (!c) {
+            Log("briefing: '%s' is not in the menu, its pages stay as they are", old.c_str());
+            BriefFar(0, 0);
+            return false;
+        }
+        all_ += c;
+    }
+    s.swap(n);
+    g_brief.need = max(640.0f, max(343.0f + 2 * list, 540.0f + 2 * text) + 20);
+    Log("briefing: list %d and text %d wider on each side (%d places)", list, text, all_);
+    return true;
 }

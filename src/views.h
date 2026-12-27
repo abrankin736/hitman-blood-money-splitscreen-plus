@@ -145,8 +145,12 @@ static float Larger(bool hud) {
 
 static bool BriefOn();  // brief.h: the briefing fills the screen
 static float BriefScale();
+static bool LoadoutOn();
+static float LoadoutScale();
 
-static float UiScale() { return BriefOn() ? BriefScale() : SizeOf(false) ? FitScale() * Larger(false) : 1; }
+static float UiScale() {
+    return BriefOn() ? BriefScale() : LoadoutOn() ? LoadoutScale() : SizeOf(false) ? FitScale() * Larger(false) : 1;
+}
 
 static float HudScale() { return SizeOf(true) ? FitScale() * Larger(true) : 1; }
 

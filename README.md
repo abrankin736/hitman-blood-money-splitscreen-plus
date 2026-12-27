@@ -181,7 +181,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Explain rank changes | on | when the rank changes, the reason stands above it for a few seconds, such as "Caught on camera" or "Seen by a witness" |
 | Mission timer | off | how long you have been in the mission, by the game's own clock, so pauses do not count. Once for all, or in every view |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
-| Full screen briefing | on | the briefing fills the whole screen, with a background drawn anew for wide screens. Off: the original page of 640x480 |
+| Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. The briefing has a new background for wide screens, and its lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
 

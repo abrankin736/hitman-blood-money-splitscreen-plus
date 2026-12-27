@@ -207,6 +207,7 @@ In this order, after this morning's changes are tested and published. Everything
 
 1. **Sample:** the wide briefing background, redrawn with PhotoCraft, next to the original. The owner looks at it before anything else is redrawn.
 2. **Letters:** the game's letters sharp in all of its menus, not only on our pages (idea, to be tried).
+(Built on 27 December: the pages use the width of the screen, wish of the owner "make the small center briefing part take more of the screen. And the loadout section"; the weapon pages are enlarged, their new layout is number 5.)
 3. **Briefing over the whole screen:** objectives on the left, large picture in the middle, information and details on the right, Diana's text, money and "Select weapons" below; the hints during a mission. Text columns not too wide on 21:9.
 4. **Results:** full width, one column for each player.
 (Sample for 1. drawn on 27 December, approved by the owner ("looks good", map made fainter) and built as the option "Full screen briefing", on at first (`src/brief.h`): `art/logo.py` draws letters, stars and emblem with PhotoCraft, `art/page.py` the page for any width; map outline from Natural Earth, public domain, `ne_50m_land.geojson`. Not in the game yet.)
