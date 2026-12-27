@@ -14,7 +14,7 @@ struct Pack {
         int type;
         bool in;
         u64 mask;
-        u32 plus;  // steps of our own upgrades (plus.h)
+        u64 plus;  // steps of our own upgrades (plus.h)
     } it[40];
 };
 
@@ -107,15 +107,15 @@ static void PackRead(Pack& p, const char* s) {
         u64 mask = 0;
         if (sscanf_s(s, " %d:%llx%n", &type, &mask, &used) != 2) break;
         s += used;
-        u32 plus = 0;
-        if (sscanf_s(s, "+%x%n", &plus, &used) == 1) s += used;
+        u64 plus = 0;
+        if (sscanf_s(s, "+%llx%n", &plus, &used) == 1) s += used;
         if (!type) p.away = (u32)mask;
         if (type == 9999 || type == 9998) p.tame[9999 - type] = (u32)mask;
         if (KitGun(abs(type))) p.it[p.n++] = { abs(type), type > 0, mask, plus };
     }
 }
 
-static u32 PackPlus(int i, int type) {  // the steps he has fitted to it
+static u64 PackPlus(int i, int type) {  // the steps he has fitted to it
     Pack& p = g_pack[i];
     for (int k = 0; k < p.n; k++)
         if (p.it[k].type == type) return p.it[k].plus;
@@ -161,7 +161,7 @@ static void PacksSave() {
         all += l;
         for (int k = 0; k < p.n; k++) {
             const auto& e = p.it[k];
-            sprintf_s(l, e.plus ? "%s%d:%llx+%x " : "%s%d:%llx ", e.in ? "" : "-", e.type, e.mask, e.plus), all += l;
+            sprintf_s(l, e.plus ? "%s%d:%llx+%llx " : "%s%d:%llx ", e.in ? "" : "-", e.type, e.mask, e.plus), all += l;
         }
         sprintf_s(l, p.tame[0] || p.tame[1] ? "0:%x 9999:%x 9998:%x" : "0:%x", p.away, p.tame[0], p.tame[1]);
         all += l;

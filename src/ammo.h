@@ -9,6 +9,11 @@
 //                   is sent as well (guide: Alllevels_Basefunc on_actordamage, StartInfectionCountdown)
 //   subsonic        how far people hear a shot (guide: HM3AudioEvents)
 //   marking, night-vision scope, folding stock: ours. A weapon is large or small by one number (ZItemTemplate::GetItemSize).
+//   silencer        the original's own stages, one number in the record; a weapon without a silenced sound borrows one
+//   scope           one number in the record says whether there is one; the picture is borrowed where a weapon has none (PC
+//       0x5DEDF0,
+//                   guide: ZHM3Camera::GetScopeFromWeapon). The four zoom levels are the original's (ZHM3CameraScope::SetFOV,
+//                       0x5E55C0)
 // g_hitBy (hits.h): the player whose bullet is being dealt with
 static int StepOf(int i, u8* item, int k) {  // the step of a kind on this weapon of his
     static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
@@ -288,6 +293,69 @@ static int __fastcall hSize(u8* t, void* e) {
                : size;
 }
 
+// ---- silencer: number 9 in a weapon's list of sounds is the silenced shot, 10 a quieter one (PC 0x64B885)
+static u32 __fastcall hShotSound(u8* list, void* e, int what) {
+    typedef u32(__fastcall * Sound_t)(void*, void*, int);
+    const Sound_t is = (Sound_t)0x4C2EF0;
+    u32 s = is(list, 0, what);
+    if (s || (what != 9 && what != 10)) return s;
+    if ((s = is(list, 0, 9)) != 0) return s;
+    for (int type : { 2, 5, 6 })
+        if (u8* t = TemplateOf(type))
+            if ((s = is(t + 0x74, 0, 9)) != 0) return s;
+    return is(list, 0, 1);  // rather loud than none
+}
+
+// ---- scope
+static void* GlassOf(u8* t, bool any) {
+    u8* const ev = t ? (*(u8 * (__fastcall***)(void*, void*, const char*)) t)[0x100 / 4](t, 0, (const char*)0x773070) : 0;
+    if (!ev || !any) return ev;
+    for (int at : { 0x30, 0x34, 0x38 })
+        if (void* o = *(void**)(ev + at)) return o;
+    return 0;
+}
+
+static void* __fastcall hGlass(void* cam, void* e, u8* item) {
+    u8* const t = (*(u8 * (__fastcall***)(void*, void*)) item)[0x274 / 4](item, 0);
+    if (GlassOf(t, false))
+        if (void* o = ((void*(__fastcall*)(void*, void*, u8*))0x5DEDF0)(cam, 0, item)) return o;
+    for (int type : { 4, 5, 6, 2, 7, 29, 30, 31 })
+        if (void* o = GlassOf(TemplateOf(type), true)) {
+            static int said;
+            if (said++ < 20) Log("ammo: '%s' borrows the glass of kind %d", GeomName(item), type);
+            return o;
+        }
+    Log("ammo: no glass for '%s'", GeomName(item));
+    return 0;
+}
+
+typedef void(__fastcall* Glass_t)(u8*, void*, u8*);
+static Glass_t oSelect;
+
+static void __fastcall hSelect(u8* cam, void* e, u8* item) {
+    oSelect(cam, e, item);
+    u8* const c = *(u8**)(cam + 0x9C);
+    if (c && StepOf(g_player, item, PLUS_SCOPE)) *(int*)(c + 0x68) = 3;  // m_iMaxZoom
+}
+
+typedef void(__fastcall* Zoom_t)(u8*, void*, int);
+static Zoom_t oZoom;
+
+static void __fastcall hZoom(u8* c, void* e, int level) {
+    const int step = HandStep(g_player, PLUS_SCOPE);
+    float* const f = (float*)(c + 0x24);
+    if (step && f[0] > 0) {  // the last two levels come nearer; from the first one, so that nothing adds up
+        const float by = 1 + PLUS[PLUS_SCOPE].pct[step - 1] / 100.0f;
+        const bool middle = c[0x39] != 0;
+        f[2] = f[0] * (middle ? 0.285714f : 0.166667f) / sqrtf(by), f[3] = f[0] * (middle ? 0.181818f : 0.1f) / by;
+        oZoom(c, e, level);
+        if (level == 3) *(float*)0x801B20 /= by;  // how fast he looks round
+    } else
+        oZoom(c, e, level);
+    static int said;
+    if (step && said++ < 40) Log("ammo: player %d zooms to level %d, angle %.4f", g_player, level, f[max(0, min(3, level))]);
+}
+
 static void AmmoForget() { memset(g_marked, 0, sizeof g_marked), memset(g_doze, 0, sizeof g_doze), g_hitBy = 0; }
 
 static void AmmoHook() {
@@ -305,6 +373,11 @@ static void AmmoHook() {
     };
     call(0x540329, was, 7, (void*)hPierce);
     call(0x63D0B5, kind, 6, (void*)AmmoKind);
+    static const u8 select[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x14 }, zoom[] = { 0x56, 0x8B, 0xF1, 0x8A, 0x46, 0x39 };
+    if (!PatchCall(0x64B885, 0x4C2EF0, (void*)hShotSound) || !PatchCall(0x5DF79C, 0x5DEDF0, (void*)hGlass) ||
+        !Detour(0x5DF790, select, 7, (void*)hSelect, (void**)&oSelect) ||
+        !Detour(0x5E55C0, zoom, 6, (void*)hZoom, (void**)&oZoom))
+        Log("ammo: silencer and scope work in another way");
     if (!PatchCall(0x633F4C, 0x51CB40, (void*)hBoneMult)) Log("ammo: damage by body part works in another way");
     for (u32 table : { 0x798F54, 0x79993C }) {  // the patterns of weapons
         void** s = (void**)(table + 0x284);

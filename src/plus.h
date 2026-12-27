@@ -8,7 +8,9 @@
 // Which steps are fitted is each player's own choice (Pack, packs.h).
 static const struct PlusKind {
     const char *name, *does;
-    int sign, pct[3], steps = 3, guns = 31;  // guns: pistol 1, sniper rifle 2, submachine gun 4, assault rifle 8, shotgun 16
+    int sign, pct[3], steps = 3, guns = 31;
+    const char* says[3] = {};  // instead of "does" for this step
+    // guns: guns: pistol 1, sniper rifle 2, submachine gun 4, assault rifle 8, shotgun 16
 } PLUS[] = { { "Recoil spring", "%d %% less recoil", 357, { 20, 40, 60 } },
              { "Match barrel", "%d %% more precise", 358, { 15, 30, 50 } },
              { "Stronger rounds", "%d %% more damage", 359, { 10, 20, 35 } },
@@ -24,13 +26,15 @@ static const struct PlusKind {
              { "Marking rounds", "Shows who was hit for %d seconds", 359, { 30, 60, 120 } },
              { "Tranquilliser rounds", "Put people to sleep, nobody dies", 367, { 1 }, 1 },
              { "Folding stock", "Fits under the suit like a pistol", 369, { 1 }, 1, 8 | 16 },
-             { "Night-vision scope", "See in the dark through the scope", 335, { 1 }, 1, 2 | 8 } };
+             { "Night-vision scope", "See in the dark through a scope", 335, { 1 }, 1 },
+             { "Silencer", "Shots are heard from %d m", 341, { 7, 3, 0 }, 3, 31, { 0, 0, "Nobody hears the shots" } },
+             { "Scope", "Zooms in %d %% further", 335, { 0, 50, 100 }, 3, 31, { "A scope with four zoom levels" } } };
 
 static const int PLUSES = sizeof PLUS / sizeof *PLUS;
 
 enum {
     PLUS_RECOIL, PLUS_AIM, PLUS_HARD, PLUS_HEAVY, PLUS_FAR, PLUS_MAGAZINE, PLUS_FAST, PLUS_HANDS, PLUS_PIERCE, PLUS_HOLLOW,
-    PLUS_CHOKE, PLUS_QUIET, PLUS_MARK, PLUS_TRANQ, PLUS_FOLD, PLUS_NIGHT
+    PLUS_CHOKE, PLUS_QUIET, PLUS_MARK, PLUS_TRANQ, PLUS_FOLD, PLUS_NIGHT, PLUS_MUTE, PLUS_SCOPE
 };
 
 static const int LOAD_OWN[5] = { 2, 4, 5, 6, 7 };  // 47's own weapons
@@ -53,22 +57,29 @@ static int PlusAt(int type) { return type == 3 ? 2 : type; }  // the pair
 
 static bool PlusFor(int type, int k) {
     const int gun = PlusGun(type);
-    if (gun < 0 || (k == PLUS_NIGHT && gun == 3 && LoadOwn(type) < 0)) return false;  // no scope on those
-    return PLUS[k].guns >> gun & 1;
+    return gun >= 0 && PLUS[k].guns >> gun & 1;
 }
 
-static u32 g_plusHas[37], g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
+static u64 g_plusHas[37];
+static u32 g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
 static char g_plusOf[65];
 
-static int PlusStep(u32 steps, int k) { return steps >> 2 * k & 3; }
+static int PlusStep(u64 steps, int k) { return steps >> 2 * k & 3; }
 
-static u32 PlusWith(u32 steps, int k, int step) { return (steps & ~(3u << 2 * k)) | (u32)step << 2 * k; }
+static u64 PlusWith(u64 steps, int k, int step) { return (steps & ~(3ull << 2 * k)) | (u64)step << 2 * k; }
 
-static u32 PlusMay(u32 want, int type) {  // no more than is bought
+static u64 PlusMay(u64 want, int type) {  // no more than is bought
     u32 may = 0;
     for (int k = 0; k < PLUSES; k++)
         if (PlusFor(type, k)) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(g_plusHas[PlusAt(type)], k)));
     return may;
+}
+
+static void PlusSays(char* b, int size, const PlusKind& q, int step) {  // 0 is the first
+    if (q.says[step])
+        strcpy_s(b, size, q.says[step]);
+    else
+        sprintf_s(b, size, q.does, q.pct[step]);
 }
 
 static const char* PackWho();  // packs.h
@@ -77,12 +88,12 @@ static const int g_plusTest = Ini("plusall", 0);
 
 static void PlusLoad() {  // once for each profile: what was bought since is not in the file yet
     const char* who = PackWho();
-    if (!strcmp(who, g_plusOf)) return;
+    if (!g_plusTest && !strcmp(who, g_plusOf)) return;
     strcpy_s(g_plusOf, who);
     memset(g_plusHas, 0, sizeof g_plusHas);
     g_gearOwn = 0;
     if (g_plusTest) {  // test: everything is bought
-        for (u32& has : g_plusHas)
+        for (u64& has : g_plusHas)
             for (int k = 0; k < PLUSES; k++) has = PlusWith(has, k, PLUS[k].steps);
         return;
     }
@@ -94,9 +105,9 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
         if (strncmp(l, who, n) || l[n] != '|') continue;
         const char* s = l + n + 1;
         int type, used;
-        u32 has;
-        while (sscanf_s(s, " %d:%x%n", &type, &has, &used) == 2) {
-            if (!type) g_gearOwn = has;
+        u64 has;
+        while (sscanf_s(s, " %d:%llx%n", &type, &has, &used) == 2) {
+            if (!type) g_gearOwn = (u32)has;
             if (type > 0 && PlusGun(type) >= 0) g_plusHas[PlusAt(type)] = has;
             s += used;
         }
@@ -118,11 +129,11 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
         fclose(o);
     }
     bool any = g_gearOwn != 0;
-    for (u32 h : g_plusHas) any |= h != 0;
+    for (u64 h : g_plusHas) any |= h != 0;
     if (any) {
         all += std::string(g_plusOf) + "|";
         for (int k = 0; k < 37; k++)
-            if (g_plusHas[k]) sprintf_s(l, "%d:%x ", k, g_plusHas[k]), all += l;
+            if (g_plusHas[k]) sprintf_s(l, "%d:%llx ", k, g_plusHas[k]), all += l;
         if (g_gearOwn) sprintf_s(l, "0:%x ", g_gearOwn), all += l;
         all += "\r\n";
     }
@@ -131,14 +142,23 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
 }
 
 // The record has the game's values and those of the fitted parts; ours come on top (arms.h, ArmFit)
-static void PlusApply(u8* t, u8* am, int type, u32 want) {
-    const u32 steps = PlusMay(want, type);
+static void PlusApply(u8* t, u8* am, int type, u64 want) {
+    const u64 steps = PlusMay(want, type);
     if (!steps) return;
     float by[PLUSES] = {};
     for (int k = 0; k < PLUSES; k++)
         if (int s = PlusStep(steps, k)) by[k] = PLUS[k].pct[s - 1] / 100.0f;
     auto mul = [&](u8* p, float f) { *(float*)p *= f; };
-    mul(t + 0x16C, 1 - by[PLUS_RECOIL]), mul(t + 0x170, 1 - by[PLUS_RECOIL]);
+    mul(t + 0x170, 1 - by[PLUS_RECOIL]), mul(t + 0x174, 1 - by[PLUS_RECOIL]);  // to the side, up
+    const bool found = LoadOwn(type) < 0;
+    if (int s = PlusStep(steps, PLUS_MUTE)) {  // guide: ESilencerType, ZHM3ItemWeapon::FireRound: 2 = 7 m, 3 = 3 m, 4 = nobody
+        int& is = *(int*)(t + (found ? 0x19C : 0x1AC));
+        is = max(is, s + 1);
+    }
+    if (PlusStep(steps, PLUS_SCOPE)) {  // guide: HasSniperMode
+        int& is = *(int*)(t + (found ? 0x178 : 0x1B0));
+        is = max(is, 1);
+    }
     mul(t + 0xC8, (1 - by[PLUS_AIM]) * (1 - by[PLUS_CHOKE]));
     mul(t + 0xD8, 1 + by[PLUS_HEAVY]);
     mul(t + 0xCC, 1 + by[PLUS_FAR]), mul(t + 0xD0, 1 + by[PLUS_FAR]);

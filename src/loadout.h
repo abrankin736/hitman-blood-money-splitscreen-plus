@@ -197,7 +197,7 @@ static u64* LoadMask(Pack& p, int type) {
     return 0;
 }
 
-static u32* LoadPlus(Pack& p, int type) {
+static u64* LoadPlus(Pack& p, int type) {
     for (int k = 0; k < p.n; k++)
         if (p.it[k].type == type) return &p.it[k].plus;
     return 0;
@@ -281,7 +281,7 @@ static void LoadLeave(bool start) {
         char t[300] = "";
         for (int k = 0; k < g_pack[i].n; k++)
             if (g_pack[i].it[k].in)
-                sprintf_s(t + strlen(t), 90, " %s (%llx, steps %x)", ItemName(g_pack[i].it[k].type), g_pack[i].it[k].mask,
+                sprintf_s(t + strlen(t), 90, " %s (%llx, steps %llx)", ItemName(g_pack[i].it[k].type), g_pack[i].it[k].mask,
                           g_pack[i].it[k].plus);
         Log("loadout: player %d takes%s; equipment left at home %x", i, *t ? t : " no weapon", g_pack[i].away);
     }
@@ -385,7 +385,7 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
     }
     if (p.up >= LOAD_PLUS) {
         const int k = p.up - LOAD_PLUS;
-        u32* f = LoadPlus(g_pack[i], type);
+        u64* f = LoadPlus(g_pack[i], type);
         s.has = PlusStep(g_plusHas[PlusAt(type)], k), s.fit = f ? PlusStep(*f, k) : 0;
         s.bought = s.has > 0, s.on = s.fit > 0;
         s.open = LoadOpen(s.has + 1), s.cost = s.has < PLUS[k].steps ? LoadPrice(PLUS[k].steps == 1 ? 3 : s.has + 1) : 0;
@@ -406,7 +406,7 @@ static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
     auto& c = g_kitPage.col[i];
     const LoadState s = LoadLook(i, type, p);
     const int k = p.up - LOAD_PLUS;
-    u32* f = LoadPlus(g_pack[i], type);
+    u64* f = LoadPlus(g_pack[i], type);
     if (!f) return;
     int to = s.fit + by;
     if (!by) to = s.fit < s.has ? s.has : s.has < PLUS[k].steps ? s.has + 1 : 0;
@@ -418,7 +418,7 @@ static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
             c.ask = true;
             return MenuSound(4);
         }
-        u32& has = g_plusHas[PlusAt(type)];
+        u64& has = g_plusHas[PlusAt(type)];
         has = PlusWith(has, k, to);
         LoadPay(s.cost);
         Log("loadout: player %d buys step %d of '%s' for %d, %d left", i, to, p.name, s.cost, Account());
@@ -731,7 +731,7 @@ static void LoadField(const Pane& a, int i, int f, float x0, float x1, bool chos
             for (auto& q : g.part[own])
                 if (q.up < 64 && *fit >> q.up & 1 && (q.up < 24 || q.up > 27) && (q.up < 32 || q.up > 36))
                     signs.push_back(LoadSign(q.up));
-        if (const u32* own_ = PlusGun(type) >= 0 ? LoadPlus(p, type) : 0)
+        if (const u64* own_ = PlusGun(type) >= 0 ? LoadPlus(p, type) : 0)
             for (int k = 0; k < PLUSES; k++)
                 if (PlusStep(*own_, k)) signs.push_back(PLUS[k].sign);
         LoadPicture(a, LoadGun(type), m, y + 26, wide * 0.42f, 23, 0xFFFFFFFF);
@@ -830,10 +830,10 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         if (plus) {
             const PlusKind& q = PLUS[p.up - LOAD_PLUS];
             char now[60], next[100];
-            sprintf_s(now, q.does, q.pct[max(0, s.fit - 1)]);
+            PlusSays(now, sizeof now, q, max(0, s.fit - 1));
             if (s.fit) tell(now, 0xFFD2D6DA);
             for (int k = s.fit; k < q.steps; k++) {
-                sprintf_s(now, q.does, q.pct[k]);
+                PlusSays(now, sizeof now, q, k);
                 if (q.steps == 1)
                     sprintf_s(next, k == s.has ? "%s, %s" : "%s", now, s.open ? price : "later");
                 else

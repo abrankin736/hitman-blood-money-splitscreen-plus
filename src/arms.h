@@ -13,7 +13,7 @@
 struct ArmSet {
     bool on;
     u64 mask;  // EUpgradeType, one bit each
-    u32 plus;  // steps of our own (plus.h)
+    u64 plus;  // steps of our own (plus.h)
     u8 v[0x5C], am[0x14];
 };
 
@@ -144,7 +144,7 @@ static void __fastcall hFit(u8* w, void* e, int what) {  // the parts of a playe
     ((void(__fastcall*)(u8*, void*, int))0x64A050)(w, e, what);
 }
 
-static u32 PackPlus(int i, int type);  // packs.h
+static u64 PackPlus(int i, int type);  // packs.h
 
 // A player's own weapon gets its parts (upgrades.h, hUpgrades). Without "effect" only the visible parts change: a pair is fitted
 // three times, but its values count once.
@@ -193,7 +193,7 @@ static void ArmPlain(u8* w, int who) {
     u8* t = g_armsOn && w && who >= 1 && who <= MAXP ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
     if (!t || *(u32*)t != 0x79993C) return;
     const int type = (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0);
-    const u32 want = PlusMay(PackPlus(who, type), type);
+    const u64 want = PlusMay(PackPlus(who, type), type);
     if (!want) return;
     u8* const am = ArmAmmo(t);
     Arm* a = ArmOf(t);
@@ -218,7 +218,7 @@ static void ArmPlain(u8* w, int who) {
     ArmBelongs(w, who);
     const ArmSet& o = a->set[0];
     if (am) *(int*)(w + 0x94) = *(int*)(am + 0x74);
-    Log("own weapon of player %d: '%s' (kind %d, found), steps %x: magazine %d (%d), damage %.1f (%.1f), precision %.2f (%.2f), "
+    Log("own weapon of player %d: '%s' (kind %d, found), steps %llx: magazine %d (%d), damage %.1f (%.1f), precision %.2f (%.2f), "
         "recoil %.2f (%.2f), between shots %.3f (%.3f)",
         who, GeomName(w), type, want, am ? *(int*)(am + 0x74) : -1, *(int*)o.am, am ? *(float*)(am + 0x7C) : 0,
         *(float*)(o.am + 8), *(float*)(t + 0xC8), *(float*)(o.v + 8), *(float*)(t + 0x170), *(float*)(o.v + 4 + 0x1F + 4),

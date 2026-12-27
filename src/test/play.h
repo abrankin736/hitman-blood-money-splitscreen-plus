@@ -877,9 +877,9 @@ static void Play() {
             return;
         }
         if (!strcmp(v, "steps")) {  // steps HEX: every weapon from missions this player carries gets them, as from the loadout
-            u32 steps = 0;
-            sscanf_s(c > 1 ? a[1] : "ffff", "%x", &steps);
-            g_armsOn = true;
+            u64 steps = 0;
+            sscanf_s(c > 1 ? a[1] : "ffff", "%llx", &steps);
+            g_armsOn = true, PlusLoad();
             Pack& p = g_pack[who];
             for (int type = 10; type < 37; type++) {
                 u8* w = PlusGun(type) >= 0 ? (u8*)Carried(who, type) : 0;
