@@ -9,8 +9,17 @@ static int WhoseScript(void* ev) {
     if (!o) return 0;
     if (*(u32*)o != 0x795334) {
         if (!Readable(o + 0x60, 4)) return 0;
+        // One box in M06 gets 900 messages a frame. Each time Windows was asked whether the number at +0x60 is a place in memory.
+        // Like a yes (Readable), a no holds for the same 16 ms now. (g_abOld: AbTest)
+        static u8 *no, *noIs;
+        static DWORD noAt;
+        u8* of = o;
         o = *(u8**)(o + 0x60);
-        if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return 0;
+        if (of == no && o == noIs && !(g_abOld & 64) && GetTickCount() == noAt) return 0;
+        if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) {
+            no = of, noIs = o, noAt = GetTickCount();
+            return 0;
+        }
     }
     Guard* g = GuardOf(o);
     g_scriptOf = o;
