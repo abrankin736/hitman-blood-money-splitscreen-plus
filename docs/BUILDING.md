@@ -19,6 +19,8 @@ One after the other, with no game open:
 5. `tools/package.sh` puts folder and zip into `out/package`, and keeps the DLL with its list of functions in `out/released` for reading crash reports. It refuses a build that has not passed step 3.
 6. `tools/release.sh "what is new"` puts the zip on GitHub, with a tag that holds the time of the build. **From then on everybody with an older version is told in the main menu**, so only release what is meant for the players.
 
+**Test games run on a Windows desktop of their own** (`CreateDesktop`, `tools/run_test.py`): nobody sees them, and they never take the screen, keyboard or mouse from whoever uses the PC. `show=1` as a setting puts one on the ordinary desktop.
+
 ## The tools
 
 | Tool | What it does |

@@ -19,7 +19,27 @@ if not os.path.isdir(saves):
     if os.path.isdir(src): shutil.copytree(src, saves)
     else: os.makedirs(saves)
 u = C.WinDLL('user32'); env = dict(os.environ, SteamAppId='6860', SteamGameId='6860', USERPROFILE=home); env['PATH'] = STEAM + ';' + env['PATH']
-p = subprocess.Popen([game + r'\HitmanBloodMoney.exe'], cwd=game, env=env); t0 = time.time(); seen = None; front = None
+# A test game runs on a Windows desktop of its own that nobody sees: it cannot take the screen, keyboard or mouse from whoever uses the PC (the owner,
+# 27 December). show=1 puts it on the ordinary desktop as before (needed only to look at it, or for a real mouse and keyboard).
+class Apart:
+    def __init__(self):
+        k = self.k = C.WinDLL('kernel32', use_last_error=True); k.OpenProcess.restype = W.HANDLE; u.CreateDesktopW.restype = W.HANDLE; u.SetThreadDesktop.argtypes = [W.HANDLE]
+        self.desk = u.CreateDesktopW('hbm_tests', None, None, 0, 0x10000000, None)
+        if not self.desk or not u.SetThreadDesktop(self.desk): raise OSError('no desktop for the test game')      # all window questions below are now about that desktop
+        class SI(C.Structure): _fields_ = [('cb', W.DWORD), ('r', W.LPWSTR), ('desk', W.LPWSTR), ('title', W.LPWSTR)] + [(n, W.DWORD) for n in 'x y w h cx cy fill flags'.split()] + [('show', W.WORD), ('cb2', W.WORD), ('r2', C.c_void_p), ('i', W.HANDLE), ('o', W.HANDLE), ('e', W.HANDLE)]
+        class PI(C.Structure): _fields_ = [('p', W.HANDLE), ('t', W.HANDLE), ('pid', W.DWORD), ('tid', W.DWORD)]
+        si, pi = SI(), PI(); si.cb = C.sizeof(si); si.desk = 'hbm_tests'
+        block = C.create_unicode_buffer(''.join('%s=%s\0' % i for i in sorted(env.items(), key=lambda i: i[0].upper())) + '\0')
+        if not k.CreateProcessW(game + r'\HitmanBloodMoney.exe', None, None, None, False, 0x400, block, game, C.byref(si), C.byref(pi)): raise C.WinError(C.get_last_error())
+        self.h, self.pid = W.HANDLE(pi.p), pi.pid
+    def poll(self):
+        if self.k.WaitForSingleObject(self.h, 0): return None
+        code = W.DWORD(); self.k.GetExitCodeProcess(self.h, C.byref(code)); return code.value
+    def terminate(self): self.k.TerminateProcess(self.h, 1)
+    def wait(self, secs):
+        if self.k.WaitForSingleObject(self.h, int(secs * 1000)): raise subprocess.TimeoutExpired('game', secs)
+show = kv.pop('show', '1' if name == 'manual' else '0') == '1'
+p = subprocess.Popen([game + r'\HitmanBloodMoney.exe'], cwd=game, env=env) if show else Apart(); t0 = time.time(); seen = None; front = None
 def wins():
     r = []
     @C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
@@ -36,7 +56,9 @@ def front_now():
     @C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
     def cb(w, _):
         q = W.DWORD(); u.GetWindowThreadProcessId(w, C.byref(q))
-        if q.value == p.pid and u.IsWindowVisible(w): u.keybd_event(0x12, 0, 0, 0); u.keybd_event(0x12, 0, 2, 0); u.SetForegroundWindow(w); return False
+        if q.value == p.pid and u.IsWindowVisible(w):
+            if show: u.keybd_event(0x12, 0, 0, 0); u.keybd_event(0x12, 0, 2, 0)      # without a key Windows does not let another program do this; on its own desktop it is not needed
+            u.SetForegroundWindow(w); return False
         return True
     u.EnumWindows(cb, 0)
 loaded = None
