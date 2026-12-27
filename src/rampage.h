@@ -164,8 +164,8 @@ static void RageTurn() {  // once a frame
             continue;
         }
         u8* at = r.target ? GeomOf(r.target) : 0;
-        bool none = now - r.seen > 0.7f;
-        if (now >= r.look || !at) {
+        bool none = !at || now - r.seen > 0.7f;
+        if (now >= r.look) {
             r.look = now + 0.6f;
             at = RageTarget(r);
             if (r.by) r.target = at ? RefOf(at) : 0;
