@@ -18,6 +18,8 @@ static void DeadHook() {
         Log("pausing while player 1 is dead: the program looks different");
 }
 
+static void FailTick();  // contracts.h
+
 static void __fastcall hGui(u8* t, void* e) {
     {
         static u32 was;
@@ -35,6 +37,7 @@ static void __fastcall hGui(u8* t, void* e) {
     u8* o[6];
     bool busy = g_n < 2 || !g_uiOn || !UiObjs(o) || o[0] != t || (*(unsigned short*)(t + 0x50) & 0x135) || t[0x4C] ||
                 *(float*)(t + 0x48) != 0 || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC);
+    FailTick();
     if (g_base != 1) {  // he stays the current 47 until his inventory is closed and the game runs again
         static int idle;
         oGui(t, e);

@@ -1731,6 +1731,24 @@ static bool __fastcall hDie(u8* p, void* e, u32 scene, u32 limp) {
     return r;
 }
 
+// The page "Mission failed" opens without a look at the map (guide: ZHM3LevelControl::MissionFailed): with one 47 there is none
+// open then. With the live map, or somebody else reading his, the page came up empty, without words and buttons (report 83). So
+// the map closes first and the page follows a few frames later. failwait=0: at once, as before.
+static struct {
+    void* t;
+    LONG at, level, gone;
+    bool shut;
+    char why[120];
+} g_failWait;
+
+static void FailNow(void* t, const char* why) {
+    g_failPage = 0;
+    g_failNext = g_n > 1 && why && Readable(why, 8) && strstr(why, "HitmanDied");
+    oFail(t, 0, why);
+    g_failNext = false;
+    if (g_n > 1) Log("mission failed: page %p", g_failPage);
+}
+
 // M02 and M11 have deaths of their own, as a scene (0x6B8231, 0x6C6C3F): the level is over then, whoever else is alive
 static void __fastcall hFail(void* t, void* e, const char* why) {
     u32 from = (u32)_ReturnAddress();
@@ -1748,11 +1766,36 @@ static void __fastcall hFail(void* t, void* e, const char* why) {
         *(float*)((u8*)t + 0x30) = 0;
         return;
     }
-    g_failPage = 0;
-    g_failNext = g_n > 1 && why && Readable(why, 8) && strstr(why, "HitmanDied");
-    oFail(t, e, why);
-    g_failNext = false;
-    if (g_n > 1) Log("mission failed: page %p", g_failPage);
+    static int waits = Ini("failwait", 1);
+    if (waits && g_n > 1 && g_mapOf && why && Readable(why, 1)) {
+        if (g_failWait.t) return;
+        g_failWait = { t, g_frame, g_changes };
+        strncpy_s(g_failWait.why, why, _TRUNCATE);
+        Log("mission failed: waits for the map to close");
+        return;
+    }
+    FailNow(t, why);
+}
+
+static void FailTick() {  // once a frame
+    auto& w = g_failWait;
+    if (!w.t) return;
+    if (w.level != g_changes) {
+        w.t = 0;
+        return;
+    }
+    g_laterAt = g_frame;  // the live map stays away
+    if (g_mapOf && g_frame - w.at < 90) {
+        if (!w.shut) MapClose();
+        w.shut = true;
+        w.gone = g_frame;
+        return;
+    }
+    if (g_frame - w.gone < 2) return;
+    void* t = w.t;
+    w.t = 0;
+    Log("mission failed: %d frames later, map of %d", (int)(g_frame - w.at), g_mapOf);
+    FailNow(t, w.why);
 }
 
 static void __fastcall hDone(void* t, void* e) {
