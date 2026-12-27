@@ -229,4 +229,5 @@ The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file
 ## Credit
 
 - [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT), a decompilation of the PS2 version: structure and names come from there. Addresses for the PC version were checked separately.
+- The makers of the mod Requiem found that 47 can fall through floors after a broken off climb. The cause was read in Open Blood Money.
 - [SDL 3](https://github.com/libsdl-org/SDL) (zlib licence) for controllers and [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) for speed. Both are in the package, not in this repository.
