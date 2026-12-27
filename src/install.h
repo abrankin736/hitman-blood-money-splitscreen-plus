@@ -60,6 +60,7 @@ static void Install() {
     g_yaw = Ini("yaw", 0) * 0.0174533f;
     Log("build ok, mode %d, %d players wanted", g_mode, g_want);
     MenuHooks();
+    SoundStartHook();
     FixHook();
     QuickHook();
     TurnHook();

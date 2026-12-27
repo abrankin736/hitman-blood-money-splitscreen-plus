@@ -67,7 +67,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Option | At first | What it does |
 |---|---|---|
 | Players (needs restart) | 4 | 1 to 4, from the next start of a mission |
-| Player 1 controls | Keyboard and mouse | or a controller; then player 1 presses a button first |
+| Player 1 controls | Keyboard and mouse | or a controller; then player 1 presses a button first. With one player both always work |
 | Names and colours | | a page of its own, see below |
 
 "Player statistics" shows what everybody has done in all missions so far. "Controllers" is the same page as under Enhancements.

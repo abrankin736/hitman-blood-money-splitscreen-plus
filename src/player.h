@@ -28,7 +28,7 @@ static struct Deck {
     volatile LONG tune, ask, got;  // the game asks, the fetching thread has got it
     volatile LONG over;  // this piece has been played to its end
     volatile float goal, secs;  // how loud, and how long the way from silence to full
-    float level, gain;
+    float level, gain, part;  // part: between two frames, while it plays slower
     short* ring;
     volatile LONG in, out;  // frames put in and taken out
     volatile bool eof;
@@ -40,7 +40,7 @@ static struct Deck {
 
 static CRITICAL_SECTION g_deckLock;
 static volatile bool g_mineHold;  // the game is paused
-static volatile float g_mineLoud = 1, g_mineDuck = 1;
+static volatile float g_mineLoud = 1, g_mineDuck = 1, g_mineRate = 1;  // rate: how fast it plays (SlowedRate, slowed.h)
 static volatile DWORD g_mineBeat;  // the game's last frame: while it loads there is silence
 static volatile LONG g_mineRuns, g_mineFault;
 static bool g_mineWav;
@@ -355,7 +355,9 @@ static void FetchWork() {
 
 static void MixBlock(short* to) {
     float sum[BLOCK * 2] = {};
-    static float duck = 1, loud = 0;
+    static float duck = 1, loud = 0, rate = 1;
+    float speed[BLOCK];
+    for (float& v : speed) v = rate += max(-4.0f / HZ, min(4.0f / HZ, g_mineRate - rate));
     bool still = g_mineHold || GetTickCount() - g_mineBeat > 700;
     EnterCriticalSection(&g_deckLock);
     for (auto& d : g_deck) {
@@ -367,16 +369,23 @@ static void MixBlock(short* to) {
             d.over = 1;
             d.level = 0;
         }
-        int n = min((LONG)BLOCK, have);
-        for (int i = 0; i < n; i++) {
+        LONG n = 0;
+        int i = 0;
+        for (; i < BLOCK && n < have; i++) {
             d.level = d.level < goal ? min(goal, d.level + step) : max(goal, d.level - step);
-            LONG o = (d.out + i) % RING;
+            LONG o = (d.out + n) % RING, next = n + 1 < have ? (o + 1) % RING : o;
             float v = d.level * d.level * d.gain;  // the ear hears an even fade this way
-            sum[i * 2] += d.ring[o * 2] * v;
-            sum[i * 2 + 1] += d.ring[o * 2 + 1] * v;
+            for (int c = 0; c < 2; c++) sum[i * 2 + c] += (d.ring[o * 2 + c] * (1 - d.part) + d.ring[next * 2 + c] * d.part) * v;
+            if (speed[i] == 1) {
+                d.part = 0;
+                n++;
+            } else {
+                d.part += speed[i];
+                while (d.part >= 1) d.part -= 1, n++;
+            }
         }
-        if (n < BLOCK && fresh) d.level = 0;
-        d.out += n;
+        if (i < BLOCK && fresh) d.level = 0;
+        d.out += min(n, have);
     }
     LeaveCriticalSection(&g_deckLock);
     for (int i = 0; i < BLOCK; i++) {

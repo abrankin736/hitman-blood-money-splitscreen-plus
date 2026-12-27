@@ -338,6 +338,10 @@ static void MineFrame(int, int) {
     if (!MineReady()) return;
     DWORD now = GetTickCount();
     g_mineBeat = now;
+    const float rate = SlowedRate();
+    static float said = 1;
+    if (g_slowLog && fabsf(rate - said) > 0.1f) Log("own music: speed %.2f", said = rate);
+    g_mineRate = rate;
     u8* t = *(u8**)(*(u8**)0x81F820 + 0xB0C);
     g_mineHold = t && Readable(t + 0x509A, 1) && t[0x509A] != 0;
     // some pages of the menus stop all sounds but their music (MenuPiece): there its own mark decides

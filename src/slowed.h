@@ -43,6 +43,18 @@ static void SlowSay(const char* what, u8* it, u8* g) {
         n);
 }
 
+// How fast the slowed sounds play now, for the players' own music (player.h). The game's own sum for it (0x4C5009, guide:
+// ZDllSound::GetPitchChange).
+static float SlowedRate() {
+    float rate = 1;
+    for (auto& s : g_slowed) {
+        if (!s.it || !s.group || !Readable(s.group + 0x24, 8)) continue;
+        const float p = *(float*)(s.group + 0x28);
+        rate = min(rate, p < 0 ? 1 / (1 - p / 1200) : 1.0f);
+    }
+    return max(0.25f, rate);
+}
+
 static void SlowHold(u8* it, u8* g) {
     if (g)
         if (Slowed* o = SlowOther(it, g, true)) ((void(__fastcall*)(void*, void*, void*))0x5A52D0)(g, 0, o->it + 0x18);

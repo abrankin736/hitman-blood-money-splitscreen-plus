@@ -102,6 +102,8 @@ static void InsteadOf(char* name) {
     }
 }
 
+static void PremissionAhead(const char* scene);  // brief.h
+
 // briefing and weapons before a mission, results and newspaper after it are menus
 static void __fastcall hSceneChange(void* t, void* e) {
     u8* sc = *(u8**)((u8*)t + 0x24);
@@ -117,6 +119,7 @@ static void __fastcall hSceneChange(void* t, void* e) {
                     g_mission = false;
         g_loading = true;
         g_changes++;
+        PremissionAhead((char*)sc + 2);
         Log("level change: loaded %d, next '%.60s'", sc[1], (char*)sc + 2);
         if (sc[1]) MemLine("before the level is left");
         g_memDue = true;

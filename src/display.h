@@ -177,6 +177,10 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
         float k = UiScale();
         if (k > 1) {
             float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9];
+            q[1] -= MenuHangs() * (k - 1) * *(int*)(*(u8**)0x81F820 + 0x88) / 2.0f;  // the edge stays where it is
+            static int said;
+            if (MenuHangs() && said < 8 && said++ < 8)
+                Log("window at the edge: piece at %.0f %.0f goes to %.0f %.0f", p[0], p[1], q[0], q[1]);
             for (int j = 0; j < 9; j++) b[j] = m[j] * k;
             return oSprites(t, e, prim, arr, b, q, prio, local, mask);
         }
@@ -389,6 +393,7 @@ static u32 __fastcall hMouse(void* t, void* e, float* v) {
     float q[2];
     for (int i = 0; i < 2; i++) {
         float m = s[i] / 2.0f, r = m / k;
+        if (i) m += MenuHangs() * (m - r);  // that part of the plane is seen then
         q[i] = max(m - r, min(m + r - 2, v[i]));
     }
     return oMouse(t, e, q);

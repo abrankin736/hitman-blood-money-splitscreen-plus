@@ -1,7 +1,12 @@
 // Sticks and buttons for whoever's turn it is, pause.
 
-// one player: the game reads its own input, except when the random bot plays (a reference to compare with)
-static bool Alone() { return g_n < 2 && !(g_n == 1 && g_bot >= 3); }
+// One player with keyboard and mouse: the game reads its own input. With a controller he is treated like the players of a split
+// screen, because the PC version knows only a few old ones by itself (report 118). Also when the random bot plays.
+static bool OnePad() { return g_want == 1 && PadOf(1).on; }
+
+static bool Alone() { return g_n < 2 && !(g_n == 1 && (g_bot >= 3 || OnePad())); }
+
+static bool PadMenus() { return g_want > 1 || g_bot == 11 || OnePad(); }  // our controllers work the menus too
 
 // whose turn it is with the map (0: nobody has it open), it is to be put away, more than one had it open, the map object (maps.h)
 static int g_mapOf;
@@ -68,7 +73,8 @@ static u32 g_stale[MAXP + 1];
 
 static bool WindowsUp() {
     static int early = Ini("early", 0);
-    bool up = g_n < 2 ? !g_bot || early || g_bot == 11 || g_bot == 3 : g_invOpen || g_frame - g_lastUpd > 3;
+    bool up =
+        g_n < 2 && !(g_n == 1 && OnePad()) ? !g_bot || early || g_bot == 11 || g_bot == 3 : g_invOpen || g_frame - g_lastUpd > 3;
     static bool was;
     static LONG at;
     if (up && at != g_frame) {
@@ -135,7 +141,7 @@ static float __fastcall hAxis(void* h, void* e) {
     u32 from = (u32)_ReturnAddress();
     if (g_naming || g_mapQuiet) return 0;
     const char* w = *(const char**)h;
-    if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w)) {
+    if (PadMenus() && Readable((void*)w, 8) && WindowName(w)) {
         float v = 0;
         if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v;
         return oAxis(h, e);
@@ -206,19 +212,18 @@ static bool __fastcall hButton(void* h, void* e) {
         bool down;
         if (Readable((void*)w, 8) && WindowName(w) && OwnCloses(w, down)) return down;
     }
-    if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4)))
+    if (PadMenus() && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4)))
         return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
+    if (g_n < 2 && OptNum(O_FILMS) && Readable((void*)w, 16) && (!strncmp(w, "DropCutSequence", 15) || !strcmp(w, "DropVideo")))
+        return GetTickCount() / 200 & 1;
     if (Alone()) {
         const char* c = *(const char**)h;
-        int skip = OptNum(O_FILMS);
         static int solo = Ini("fp", 0) & 1;
         if (g_n == 1 && solo && GetTickCount() - g_botStart > 2000 && !strcmp(c, "ToggleCamera")) {
             solo = 0;
             Log("test: player 1 presses the camera button");
             return true;
         }
-        if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo")))
-            return GetTickCount() / 200 & 1;
         if (InMove(1) && Readable(c, 16) && (!strcmp(c, "IngameMenu") || !strcmp(c, "Briefing"))) return false;  // smith.h
         const bool v = oButton(h, e);
         return v && !(Readable(c, 13) && !strcmp(c, "ReloadWeapon") && MineKey(1));

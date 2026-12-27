@@ -37,6 +37,7 @@
 #include "actions.h"          // pick-up, actions, weapons per player
 
 // Map, menus, display
+#include "ahead.h"            // pictures and letters are unpacked before they are needed
 #include "extras.h"           // our own extras may fail without taking the game along
 #include "maps.h"             // the map belongs to the player who opened it
 #include "livemap.h"          // three players: the map in the empty part of the screen
@@ -53,6 +54,7 @@
 #include "bundles.h"          // clothes on the floor
 #include "ears.h"             // everybody hears what is around him
 #include "slowed.h"           // the sound while somebody is dying
+#include "soundstart.h"       // no long wait before the first picture
 #include "zones.h"            // places that watch "Hitman"
 #include "talk.h"             // things "Hitman" starts and the game finishes later
 #include "locks.h"            // controls and menus are locked for the right player

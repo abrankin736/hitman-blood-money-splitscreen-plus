@@ -1125,8 +1125,9 @@ static void Play() {
             next = now + (DWORD)(num(3, 0.3f) * 1000);
             return;
         }
-        if (!strcmp(v, "reach")) {  // reach NAME CM: from where he stands now, the original's box (0x6047F4) and the longer wire's;
-                                    // then CM behind that person, for the next one
+        // reach NAME CM: from where he stands now, the original's box (0x6047F4) and the longer wire's;
+        if (!strcmp(v, "reach")) {
+            // then CM behind that person, for the next one
             float m[9], x[3], h, mid[3] = { 0, 0, -70 }, box[3] = { 30, 60, 80 };
             ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x);
             WorldPos(P[who].geom, x);

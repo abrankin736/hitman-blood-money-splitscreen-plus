@@ -52,6 +52,8 @@ static struct {
 } g_brief = { -9 };
 
 static float BriefScale(), LoadoutScale();
+static bool PreMission();
+static void SheetsAhead(int up);  // letters.h
 
 static bool BriefLog() {
     static bool on = Ini("brieflog", 0) != 0;
@@ -73,15 +75,14 @@ static int BriefShape(int w, int h) {
 
 // The icons of the upgrades, their numbers and stages lie behind their page, which is open there with a soft shadow at the edges
 // (measured: how much of the page is left, one number for each unit from the edge)
-static void LoadoutHoles(IDirect3DTexture9* t, int w, int h, float side) {
+static void LoadoutHoles(Pixels& d, float side) {
     static const float NEAR_[] = { 143, 128, 112, 93, 74, 56, 41, 28, 18, 10, 5, 2, 0 }, FAR_[] = { 33, 23, 13, 7, 2, 0 };
     auto at = [](const float* v, int n, float d) {
         d = max(0.0f, d - 0.5f);
         int i = (int)d;
         return i >= n - 1 ? 0.0f : v[i] + (v[i + 1] - v[i]) * (d - i);
     };
-    D3DLOCKED_RECT r;
-    if (FAILED(t->LockRect(0, &r, 0, 0))) return;
+    const int w = d.w, h = d.h;
     const float unit = 480.0f / h;
     for (int i = 0; i < 11; i++) {
         int row = (i - 1) / 5, k = (i - 1) % 5;
@@ -93,41 +94,75 @@ static void LoadoutHoles(IDirect3DTexture9* t, int w, int h, float side) {
                 float x = (px + 0.5f) * unit - side, y = (py + 0.5f) * unit;
                 if (x < x0 || y < y0) continue;
                 float a = max(max(at(NEAR_, 13, x - x0), at(NEAR_, 13, y - y0)), max(at(FAR_, 6, x1 - x), at(FAR_, 6, y1 - y)));
-                ((u8*)r.pBits)[py * r.Pitch + px * 4 + 3] = (u8)max(least, a * part);
+                u32& to = d.at[(size_t)py * w + px];
+                to = (to & 0xFFFFFF) | (u32)(u8)max(least, a * part) << 24;
             }
     }
-    t->UnlockRect(0);
 }
 
-// one of ours: the briefing's in exactly the size of the screen, the others in their own shape at the screen's height
-static void BriefLoad(int k, int) {
-    typedef HRESULT(WINAPI * Load)(IDirect3DDevice9*, const void*, UINT, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, DWORD,
-                                   DWORD, D3DCOLOR, void*, PALETTEENTRY*, IDirect3DTexture9**);
-    auto& b = g_brief.back[k];
+// one of ours: the briefing's as large as the screen, the others in their own shape at the screen's height, none larger than it
+// was
+// drawn. Unpacked by the thread of ahead.h
+static struct {
+    Later job;
+    Pixels all;
+    int w, h;  // the screen it is for
+    LONG asked;
+} g_backDots[BK_N];
+
+static void BriefAsk(int k) {
+    auto& q = g_backDots[k];
     int w, h;
     BriefScreen(w, h);
+    if (q.job && q.w == w && q.h == h) return;
+    WaitFor(q.job);
+    q.w = w, q.h = h, q.asked = g_frame;
+    q.all = {};
+    const int best = BriefShape(w, h), id = BACK[k].pic + best,
+              high = min(h, (int)(480 * (k ? LoadoutScale() : BriefScale()) + 0.5f)),
+              wide = k ? (int)(high * BACK_SHAPE[best] + 0.5f) : w;
+    const float side = (BACK_SHAPE[best] * 480 - 640) / 2;
+    q.job = Soon([&q, k, id, wide, high, side] {
+        if (Unpack(id, wide, high, q.all) && k == BK_UPGRADE) LoadoutHoles(q.all, side);
+    });
+}
+
+static void BriefLoad(int k, int) {
+    auto& b = g_brief.back[k];
+    auto& q = g_backDots[k];
     if (b.pic) b.pic->Release();
     b.pic = 0;
-    b.w = w, b.h = h;
-    int best = BriefShape(w, h);
+    BriefAsk(k);
+    b.w = q.w, b.h = q.h;
+    const int best = BriefShape(b.w, b.h);
     b.shape = BACK_SHAPE[best];
-    HMODULE x = GetModuleHandleA("d3dx9_27.dll");
-    Load load = x ? (Load)GetProcAddress(x, "D3DXCreateTextureFromFileInMemoryEx") : 0;
-    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(BACK[k].pic + best), (LPCSTR)RT_RCDATA);
-    HGLOBAL g = r ? LoadResource(g_self, r) : 0;
+    WaitFor(q.job);
+    std::vector<Pixels> one(1);
+    if (Ready(q.job)) one[0] = std::move(q.all), q.all = {}, q.job = 0;
     IDirect3DDevice9* dev = 0;
     if (b.tex[0]) ((IDirect3DTexture9*)b.tex[0])->GetDevice(&dev);
-    int high = min(h, (int)(480 * (k ? LoadoutScale() : BriefScale()) + 0.5f)), wide = k ? (int)(high * b.shape + 0.5f) : w;
-    HRESULT ok = E_FAIL;
-    if (load && g && dev)
-        ok = load(dev, LockResource(g), SizeofResource(g_self, r), wide, high, 1, 0,
-                  k == BK_UPGRADE ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8, D3DPOOL_MANAGED, 3, 1, 0, 0, 0, &b.pic);
+    b.pic = DotsTex(dev, one, k == BK_UPGRADE ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8);
     if (dev) dev->Release();
-    b.failed = FAILED(ok) || !b.pic;
-    if (b.failed) b.pic = 0;
-    if (b.pic && k == BK_UPGRADE) LoadoutHoles(b.pic, wide, high, (b.shape * 480 - 640) / 2);
-    Log("%s: picture %d, %dx%d for %dx%d %s (%08lX)", BACK[k].name, BACK[k].pic + best, wide, high, w, h,
-        b.failed ? "NOT made, the game's own stays" : "ready", ok);
+    b.failed = !b.pic;
+    Log("%s: picture %d, %dx%d for %dx%d %s", BACK[k].name, BACK[k].pic + best, one[0].w, one[0].h, b.w, b.h,
+        b.failed ? "NOT made, the game's own stays" : "ready");
+}
+
+// the level with the pages for weapons begins to load
+static void PremissionAhead(const char* scene) {
+    char s[80];
+    strncpy_s(s, scene, _TRUNCATE);
+    _strlwr_s(s);
+    auto dots = [](float scale) { return scale < 1.05f ? 0 : min(6, (int)ceilf(scale)); };
+    if (!strstr(s, "premission")) {  // the display and the menus in the mission
+        SheetsAhead(dots(HudScale()));
+        SheetsAhead(dots(SizeOf(false) ? FitScale() * Larger(false) : 1));
+        return;
+    }
+    if (!Opt(O_WIDEBRIEF)) return;
+    SheetsAhead(min(6, (int)ceilf(LoadoutScale())));
+    for (int k = 0; k < BK_N; k++) BriefAsk(k);
+    SignsAhead();
 }
 
 static bool BriefOn() {
@@ -372,36 +407,24 @@ static const Sign SIGNS[] = {
 static std::map<void*, IDirect3DTexture9*> g_signs;  // the game's picture: ours, or 0
 
 static IDirect3DTexture9* SignMake(const Sign& s, IDirect3DTexture9* like) {
-    typedef HRESULT(WINAPI * FromFile)(IDirect3DDevice9*, const void*, UINT, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, DWORD,
-                                       DWORD, D3DCOLOR, void*, PALETTEENTRY*, IDirect3DTexture9**);
-    typedef HRESULT(WINAPI * FromSurface)(IDirect3DSurface9*, const PALETTEENTRY*, const RECT*, IDirect3DSurface9*,
-                                          const PALETTEENTRY*, const RECT*, DWORD, D3DCOLOR);
-    HMODULE d = GetModuleHandleA("d3dx9_27.dll");
-    FromFile file = d ? (FromFile)GetProcAddress(d, "D3DXCreateTextureFromFileInMemoryEx") : 0;
-    FromSurface part = d ? (FromSurface)GetProcAddress(d, "D3DXLoadSurfaceFromSurface") : 0;
-    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(s.pic), (LPCSTR)RT_RCDATA);
-    HGLOBAL g = r ? LoadResource(g_self, r) : 0;
-    IDirect3DDevice9* dev = 0;
-    IDirect3DTexture9 *all = 0, *to = 0;
-    IDirect3DSurface9 *a = 0, *b = 0;
-    like->GetDevice(&dev);
-    const int up = max(1, min(4, (int)ceilf(LoadoutScale() - 0.05f)));
-    const RECT q = { s.x * 4, 0, (s.x + s.w) * 4, s.h * 4 };
-    // 1: as it is, 4: made smaller; 0x70000: at the edges the picture is mirrored, otherwise the other end shines through as a
-    // line
-    bool ok = file && part && g && dev &&
-              SUCCEEDED(file(dev, LockResource(g), SizeofResource(g_self, r), (UINT)-2, (UINT)-2, 1, 0, D3DFMT_A8R8G8B8,
-                             D3DPOOL_SYSTEMMEM, 1, 1, 0, 0, 0, &all)) &&
-              SUCCEEDED(dev->CreateTexture(s.w * up, s.h * up, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &to, 0)) &&
-              SUCCEEDED(all->GetSurfaceLevel(0, &a)) && SUCCEEDED(to->GetSurfaceLevel(0, &b)) &&
-              SUCCEEDED(part(b, 0, 0, a, 0, &q, up == 4 ? 1 : 0x70004, 0));
-    if (a) a->Release();
-    if (b) b->Release();
-    if (all) all->Release();
-    if (dev) dev->Release();
-    if (!ok && to) to->Release();
-    if (!ok) Log("signs: picture %d NOT made, the game's own stays", s.pic);
-    return ok ? to : 0;
+    const std::vector<Pixels>* d = SignDots(s.pic);
+    const float scale = LoadoutScale();
+    const u32 k = scale > 2.05f ? 0 : scale > 1.05f ? 1 : 2;  // four, two or one dot of ours for each of the game's
+    const int up = 4 >> k;
+    IDirect3DTexture9* to = 0;
+    if (d && d->size() > k && (*d)[k].w >= (s.x + s.w) * up && (*d)[k].h >= s.h * up) {
+        std::vector<Pixels> part(1);
+        part[0].w = s.w * up, part[0].h = s.h * up;
+        part[0].at.resize((size_t)part[0].w * part[0].h);
+        for (int y = 0; y < part[0].h; y++)
+            memcpy(&part[0].at[(size_t)y * part[0].w], &(*d)[k].at[(size_t)y * (*d)[k].w + s.x * up], part[0].w * 4);
+        IDirect3DDevice9* dev = 0;
+        like->GetDevice(&dev);
+        to = DotsTex(dev, part);
+        if (dev) dev->Release();
+    }
+    if (!to) Log("signs: picture %d NOT made, the game's own stays", s.pic);
+    return to;
 }
 
 static void SignsDrop() {
@@ -452,11 +475,19 @@ static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex) {
 // once a frame: ours is let go when the page has been gone for a while (33 MB on a 4K screen)
 static void BriefFrame() {
     if (!g_signs.empty() && !LoadoutOn()) SignsDrop();
+    if (PreMission()) return;  // there they stay, the pages are opened again and again
+    if (g_mission) SignsRest();
     for (auto& b : g_brief.back)
         if (b.pic && g_frame - b.seen > 300) {
             b.pic->Release();
             b.pic = 0;
         }
+    // the pause menu is open: the briefing may be next
+    u8* g = g_mission ? GameData() : 0;
+    const bool pause = g && Readable(*(u8**)(g + 0xA50), 0x54) && *(unsigned short*)(*(u8**)(g + 0xA50) + 0x50) & 4;
+    if (pause && g_brief.on && !g_brief.back[BK_BRIEF].pic) BriefAsk(BK_BRIEF), g_backDots[BK_BRIEF].asked = g_frame;
+    for (auto& q : g_backDots)
+        if (Ready(q.job) && g_frame - q.asked > 300) q.job = 0, q.all = {};
 }
 
 // The pages themselves, wider (wish of the owner, 27 December: "make the small center briefing part take more of the screen").

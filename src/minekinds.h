@@ -120,7 +120,7 @@ static void MineDropped(u8* t, int by) {
     }
 }
 
-static void MineFrame(u8* t) {  // the turn of a bomb (bombs.h)
+static void MineTurn(u8* t) {  // the turn of a bomb (bombs.h)
     u8* in = (u8*)ItemOwner(t);
     const int by = IndexOf(in);
     MineDropped(t, by);

@@ -9,7 +9,7 @@ static struct {
     int who;
 } g_bomb[32];
 
-static void MineFrame(u8* t), MinesForget();  // minekinds.h
+static void MineTurn(u8* t), MinesForget();  // minekinds.h
 
 static void BombsForget() {
     memset(g_bomb, 0, sizeof g_bomb);
@@ -54,7 +54,7 @@ static int BombOf(u8* bomb) {
 static Void1_t oBombFrame;
 
 static void __fastcall hBombFrame(u8* t, void* e) {
-    MineFrame(t);
+    MineTurn(t);
     if (g_n < 2) {
         oBombFrame(t, e);
         return;

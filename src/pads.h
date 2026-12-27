@@ -235,7 +235,9 @@ static void PadsWant() {
     for (int p = 1; p <= MAXP; p++) {
         char k[8];
         sprintf_s(k, "pad%d", p);
-        bool may = p <= max(g_want, OptNum(O_PLAYERS)) && (p == 1 ? Opt(O_PAD1) : Ini(k, 1) != 0), was = g_wants[p];
+        bool may = p <= max(g_want, OptNum(O_PLAYERS)) &&
+                   (p == 1 ? Opt(O_PAD1) || (g_want == 1 && OptNum(O_PLAYERS) == 1) : Ini(k, 1) != 0),
+             was = g_wants[p];
         static bool said[MAXP + 1];
         g_wants[p] = may;
         if (!may && g_dev[p] >= 0) {

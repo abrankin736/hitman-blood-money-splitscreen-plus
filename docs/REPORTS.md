@@ -3,7 +3,7 @@
 Every problem or wish that came up while playing, with its number and where it stands, newest first.
 
 - **Open**: not solved, or solved without proof that it was the same fault.
-- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **27 December, 19:28**; rows 114 to 116 are in the one after it.
+- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **27 December, 19:28**; rows 114 to 120 are in the one after it.
 
 Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, section 5.
 
@@ -11,6 +11,10 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 120 | 27 Dec | Long freeze when the game starts, stutter when the briefing and the loadout page come up | **Fixed.** Start: the original made up to 64 sound channels one after the other only to count them, 0.3 to 0.6 s each; nobody reads the number, one is enough now (menu after 5 s instead of 34, boot2). Pages: our pictures and letters are unpacked by a thread of their own while the game starts or the level loads |
+| 119 | 27 Dec | Controller does nothing when the number of players is 1 | **Fixed**: with one player, keyboard and controller both work, whatever "Player 1 controls" says |
+| 118 | 27 Dec | One player: the inventory is half outside the picture | **Fixed.** Its window hangs on the lower edge and was enlarged around the middle; now it grows from the edge, the turning items with it. The words of the first mission hung on the upper edge in the same way |
+| 117 | 27 Dec | The players' own music is not slowed while somebody dies | **Fixed**: it follows the pitch the game gives its own sounds |
 | 116 | 27 Dec | Agent Smith's sedation in Flatline takes forever | **Built**: A, Start or Esc ends the talk, the injection, the call to Diana and waking him up (smith3, smithrev); "Skip cutscenes" does it by itself |
 | 115 | 27 Dec | Upgrades for items, without drawbacks | **Built**: thirteen new pieces of equipment, see README "Loadout" |
 | 114 | 27 Dec | More weapon upgrades that go up in steps | **Built**: eight kinds with three steps |

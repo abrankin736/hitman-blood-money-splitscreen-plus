@@ -628,15 +628,13 @@ static void LoadFrame() {
 static IDirect3DTexture9* Sign(int id) {  // a picture of pics.rc
     static std::map<int, IDirect3DTexture9*> had;
     static IDirect3DDevice9* of;
-    typedef HRESULT(WINAPI * Make)(IDirect3DDevice9*, const void*, UINT, IDirect3DTexture9**);
-    static Make make = (Make)GetProcAddress(GetModuleHandleA("d3dx9_27.dll"), "D3DXCreateTextureFromFileInMemory");
     if (of != g_ovDev) of = g_ovDev, had.clear();
     auto at = had.find(id);
     if (at != had.end()) return at->second;
-    IDirect3DTexture9* t = 0;
-    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(id), (LPCSTR)RT_RCDATA);
-    HGLOBAL m = r ? LoadResource(g_self, r) : 0;
-    if (!make || !m || FAILED(make(g_ovDev, LockResource(m), SizeofResource(g_self, r), &t))) t = 0, Log("no picture %d", id);
+    const std::vector<Pixels>* d = SignDots(id);
+    IDirect3DTexture9* t = d ? DotsTex(g_ovDev, *d) : 0;
+    if (!t) Log("no picture %d", id);
+    if (id >= 301 && id < 301 + 96) g_signDots[id - 301].made = t != 0;
     return had[id] = t;
 }
 

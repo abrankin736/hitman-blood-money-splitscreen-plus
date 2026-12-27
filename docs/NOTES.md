@@ -1374,7 +1374,25 @@ any menu: `gear1=16775168` (all thirteen, as a decimal number; written as FFF800
 that leaves the hand in any other way. `MineFrame` runs in the bomb's own turn (`bombs.h`). It goes off by the wire's own order
 (0x9B03EC); in a box or a pocket by the detonator's (0x9B03E0), which takes it out first. Trip wire: the original's code, only its switch
 0x9AF898 was never on. Saves: `MinesKeep`, `MinesBack`, found again by the place where it lies. Test: `gear1=117440512` (all three),
-step `mine KIND`. **Not run in the game yet.**
+step `mine KIND`. Runs: mine1 (clock 10 s: off after 10.0 s; eye: awake after 3 s, credited to player 2), wire: see below.
+
+### Pictures made ready ahead (`src/ahead.h`), the start of the sound (`src/soundstart.h`)
+
+- **Start of the game:** `ZSoundManager` in the PC program (0x4D3B60) makes hardware channels, then software channels (0x4D2C00, up to 64), until
+  Windows says no, and throws them away. 0x960E3C = how many; no other place reads it. Profile boot1: 60 % of the first 35 s in there. `hCountChannel`
+  makes one. `soundcount=1`: as before.
+- **Thread "ahead":** `Soon(work)` puts work in a line, `Ready`, `WaitFor` (moves it to the front, normal priority). Pictures are unpacked by Windows
+  itself (WIC). The game's thread only makes the texture (`DotsTex`).
+- Asked for: backgrounds and signs when a "premission" level begins to load (`PremissionAhead`), the briefing's when the pause menu opens; the letters
+  of our own lines as soon as there is a font, the larger letters of the menus at the start and for the size of the loadout pages at "premission".
+- Until letters are ready the game's own are shown. In the levels before a mission the backgrounds stay in memory, so opening a page again is free.
+- `hitchlog=1` writes down every frame longer than 60 ms.
+
+### Windows that hang on the screen's edge (`MenuHangs`, `src/actions.h`)
+
+Everything in a menu is enlarged around the middle of the screen. Two windows are not laid out from the middle: `InventoryMenu` (AlignV Bottom, 30) and
+`TrainingBriefing` (AlignV Top, 100). They are moved by (k-1) times half the height, so the edge stays. The ring of items in the inventory is a camera
+of its own that looks up by (height - 448) / 30 - 5 (PC 0x680AD3); it gets the height divided by k.
 
 ### Agent Smith can be skipped (`src/smith.h`, off: `skipsmith=0`)
 

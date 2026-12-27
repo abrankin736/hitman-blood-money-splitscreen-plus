@@ -26,6 +26,26 @@ static bool MenuUp() {
     return up;
 }
 
+// Two windows hang on the screen's edge instead of its middle: the inventory 30 dots above the lower one (menu/inventor.xml), the
+// words of the first mission 100 below the upper one (TrainingBriefing). Enlarged around the middle they left the picture (report
+// 118). -1: at the upper edge, 1: at the lower one
+static int MenuHangs() {
+    static LONG at = -1;
+    static int side;
+    if (at == g_frame) return side;
+    at = g_frame;
+    side = 0;
+    u8* g = GameData();
+    if (!g_mission || !MenuUp() || !g || !(*(unsigned short*)(*(u8**)(g + 0xA50) + 0x50) & 0x21)) return 0;
+    u8* m = *(u8**)(g + 0xA1C);
+    u8* xml = m && Readable(m, 8) ? *(u8**)(m + 4) : 0;
+    u8* top = xml ? ((u8 * (__fastcall*)(u8*, void*))0x565BB0)(xml, 0) : 0;  // GetTopWindow; its name is at +4
+    if (!top || !Readable(top, 32)) return 0;
+    if (!strcmp((char*)top + 4, "InventoryMenu")) side = 1;
+    if (!strcmp((char*)top + 4, "TrainingBriefing")) side = -1;
+    return side;
+}
+
 static constexpr struct {
     char obj;
     short at, n;

@@ -19,7 +19,7 @@ static void FindSaved(), LoadOver(), SaveBack(), MinesBack(int slot), TestDiffer
 static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), SheetFrame(int, int), GearItems(), GearFrame(),
     SmithFrame();
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
-static void GuardLine();
+static void GuardLine(), HitchFrame();
 static void WarnLine();
 static void PoolLine(const char* when);
 
@@ -68,6 +68,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     BriefFrame();
     WornFrame();
     Extra(X_SHEETS, SheetFrame);
+    HitchFrame();
     MemFrame();
     BundlesFrame();
     LeapFrame();

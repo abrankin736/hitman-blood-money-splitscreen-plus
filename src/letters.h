@@ -8,7 +8,9 @@ static IDirect3DDevice9* g_sharpDev;
 static const int DRAWN = 8;  // dots of ours for each dot of the game's
 static const u32 LETTERS[9] = { 0x18F59B85, 0xEF33AA15, 0x8B125935, 0x29D769C5, 0x0AD94585,
                                 0x89599585, 0x73A79375, 0x76A18735, 0x81EB3A85 };  // the game's pictures, by what is in them
-static std::map<u32, std::vector<u8>> g_drawn;  // ours, as long as something is made of them
+static std::map<u32, std::vector<u8>> g_drawn;  // ours, as long as something is made of them. Only for the thread of ahead.h
+
+static void AheadIdle() { g_drawn.clear(); }
 
 // one of the game's pictures of letters, dot by dot. 0: it cannot be read or is in colour
 static u32 LettersRead(IDirect3DTexture9* from, float (*a)[128]) {
@@ -44,35 +46,22 @@ static u32 LettersRead(IDirect3DTexture9* from, float (*a)[128]) {
 }
 
 // our picture for the game's with this sum: 1024x1024 dots, empty where a letter is not drawn. Empty list: there is none
-static const std::vector<u8>& LettersDrawn(u32 sum, IDirect3DTexture9* like) {
-    typedef HRESULT(WINAPI * Load)(IDirect3DSurface9*, const PALETTEENTRY*, const RECT*, const void*, UINT, const RECT*, DWORD,
-                                   D3DCOLOR, void*);
-    static Load load = (Load)GetProcAddress(GetModuleHandleA("d3dx9_27.dll"), "D3DXLoadSurfaceFromFileInMemory");
+static const std::vector<u8>& LettersDrawn(u32 sum) {
     auto was = g_drawn.find(sum);
     if (was != g_drawn.end()) return was->second;
     std::vector<u8>& to = g_drawn[sum];
-    const int N = 128 * DRAWN;
     for (int k = 0; k < 9; k++) {
-        if (LETTERS[k] != sum) continue;
-        HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(241 + k), (LPCSTR)RT_RCDATA);
-        HGLOBAL g = r ? LoadResource(g_self, r) : 0;
-        IDirect3DDevice9* dev = 0;
-        IDirect3DSurface9* mem = 0;
-        D3DLOCKED_RECT q;
-        like->GetDevice(&dev);
-        if (load && g && dev && SUCCEEDED(dev->CreateOffscreenPlainSurface(N, N, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &mem, 0)) &&
-            SUCCEEDED(load(mem, 0, 0, LockResource(g), SizeofResource(g_self, r), 0, 1, 0, 0)) &&
-            SUCCEEDED(mem->LockRect(&q, 0, D3DLOCK_READONLY))) {
-            to.resize(N * N);
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++) to[y * N + x] = ((u8*)q.pBits)[y * q.Pitch + x * 4 + 1];
-            mem->UnlockRect();
-        }
-        if (mem) mem->Release();
-        if (dev) dev->Release();
+        Pixels d;
+        if (LETTERS[k] != sum || !Unpack(241 + k, 0, 0, d) || d.w != 128 * DRAWN || d.h != 128 * DRAWN) continue;
+        to.resize(d.at.size());
+        for (size_t i = 0; i < to.size(); i++) to[i] = (u8)(d.at[i] >> 8);
     }
     return to;
 }
+
+struct LetterDots {
+    float v[128][128];
+};
 
 struct SheetBox {
     int x0, y0, x1, y1;
@@ -123,15 +112,19 @@ struct SharpCell {
 
 static SharpCell g_sharpAt[3][128], g_sharpTick;
 static int g_sharpX, g_sharpY, g_sharpTall;
-static bool g_sharpNew;
 
-static void SharpDrop() {
-    if (g_sharp) g_sharp->Release();
-    g_sharp = 0;
-    memset(g_sharpAt, 0, sizeof g_sharpAt);
-    memset(&g_sharpTick, 0, sizeof g_sharpTick);
-    g_sharpX = g_sharpY = g_sharpTall = 0;
-}
+struct SharpGlyph {  // one letter to be drawn: from which of the game's pictures, where in it, and where in ours
+    std::shared_ptr<LetterDots> of;
+    u32 sum;
+    SheetBox b;
+    int x, y;
+};
+
+static struct {
+    Later job;
+    std::vector<Pixels> all;
+    std::vector<SharpGlyph> list;
+} g_sharpJob;
 
 // a place for a cell of w x h dots
 static bool SharpRoom(int w, int h, int& x, int& y) {
@@ -144,39 +137,42 @@ static bool SharpRoom(int w, int h, int& x, int& y) {
 }
 
 // white: how much of the dot is the letter itself, whole: the letter or its shadow
-static void SharpPut(const D3DLOCKED_RECT& to, int x, int y, float white, float whole) {
-    u8* p = (u8*)to.pBits + y * to.Pitch + x * 4;
+static void SharpPut(Pixels& to, int x, int y, float white, float whole) {
+    u8* p = (u8*)&to.at[(size_t)y * to.w + x];
     whole = max(whole, white);
     p[0] = p[1] = p[2] = (u8)(whole > 0 ? white / whole * 255 + 0.5f : 255);
     p[3] = (u8)(whole * 255 + 0.5f);
 }
 
-static bool SharpMake(void* f, u32 ch, SharpCell& c, const D3DLOCKED_RECT& to) {
+// a letter gets its place; the game's picture of it is read once
+static bool SharpPlan(void* f, u32 ch, SharpCell& c) {
     const Glyph* g = GlyphOf(f, ch);
     void* texts = *(void**)(*(u8**)0x8ABA30 + 0x14);
     u8* tex = g ? (*(u8 * (__fastcall***)(void*, void*, u32, u32)) texts)[1](texts, 0, g->tex, 0) : 0;
     IDirect3DTexture9* d3 = tex ? *(IDirect3DTexture9**)(tex + 0x2C) : 0;
-    static float a[128][128];
-    static IDirect3DTexture9* of;
-    static u32 sum;
+    static std::map<void*, std::pair<u32, std::shared_ptr<LetterDots>>> read;
+    if (g_sharpJob.list.empty()) read.clear();
     if (!d3 || g->icon) return false;
-    if (of != d3 || g_drawn.empty()) of = d3, sum = LettersRead(d3, a);
+    auto at = read.find(d3);
+    if (at == read.end()) {
+        auto a = std::make_shared<LetterDots>();
+        const u32 sum = LettersRead(d3, a->v);
+        at = read.insert({ d3, { sum, a } }).first;
+    }
     const SheetBox b = { g->a[0], g->a[1], (u8)g->b[0], (u8)g->b[1] };
     const int cw = (b.x1 - b.x0 + 2 * SH_PAD) * SH_UP, chh = (b.y1 - b.y0 + 2 * SH_PAD) * SH_UP;
     int x0, y0;
-    if (!sum || b.x0 < 0 || b.y0 < 0 || b.x1 > 128 || b.y1 > 128 || b.x1 <= b.x0 || b.y1 <= b.y0 || !SharpRoom(cw, chh, x0, y0))
+    if (!at->second.first || b.x0 < 0 || b.y0 < 0 || b.x1 > 128 || b.y1 > 128 || b.x1 <= b.x0 || b.y1 <= b.y0 ||
+        !SharpRoom(cw, chh, x0, y0))
         return false;
-    LetterPut(a, LettersDrawn(sum, d3), b, SH_UP,
-              [&](int x, int y, float v) { SharpPut(to, x0 + SH_PAD * SH_UP + x, y0 + SH_PAD * SH_UP + y, v, v); });
+    g_sharpJob.list.push_back({ at->second.second, at->second.first, b, x0, y0 });
     c = { (float)x0 / SH_W, (float)y0 / SH_H, (float)(x0 + cw) / SH_W, (float)(y0 + chh) / SH_H, true };
     return true;
 }
 
 // the tick of a box, 17 x 17 as the game's, from its line
-static void SharpMakeTick(const D3DLOCKED_RECT& to) {
+static void SharpMakeTick(Pixels& to, int x0, int y0) {
     const int n = 20 * SH_UP;
-    int x0, y0;
-    if (!SharpRoom(n, n, x0, y0)) return;
     static const float L[][2] = { { 4.3f, 8.6f }, { 6.6f, 12.6f }, { 9.3f, 4.2f }, { 12.8f, 3.9f } };
     auto line = [&](float x, float y) {
         float best = 99;
@@ -193,34 +189,51 @@ static void SharpMakeTick(const D3DLOCKED_RECT& to) {
             const float sx = (x + 0.5f) / SH_UP, sy = (y + 0.5f) / SH_UP, white = line(sx, sy);
             SharpPut(to, x0 + x, y0 + y, white, max(white, line(sx - 1, sy - 1)));
         }
-    g_sharpTick = { (float)x0 / SH_W, (float)y0 / SH_H, (float)(x0 + n) / SH_W, (float)(y0 + n) / SH_H, true };
+}
+
+// everything of the game's is read here, the drawing itself is done in the thread of ahead.h
+static void SharpAsk() {
+    auto& q = g_sharpJob;
+    if (q.job || g_sharp || !OvFont(F_HEADER)) return;
+    memset(g_sharpAt, 0, sizeof g_sharpAt);
+    memset(&g_sharpTick, 0, sizeof g_sharpTick);
+    g_sharpX = g_sharpY = g_sharpTall = 0;
+    q.list.clear();
+    for (int font : { F_HEADER, F_MENU, F_TEXT })
+        for (u32 ch = 33; ch < 127 && OvFont(font); ch++) SharpPlan(OvFont(font), ch, g_sharpAt[font][ch]);
+    const int n = 20 * SH_UP;
+    int tx = -1, ty = -1;
+    if (SharpRoom(n, n, tx, ty))
+        g_sharpTick = { (float)tx / SH_W, (float)ty / SH_H, (float)(tx + n) / SH_W, (float)(ty + n) / SH_H, true };
+    q.job = Soon([&q, tx, ty] {
+        q.all.assign(1, {});
+        Pixels& to = q.all[0];
+        to.w = SH_W, to.h = SH_H;
+        to.at.assign((size_t)SH_W * SH_H, 0);
+        for (const SharpGlyph& g : q.list)
+            LetterPut(g.of->v, LettersDrawn(g.sum), g.b, SH_UP,
+                      [&](int x, int y, float v) { SharpPut(to, g.x + SH_PAD * SH_UP + x, g.y + SH_PAD * SH_UP + y, v, v); });
+        if (tx >= 0) SharpMakeTick(to, tx, ty);
+        q.all.push_back(Half(q.all[0]));
+        q.all.push_back(Half(q.all[1]));
+    });
 }
 
 static bool SharpReady() {
-    if (g_sharp && g_sharpDev == g_ovDev) return true;
     static int faults;
+    auto& q = g_sharpJob;
+    if (g_sharp && g_sharpDev == g_ovDev) return true;
+    if (g_sharp) g_sharp->Release(), g_sharp = 0;
     if (faults > 2) return false;
-    SharpDrop();
+    SharpAsk();
+    if (!Ready(q.job)) return false;  // the game's own until then
     g_sharpDev = g_ovDev;
-    D3DLOCKED_RECT q;
-    if (FAILED(g_ovDev->CreateTexture(SH_W, SH_H, 3, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &g_sharp, 0)) ||
-        FAILED(g_sharp->LockRect(0, &q, 0, 0))) {
-        faults++;
-        SharpDrop();
-        return false;
-    }
-    memset(q.pBits, 0, q.Pitch * SH_H);
-    int n = 0;
-    for (int font : { F_HEADER, F_MENU, F_TEXT })
-        for (u32 ch = 33; ch < 127 && OvFont(font); ch++) n += SharpMake(OvFont(font), ch, g_sharpAt[font][ch], q);
-    SharpMakeTick(q);
-    g_drawn.clear();
-    g_sharp->UnlockRect(0);
-    typedef HRESULT(WINAPI * Filter)(IDirect3DBaseTexture9*, const PALETTEENTRY*, UINT, DWORD);
-    if (Filter filter = (Filter)GetProcAddress(GetModuleHandleA("d3dx9_27.dll"), "D3DXFilterTexture"))
-        filter(g_sharp, 0, 0, (DWORD)-1);
-    Log("letters: %d sharp ones made, %d of %d lines used", n, g_sharpY + g_sharpTall, SH_H);
-    return true;
+    g_sharp = DotsTex(g_ovDev, q.all);
+    Log("letters: %d sharp ones made, %d of %d lines used", (int)q.list.size(), g_sharpY + g_sharpTall, SH_H);
+    q.job = 0;
+    q.all.clear(), q.list.clear();
+    if (!g_sharp) faults++;
+    return g_sharp != 0;
 }
 
 static int g_sharpUse = -1;
@@ -270,51 +283,85 @@ static int g_sheetUp;
 static std::map<u32, std::vector<SheetBox>> g_sheetBox;  // the game's sheet by number: where its letters are
 static LONG g_sheetNow = -9;  // the frame the list is of: between two levels it is worth nothing
 
-// one picture, enlarged. 0: something in colour, or it cannot be read
-static IDirect3DTexture9* SheetMake(IDirect3DTexture9* from, int up, const std::vector<SheetBox>& boxes, u32 id, u32& sum) {
-    const int N = 128;
-    static float a[N][N];
-    IDirect3DDevice9* dev = 0;
-    IDirect3DTexture9* big = 0;
-    D3DLOCKED_RECT to;
-    if (!(sum = LettersRead(from, a))) return 0;
+struct SheetFrom {  // one of the game's pictures of letters: its dots and where the letters are
+    std::shared_ptr<LetterDots> a;
+    std::vector<SheetBox> boxes;
+};
+
+struct SheetJob {
+    Later job;
+    Pixels d;
+    int drawn = 0, of = 0;
+};
+
+static std::map<u32, SheetFrom> g_sheetFrom;  // by its sum: the same in every level
+static std::map<std::pair<u32, int>, std::shared_ptr<SheetJob>> g_sheetJobs;
+
+// one picture is to be drawn up times larger, in the thread of ahead.h
+static void SheetAsk(u32 sum, int up) {
     for (auto& s : g_sheets)
-        if (s.sum == sum && s.up == up) return s.big;
-    from->GetDevice(&dev);
-    if (dev && SUCCEEDED(dev->CreateTexture(N * up, N * up, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &big, 0)) &&
-        SUCCEEDED(big->LockRect(0, &to, 0, 0))) {
-        for (int y = 0; y < N * up; y++)
-            for (int x = 0; x < N * up; x++) *(u32*)((u8*)to.pBits + y * to.Pitch + x * 4) = 0xFFFFFF;
-        const std::vector<u8>& ours = LettersDrawn(sum, from);
-        int drawn = 0;
-        for (const SheetBox& b : boxes) {
+        if (s.sum == sum && s.up == up) return;
+    auto& j = g_sheetJobs[{ sum, up }];
+    if (j) return;
+    j = std::make_shared<SheetJob>();
+    const SheetFrom from = g_sheetFrom[sum];
+    SheetJob* q = j.get();
+    j->job = Soon([q, from, sum, up] {
+        const int N = 128 * up;
+        q->d.w = q->d.h = N;
+        q->d.at.assign((size_t)N * N, 0xFFFFFF);
+        const std::vector<u8>& ours = LettersDrawn(sum);
+        q->of = (int)from.boxes.size();
+        for (const SheetBox& b : from.boxes) {
             const int w = (b.x1 - b.x0) * up, h = (b.y1 - b.y0) * up;
-            drawn += LetterPut(a, ours, b, up, [&](int x, int y, float v) {
+            q->drawn += LetterPut(from.a->v, ours, b, up, [&](int x, int y, float v) {
                 // The outermost line stays empty: the card mixes it with the letter next door
                 if (!x || !y || x == w - 1 || y == h - 1) return;
-                *(u32*)((u8*)to.pBits + (b.y0 * up + y) * to.Pitch + (b.x0 * up + x) * 4) =
-                    (u32)(v * 255 + 0.5f) << 24 | 0xFFFFFF;
+                q->d.at[(size_t)(b.y0 * up + y) * N + b.x0 * up + x] = (u32)(v * 255 + 0.5f) << 24 | 0xFFFFFF;
             });
         }
-        big->UnlockRect(0);
-        g_sheets.push_back({ sum, up, big });
-        Log("letters: picture %X (%08X) %d times larger, %d of %d letters are ours, %d kept", id, sum, up, drawn,
-            (int)boxes.size(), (int)g_sheets.size());
-    }
+    });
+}
+
+// ours, when it is ready
+static IDirect3DTexture9* SheetTake(u32 sum, int up, IDirect3DTexture9* like) {
+    for (auto& s : g_sheets)
+        if (s.sum == sum && s.up == up) return s.big;
+    SheetAsk(sum, up);
+    auto j = g_sheetJobs[{ sum, up }];
+    if (!Ready(j->job)) return 0;
+    std::vector<Pixels> one(1);
+    one[0] = std::move(j->d);
+    g_sheetJobs.erase({ sum, up });
+    IDirect3DDevice9* dev = 0;
+    like->GetDevice(&dev);
+    IDirect3DTexture9* big = DotsTex(dev, one);
     if (dev) dev->Release();
+    g_sheets.push_back({ sum, up, big });
+    Log("letters: picture %08X %d times larger, %d of %d letters are ours, %d kept", sum, up, j->drawn, j->of,
+        (int)g_sheets.size());
     return big;
+}
+
+// a page will need them this large soon
+static void SheetsAhead(int up) {
+    static bool on = Ini("sharpsheets", 1) && Ini("sharpletters", 1);
+    if (!on || up < 2) return;
+    for (auto& f : g_sheetFrom) SheetAsk(f.first, up);
 }
 
 // once a frame: which sheets the fonts have now
 static void SheetFrame(int, int) {
     static bool on = Ini("sharpsheets", 1) && Ini("sharpletters", 1);
     static std::set<u32> ids;
+    static std::map<void*, u32> sums;  // of this level's pictures
     static void* of[3];
     static LONG level = -1;
     const float s = MenuUp() ? UiScale() : HudScale();
     const int up = s < 1.05f ? 0 : min(6, (int)ceilf(s));
     void* f[3] = { OvFont(F_HEADER), OvFont(F_MENU), OvFont(F_TEXT) };
-    if (!on || !up || !f[0]) {
+    if (f[0] && Ini("sharpletters", 1)) SharpAsk();
+    if (!on || !f[0]) {
         g_sheetOf.clear();
         ids.clear();
         return;
@@ -324,6 +371,7 @@ static void SheetFrame(int, int) {
         memcpy(of, f, sizeof f);
         ids.clear();
         g_sheetBox.clear();
+        sums.clear();
         static bool log = Ini("letterlog", 0);  // the boxes, for drawing letters into them (art/letters.py)
         for (int k = 0; k < 3; k++)
             for (u32 ch = 33; f[k] && ch < 0x2600; ch++) {  // beyond that the fonts have nothing the game writes
@@ -340,23 +388,28 @@ static void SheetFrame(int, int) {
     }
     if (up != g_sheetUp) g_sheetOf.clear(), g_sheetUp = up;
     std::map<void*, std::pair<u32, IDirect3DTexture9*>> now;
-    int made = 0;  // one a frame, so nothing stutters
     void* texts = *(void**)(*(u8**)0x8ABA30 + 0x14);
     for (u32 id : ids) {
         u8* t = (*(u8 * (__fastcall***)(void*, void*, u32, u32)) texts)[1](texts, 0, id, 0);
         IDirect3DTexture9* d3 = t ? *(IDirect3DTexture9**)(t + 0x2C) : 0;
         if (!d3) continue;
         auto was = g_sheetOf.find(d3);
-        if (was != g_sheetOf.end()) {
-            now.insert(*was);
-            continue;
-        }
-        if (made++) continue;
         u32 sum = 0;
-        IDirect3DTexture9* big = SheetMake(d3, up, g_sheetBox[id], id, sum);
-        now[d3] = { sum, big };
+        if (was != g_sheetOf.end()) {
+            if (was->second.second || !was->second.first || !up) {
+                now.insert(*was);
+                continue;
+            }
+            sum = was->second.first;
+        } else if (sums.count(d3)) {
+            sum = sums[d3];
+        } else {
+            auto a = std::make_shared<LetterDots>();
+            sum = sums[d3] = LettersRead(d3, a->v);
+            if (sum && !g_sheetFrom.count(sum)) g_sheetFrom[sum] = { a, g_sheetBox[id] };
+        }
+        now[d3] = { sum, sum && up ? SheetTake(sum, up, d3) : 0 };
     }
-    if (!made) g_drawn.clear();
     g_sheetOf.swap(now);
     g_sheetNow = g_frame;
 }

@@ -107,6 +107,7 @@ static bool SdlHas(WORD vid, WORD pid) {
 }
 
 static void SdlTest();
+static u8* Gui();
 
 static void SdlRead(DWORD t) {
     // SDL_GamepadButton: by place on the pad, so a Nintendo B is the A here
@@ -197,9 +198,46 @@ static bool __cdecl SdlFelt(void* p, unsigned short l, unsigned short r) {
     return true;
 }
 
+// sdltest=5: one player, one pad. In the main menu it goes one line down every 2 s; in the mission it walks (3 to 6), opens the
+// pause menu (8), goes down twice, leaves with B (13), opens the inventory (15 to 18) and walks again (20)
+static void SdlAlone() {
+    static void* j;
+    static DWORD from;
+    if (!from) from = GetTickCount();
+    if (!j) {
+        SdlDesc d = {};
+        d.version = sizeof d;
+        d.type = 1, d.vendor = 0x1234, d.product = 0x101, d.axes = 6, d.buttons = 15, d.name = "Pretend pad one";
+        d.fn[2] = (void*)SdlFelt;
+        const u32 id = SDL.AttachVirtualJoystick(&d);
+        j = id ? SDL.OpenJoystick(id) : 0;
+        Log("sdltest: the only pad plugged in: %s", j ? "good" : SDL.GetError());
+        if (!j) return;
+        for (int k = 4; k < 6; k++) SDL.SetJoystickVirtualAxis(j, k, -32768);
+    }
+    const bool play = g_mission && g_n == 1;
+    const float t = (GetTickCount() - (play ? g_botStart : from)) / 1000.0f;
+    auto at = [&](float a, float l) { return play && t > a && t < a + l; };
+    const bool down = play ? at(10, .15f) || at(11, .15f) : t > 8 && fmodf(t, 2) < .15f;
+    const int walk = at(3, 3) || at(20, 3) ? -32767 : 0;
+    SDL.SetJoystickVirtualButton(j, 6, at(8, .15f));
+    SDL.SetJoystickVirtualButton(j, 1, at(13, .15f));
+    SDL.SetJoystickVirtualButton(j, 9, at(15, 3));
+    SDL.SetJoystickVirtualButton(j, 12, down);
+    SDL.SetJoystickVirtualAxis(j, 1, walk);
+    static float said = 0;
+    if (play && t > said + 1) {
+        float x[3];
+        WorldPos(P[1].geom, x);
+        Log("sdltest: %.0f s, player 1 at %.0f %.0f %.0f, menus %X", said = t, x[0], x[1], x[2],
+            *(unsigned short*)(Gui() + 0x50));
+    }
+}
+
 static void SdlTest() {
     static int on = Ini("sdltest", 0);
-    if (!on || g_n < g_want) return;
+    if (on == 5) SdlAlone();
+    if (!on || on == 5 || g_n < g_want) return;
     float t = (GetTickCount() - g_botStart) / 1000.0f;
 
     static struct {
