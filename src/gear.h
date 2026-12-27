@@ -195,17 +195,22 @@ struct Heard {  // guide: CEVENTINFO
 };
 
 typedef void(__fastcall* Sound_t)(u8*, void*, void*);
+static bool QuietAny(), TooQuiet(const Heard* h);  // ammo.h
 static Sound_t oSound;
 
 static void __fastcall hSound(u8* t, void* e, void* list) {
-    if (!list || *HEAR[0] <= 6) return oSound(t, e, list);
+    if (!list || (*HEAR[0] <= 6 && !QuietAny())) return oSound(t, e, list);
     typedef void(__fastcall * Init_t)(void*, void*, int*);
     typedef Heard*(__fastcall * Next_t)(void*, void*, int*);
-    int run[8] = {}, n = 0;
+    int run[8] = {}, n = 0, what[16];
     Heard* out[16];
     ((Init_t)(*(void***)list)[0x50 / 4])(list, 0, run);
     for (Heard* h = ((Next_t)(*(void***)list)[0x68 / 4])(list, 0, run); h && n < 16;
          h = ((Next_t)(*(void***)list)[0x68 / 4])(list, 0, run)) {
+        if (TooQuiet(h)) {
+            what[n] = h->what, h->what = 0, out[n++] = h;
+            continue;
+        }
         if (h->what != 17) continue;
         int who = 0;
         void* g = h->whose ? GeomOf(h->whose) : 0;
@@ -215,10 +220,10 @@ static void __fastcall hSound(u8* t, void* e, void* list) {
         static int said;
         if (far_ > 6 && said++ < 60)
             Log("hearing: a thing of player %d from %.1f m%s", who, far_, GearHas(who, OG_COIN) ? "" : ", left out");
-        if (far_ > 6 && !GearHas(who, OG_COIN)) h->what = 0, out[n++] = h;
+        if (far_ > 6 && !GearHas(who, OG_COIN)) what[n] = 17, h->what = 0, out[n++] = h;
     }
     oSound(t, e, list);
-    for (int k = 0; k < n; k++) out[k]->what = 17;
+    for (int k = 0; k < n; k++) out[k]->what = what[k];
 }
 
 static void GearFrame() {  // once a frame

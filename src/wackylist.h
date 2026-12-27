@@ -46,6 +46,7 @@ enum {
     W_RAMPAGE,
     W_ARMED,
     W_XRAY,
+    W_DRILL,
     W_N
 };
 
@@ -96,6 +97,7 @@ static const struct {
                  { "Low gravity", "Bodies and thrown things float", 335 },
                  { "Rampage rounds", "The one you hit shoots at everybody", 335 },
                  { "Everybody armed", "Civilians shoot back", 335 },
-                 { "X-ray scope", "See everybody through walls", 335 } };
+                 { "X-ray scope", "See everybody through walls", 335 },
+                 { "Drill rounds", "Bullets go through walls", 359 } };
 
 static bool WackyHas(int i, int k);  // wacky.h

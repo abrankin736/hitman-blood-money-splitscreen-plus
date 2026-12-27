@@ -137,6 +137,7 @@ static void LoadParts(int k) {  // guide: ZWeaponUpgrade::Setup
             list.push_back(p);
         }
     for (int q = 0; q < PLUSES; q++) {
+        if (!(PLUS[q].guns >> k & 1)) continue;
         LoadPart p = { LOAD_PLUS + q, 1 };
         strcpy_s(p.name, PLUS[q].name);
         list.push_back(p);
@@ -381,7 +382,7 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
         u32* f = LoadPlus(g_pack[i], type);
         s.has = PlusStep(g_plusHas[LoadOwn(type)], k), s.fit = f ? PlusStep(*f, k) : 0;
         s.bought = s.has > 0, s.on = s.fit > 0;
-        s.open = LoadOpen(s.has + 1), s.cost = s.has < 3 ? LoadPrice(s.has + 1) : 0;
+        s.open = LoadOpen(s.has + 1), s.cost = s.has < PLUS[k].steps ? LoadPrice(PLUS[k].steps == 1 ? 3 : s.has + 1) : 0;
         return s;
     }
     const u64 has = LoadBought(type);
@@ -402,10 +403,10 @@ static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
     u32* f = LoadPlus(g_pack[i], type);
     if (!f) return;
     int to = s.fit + by;
-    if (!by) to = s.fit < s.has ? s.has : s.has < 3 ? s.has + 1 : 0;
+    if (!by) to = s.fit < s.has ? s.has : s.has < PLUS[k].steps ? s.has + 1 : 0;
     if (to < 0) return;
     if (to > s.has) {
-        if (s.has == 3) return;
+        if (s.has >= PLUS[k].steps) return;
         if (!s.open || s.cost > Account()) return MenuSound(13);
         if (!c.ask || by) {
             c.ask = true;
@@ -781,8 +782,8 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         const float right = plus ? 34 : !dim ? 26 : narrow ? 6 : 12 + OvWidth(F_MENU, price, 0.6f);
         a.put(x0 + 25, y + 14, p.name, 0.66f, col, 0, wide - 25 - right);
         if (plus)  // three squares: fitted, bought, still to be bought
-            for (int k = 0; k < 3; k++) {
-                const float x = x1 - 31 + k * 8.5f;
+            for (int k = 0, many = PLUS[p.up - LOAD_PLUS].steps; k < many; k++) {
+                const float x = x1 - 31 + (3 - many + k) * 8.5f;
                 const D3DCOLOR q = k < s.fit ? 0xFFF0C846 : k < s.has ? C_WHITE : 0xFF55595D;
                 LoadBorder(a, x, y + 7, x + 6.5f, y + 13.5f, q, 0.8f);
                 if (k < s.fit) a.box(x + 1.6f, y + 8.6f, x + 4.9f, y + 11.9f, q);
@@ -799,7 +800,10 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         if (c.ask)
             sprintf_s(buf, size, "Again: buy for %s", price), say = buf;
         else if (plus)
-            say = s.has == 3 ? 0 : !s.open ? "Next step comes later" : s.cost > Account() ? "Not enough money" : 0;
+            say = s.has >= PLUS[p.up - LOAD_PLUS].steps ? 0
+                  : !s.open                             ? "Next step comes later"
+                  : s.cost > Account()                  ? "Not enough money"
+                                                        : 0;
         else if (dim)
             say = !type && p.needs && !(LoadGear() & (u32)p.needs) ? p.info[1]
                   : !s.open                                        ? "Comes with later missions"
@@ -822,9 +826,12 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
             char now[60], next[100];
             sprintf_s(now, q.does, q.pct[max(0, s.fit - 1)]);
             if (s.fit) tell(now, 0xFFD2D6DA);
-            for (int k = s.fit; k < 3; k++) {
+            for (int k = s.fit; k < q.steps; k++) {
                 sprintf_s(now, q.does, q.pct[k]);
-                sprintf_s(next, k == s.has ? "Step %d: %s, %s" : "Step %d: %s", k + 1, now, s.open ? price : "later");
+                if (q.steps == 1)
+                    sprintf_s(next, k == s.has ? "%s, %s" : "%s", now, s.open ? price : "later");
+                else
+                    sprintf_s(next, k == s.has ? "Step %d: %s, %s" : "Step %d: %s", k + 1, now, s.open ? price : "later");
                 tell(next, k < s.has ? 0xFFD2D6DA : k == s.has ? 0xFFF0C846 : LC_DIM);
             }
             continue;
@@ -895,7 +902,8 @@ static void LoadText(int W, int H) {
         const LoadState s = LoadLook(g.mine, type, (*list)[c.row]);
         open = !s.bought ? "Buy" : s.on ? "Take off" : "Fit";
         if (!type && s.bought) open = s.on ? "Leave at home" : "Take along";
-        if ((*list)[c.row].up >= LOAD_PLUS) open = s.fit < s.has ? "Fit" : s.has < 3 ? "Buy" : "Take off";
+        if ((*list)[c.row].up >= LOAD_PLUS)
+            open = s.fit < s.has ? "Fit" : s.has < PLUS[(*list)[c.row].up - LOAD_PLUS].steps ? "Buy" : "Take off";
     } else if (n)
         open = type ? "Upgrades" : "Equipment";
 

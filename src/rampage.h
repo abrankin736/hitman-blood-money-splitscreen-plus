@@ -207,3 +207,10 @@ static void RageTurn() {  // once a frame
 }
 
 static void RageForget() { memset(g_rager, 0, sizeof g_rager); }
+
+static void RageHit(u8* g, u32 by) {  // hits.h: somebody's bullet, no player's
+    u8* const from = by ? GeomOf(by) : 0;
+    Rager* const r = from ? RagerOf(from) : 0;
+    static int said;
+    if (r && said++ < 80) Log("rampage: %p hits %p", from, g);
+}

@@ -298,7 +298,7 @@ static void BigHead(u8* geom) {
     }
 }
 
-static void WackyTurn(), WackyHitsForget();  // wackyhits.h
+static void WackyTurn(), WackyHitsForget(), AmmoForget();  // wackyhits.h, ammo.h
 
 static void WackyFrame() {
     WackyTurn();
@@ -308,15 +308,17 @@ static void WackyFrame() {
 
 static void WackyForget() {
     WackyHitsForget();
+    AmmoForget();
     memset(g_flight, 0, sizeof g_flight);
     memset(g_ownHead, 0, sizeof g_ownHead);
     g_coinsMade = g_ownHeads = 0;
     g_bigHeads = g_tiny = false;
 }
 
-static void XrayText(int W, int H);  // xray.h
+static void XrayText(int W, int H), AmmoText(int W, int H);  // xray.h, ammo.h
 
 static void WackyText(int W, int H) {  // what he drew, for the first seconds
+    AmmoText(W, H);
     XrayText(W, H);
     if (!Opt(O_WSURPRISE) || Paused() || GetTickCount() - g_botStart > 10000) return;
     const float s = OvScale(H);
@@ -332,10 +334,11 @@ static void WackyText(int W, int H) {  // what he drew, for the first seconds
     }
 }
 
-static void WackyHitsHook();  // wackyhits.h
+static void WackyHitsHook(), AmmoHook();  // wackyhits.h, ammo.h
 
 static void WackyHook() {
     WackyHitsHook();
+    AmmoHook();
     if (*(u32*)0x796384 == 0x642FF0)
         oPushTurn = (PushTurn_t)PatchSlot((void**)0x796384, hPushTurn);
     else

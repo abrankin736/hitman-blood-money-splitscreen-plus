@@ -270,7 +270,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Hair trigger | every gun you hold fires three times as fast |
 | Decoy rounds | where a bullet goes into a wall, people come to look. The shot itself is as loud as ever |
 | Gun roulette | every kill with a gun brings you another small gun |
-| X-ray scope | through a scope you see everybody's bones, behind walls too; armed people are orange |
+| Drill rounds | bullets go through walls, doors and people |
 | Rampage rounds | whoever you hit gets a gun and shoots at everybody near, you too, until they are killed; with nobody in sight for 10 seconds they pass out |
 | ***Mines*** | |
 | Black hole mine | with a mine in hand, Reload chooses it. It pulls everybody in for 4 seconds, then explodes |
@@ -303,6 +303,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Tiny 47s | all players are half as tall |
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |
 | Low gravity | dead bodies and thrown things float down slowly |
+| X-ray scope | through a scope you see everybody's bones, behind walls too; armed people are orange |
 | Everybody armed | civilians who see you do something bad shoot at you instead of running away |
 
 ## What the team shares

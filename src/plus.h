@@ -1,4 +1,5 @@
-// Upgrades of our own for 47's five weapons, in three steps each (wishes of the owner, 27 December). They are numbers only: the
+// Upgrades of our own for 47's five weapons, in three steps each (wishes of the owner, 27 December). The first eight are numbers
+// only: the
 // original's parts change the same values (guide: ZHM3WeaponUpgradeProperty), and every player's weapon has a set of its own
 // (arms.h). Step k of a kind opens and costs like a part of the original's step k + 1.
 // What is bought is shared like the original's parts, but the profile has no room for it: it stands in upgrades.txt, one line per
@@ -7,7 +8,7 @@
 // Which steps are fitted is each player's own choice (Pack, packs.h).
 static const struct PlusKind {
     const char *name, *does;
-    int sign, pct[3];
+    int sign, pct[3], steps = 3, guns = 31;  // guns: pistol 1, sniper rifle 2, submachine gun 4, assault rifle 8, shotgun 16
 } PLUS[] = { { "Recoil spring", "%d %% less recoil", 357, { 20, 40, 60 } },
              { "Match barrel", "%d %% more precise", 358, { 15, 30, 50 } },
              { "Stronger rounds", "%d %% more damage", 359, { 10, 20, 35 } },
@@ -15,11 +16,22 @@ static const struct PlusKind {
              { "Long barrel", "%d %% more range", 361, { 15, 30, 50 } },
              { "Bigger magazine", "%d %% more rounds", 362, { 25, 50, 100 } },
              { "Faster trigger", "%d %% faster fire", 363, { 10, 20, 35 } },
-             { "Quick hands", "%d %% faster reload", 364, { 15, 30, 50 } } };
+             { "Quick hands", "%d %% faster reload", 364, { 15, 30, 50 } },
+             { "Piercing rounds", "Go through %d more people or doors", 359, { 1, 2, 4 } },
+             { "Hollow points", "Arms and legs count %d %% of a body hit", 359, { 60, 80, 100 } },
+             { "Tight choke", "%d %% tighter spread", 358, { 20, 40, 60 }, 3, 16 },
+             { "Subsonic rounds", "Heard %d %% less far", 359, { 20, 35, 50 } },
+             { "Marking rounds", "Shows who was hit for %d seconds", 359, { 30, 60, 120 } },
+             { "Tranquilliser rounds", "Put people to sleep, nobody dies", 367, { 1 }, 1 },
+             { "Folding stock", "Fits under the suit like a pistol", 369, { 1 }, 1, 8 | 16 },
+             { "Night-vision scope", "See in the dark through the scope", 335, { 1 }, 1, 2 | 8 } };
 
 static const int PLUSES = sizeof PLUS / sizeof *PLUS;
 
-enum { PLUS_RECOIL, PLUS_AIM, PLUS_HARD, PLUS_HEAVY, PLUS_FAR, PLUS_MAGAZINE, PLUS_FAST, PLUS_HANDS };
+enum {
+    PLUS_RECOIL, PLUS_AIM, PLUS_HARD, PLUS_HEAVY, PLUS_FAR, PLUS_MAGAZINE, PLUS_FAST, PLUS_HANDS, PLUS_PIERCE, PLUS_HOLLOW,
+    PLUS_CHOKE, PLUS_QUIET, PLUS_MARK, PLUS_TRANQ, PLUS_FOLD, PLUS_NIGHT
+};
 
 static const int LOAD_OWN[5] = { 2, 4, 5, 6, 7 };  // 47's own weapons
 
@@ -100,12 +112,12 @@ static void PlusApply(u8* t, u8* am, int type, u32 want) {
     const int own = LoadOwn(type);
     const u32 steps = PlusMay(want, own);
     if (!steps) return;
-    float by[8] = {};
+    float by[PLUSES] = {};
     for (int k = 0; k < PLUSES; k++)
         if (int s = PlusStep(steps, k)) by[k] = PLUS[k].pct[s - 1] / 100.0f;
     auto mul = [&](u8* p, float f) { *(float*)p *= f; };
     mul(t + 0x16C, 1 - by[PLUS_RECOIL]), mul(t + 0x170, 1 - by[PLUS_RECOIL]);
-    mul(t + 0xC8, 1 - by[PLUS_AIM]);
+    mul(t + 0xC8, (1 - by[PLUS_AIM]) * (1 - by[PLUS_CHOKE]));
     mul(t + 0xD8, 1 + by[PLUS_HEAVY]);
     mul(t + 0xCC, 1 + by[PLUS_FAR]), mul(t + 0xD0, 1 + by[PLUS_FAR]);
     mul(t + 0xDC, 1 / (1 + by[PLUS_FAST]));

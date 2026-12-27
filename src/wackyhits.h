@@ -505,15 +505,6 @@ static void LowGravity() {  // guide: g_lGravity, particle.cpp; for bodies and t
     if (g == (low ? 1500 : 300)) g = low ? 300 : 1500;
 }
 
-// Bottomless pockets: whether a weapon can be put away is one number of its pattern (guide: ZItemTemplate::GetItemSize, +0x50, 1
-// =
-// large). It is asked while his own code runs; the answer is for him only.
-static int __fastcall hSize(u8* t, void* e) {
-    const int size = *(int*)(t + 0x50);
-    if (size != 1 || g_acting) return size;
-    return WackyHas(IndexOf(Current().ptr), W_POCKETS) ? 0 : 1;
-}
-
 static bool g_livedOn[MAXP + 1];
 
 static bool SecondLife(int i, u8* h, float hurt) {  // gear.h: this would be the end of him
@@ -580,13 +571,6 @@ static void WackyHitsHook() {
         oFromBundle = (Clothes_t)PatchSlot((void**)FROM_BUNDLE, hFromBundle);
     } else
         Log("wacky: clothes are changed in another way");
-    for (u32 table : { 0x798F54, 0x79993C }) {  // the patterns of weapons
-        void** s = (void**)(table + 0x284);
-        if ((u32)*s == 0x50DC70)
-            PatchSlot(s, hSize);
-        else
-            Log("wacky: the size of a weapon is asked in another way");
-    }
 }
 
 static void WackyTurn() {  // once a frame

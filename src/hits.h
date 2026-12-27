@@ -81,17 +81,27 @@ static int TypeOf(void* item);  // inv.h
 static bool WackyBefore(int i, u8* g, void* info);  // wackyhits.h
 static void WackyHit(int i, u8* g, void* info);
 static bool GhostNow(int i), ZombieDart(u8* g, u32* v);
+static int g_hitBy;  // ammo.h
+static void AmmoHit(int i, u8* g), RageHit(u8* g, u32 by);
 
 static void __fastcall hHit(u8* t, void* e, void* info) {
     HitLine(t, info);
     FallFrom(t);
     int i = info ? ByRef(((u32*)info)[3]) : 0;
+    if (!i && info) RageHit(t, ((u32*)info)[3]);
     if (i && WackyBefore(i, t, info)) return;
+
+    struct By {
+        By(int i) { g_hitBy = i; }
+
+        ~By() { g_hitBy = 0; }
+    } by(i);
+
     if (!i || g_n < 2) {
         oHit(t, e, info);
         static int alone;
         if (i && alone++ < 60) Log("player %d hits %p", i, t);
-        if (i) WackyHit(i, t, info);
+        if (i) WackyHit(i, t, info), AmmoHit(i, t);
         return;
     }
     u8* gun = GeomOf(((u32*)info)[2]);
@@ -106,6 +116,7 @@ static void __fastcall hHit(u8* t, void* e, void* info) {
     static int said;
     if (said++ < 60) Log("player %d hits %p", i, t);
     WackyHit(i, t, info);
+    AmmoHit(i, t);
 }
 
 // An explosion names itself as the one who did it (guide: ZHM3ItemBomb::ProjectileHitEvent, CExplosionController), so these kills

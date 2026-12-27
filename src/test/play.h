@@ -1011,11 +1011,16 @@ static void Play() {
         }
         float w[3];
         const char* name = c > 1 ? a[1] : "";
-        bool person = !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") || !strcmp(v, "reach") ||
-                      !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") || !strcmp(v, "deal");
+        bool person = !strcmp(v, "rage") || !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") ||
+                      !strcmp(v, "reach") || !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") ||
+                      !strcmp(v, "deal");
         u8* g = Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
+            continue;
+        }
+        if (!strcmp(v, "rage")) {
+            Log("play: '%s' %s", GeomName(g), Rage(g, who, 0, 1e9f) ? "goes on a rampage" : "does not");
             continue;
         }
         if (!strcmp(v, "die")) {

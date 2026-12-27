@@ -1,0 +1,225 @@
+// Upgrades of our own that change what a weapon does (plus.h has the list; wishes of the owner, 27 December). They hang on the
+// original's own rules wherever it has some:
+//   piercing        every bullet asks what it hits whether it goes on (guide: ZProjectile::FrameUpdate, SHM3ProjectilePenetrate;
+//       PC
+//                   0x540329): magnum rounds go through one person or door, armour-piercing ones through two, all others stop
+//   hollow points   what a hit on an arm or a leg counts (guide: GetDamageMultForBone, PC 0x51CB40)
+//   tranquilliser   the original's own kind of ammunition, eDamageType 1, there for an air rifle (PC 0x63D0B5)
+//   subsonic        how far people hear a shot (guide: HM3AudioEvents)
+//   marking, night-vision scope, folding stock: ours. A weapon is large or small by one number (ZItemTemplate::GetItemSize).
+// g_hitBy (hits.h): the player whose bullet is being dealt with
+static int StepOf(int i, u8* item, int k) {  // the step of a kind on this weapon of his
+    static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
+    if (i < 1 || i > MAXP || !item) return 0;
+    if (test[i] >> k & 1) return PLUS[k].steps;
+    if (!g_armsOn || !IsKind(item, 0x771B64 + 0x38)) return 0;
+    Arm* a = ArmOf((*(u8 * (__fastcall***)(void*, void*)) item)[0x274 / 4](item, 0));
+    if (!a) return 0;
+    const int set = g_armWho[i][a - g_arm];
+    if (set < 0 || set > MAXP || !a->set[set].on) return 0;
+    return PlusStep(PlusMay(a->set[set].plus, LoadOwn(a->type)), k);
+}
+
+static int HandStep(int i, int k) { return i >= 1 && i <= g_n ? StepOf(i, (u8*)InHand(i), k) : 0; }
+
+// ---- piercing
+struct Pierce {  // guide: SHM3ProjectilePenetrate
+    void* pattern;
+    u8* bullet;
+    bool on;
+    int hits;
+    u8* weapon;
+};
+
+static void __cdecl PierceAsk(u8* bullet, Pierce* p) {
+    if (p->on || !p->weapon || !Readable(p->weapon, 0x100)) return;
+    const int i = IndexOf(ItemOwner(p->weapon));
+    if (i < 1) return;
+    if (WackyHas(i, W_DRILL)) {
+        p->on = p->hits < 14;
+        return;
+    }
+    const int step = StepOf(i, p->weapon, PLUS_PIERCE);
+    if (!step || p->hits > PLUS[PLUS_PIERCE].pct[step - 1]) return;
+    u8* const hit = GeomOf(*(u32*)(*(u8**)(bullet + 0x54) + 0x3C));
+    if (!hit) return;
+    const bool door = ((void*(__fastcall*)(void*, void*, void*))0x53E2C0)(bullet, 0, hit) != 0;
+    if (!door && *(u32*)hit != 0x795334 && !IndexOf(hit)) return;  // a wall is a wall
+    p->on = true;
+    static int said;
+    if (said++ < 60) Log("ammo: a bullet of player %d goes through %s, hit %d", i, door ? "a door" : "somebody", p->hits);
+}
+
+static __declspec(naked) void hPierce() {
+    __asm {
+        lea eax, [esp + 0x28]
+        push eax
+        push esi
+        call PierceAsk
+        add esp, 8
+        mov eax, [esp + 0x34]
+        mov [esi + 0x7C], eax
+        ret
+    }
+}
+
+// ---- hollow points, tranquilliser
+static float __fastcall hBoneMult(void* t, void* e, int part) {
+    const float is = ((float(__fastcall*)(void*, void*, int))0x51CB40)(t, 0, part);
+    const int step = g_hitBy ? HandStep(g_hitBy, PLUS_HOLLOW) : 0;
+    return step ? max(is, PLUS[PLUS_HOLLOW].pct[step - 1] / 100.0f) : is;
+}
+
+static int __fastcall AmmoKind(u8* ammo, void* e) {
+    const int is = (*(int(__fastcall***)(void*, void*))ammo)[0x2C0 / 4](ammo, 0);
+    return g_hitBy && HandStep(g_hitBy, PLUS_TRANQ) ? 1 : is;
+}
+
+// ---- subsonic: people farther away than this do not hear his shot (gear.h, hSound)
+static bool QuietAny() {
+    static DWORD at;
+    static bool any;
+    if (GetTickCount() - at < 200) return any;
+    at = GetTickCount(), any = false;
+    for (int i = 1; i <= g_n; i++) any |= HandStep(i, PLUS_QUIET) != 0;
+    return any;
+}
+
+static bool TooQuiet(const Heard* h) {
+    if (h->what != 1 && h->what != 2 && h->what != 3 && h->what != 21) return false;
+    int i = h->whose ? ByRef(h->whose) : 0;
+    if (!i && h->from) i = ByRef(h->from);
+    if (!i && g_loudAt && GetTickCount() - g_loudAt < 200) i = g_loud;
+    const int step = i ? HandStep(i, PLUS_QUIET) : 0;
+    if (!step) return false;
+    const float range = *(float*)(0x804FF8 + 20 * h->what + 8), far_ = h->far_ > 100 ? h->far_ / 100 : h->far_;
+    const bool is = far_ > range * (1 - PLUS[PLUS_QUIET].pct[step - 1] / 100.0f);
+    static int said;
+    if (said++ < 60) Log("hearing: shot %d of player %d from %.1f of %.1f m%s", h->what, i, far_, range, is ? ", left out" : "");
+    return is;
+}
+
+// ---- marking
+static struct Mark {
+    u8* who;
+    int by;
+    float until;
+} g_marked[24];
+
+static void AmmoHit(int i, u8* g) {  // hits.h, after the hit
+    const int step = HandStep(i, PLUS_MARK);
+    if (!step || !Human(g)) return;
+    Mark* m = 0;
+    for (auto& q : g_marked)
+        if (q.who == g) m = &q;
+    for (auto& q : g_marked)
+        if (!m && !q.who) m = &q;
+    if (!m) return;
+    if (m->who != g) Log("ammo: player %d marks %p", i, g);
+    *m = { g, i, GameSeconds() + PLUS[PLUS_MARK].pct[step - 1] };
+}
+
+static void MarkText(int W, int H) {
+    const float now = GameSeconds(), s = OvScale(H);
+    for (auto& m : g_marked) {
+        if (!m.who) continue;
+        if (now > m.until || !Human(m.who)) {
+            m.who = 0;
+            continue;
+        }
+        float p[3];
+        WorldPos(m.who, p);
+        for (int v = 1; v <= g_n; v++) {
+            if (Gone(v) || Watching(v) || HasMap(v)) continue;
+            const RECT r = PartOf(v, W, H);
+            const float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top), *c = CamXf(v);
+            float d[3], f, rt, up, nx, ny;
+            for (int k = 0; k < 3; k++) d[k] = p[k] - c[9 + k] + (k == 1 ? 205 : 0);
+            FromCamera(v, d, f, rt, up);
+            if (f < 1) continue;
+            Spot(v, f, rt, up, w, h, nx, ny);
+            if (fabsf(nx) > 0.98f || fabsf(ny) > 0.98f) continue;
+            const float x = r.left + w / 2 + nx * w / 2, y = r.top + h / 2 - ny * h / 2;
+            OvTex(0);
+            for (int k = 0; k < 2; k++) {
+                const float z = (k ? 6 : 8.5f) * s;
+                const D3DCOLOR col = k ? ColourOf(m.by) | 0xFF000000 : 0xD0000000;
+                const float t[3][2] = { { x - z, y - z }, { x + z, y - z }, { x, y + z * 0.8f } };
+                for (auto& q : t) g_vert.push_back({ q[0] - 0.5f, q[1] - 0.5f, 0, 1, col, 0, 0 });
+            }
+        }
+    }
+}
+
+// ---- night vision: what the scope shows is four times as bright, and green
+static void NightText(int W, int H) {
+    static bool was[MAXP + 1];
+    for (int v = 1; v <= g_n; v++) {
+        const bool on = !Gone(v) && !Watching(v) && !HasMap(v) && HandStep(v, PLUS_NIGHT) && ThroughScope(v);
+        if (on != was[v]) Log("ammo: player %d, night vision %s", v, on ? "on" : "off");
+        was[v] = on;
+        if (!on) continue;
+        const RECT r = PartOf(v, W, H);
+        auto pass = [&](D3DBLEND from, D3DBLEND to, D3DCOLOR c) {
+            OvFlush();
+            g_ovDev->SetRenderState(D3DRS_SRCBLEND, from);
+            g_ovDev->SetRenderState(D3DRS_DESTBLEND, to);
+            OvBox((float)r.left, (float)r.top, (float)(r.right - r.left), (float)(r.bottom - r.top), c);
+            OvFlush();
+        };
+        pass(D3DBLEND_DESTCOLOR, D3DBLEND_ONE, 0xFFFFFFFF);
+        pass(D3DBLEND_DESTCOLOR, D3DBLEND_ONE, 0xFFFFFFFF);
+        pass(D3DBLEND_ONE, D3DBLEND_ONE, 0xFF040A05);
+        pass(D3DBLEND_ZERO, D3DBLEND_SRCCOLOR, 0xFF70FF80);
+        g_ovDev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        g_ovDev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    }
+}
+
+static void AmmoText(int W, int H) {
+    if (!g_mission || Paused()) return;
+    NightText(W, H);
+    MarkText(W, H);
+}
+
+// ---- folding stock: small while his own code asks. The same number answers for "Bottomless pockets".
+static int __fastcall hSize(u8* t, void* e) {
+    const int size = *(int*)(t + 0x50);
+    if (size != 1 || g_acting) return size;
+    const int i = IndexOf(Current().ptr);
+    if (WackyHas(i, W_POCKETS)) return 0;
+    static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
+    if (i >= 1 && i <= MAXP && test[i] >> PLUS_FOLD & 1) return 0;
+    Arm* a = i >= 1 && g_armsOn ? ArmOf(t) : 0;
+    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on &&
+                   PlusStep(PlusMay(a->set[a->now].plus, LoadOwn(a->type)), PLUS_FOLD)
+               ? 0
+               : size;
+}
+
+static void AmmoForget() { memset(g_marked, 0, sizeof g_marked), g_hitBy = 0; }
+
+static void AmmoHook() {
+    static const u8 was[] = { 0x8B, 0x44, 0x24, 0x30, 0x89, 0x46, 0x7C }, kind[] = { 0xFF, 0x90, 0xC0, 0x02, 0x00, 0x00 };
+    auto call = [](u32 at, const u8* is, int n, void* to) {
+        if (memcmp((void*)at, is, n)) return Log("ammo: the program differs at %x", at), false;
+        DWORD o;
+        VirtualProtect((void*)at, n, PAGE_EXECUTE_READWRITE, &o);
+        *(u8*)at = 0xE8;
+        *(int*)(at + 1) = (int)((u32)to - at - 5);
+        memset((void*)(at + 5), 0x90, n - 5);
+        VirtualProtect((void*)at, n, o, &o);
+        FlushInstructionCache(GetCurrentProcess(), (void*)at, n);
+        return true;
+    };
+    call(0x540329, was, 7, (void*)hPierce);
+    call(0x63D0B5, kind, 6, (void*)AmmoKind);
+    if (!PatchCall(0x633F4C, 0x51CB40, (void*)hBoneMult)) Log("ammo: damage by body part works in another way");
+    for (u32 table : { 0x798F54, 0x79993C }) {  // the patterns of weapons
+        void** s = (void**)(table + 0x284);
+        if ((u32)*s == 0x50DC70)
+            PatchSlot(s, hSize);
+        else
+            Log("ammo: the size of a weapon is asked in another way");
+    }
+}
