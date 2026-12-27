@@ -1210,3 +1210,10 @@ nothing but the difficulty (`GameData()+0x6664`) and `ceil`. It checks the names
 option (key, help, page), 3000 rounds of special rounds in each setting, the loadouts, and that everything that costs points at any
 difficulty has a reason to show, the dearer one first. Observed there: a body of the target counts only from Expert on, a weapon or the
 suit left behind only on Professional. **It shows nothing about** films, scenes, guards, pictures, controllers or crashes in play.
+
+**Quick wire and syringe** (`src/quick.h`): 47's "is he on stairs?" (0x5EC820) is asked at 0x60F4B6 (wire) and 0x60FAC4 (syringe); yes leads to the
+short version, as does `CheckGeometryInFront` (a line of 100 before and behind him at heights 20, 50, 80). Test log: "attacks from behind,
+kind N, M pictures long": wire 147 long, 25 short; syringe 205 long, 45 short; 25 pictures a second. A guard who turns round in time is disarmed from the front
+instead (kind 0, 31 pictures): that is the game's rule and spoiled three of our runs.
+**The button check** counted a player on a pipe as stuck, because it measured only along the ground; it measures height too now.
+**Load of a test game** (two or three views, 1280x720): 1.4 of 16 processor cores, 10 % of the graphics card.

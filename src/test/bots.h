@@ -70,7 +70,9 @@ static void Mash(Pad& p, int player, float t, u32& b) {
         float now[3];
         MashPos(player, now);
         if (was) {
-            float d = sqrtf((now[0] - m.from[0]) * (now[0] - m.from[0]) + (now[2] - m.from[2]) * (now[2] - m.from[2]));
+            float d = 0;
+            for (int k = 0; k < 3; k++) d += (now[k] - m.from[k]) * (now[k] - m.from[k]);
+            d = sqrtf(d);  // height too: on a pipe he gets nowhere along the ground
             m.tries++;
             m.fails = d < 20 && MashState(player) != 19 && !Paused() ? m.fails + 1 : 0;
             Log("mash p%d %-10s %.1fs then walked %.0f, state %d%s", player, MASH[m.pick].name, m.hold, d, MashState(player),

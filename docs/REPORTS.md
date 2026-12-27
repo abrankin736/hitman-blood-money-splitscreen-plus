@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 110 | 27 Dec | Always use the quicker syringe and fiber wire animations | **Built and tested as an option, "Quick wire and syringe" (Enhancements > Gameplay, off at first).** Syringe 1.8 s instead of 8.2 (player 1, q4_s1, q4_s0), wire 1.0 s instead of 5.8 (player 3, q5_w1, q_off); both kills count as usual. The original already plays these short versions on stairs and when something stands within a metre before or behind him |
 | 109 | 27 Dec | (found by us) Killing an elusive target cost 12 points of the rating as a killed bystander, so the point for escaping with the top rank was out of reach | **Fixed and tested (elu_t; before: sp_6).** He has the role "target" in the game now, only without the sign on the map. The special round Blackout had the same fault |
 | 108 | 27 Dec | Autosave should go straight to the mission list, not to the hideout | **Built and tested (savelist):** results, "Save Successful", then the main menu with the list of missions open and the next one there |
 | 107 | 27 Dec | Statistics should also count with cheats on | **Built and tested (savelist, with a cheat on)**: kept for each player and for the profile. A best result is still not replaced by a mission with cheats |

@@ -364,6 +364,25 @@ static void PlayUse(int who, const char* what, bool run) {
     }
 }
 
+// how long an attack from behind keeps him busy (guide: ZHM3MovementKillTargetAnimLineup, +0x4D4 running, +0x4D8 kind, 0 = the
+// long version, +0x4E4 what is played)
+static void AttackWatch() {
+    static DWORD from[MAXP + 1];
+    for (int i = 1; i <= g_n; i++) {
+        u8* m = ((u8 * (__fastcall*)(void*, void*))0x5F16D0)(P[i].geom, 0);
+        bool on = m && m[0x4D4];
+        if (on && !from[i]) {
+            from[i] = GetTickCount();
+            u8* played = *(u8**)(m + 0x4E4);
+            Log("play: player %d attacks from behind, kind %d, %d pictures long", i, *(int*)(m + 0x4D8),
+                played ? *(short*)(played + 4) : 0);
+        } else if (!on && from[i]) {
+            Log("play: player %d is free again after %lu ms", i, GetTickCount() - from[i]);
+            from[i] = 0;
+        }
+    }
+}
+
 static void Play() {
     if (g_leaveKey && g_n && g_n >= g_want) {
         g_leaveKey = false;
@@ -372,6 +391,7 @@ static void Play() {
     static int bot = Ini("bot", 0);
     if ((bot != 15 && !(bot == 11 && (g_keysDone || Ini("playon", 0) == 2) && Ini("playon", 0))) || g_n < g_want || g_n < 1)
         return;
+    AttackWatch();
     if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
     if (!g_cam) return;
     DWORD now = GetTickCount();

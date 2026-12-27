@@ -61,6 +61,7 @@ static void Install() {
     Log("build ok, mode %d, %d players wanted", g_mode, g_want);
     MenuHooks();
     FixHook();
+    QuickHook();
     TurnHook();
     UpgradesHook();
     MusicHook();

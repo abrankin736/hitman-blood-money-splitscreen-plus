@@ -31,6 +31,7 @@ static const struct {
     { "way", "Can be asked for in a contract" },
     { "owninv", "A list in your own view. The others play on" },
     { "skip", "Cutscenes end as soon as they begin" },
+    { "quickkill", "The short attack the game uses on stairs and near walls, everywhere" },
     { "autosave", "Saves by itself, then opens the list of missions. The last three saves are kept" },
     { "turn", "How fast the view turns" },
     { "inverty", "Up and down are swapped" },

@@ -109,6 +109,7 @@
 #include "timing.h"           // the same timing at every frame rate
 #include "ragdolls.h"         // more bodies that fall by themselves
 #include "fixes.h"            // faults of the original game put right
+#include "quick.h"            // the short versions of wire and syringe, everywhere
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission
