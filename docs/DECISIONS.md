@@ -209,7 +209,7 @@ In this order, after this morning's changes are tested and published. Everything
 2. **Letters:** the game's letters sharp in all of its menus, not only on our pages (idea, to be tried).
 3. **Briefing over the whole screen:** objectives on the left, large picture in the middle, information and details on the right, Diana's text, money and "Select weapons" below; the hints during a mission. Text columns not too wide on 21:9.
 4. **Results:** full width, one column for each player.
-5. **Loadout and upgrades:** large weapon pictures, four players side by side. Decided by the owner (27 December): **weapons** of each player's own are an option; the briefing and loadout screens are laid out for split screen. **Money:** no shared account; every player has their own and all get the same payout. Our reading, to be shown to the owner with the page: each pays for their own upgrades from their own money; who pays for bribes is open; player 1 keeps the account of the game's profile, players 2-4 get theirs in a file of the mod, so the save stays as it is; with the option off everything is as today.
+5. **Loadout and upgrades:** large weapon pictures, four players side by side. Decided by the owner (27 December): each player picking their **own weapons** is an option; the briefing and loadout screens are laid out for split screen. **Money, upgrades and the bribes against notoriety stay shared**, as they are now: one account (the one in the game's profile), an upgrade bought once counts for everybody. No extra file for players 2-4.
 6. **In the mission:** inventory, pick-up and action lists, pause, fitted to each view.
 7. **Main menu, difficulty, mission list.**
 8. **Map of our own** (owner, 27 December; to be planned, nothing built). What is known:
