@@ -173,6 +173,7 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
     // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still
     // points at what it stands on
     if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {
+        if (u8* wide = BriefPiece(prim, (u8*)arr)) arr = wide;
         float k = UiScale();
         if (k > 1) {
             float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9];

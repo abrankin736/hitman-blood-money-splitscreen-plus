@@ -1,0 +1,6 @@
+// pictures of our own in the dll (art/page.py draws them): the briefing's background for each shape of screen
+201 RCDATA "../art/brief/4x3.jpg"
+202 RCDATA "../art/brief/16x10.jpg"
+203 RCDATA "../art/brief/16x9.jpg"
+204 RCDATA "../art/brief/21x9.jpg"
+205 RCDATA "../art/brief/32x9.jpg"

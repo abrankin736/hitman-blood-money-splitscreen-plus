@@ -143,7 +143,10 @@ static float Larger(bool hud) {
     return k == 3 ? (hud ? 1.5f : 1.4f) : k == 2 ? (hud ? 1.25f : 1.2f) : 1;
 }
 
-static float UiScale() { return SizeOf(false) ? FitScale() * Larger(false) : 1; }
+static bool BriefOn();  // brief.h: the briefing fills the screen
+static float BriefScale();
+
+static float UiScale() { return BriefOn() ? BriefScale() : SizeOf(false) ? FitScale() * Larger(false) : 1; }
 
 static float HudScale() { return SizeOf(true) ? FitScale() * Larger(true) : 1; }
 

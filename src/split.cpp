@@ -42,6 +42,7 @@
 #include "livemap.h"          // three players: the map in the empty part of the screen
 #include "gui.h"              // the menus of the game, once for every player
 #include "rest.h"             // a dead player's body stays where it fell
+#include "brief.h"            // the briefing over the whole screen
 #include "display.h"          // display per view: place, size, health, compass
 #include "people.h"           // dead or alive, everybody in the level, what a player carries
 #include "test/orders.h"      // test: kill, restart, give

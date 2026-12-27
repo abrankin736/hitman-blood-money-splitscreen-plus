@@ -326,7 +326,8 @@ static void PauseText(int W, int H) {
     char t[100];
     sprintf_s(t, "Paused by %s", Who(g_pauseBy));
     float s = OvScale(H) * 1.1f;
-    OvLine(F_MENU, (W - OvWidth(F_MENU, t, s)) / 2, H * 0.03f, s, t, ColourOf(g_pauseBy));
+    // over the briefing below, where its logo is not in the way
+    OvLine(F_MENU, (W - OvWidth(F_MENU, t, s)) / 2, H * (BriefOn() ? 0.945f : 0.03f), s, t, ColourOf(g_pauseBy));
 }
 
 // Which build this is, small in the corner while one of our own pages is open: so that everybody can say what he plays with.

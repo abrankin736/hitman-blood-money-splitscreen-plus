@@ -1217,3 +1217,12 @@ kind N, M pictures long": wire 147 long, 25 short; syringe 205 long, 45 short; 2
 instead (kind 0, 31 pictures): that is the game's rule and spoiled three of our runs.
 **The button check** counted a player on a pipe as stuck, because it measured only along the ground; it measures height too now.
 **Load of a test game** (two or three views, 1280x720): 1.4 of 16 processor cores, 10 % of the graphics card.
+
+**Full screen briefing** (`src/brief.h`, pictures `art/brief`, drawn by `art/page.py`): the background is one picture in two window pieces,
+512x480 at 256 -240 and 128x480 at 576 -240, in every level under other numbers (1BDA/1BDB in M01_premission, 5BB4/5BB5 in M01_main) but with
+the same contents (sums 5A432391 and 623BC4A7; seen in M01, M04, M05, M12). A piece is 40 bytes: middle x y z, picture left right bottom top,
+width, height, order; at size 1 one unit is one dot of the screen. The game sets the picture in stage 0 **and in stage 1** (for the
+transparency): changed in stage 0 only, everything below 480/512 stayed black. Ours is made in exactly the size of the screen by D3DX, once per
+opening, and let go 300 pictures after the page is gone. The loadout ("Weapons select") is another page without this background and keeps its size.
+Runs: br5, bm1 to bm3 (four players, all pages), b43 (1280x1024: black above and below), b219 (1720x720), boff (off: as before). In the very first
+picture after opening the page still has its old size. `brieflog=1` tells the sums of unknown pictures.

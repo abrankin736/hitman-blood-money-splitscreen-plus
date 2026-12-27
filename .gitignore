@@ -11,6 +11,8 @@ __pycache__/
 *.jpg
 # except the pictures in the read-me
 !docs/pictures/*.jpg
+# and our own drawing for the briefing, which goes into the dll
+!art/brief/*.jpg
 # never upload game files, or anything unpacked or decompiled from them
 *.exe
 *.dll

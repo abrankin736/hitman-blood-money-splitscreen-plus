@@ -27,7 +27,7 @@ enum {
     O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST =
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
-    O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_N
+    O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -113,6 +113,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SPECIAL, "sp4", "One hit", 1, "" }, { PG_SPECIAL, "sp5", "Silent", 1, "" }, { PG_SPECIAL, "sp6", "Blackout", 1, "" },
     { PG_SPECIAL, "sp7", "Identical", 1, "" }, { PG_SPECIAL, "sp8", "No guns", 1, "" }, { PG_SPECIAL, "sp9", "Open season", 1, "" },
     { PG_PLAY, "quickkill", "Quick wire and syringe", 0, "" },      // quick.h; wish of the owner, 27 December
+    { PG_SIZES, "widebrief", "Full screen briefing", 1, "" },      // brief.h; wish of the owner, 27 December
 };
 
 // clang-format on
