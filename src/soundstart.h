@@ -1,6 +1,7 @@
 // The long wait before the first picture (report 120: 34 s on the owner's PC). While it sets up its sound the original counts how
 // many channels Windows gives it (0x4D3B60): it makes up to 64 of them one after the other (0x4D2C00, called at 0x4D3C6A) and
-// throws them all away again. Windows can take 0.3 s for each. Here one is tried, and if it works the count is 64: the channels are
+// throws them all away again. Windows can take 0.3 s for each. Here one is tried, and if it works the count is 64: the channels
+// are
 // mixed by the program, not by the sound card, so there is no smaller limit. The count matters: it stands in the record of the
 // sound device (0x960D78, +0xC4) and the game makes that many voices, less 4 (0x4D758C). soundcount=1 (test): as the original.
 typedef u8*(__fastcall* Channel_t)(u8*, void*);

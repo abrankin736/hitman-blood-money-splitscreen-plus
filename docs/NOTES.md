@@ -1382,7 +1382,7 @@ step `mine KIND`. Runs: mine1 (clock 10 s: off after 10.0 s; eye: awake after 3 
   Windows says no, and throws them away. 0x960E3C = how many: +0xC4 of the sound device's record (0x960D78), from which 0x4D758C
   takes the number of voices, less 4. Profile boot1: 60 % of the first 35 s in there. `hCountChannel` makes one and counts 64; the original's own count
   is written elsewhere. (First try, never published: the count stayed 1, so "engine check failed at 44652a" and no sounds of the game.)
-  `soundcount=1`: as before.
+  `soundcount=1`: as before. Run start2: menu after 2.6 s, 4608 of the sound events in use as before.
 - **Thread "ahead":** `Soon(work)` puts work in a line, `Ready`, `WaitFor` (moves it to the front, normal priority). Pictures are unpacked by Windows
   itself (WIC). The game's thread only makes the texture (`DotsTex`).
 - Asked for: backgrounds and signs when a "premission" level begins to load (`PremissionAhead`), the briefing's when the pause menu opens; the letters
@@ -1393,7 +1393,9 @@ step `mine KIND`. Runs: mine1 (clock 10 s: off after 10.0 s; eye: awake after 3 
 ### Windows that hang on the screen's edge (`MenuHangs`, `src/actions.h`)
 
 Everything in a menu is enlarged around the middle of the screen. Two windows are not laid out from the middle: `InventoryMenu` (AlignV Bottom, 30) and
-`TrainingBriefing` (AlignV Top, 100). They are moved by (k-1) times half the height, so the edge stays. The ring of items in the inventory is a camera
+`TrainingBriefing` (AlignV Top, 100). They are moved by (k-1) times half the height, so the edge stays. The inventory is
+drawn in the little scene with the turning things, in units of its own (0.0013 for a point at 3840x1612): half the height is measured in the units
+of the piece's matrix. Runs inv0 (original size), inv1 (4K), inv3 (1920x1080, largest). The ring of items in the inventory is a camera
 of its own whose picture goes with the width of the screen and that looks up by (height - 448) / 30 - 5 (PC 0x680AD3): already right, left alone.
 
 ### Agent Smith can be skipped (`src/smith.h`, off: `skipsmith=0`)
