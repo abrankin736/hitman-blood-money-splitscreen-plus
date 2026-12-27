@@ -147,6 +147,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Option | At first | What it does |
 |---|---|---|
 | Show current rank | on | the rank so far, by the game's own rule, above each player's health |
+| Mission timer | off | how long you have been in the mission, by the game's own clock, so pauses do not count. Once for all, or in every view |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
@@ -157,6 +158,8 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 |---|---|---|
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
+| Save after every mission | on | the game saves by itself instead of asking, and goes on to the next mission. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
+| Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
 
 **Bug fixes** (faults of the original game)
 
@@ -167,6 +170,22 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Bribes need enough money | on | bribes and a new identity worked in full with an empty account |
 | Keep the best mission result | on | a worse replay could replace the better result of a mission. The higher earnings count, with the lower notoriety of the two |
 | Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects. The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
+
+**Cheats** (all off at first)
+
+![The page with the cheats](docs/pictures/cheats.jpg)
+
+| Option | What it does |
+|---|---|
+| Unlimited money | you can buy anything, nothing is taken off |
+| All weapons | every weapon that can be collected is there to choose |
+| All upgrades for sale | upgrades need no earlier missions, but still cost money |
+| Unlimited ammunition | magazines and spare bullets do not go down |
+| Cannot be hurt | for everyone or for one player. Not in contracts |
+| No notoriety | missions add none |
+| All missions | every mission can be chosen |
+
+Money and weapons from cheats are left out whenever the game saves your profile. Switch them off and you have what you had before, plus what you earned; upgrades you bought stay. A mission played with a cheat (All missions aside) does not count for the player statistics and does not replace an earlier result. The profile from before your first cheat is kept as `Profile.beforecheats`.
 
 **Controllers**
 

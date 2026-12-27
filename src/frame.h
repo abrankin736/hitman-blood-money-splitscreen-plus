@@ -17,6 +17,8 @@ struct SubsKeep {
 
 static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(),
     Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players);
+static void CheatFrame(), KitTools();
+static bool g_cheated;  // a cheat was on in this mission: it does not count for statistics and best results (cheats.h)
 static void GuardLine();
 static void WarnLine();
 static void PoolLine(const char* when);
@@ -47,10 +49,15 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             PoolLine("with all players there");
             StatsStart(g_n);
             FindSaved();
+            bool fresh = g_load < 0 || g_load >= 8;
             SaveBack();
+            if (fresh) __try {
+                    KitTools();
+                } __except (1) { Log("random loadout: failed"); }
             RecStart();
         }
     }
+    CheatFrame();
     MemFrame();
     BundlesFrame();
     LeapFrame();

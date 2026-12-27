@@ -105,7 +105,10 @@ static bool OldResult(u8* link, int level, Result& r) {
 static void __fastcall hPutEnd(u8* link, void* e, Result now) {
     Result old = {};
     const bool again = link[0x1628 + *(u32*)(link + 0x5C0C) * 0x16F0] != 0;
-    if (Opt(O_FIXBEST) && again && OldResult(link, now.v[R_LEVEL], old)) {
+    if (g_cheated && again && OldResult(link, now.v[R_LEVEL], old)) {
+        Log("cheats: the result of mission %d stays as it was", now.v[R_LEVEL]);
+        now = old;
+    } else if (Opt(O_FIXBEST) && again && OldResult(link, now.v[R_LEVEL], old)) {
         const Result& run = *(Result*)0x9B2538;  // this run as it was; the game has already mixed the two in "now"
         const bool better = run.v[R_MONEY] > old.v[R_MONEY];
         now = better ? run : old;

@@ -11,6 +11,10 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 94 | 27 Dec | Random loadouts, in contracts or always | **Built and tested (M01, M03: kit2, kit3; contracts in M06: kit4).** Other missions not run yet |
+| 93 | 27 Dec | Cheats, such as unlimited money and all weapons | **Built, each one tested (ch1, ch2, ch3, chf, chd3 against chd0).** Not tested: "No notoriety" with a mission that would have added some |
+| 92 | 27 Dec | A timer showing how long one has been in the mission | **Built and tested (clk1 with four players, clk2 alone)** |
+| 91 | 27 Dec | Save after every mission instead of asking | **Built and tested (as9 to as12).** Found on the way: the original says "Save Successful" without checking and crashes when the profile file cannot be opened. Both fixed |
 | 90 | 27 Dec | Amendment XXV: the metal detector did not work properly for the other players | **Fixed and tested (met_w3, met_past; before: met_two).** The checkpoint had one note "somebody has just come in" for everybody, and the first player used it up: the guard ignored the alarm for all the others. Each player has a note of their own now. The guard finishes with one player and then takes the next, unless there is shooting |
 | 89 | 27 Dec | Rain is only to be seen in player 1's view | **Fixed and tested (Amendment XXV: rain_o before, rain_n after).** The drops of a picture were used up by the first view |
 | 88 | 27 Dec | Amendment XXV: player 1 opens the Oval Office, player 2 is teleported into the scene and can do nothing afterwards; others could not use doors, items or the inventory during scenes | **Fixed and tested with players 1, 2, 3 and 4 opening the door (ov_new, ov_n2, key_oval, ov_n5; before: ov_old2).** The mission did not tell the assassin who had opened the door, so he took the player he had last dealt with. And the lock of the menus landed on whoever's menus were loaded, and stayed there |

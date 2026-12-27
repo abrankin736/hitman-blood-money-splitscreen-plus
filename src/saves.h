@@ -357,6 +357,8 @@ static int Hand(int i, Kept& k) {
 
 // The game hands the weapons a mission starts with to player 1 only (guide: PostInit2, m_BeginningItems). Whatever he has more of
 // than another player, that player gets too.
+static bool KitOwn(const char* name);  // kit.h
+
 static void Share(int i) {
     static Kept one, his;
     Things(1, one);
@@ -366,7 +368,7 @@ static void Share(int i) {
         int need = 0, has = 0;
         for (int q = 0; q <= j; q++) need += one.item[q].tmpl == one.item[j].tmpl;
         for (int q = 0; q < his.items; q++) has += his.item[q].tmpl == one.item[j].tmpl;
-        if (has < need) one.item[n] = one.item[j], one.item[n++].real = 0;
+        if (has < need && !KitOwn(GeomName(GeomOf(one.item[j].tmpl)))) one.item[n] = one.item[j], one.item[n++].real = 0;
     }
     one.items = n;
     if (!n) return;

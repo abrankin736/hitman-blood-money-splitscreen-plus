@@ -144,6 +144,13 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 2 | Metal detector (Amendment XXV) | Two armed players go through it one after the other: what does the guard do? | He finishes with the first, then takes the next, up to a minute later. A fight comes first | In the original there is one 47 and one search at a time; before this nobody was searched at all | `scan=0`, `gatemarks=0` |
 | 3 | Bomb in the west wing (Amendment XXV) | Whom does it throw to the floor? | The player who is nearest to it | The original throws "Hitman", who is always the one beside it | `any47=0` |
 | 4 | People talking about a dead 47 | They fall silent when "Hitman" is dead | Only when all players are | The mission goes on for the others | `any47=0` |
+| 5 | Save after every mission | What happens after it? | Straight on to the next mission. The old question only comes when saving fails | That is what one chooses nearly always; the main menu is still in the pause menu | option off |
+| 6 | Save after every mission | How many older profiles are kept? | Three | Nobody can say "no" any more | - |
+| 7 | Mission timer, random loadout, cheats | On or off at first? | Off | They change what one sees or how it plays | options |
+| 8 | Cheats | Does a mission with cheats count? | It is completed and pays its money, but not for the player statistics, and it does not replace an earlier result | Otherwise the records mean nothing | - |
+| 9 | Cheats: all weapons | A weapon found while the cheat is on | Not kept either, it cannot be told apart from ours | The profile stays honest | cheat off before the mission |
+| 10 | Random loadout | What is drawn? | Main weapon of the same kind for all (a machine pistol each, or one time in three the sniper rifle in its case), a pistol, a close-range weapon if the mission has a model of one. No long guns carried openly | Fair in contracts; with a rifle in hand guards shoot at the start | - |
+| 11 | Random loadout | Training mission and Requiem | Nothing is drawn there | The original gives no loadout there either | - |
 
 ## Ideas, not built
 

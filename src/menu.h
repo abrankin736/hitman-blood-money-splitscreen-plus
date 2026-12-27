@@ -204,6 +204,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
         }
     }
     std::string s(text, size > 0 ? size : 0);
+    if (AutoSaveMenu(s)) return oParse(t, e, s.data(), (int)s.size(), last);
     size_t at = s.find("<Window Name=\"OptionMenu\""), end = at == s.npos ? at : s.find("</Window>", at),
            link = end == s.npos ? end : s.rfind("Window=\"ControlsMenu\"", end),
            in = link == s.npos || link < at ? s.npos : s.find("/>", link);
@@ -357,7 +358,7 @@ static bool g_ovAny;
 
 static void OvAsk(int, int) {
     bool any = PauseShown() || g_naming || StatsShown() || VersionShown() || UpdateShown() || PoorShown() || FailShown() ||
-               PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn();
+               PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -366,7 +367,8 @@ static IDirect3DDevice9* g_ovAsk;
 static bool g_ovReady;
 
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
-    if (!d || !rt || (g_n < 2 && !g_naming && !RankOn() && !StatsShown() && !VersionShown() && !UpdateShown() && !PoorShown()))
+    if (!d || !rt ||
+        (g_n < 2 && !g_naming && !RankOn() && !ClockOn() && !StatsShown() && !VersionShown() && !UpdateShown() && !PoorShown()))
         return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;
@@ -380,10 +382,11 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_NAMES, TagsText },        { X_DYING, DyingText },     { X_EXIT, ExitText },     { X_RANK, RankText },
-                    { X_CONTRACT, ContractText }, { X_POINT, PointText },     { X_PADS, PadsText },     { X_INV, InvText },
-                    { X_PANEL, NameText },        { X_PAUSE, PauseText },     { X_STATS, StatsText },   { X_SHARE, ShareText },
-                    { X_FAIL, FailText },         { X_VERSION, VersionText }, { X_UPDATE, UpdateText }, { X_POOR, PoorText } };
+        } ALL[] = { { X_NAMES, TagsText },  { X_DYING, DyingText },       { X_EXIT, ExitText },       { X_RANK, RankText },
+                    { X_CLOCK, ClockText }, { X_CONTRACT, ContractText }, { X_POINT, PointText },     { X_PADS, PadsText },
+                    { X_INV, InvText },     { X_PANEL, NameText },        { X_PAUSE, PauseText },     { X_STATS, StatsText },
+                    { X_SHARE, ShareText }, { X_FAIL, FailText },         { X_VERSION, VersionText }, { X_UPDATE, UpdateText },
+                    { X_POOR, PoorText } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

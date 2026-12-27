@@ -1126,3 +1126,11 @@ Owner's rule: anything that asks for one 47 has to work for whichever player it 
 
 - `any47=0` switches everything in `src/any47.h` off.
 - Test: `scenecheck TEXT` and `deal NAME` (steps), `msglog=1 msgto=ray` (messages and states of scripts whose name contains that). Teleporting straight into a zone makes the zones answer in another order than walking does: walk in (`turn`, `walk`).
+
+## 27 December, night: autosave, timer, cheats, random loadout (reports 91 to 94)
+
+- **Profile in memory:** link = `*0x81F83C + 0xA58`; the file (0x5E90 bytes) starts at link +8: name[64], then at +0x40 four headers of 0x16F0 (guide `sHeader`, offsets as there), slot in use +0x5C04. Money +0x34, notoriety +0x38, things available +0x30 (count) and +0xDE0 (0x20 each: type, bullets, upgrades u64, for sale u64, in the suitcase).
+- **Autosave** (`src/autosave.h`): the first window of the scene `saveandcontinue` becomes the game's own saving window. SaveProfile = slot 0x7A18C0 (0x675600). The original never looks whether the file was written (as2) and crashes if it cannot be opened (as5): now checked first, read back, compared, up to 8 tries. `savefail=N` blocks the file N times.
+- **Timer** (`src/clock.h`): 1/1000 s at `*0x81F820 + 0x48`.
+- **Cheats** (`src/cheats.h`): marks lie in bytes of the profile the game leaves empty, so they also survive a save during a mission. hSaveProfile takes them off before writing and puts them back. ch1: 277,000 before + 550,000 earned = 827,000 in the file, 17 things as before, although 99,999,999 and 38 were shown. God mode = 47's own slot +0x580: chd3 no damage from 9 shots, chd0 (off) dead. IncNotoriety 0x6AFCF0, upgrades option asked at 0x67E6D8 and 0x67EAA5, IsCompleted for the mission list at 0x68AC3D.
+- **Random loadout** (`src/kit.h`): InitializeLevelLinking 0x5FEA50 equips each 47 from the profile's list; only while it runs the weapons in the list are the drawn ones. Large weapons go into the crate where there is one (kit1: Sako, Dragunov and Browning have no case on the PC). A weapon carried out goes into the collection through 0x6B08F0 (three calls); drawn ones do not. `seed=` makes the draw repeatable. M03 has no knife with a model.

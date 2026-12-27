@@ -79,6 +79,8 @@
 #include "climb.h"            // climbing, second line
 #include "asleep.h"           // people the level puts to sleep
 #include "contracts.h"        // contracts mode
+#include "kit.h"              // random loadout
+#include "clock.h"            // mission timer
 #include "fell.h"             // "Mission failed" says who and why
 #include "left.h"             // the end of a mission: things left behind, share of the rating
 #include "near.h"             // the hooks to everybody.h
@@ -97,6 +99,8 @@
 #include "timing.h"           // the same timing at every frame rate
 #include "ragdolls.h"         // more bodies that fall by themselves
 #include "fixes.h"            // faults of the original game put right
+#include "cheats.h"             // cheats, taken off before the profile is written
+#include "autosave.h"         // the profile after every mission
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

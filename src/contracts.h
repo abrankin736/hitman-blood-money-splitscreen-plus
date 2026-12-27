@@ -1664,7 +1664,7 @@ static bool RankOn() { return Opt(O_RANK) && (g_n > 1 || Solo()); }
 
 // On a dark strip with a thin line in the player's colour, like the game's own windows. Quiet most of the time, bright for four
 // seconds when it has changed.
-static void RankPlate(float x, float y, float s, const char* rank, bool top, D3DCOLOR line, DWORD since) {
+static float RankPlate(float x, float y, float s, const char* rank, bool top, D3DCOLOR line, DWORD since) {
     char t[60];
     strcpy_s(t, rank);
     _strupr_s(t);
@@ -1675,9 +1675,27 @@ static void RankPlate(float x, float y, float s, const char* rank, bool top, D3D
     OvBox(x, y - 4.5f * s, 2.5f * s, 21 * s, dim(line));
     if (f > 0) OvBox(x + 2.5f * s, y + 15.5f * s, (w + 10.5f * s) * f, s, dim(line));
     OvLine(F_MENU, x + 7.5f * s, y, s, t, dim(top ? 0xFF60E070 : C_WHITE));
+    return w + 13 * s;
 }
 
+// where the plate of view v is; false: that view shows no display just now
+static bool RankSpot(int v, int W, int H, float* x, float* y) {
+    float f = HudScale() / FitScale(); /* the health display grows from its corner, the rank stays on top of it */
+    if (g_n < 2) {
+        *x = W * SOLO_X * f, *y = H * (1 - (1 - SOLO_Y) * f);
+        return !g_mapOf && HudLow(0);
+    }
+    RECT r = PartOf(v, W, H);
+    bool tall = r.bottom - r.top > r.right - r.left;
+    *x = r.left + (r.right - r.left) * (tall ? 0.07f : 0.057f) * f;
+    *y = r.bottom - (r.bottom - r.top) * (Stacked() ? 2 : 1) * (1 - (tall || Stacked() ? RANK_TALL : RANK_AT)) * f;
+    return !Watching(v) && HudLow(v) && !HasMap(v) && !InvOpen(v);
+}
+
+static float g_rankWide[MAXP + 1];  // how wide the plate of this view is just now, 0: none (clock.h stands beside it)
+
 static void RankText(int W, int H) {
+    memset(g_rankWide, 0, sizeof g_rankWide);
     if (!RankOn() || Paused()) return;
     static const char* mine[MAXP + 1];
     static bool top[MAXP + 1];
@@ -1698,21 +1716,14 @@ static void RankText(int W, int H) {
                 when[i] = now;
         }
     }
-    float s = OvScale(H) * 0.85f,
-          f = HudScale() / FitScale(); /* the health display grows from its corner, the rank stays on top of it */
+    float s = OvScale(H) * 0.85f, x, y;
     if (g_n < 2) {
-        if (g_mapOf || !HudLow(0)) return;
-        RankPlate(W * SOLO_X * f, H * (1 - (1 - SOLO_Y) * f), s * 0.8f, mine[0], top[0], 0xFFBED4D4, now - when[0]);
+        if (RankSpot(0, W, H, &x, &y)) g_rankWide[0] = RankPlate(x, y, s * 0.8f, mine[0], top[0], 0xFFBED4D4, now - when[0]);
         return;
     }
     for (int v = 1; v <= g_n; v++) {
-        if (Watching(v)) continue;
-        RECT r = PartOf(v, W, H);
-        float x = r.left + (r.right - r.left) * (r.bottom - r.top > r.right - r.left ? 0.07f : 0.057f) * f,
-              y = r.bottom - (r.bottom - r.top) * (Stacked() ? 2 : 1) *
-                                 (1 - (r.bottom - r.top > r.right - r.left || Stacked() ? RANK_TALL : RANK_AT)) * f;
-        if (!mine[v] || !HudLow(v) || HasMap(v) || InvOpen(v)) continue;
-        RankPlate(x, y, s * 0.92f, mine[v], top[v], ColourOf(v), now - when[v]);
+        if (!mine[v] || !RankSpot(v, W, H, &x, &y)) continue;
+        g_rankWide[v] = RankPlate(x, y, s * 0.92f, mine[v], top[v], ColourOf(v), now - when[v]);
         if (!ContractOn() && strcmp(mine[0], mine[v])) {
             char t[80];
             sprintf_s(t, "TEAM RANK: %s", mine[0]);

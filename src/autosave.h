@@ -1,0 +1,122 @@
+// Saves the profile after every mission instead of asking (wish of the owner, 27 December; option "Save after every mission").
+// After the results the game loads a scene of its own, "saveandcontinue", whose first window asks "save, continue or quit". That
+// window gets another name, and in its place comes the game's own window that saves (guide: gui/menu/elements/loadsave.cpp,
+// ZSaveProfile) and then goes on to the next mission (ZLoadSaveStateMachine::Complete, m_sScene). If saving fails, the game says
+// so
+// as before, and "Cancel" leads to the old question.
+// The previous profile is kept three times beside it (Profile.bak1 is the newest), because nobody can say "no" any more.
+static bool g_autoSaves;
+
+static bool AutoSaveMenu(std::string& s) {
+    const std::string ask = "\"SaveOptionsMenu\"", other = "\"SaveAskMenu\"";
+    size_t at = s.find("<Window Name=" + ask);
+    if (at == s.npos || s.find("ContinueWithoutSavingConfirmation") == s.npos || !Opt(O_AUTOSAVE)) return false;
+    if (s.find("SC_SaveErrorProfileMenu2") == s.npos) {
+        Log("autosave: the save menu looks different, the game asks as before");
+        return false;
+    }
+    for (size_t p = 0; (p = s.find(ask, p)) != s.npos; p += other.size()) s.replace(p, ask.size(), other);
+    // "Cancel" went back to that window; now it has never been open, so it is opened (run as8: nothing happened)
+    const std::string back = "Window=" + other + " RollBack=\"True\"";
+    for (size_t p = 0; (p = s.find(back, p)) != s.npos;) s.replace(p, back.size(), "Window=" + other);
+    s.insert(at, "<Window Name=" + ask +
+                     " Template=\"SaveLoadDialog\" PopOnBack=\"False\"><GuiElement Type=\"SaveProfile\" Scene=\"NextScene\" "
+                     "ReplayScene=\"hitmanbloodmoney\" MSL_Scene=\"hitmanbloodmoney\" Template=\"SaveLoadDialogTopLeftPos\" "
+                     "ActionMessage=\"SaveLoad/SavingProfile\" CompleteMessage=\"MemoryCard/14\" "
+                     "SaveErrorMenu=\"SC_SaveErrorProfileMenu2\" /></Window>\n");
+    g_autoSaves = true;
+    Log("autosave: the game saves by itself after this mission");
+    return true;
+}
+
+// PC 0x675600 (guide: IHM3SaveInterface::SaveProfile): writes the whole profile; 2: could not be written
+typedef int(__fastcall* SaveProfile_t)(void*, void*, bool);
+static SaveProfile_t oSaveProfile;
+
+static bool ProfileFile(void* t, char* folder, char* file, int size) {
+    char* dir = 0;
+    ((void(__fastcall*)(void*, void*, char**))0x674D70)(t, 0, &dir);  // the profile's folder, as the game writes it
+    if (!dir) return false;
+    sprintf_s(folder, size, "%s%s", dir, *dir && dir[strlen(dir) - 1] == '\\' ? "" : "\\");
+    ((void(__cdecl*)(void*))0x4465E0)(dir);
+    char all[MAX_PATH];
+    WIN32_FIND_DATAA f;
+    sprintf_s(all, "%s*.pro", folder);
+    HANDLE h = FindFirstFileA(all, &f);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    FindClose(h);
+    sprintf_s(file, size, "%s%s", folder, f.cFileName);
+    return true;
+}
+
+static void KeepProfiles(const char* folder, const char* file) {
+    char a[MAX_PATH], b[MAX_PATH];
+    for (int k = 3; k > 1; k--) {
+        sprintf_s(a, "%sProfile.bak%d", folder, k - 1);
+        sprintf_s(b, "%sProfile.bak%d", folder, k);
+        MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING);
+    }
+    sprintf_s(b, "%sProfile.bak1", folder);
+    Log("autosave: the profile before it is kept as Profile.bak1: %d", CopyFileA(file, b, FALSE));
+}
+
+// The game says "Save Successful" without looking: in run as2 nothing had been written (the file was in use for a moment, it
+// seems).
+// So the file is read again and compared with what should be in it.
+static bool ProfileWritten(void* t, const char* file) {
+    static u8 is[0x5E90];
+    const u8* want = *(u8**)((u8*)t + 0x20);
+    DWORD n = 0;
+    HANDLE h = CreateFileA(file, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    bool ok = ReadFile(h, is, sizeof is, &n, 0) && n == sizeof is && !memcmp(is, want, n);
+    CloseHandle(h);
+    return ok;
+}
+
+static int SaveHonest(void* t, void* e, bool check) {
+    char folder[MAX_PATH], file[MAX_PATH];
+    if (check || !ProfileFile(t, folder, file, MAX_PATH)) return oSaveProfile(t, e, check);
+    bool mine = g_autoSaves;
+    g_autoSaves = false;
+    if (mine) KeepProfiles(folder, file);
+    static int block = Ini("savefail", 0);  // test: the file is in use the first times
+    int r = 2, tries = 0;
+    bool ok = false;
+    while (!ok && tries < 8) {
+        if (tries++) Sleep(150);
+        HANDLE mark = block-- > 0 ? CreateFileA(file, GENERIC_READ, 0, 0, OPEN_EXISTING, 0, 0) : INVALID_HANDLE_VALUE;
+        // the game falls over when it cannot open the file (run as5): so is it free?
+        HANDLE h = CreateFileA(file, GENERIC_WRITE, 0, 0, OPEN_EXISTING, 0, 0);
+        bool free_ = h != INVALID_HANDLE_VALUE;
+        DWORD why = free_ ? 0 : GetLastError();
+        if (free_) CloseHandle(h), r = oSaveProfile(t, e, check);
+        if (mark != INVALID_HANDLE_VALUE) CloseHandle(mark);
+        ok = free_ && r != 2 && ProfileWritten(t, file);
+        if (!ok) Log("profile: attempt %d did not reach the file (free %d, %lu, answer %d)", tries, free_, why, r);
+    }
+    Log("profile: %s%s", ok ? "saved and compared" : "could not be written, the game says so", mine ? ", by itself" : "");
+    return ok ? r : 2;
+}
+
+// what comes from cheats is left out of the file (cheats.h)
+static int __fastcall hSaveProfile(void* t, void* e, bool check) {
+    u8* profile = check ? 0 : *(u8**)((u8*)t + 0x20);
+    char folder[MAX_PATH], file[MAX_PATH], before[MAX_PATH];
+    if (profile && CheatAny() && ProfileFile(t, folder, file, MAX_PATH)) {  // as it was before the first cheat, once
+        sprintf_s(before, "%sProfile.beforecheats", folder);
+        if (CopyFileA(file, before, TRUE)) Log("cheats: the profile before them is kept as Profile.beforecheats");
+    }
+    bool any = profile && CheatsOff(profile);
+    int r = SaveHonest(t, e, check);
+    if (any) CheatsBack(profile);
+    return r;
+}
+
+static void AutoSaveHook() {
+    void** s = (void**)0x7A18C0;
+    if ((u32)*s == 0x675600)
+        oSaveProfile = (SaveProfile_t)PatchSlot(s, hSaveProfile);
+    else
+        Log("autosave: the profile is written in another way");
+}

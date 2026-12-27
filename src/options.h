@@ -6,25 +6,26 @@
 // place in the list.
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
-    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_N
+    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_N
 };
 
 static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",     "Enhancements",    "Names and colours",
                                         "Team rules",         "Views",         "Allowed methods", "Picture",
                                         "Menus and display",  "Gameplay",      "Bug fixes",       "Controllers",
-                                        "Controller buttons", "Look settings", "Points" };
+                                        "Controller buttons", "Look settings", "Points",          "Cheats" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
 // page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
 static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE, PG_EXTRA,
-                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE };
+                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE, PG_EXTRA };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
     O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_ANYWAY, O_GIVEN, O_OTHER, O_TOP, O_STOP, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST =
-    O_WAY + 7, O_INV, O_FILMS, O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST =
-    O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FOV, O_BODIES,
-    O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT,
-    O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
+    O_WAY + 7, O_INV, O_FILMS, O_AUTOSAVE, O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE,
+    O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_CLOCK, O_UISCALE, O_HUDSCALE,
+    O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST =
+    O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
+    10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -64,6 +65,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WAYS, "way5", "Melee weapon", 1, "" }, { PG_WAYS, "way6", "Thrown item", 1, "" }, { PG_WAYS, "way7", "Accident", 1, "" }, { PG_WAYS, "way8", "Bomb", 1, "" },
     { PG_PLAY, "owninv", "Inventory without pausing", 1, "" },
     { PG_PLAY, "skip", "Skip cutscenes", 0, "" },
+    { PG_PLAY, "autosave", "Save after every mission", 1, "" },      // autosave.h
     { PG_LOOK, "turn1", "Look speed of player 1", 100, TURNWORDS }, { PG_LOOK, "turn2", "Look speed of player 2", 100, TURNWORDS }, { PG_LOOK, "turn3", "Look speed of player 3", 100, TURNWORDS }, { PG_LOOK, "turn4", "Look speed of player 4", 100, TURNWORDS },
     { PG_LOOK, "inverty1", "Invert look of player 1", 0, "" }, { PG_LOOK, "inverty2", "Invert look of player 2", 0, "" }, { PG_LOOK, "inverty3", "Invert look of player 3", 0, "" }, { PG_LOOK, "inverty4", "Invert look of player 4", 0, "" },
     { PG_PADS, "shake1", "Vibration of player 1", 1, "" }, { PG_PADS, "shake2", "Vibration of player 2", 1, "" }, { PG_PADS, "shake3", "Vibration of player 3", 1, "" }, { PG_PADS, "shake4", "Vibration of player 4", 1, "" },
@@ -74,6 +76,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PICTURE, "sharp", "Sharp distant surfaces", 1, "" },      // the game's own MaxAnisotropy (sharp.h)
     { PG_PICTURE, "blood", "More blood marks", 0, "" },      // blood.h
     { PG_SIZES, "rank", "Show current rank", 1, "" },
+    { PG_SIZES, "clock", "Mission timer", 0, "Off|One for all|In every view" },      // clock.h
     { PG_SIZES, "uiscale", "Menu size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_SIZES, "hudscale", "In-game display size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_PICTURE, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
@@ -92,7 +95,13 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SPLIT, "records", "Player statistics", 0, "!" },      // "!": opens something
     { PG_BUTTONS, "btnplayer", "Player", 1, "1|2|3|4" },      // whose buttons the rows show. "?": a button is chosen, in the order of BTN (pads.h)
     { PG_BUTTONS, "btn0", "Fire", 0, "?" }, { PG_BUTTONS, "btn1", "Reload", 0, "?" }, { PG_BUTTONS, "btn2", "Sneak", 0, "?" }, { PG_BUTTONS, "btn3", "Map, point (hold)", 0, "?" }, { PG_BUTTONS, "btn4", "Use", 0, "?" }, { PG_BUTTONS, "btn5", "Pick up", 0, "?" },
-    { PG_BUTTONS, "btn6", "Holster, inventory", 0, "?" }, { PG_BUTTONS, "btn7", "Drop", 0, "?" }, { PG_BUTTONS, "btn8", "Throw (hold)", 0, "?" }, { PG_BUTTONS, "btn9", "Camera", 0, "?" }, { PG_BUTTONS, "btn10", "Standard buttons", 0, "?" } };
+    { PG_BUTTONS, "btn6", "Holster, inventory", 0, "?" }, { PG_BUTTONS, "btn7", "Drop", 0, "?" }, { PG_BUTTONS, "btn8", "Throw (hold)", 0, "?" }, { PG_BUTTONS, "btn9", "Camera", 0, "?" }, { PG_BUTTONS, "btn10", "Standard buttons", 0, "?" },
+    { PG_CHEATS, "cheatmoney", "Unlimited money", 0, "" }, { PG_CHEATS, "cheatguns", "All weapons", 0, "" },      // cheats.h
+    { PG_CHEATS, "cheatupgrades", "All upgrades for sale", 0, "" }, { PG_CHEATS, "cheatammo", "Unlimited ammunition", 0, "" },
+    { PG_CHEATS, "cheatgod", "Cannot be hurt", 0, "Off|Everyone|Player 1|Player 2|Player 3|Player 4" },
+    { PG_CHEATS, "cheatquiet", "No notoriety", 0, "" }, { PG_CHEATS, "cheatmissions", "All missions", 0, "" },
+    { PG_PLAY, "randomkit", "Random loadout", 0, "Off|Contracts only|Always" },      // kit.h
+};
 
 // clang-format on
 // has a value, chosen on a screen of its own (suitpick.h): the game's slider has room for eight words only (guide:
