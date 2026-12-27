@@ -117,7 +117,9 @@ static void CheatAmmo() {
 
     static LONG of = -1;
     static DWORD at;
-    if (!CheatOn(O_CAMMO) || of != g_changes) {
+    bool any = CheatOn(O_CAMMO);
+    for (int i = 1; i <= g_n; i++) any |= WackyHas(i, W_ENDLESS);
+    if (!any || of != g_changes) {
         memset(was, 0, sizeof was);
         of = g_changes;
         return;
@@ -125,7 +127,7 @@ static void CheatAmmo() {
     if (GetTickCount() - at < 100) return;
     at = GetTickCount();
     EachItem([&](u8* b, u8* o, int who) {
-        if (!who) return;
+        if (!who || (!CheatOn(O_CAMMO) && !WackyHas(who, W_ENDLESS))) return;
         bool gun = IsKind(o, 0x771B64 + 0x38);
         if (!gun && !IsKind(o, 0x771EA4 + 0x38)) return;
         int& n = *(int*)(o + (gun ? 0x94 : 0x84));

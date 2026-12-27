@@ -365,7 +365,7 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
     s.open = LoadOpen(p.tier);
     if (!type && p.up >= LOAD_WACKY) {
         s.open = s.bought = true;
-        s.on = !(g_pack[i].tame >> (p.up - LOAD_WACKY) & 1);
+        s.on = !WackyTame(i, p.up - LOAD_WACKY);
         return s;
     }
     if (!type) {
@@ -459,7 +459,7 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
     }
     c.ask = false;
     if (!type && p.up >= LOAD_WACKY) {
-        g_pack[i].tame ^= 1u << (p.up - LOAD_WACKY);
+        g_pack[i].tame[(p.up - LOAD_WACKY) / 32] ^= 1u << (p.up - LOAD_WACKY) % 32;
     } else if (!type) {
         u32& away = g_pack[i].away;
         if (s.on)

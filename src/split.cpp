@@ -95,6 +95,7 @@
 #include "plus.h"             // upgrades of our own, in steps
 #include "arms.h"             // own weapons with values of their own per player
 #include "kit.h"              // random loadout
+#include "wackylist.h"        // wacky upgrades: their names
 #include "packs.h"            // what players 2 to 4 take along
 #include "clock.h"            // mission timer
 #include "fell.h"             // "Mission failed" says who and why
@@ -121,6 +122,7 @@
 #include "smith.h"            // the skip button for Agent Smith
 #include "minekinds.h"        // mines with a wire, a clock or an eye
 #include "wacky.h"            // wacky upgrades
+#include "wackyhits.h"        // wacky upgrades: rounds, coins, frozen people
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission

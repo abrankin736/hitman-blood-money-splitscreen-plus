@@ -11,6 +11,7 @@ static struct {
 
 static void MineTurn(u8* t), MinesForget();  // minekinds.h
 static void WackyForget();  // wacky.h
+static void ChainFrom(int who, u8* bomb);  // wackyhits.h
 
 static void BombsForget() {
     memset(g_bomb, 0, sizeof g_bomb);
@@ -78,6 +79,7 @@ static void __fastcall hBombFrame(u8* t, void* e) {
             Log("bomb %p explodes, placed by player %d", t, who);
             // what it sets off in turn is his as well (hBlast): a gas bottle it blew up was nobody's (report 84)
             if (who) g_loud = who, g_loudAt = GetTickCount();
+            ChainFrom(who, t);
         }
     }
     About a(who);

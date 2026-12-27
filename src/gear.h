@@ -57,6 +57,9 @@ static void __fastcall hSeen(u8* h, void* e) {
 }
 
 // ---- vests
+static float RubberVest(int i, float hurt);  // wackyhits.h
+static bool SecondLife(int i, u8* h, float hurt);
+
 static void __fastcall hVest(u8* h, void* e, float hurt, float* at, float* n, u32 part, u32 punch) {
     const int i = IndexOf(h);
     const float whole = hurt;
@@ -64,6 +67,7 @@ static void __fastcall hVest(u8* h, void* e, float hurt, float* at, float* n, u3
         hurt *= 0.25f;
     else if (GearHas(i, OG_PLATE))
         hurt *= 0.5f;
+    hurt = RubberVest(i, hurt);
     if (hurt != whole) {
         static int said;
         if (said++ < 40) Log("vest: player %d takes %.1f of %.1f%s", i, hurt, whole, g_struckBang ? " (explosion)" : "");
@@ -117,7 +121,7 @@ static void __fastcall hLose(u8* h, void* e, float hurt) {  // TakeDamageBase: e
         const float left = g_gearAt[i].safe - GameSeconds();
         if (left > 0 && left <= SAFE_FOR) return;
     }
-    oLose(h, e, hurt);
+    if (!SecondLife(i, h, hurt)) oLose(h, e, hurt);
 }
 
 // ---- the nearest person, with the wire in hand

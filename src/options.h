@@ -6,18 +6,21 @@
 // place in the list.
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
-    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_N
+    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_WSHOTS, PG_WGUNS, PG_WMINES,
+    PG_WTHINGS, PG_N
 };
 
 static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",     "Enhancements",    "Names and colours",
                                         "Team rules",         "Views",         "Allowed methods", "Picture",
                                         "Menus and display",  "Gameplay",      "Bug fixes",       "Controllers",
                                         "Controller buttons", "Look settings", "Points",          "Cheats",
-                                        "Special rounds",     "Music",         "Wacky upgrades" };
+                                        "Special rounds",     "Music",         "Wacky upgrades",
+                                        "Rounds",             "Guns",          "Mines",           "Coins and body" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
 // page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
 static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA,
-                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE,  PG_EXTRA, PG_CHEATS };
+                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE,  PG_EXTRA, PG_CHEATS,
+                                 PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
@@ -28,7 +31,7 @@ enum {
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
-    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 4, O_N
+    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 25, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -121,8 +124,32 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RULES, "ownload", "Own loadout for each player", 0, "" },      // packs.h; wish of the owner, 27 December
     { PG_PLAY, "vests", "Vests work under disguises", 1, "" },      // felt.h; wish of the owner, 27 December
     { PG_WACKY, "wackyall", "All of them", 0, "" }, { PG_WACKY, "wackydraw", "Surprise me", 0, "" },      // wacky.h, in the order of W_
-    { PG_WACKY, "wackypush", "Big push", 0, "" }, { PG_WACKY, "wackyluck", "Lucky bullets", 0, "" }, { PG_WACKY, "wackyhole", "Black hole mine", 0, "" },
-    { PG_WACKY, "wackycoins", "Coin rain", 0, "" }, { PG_WACKY, "wackyheads", "Big heads", 0, "" },
+    { PG_WTHINGS, "wackypush", "Big push", 0, "" },
+    { PG_WGUNS, "wackyluck", "Lucky bullets", 0, "" },
+    { PG_WMINES, "wackyhole", "Black hole mine", 0, "" },
+    { PG_WTHINGS, "wackycoins", "Coin rain", 0, "" },
+    { PG_WTHINGS, "wackyheads", "Big heads", 0, "" },
+    { PG_WSHOTS, "wackyblast", "Explosive rounds", 0, "" },
+    { PG_WSHOTS, "wackycannon", "Cannon rounds", 0, "" },
+    { PG_WSHOTS, "wackyzombie", "Zombie rounds", 0, "" },
+    { PG_WSHOTS, "wackyswap", "Swap rounds", 0, "" },
+    { PG_WSHOTS, "wackysleepy", "Sleepy rounds", 0, "" },
+    { PG_WSHOTS, "wackymagnet", "Magnet rounds", 0, "" },
+    { PG_WSHOTS, "wackyricochet", "Ricochet rounds", 0, "" },
+    { PG_WSHOTS, "wackyvampire", "Vampire rounds", 0, "" },
+    { PG_WGUNS, "wackyshared", "Shared pain", 0, "" },
+    { PG_WGUNS, "wackyparty", "Party rounds", 0, "" },
+    { PG_WGUNS, "wackygolden", "Golden gun", 0, "" },
+    { PG_WGUNS, "wackyendless", "Endless magazine", 0, "" },
+    { PG_WGUNS, "wackyhair", "Hair trigger", 0, "" },
+    { PG_WMINES, "wackybouncy", "Bouncy mine", 0, "" },
+    { PG_WMINES, "wackyfreeze", "Freeze mine", 0, "" },
+    { PG_WMINES, "wackypartymine", "Party mine", 0, "" },
+    { PG_WMINES, "wackychain", "Chain mines", 0, "" },
+    { PG_WTHINGS, "wackyswapcoin", "Swap coin", 0, "" },
+    { PG_WTHINGS, "wackyblastcoin", "Exploding coin", 0, "" },
+    { PG_WTHINGS, "wackysecond", "Second life", 0, "" },
+    { PG_WTHINGS, "wackyrubber", "Rubber vest", 0, "" },
 };
 
 // clang-format on

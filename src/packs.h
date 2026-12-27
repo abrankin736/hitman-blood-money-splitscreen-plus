@@ -7,7 +7,7 @@
 // next time. The page is in loadout.h, the handing out is the game's own, see kit.h.
 struct Pack {
     bool on;
-    u32 away, tame;  // tame: wacky ones that stay at home (wacky.h)
+    u32 away, tame[2];  // tame: wacky ones that stay at home (wacky.h)
     int n;
 
     struct {
@@ -101,7 +101,7 @@ static const char* PackWho() {  // the profile's name, without the sign that sep
 }
 
 static void PackRead(Pack& p, const char* s) {
-    p.on = true, p.n = 0, p.away = p.tame = 0;
+    p.on = true, p.n = 0, p.away = p.tame[0] = p.tame[1] = 0;
     while (p.n < 12) {
         int type = 0, used = 0;
         u64 mask = 0;
@@ -110,7 +110,7 @@ static void PackRead(Pack& p, const char* s) {
         u32 plus = 0;
         if (sscanf_s(s, "+%x%n", &plus, &used) == 1) s += used;
         if (!type) p.away = (u32)mask;
-        if (type == 9999) p.tame = (u32)mask;
+        if (type == 9999 || type == 9998) p.tame[9999 - type] = (u32)mask;
         if (KitGun(abs(type))) p.it[p.n++] = { abs(type), type > 0, mask, plus };
     }
 }
@@ -163,7 +163,7 @@ static void PacksSave() {
             const auto& e = p.it[k];
             sprintf_s(l, e.plus ? "%s%d:%llx+%x " : "%s%d:%llx ", e.in ? "" : "-", e.type, e.mask, e.plus), all += l;
         }
-        sprintf_s(l, p.tame ? "0:%x 9999:%x" : "0:%x", p.away, p.tame);
+        sprintf_s(l, p.tame[0] || p.tame[1] ? "0:%x 9999:%x 9998:%x" : "0:%x", p.away, p.tame[0], p.tame[1]);
         all += l;
         all += "\r\n";
     }

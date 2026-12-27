@@ -1,0 +1,42 @@
+// The wacky upgrades (wishes of the owner, 27 December): their names and signs. What they do: wacky.h, wackyhits.h, minekinds.h.
+// The boxes on the pages under Cheats stand in the same order (options.h, from O_W on).
+enum {
+    W_PUSH, W_LUCKY, W_HOLE, W_COINS, W_HEADS,
+    W_BLAST, W_CANNON, W_ZOMBIE, W_SWAP, W_SLEEPY, W_MAGNET, W_RICOCHET, W_VAMPIRE,  // rounds
+    W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR,  // rounds and guns
+    W_BOUNCY, W_FREEZE, W_PARTYMINE, W_CHAIN,  // mines
+    W_SWAPCOIN, W_BLASTCOIN, W_SECOND, W_RUBBER,  // coins, on the player
+    W_N
+};
+
+static const struct {
+    const char *name, *does;
+    int sign;
+} WACKY[W_N] = { { "Big push", "Whoever is shoved flies", 335 },
+                 { "Lucky bullets", "Every hit does something else", 362 },
+                 { "Black hole mine", "Pulls everybody in, then explodes", 370 },
+                 { "Coin rain", "One throw, twenty coins", 366 },
+                 { "Big heads", "Everybody has one", 335 },
+                 { "Explosive rounds", "Every hit explodes", 360 },
+                 { "Cannon rounds", "Whoever is hit flies", 360 },
+                 { "Zombie rounds", "Whoever is hit becomes a zombie", 335 },
+                 { "Swap rounds", "You swap places", 335 },
+                 { "Sleepy rounds", "Whoever is hit falls asleep", 367 },
+                 { "Magnet rounds", "Whoever is hit flies to you", 335 },
+                 { "Ricochet rounds", "They hit somebody else as well", 335 },
+                 { "Vampire rounds", "Every hit heals you", 336 },
+                 { "Shared pain", "Everybody nearby feels it too", 336 },
+                 { "Party rounds", "Up in the air, with coins", 366 },
+                 { "Golden gun", "One hit is enough", 359 },
+                 { "Endless magazine", "Never empty", 362 },
+                 { "Hair trigger", "Your own guns fire three times as fast", 363 },
+                 { "Bouncy mine", "Hops about, then explodes", 370 },
+                 { "Freeze mine", "Holds everybody for 10 seconds", 370 },
+                 { "Party mine", "Everybody up in the air", 370 },
+                 { "Chain mines", "One sets off all of yours", 370 },
+                 { "Swap coin", "You go where it lands", 366 },
+                 { "Exploding coin", "Explodes where it lands", 366 },
+                 { "Second life", "Once per mission", 336 },
+                 { "Rubber vest", "Shots do little and push the shooter away", 365 } };
+
+static bool WackyHas(int i, int k);  // wacky.h

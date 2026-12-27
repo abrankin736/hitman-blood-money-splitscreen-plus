@@ -6,18 +6,8 @@
 //   black hole      a mine: 3 s after it was placed it pulls everybody in for 4 s, then goes off
 //   coin rain       one throw, twenty coins
 //   big heads       everybody's, in every view
-// Test: wacky1=31 (player 1, one bit each), luck=2 (always that effect).
-enum { W_PUSH, W_LUCKY, W_HOLE, W_COINS, W_HEADS, W_N };
-
-static const struct {
-    const char *name, *does;
-    int sign;
-} WACKY[W_N] = { { "Big push", "Whoever is shoved flies", 335 },
-                 { "Lucky bullets", "Every hit does something else", 362 },
-                 { "Black hole mine", "Pulls everybody in, then explodes", 370 },
-                 { "Coin rain", "One throw, twenty coins", 366 },
-                 { "Big heads", "Everybody has one", 335 } };
-
+// The rest: wackylist.h (names), wackyhits.h (rounds, coins that land, frozen people), minekinds.h.
+// Test: wacky1=31 (player 1, one bit each, hexadecimal with 0x), luck=2 (always that effect).
 static int g_wackyDraw[MAXP + 1];  // "Surprise me": what this player drew, counted from 1
 
 static bool WackyBox(int k) { return Opt(O_WALL) || Opt(O_W + k); }
@@ -28,12 +18,14 @@ static bool WackyAny() {
     return Opt(O_WSURPRISE);
 }
 
+static bool WackyTame(int i, int k) { return g_pack[i].tame[k / 32] >> k % 32 & 1; }
+
 static bool WackyHas(int i, int k) {
     static int test[] = { 0, Ini("wacky1", 0), Ini("wacky2", 0), Ini("wacky3", 0), Ini("wacky4", 0) };
     if (i < 1 || i > MAXP) return false;
     if (test[i] >> k & 1) return true;
     if (Opt(O_WSURPRISE)) return g_wackyDraw[i] == k + 1;
-    return WackyBox(k) && !(g_armsOn && !g_kitOn && g_pack[i].tame >> k & 1);
+    return WackyBox(k) && !(g_armsOn && !g_kitOn && WackyTame(i, k));
 }
 
 static void WackyStart() {  // a mission begins (not a saved game)
@@ -75,7 +67,7 @@ static struct Flight {
 
 static const float FLY_SECS = 0.8f;
 
-static void Fly(u8* g, int by, float far_, float high) {
+static void Fly(u8* g, int by, float far_, float high, bool pull) {  // pull: towards him
     float a[3], m[9];
     Flight* f = &g_flight[0];
     for (auto& o : g_flight)
@@ -84,6 +76,7 @@ static void Fly(u8* g, int by, float far_, float high) {
     RootOf(g, m, f->from);
     float x = f->from[0] - a[0], z = f->from[2] - a[2], l = sqrtf(x * x + z * z);
     if (l < 1) x = 1, z = 0, l = 1;
+    if (pull) l = -l;
     x /= l, z /= l;
     float chest[3] = { f->from[0], f->from[1] + 90, f->from[2] }, hit[3];
     if (Blocked(chest, x * far_, 0, z * far_, 0x40, hit)) {
@@ -122,7 +115,7 @@ static bool __fastcall hPushTurn(u8* a, void* e) {  // guide: ZHM3ActorActionPus
 }
 
 static void Shoved(int i, u8* g) {  // the contact of a shove (shove.h)
-    if (WackyHas(i, W_PUSH) && Human(g)) Fly(g, i, 700, 160);
+    if (WackyHas(i, W_PUSH) && Human(g)) Fly(g, i, 700, 160, false);
 }
 
 // ---- coins
@@ -154,34 +147,37 @@ static void Toss(u8* item, const float* v) {
     call(&stuff, "SetMaterial");
 }
 
-static void Coins(int n, u8* like, const float* at, const float* v, float spread) {
-    u8* tmpl = like ? (*(u8 * (__fastcall***)(void*, void*)) like)[0x274 / 4](like, 0) : 0;
-    u8* root = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90);
-    if (!tmpl) return;
+static u8* TemplateOf(int type);  // wackyhits.h
+static u8* MakeThing(u8* tmpl, const float* at);
+
+static void Coins(int n, const float* at, const float* v, float spread) {
+    u8* tmpl = TemplateOf(300);
     int made = 0;
-    for (; made < n && g_coinsMade < 200; made++, g_coinsMade++) {  // more would fill the game's lists
-        u8* c = (*(u8 * (__fastcall***)(void*, void*, void*, u32, int, int)) tmpl)[0x24C / 4](tmpl, 0, root, 0x4954454D, 0, 0);
-        if (!c) break;
-        (*(void(__fastcall***)(void*, void*, int, int))c)[0x25C / 4](c, 0, 2, 0);  // as at 0x5C4E23
+    for (; tmpl && made < n && g_coinsMade < 200; made++, g_coinsMade++) {  // more would fill the game's lists
         auto r = [&] { return (rand() % 2001 - 1000) / 1000.0f; };
-        float p[3] = { at[0] + 6 * r(), at[1] + 6 * r(), at[2] + 6 * r() },
-              w[3] = { v[0] + spread * r(), v[1] + spread * r(), v[2] + spread * r() };
-        (*(void(__fastcall***)(void*, void*, float*))c)[0x98 / 4](c, 0, p);
+        const float p[3] = { at[0] + 6 * r(), at[1] + 6 * r(), at[2] + 6 * r() },
+                    w[3] = { v[0] + spread * r(), v[1] + spread * r(), v[2] + spread * r() };
+        u8* c = MakeThing(tmpl, p);
+        if (!c) break;
         Toss(c, w);
     }
-    Log("wacky: %d coins, %d in this mission", made, g_coinsMade);
+    Log("wacky: %d coins, %d in this mission%s", made, g_coinsMade, tmpl ? "" : ": this mission has none");
 }
+
+static void WatchCoin(int i, u8* coin);  // wackyhits.h
 
 // the moment a thrown thing gets its speed (call at 0x60EAE3)
 static void Thrown(u8* ev, const float* data) {
     const int i = g_player;
     u8* item = *(u8**)(ev + 0x34);
-    if (!WackyHas(i, W_COINS) || !item || TypeOf(item) != 300) return;
+    if (!item || i < 1 || !WackyAny() || TypeOf(item) != 300) return;
+    WatchCoin(i, item);
+    if (!WackyHas(i, W_COINS)) return;
     float at[3];
     WorldPos(item, at);
     const float v[3] = { data[21] - data[18], data[22] - data[19], data[23] - data[20] };
     Log("wacky: player %d throws a coin, speed %.1f %.1f %.1f", i, v[0], v[1], v[2]);
-    Coins(19, item, at, v, 0.25f * sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+    Coins(19, at, v, 0.25f * sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 }
 
 static void __fastcall hThrown(u8* ev, void* e, u32 kind, float* data, u32 msg) {
@@ -197,47 +193,27 @@ static void __fastcall hThrown(u8* ev, void* e, u32 kind, float* data, u32 msg) 
 static u8* g_ownHead[32];  // heads that grew by a hit
 static int g_ownHeads;
 
+static void WackyPush(u8* g, int by, float far_, float high, bool pull), WackyPlaces(int i, u8* g);  // wackyhits.h
+
 static void Lucky(int i, u8* g) {
     static int always = Ini("luck", -1);
-    static DWORD last[MAXP + 1];
-    const DWORD now = GetTickCount();
-    if (now - last[i] < 60) return;  // the pellets of one shell count once
-    last[i] = now;
     static const char* const WHAT[] = { "flies", "falls asleep", "health for the shooter", "they swap places", "coins",
                                         "a bigger head" };
     int what = always >= 0 ? always : rand() % 6;
     if (Dead_(g) && (what < 2 || what == 3)) what = 4;
-    float a[3], b[3], m[9];
+    float a[3];
     Log("wacky: player %d hits %p: %s", i, g, WHAT[what]);
-    if (what == 0) {
-        float at[3];
-        WorldPos(P[i].geom, at);
-        ((void(__fastcall*)(void*, void*, float*, int, int))0x634460)(g, 0, at, 1, 0);
-        Fly(g, i, 900, 220);
-    }
+    if (what == 0) WackyPush(g, i, 900, 220, false);
     if (what == 1) (*(void(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
-    if (what == 2) ((void(__fastcall*)(void*, void*, float))0x5FB880)(P[i].geom, 0, 25);
-    if (what == 3) {
-        WorldPos(P[i].geom, a);
-        RootOf(g, m, b);
-        RootTo(g, m, a);
-        MovePlayer(i, b);
-    }
+    if (what == 2) ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, 25, false);
+    if (what == 3) WackyPlaces(i, g);
     if (what == 4) {
         const float up[3] = { 0, 5, 0 };
         WorldPos(g, a);
         a[1] += 120;
-        Coins(6, (u8*)Carried(i, 300), a, up, 3);
+        Coins(6, a, up, 3);
     }
     if (what == 5) g_ownHead[g_ownHeads++ % 32] = g;
-}
-
-static void LuckyHit(int i, u8* g) {  // after the hit itself (hits.h)
-    static int faults;
-    if (faults > 2 || !WackyHas(i, W_LUCKY) || !Readable(g, 0xA4C) || *(u32*)g != 0x795334 || *(u32*)(g + 0xA48)) return;
-    __try {
-        Lucky(i, g);
-    } __except (1) { Log("wacky: a lucky bullet failed"), faults++; }
 }
 
 // ---- the black hole
@@ -299,12 +275,16 @@ static void BigHead(u8* geom) {
     }
 }
 
+static void WackyTurn(), WackyHitsForget();  // wackyhits.h
+
 static void WackyFrame() {
+    WackyTurn();
     g_bigHeads = false;
     for (int i = 1; i <= g_n; i++) g_bigHeads |= WackyHas(i, W_HEADS);
 }
 
 static void WackyForget() {
+    WackyHitsForget();
     memset(g_flight, 0, sizeof g_flight);
     memset(g_ownHead, 0, sizeof g_ownHead);
     g_coinsMade = g_ownHeads = 0;

@@ -1,0 +1,343 @@
+// Wacky upgrades, second part: what a hit does, where a coin lands, frozen people, the second life and the rubber vest.
+// Rounds that only play a trick do no harm (WackyBefore says so to hits.h), otherwise most people would be dead before the trick.
+
+// the pattern of a thing by its type, if this mission has loaded it (as at 0x617BD0, "give him a thing")
+static u8* TemplateOf(int type) {
+    const char* name = ((const char*(__cdecl*)(int))0x648CA0)(type);
+    if (!name || !*name) return 0;
+    static const u32 GROUPS[] = { 0x7893D4, 0x7893C8, 0x7893B8, 0x793138 };
+    for (u32 g : GROUPS) {
+        void* all = ((void*(__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+        u32 ref = 0;
+        (*(void(__fastcall***)(void*, void*, u32, u32*))all)[0x7C / 4](all, 0, g, &ref);
+        u8* in = ref ? GeomOf(ref) : 0;
+        if (!in) continue;
+        if (u8* t = ((u8 * (__cdecl*)(u8*, const char*))0x64B010)(in, name)) return t;
+    }
+    return 0;
+}
+
+static u8* MakeThing(u8* tmpl, const float* at) {
+    u8* root = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90);
+    u8* c = (*(u8 * (__fastcall***)(void*, void*, void*, u32, int, int)) tmpl)[0x24C / 4](tmpl, 0, root, 0x4954454D, 0, 0);
+    if (!c) return 0;
+    (*(void(__fastcall***)(void*, void*, int, int))c)[0x25C / 4](c, 0, 2, 0);  // as at 0x5C4E23
+    float p[3] = { at[0], at[1], at[2] };
+    (*(void(__fastcall***)(void*, void*, float*))c)[0x98 / 4](c, 0, p);
+    return c;
+}
+
+// ---- explosions: one of the game's own mines, made at that place and set off a moment later
+static struct Bang {
+    u8* bomb;
+    int who;
+    float at;  // seconds of the game
+} g_bang[24];
+
+static void BangLater(u8* bomb, int who, float after) {
+    for (auto& b : g_bang)
+        if (b.bomb == bomb) return;
+    for (auto& b : g_bang)
+        if (!b.bomb) {
+            b = { bomb, who, GameSeconds() + after };
+            return;
+        }
+}
+
+static void Blast(int i, const float* at) {
+    static float last;
+    const float now = GameSeconds();
+    if (now >= last && now - last < 0.25f) return;
+    last = now;
+    u8* tmpl = TemplateOf(8);
+    u8* b = tmpl ? MakeThing(tmpl, at) : 0;
+    Log("wacky: explosion of player %d at %.0f %.0f %.0f%s", i, at[0], at[1], at[2], b ? "" : ": no mine in this mission");
+    if (!b) return;
+    for (auto& o : g_bomb)
+        if (!o.bomb) {
+            o.bomb = b, o.who = i;
+            break;
+        }
+    BangLater(b, i, 0.05f);
+}
+
+static void ChainFrom(int who, u8* bomb) {  // one of his mines goes off (bombs.h)
+    if (who < 1 || !WackyHas(who, W_CHAIN)) return;
+    int n = 0;
+    for (auto& o : g_bomb)
+        if (o.bomb && o.bomb != bomb && o.who == who && Readable(o.bomb, 0x160) && !o.bomb[0x15C] && !o.bomb[0x15D])
+            BangLater(o.bomb, who, 0.3f * ++n);
+    if (n) Log("wacky: %d more mines of player %d follow", n, who);
+}
+
+// ---- hits
+static void WackyPush(u8* g, int by, float far_, float high, bool pull) {
+    float at[3];
+    WorldPos(P[by].geom, at);
+    ((void(__fastcall*)(void*, void*, float*, int, int))0x634460)(g, 0, at, 1, 0);
+    Fly(g, by, far_, high, pull);
+}
+
+static void WackyPlaces(int i, u8* g) {
+    float a[3], b[3], m[9];
+    WorldPos(P[i].geom, a);
+    RootOf(g, m, b);
+    RootTo(g, m, a);
+    MovePlayer(i, b);
+}
+
+// The same hit once more, on somebody else. The record (guide: SHitInfo, COLI) names the place in the world: it moves along.
+static void HitToo(int i, u8* from, u8* to, void* info) {
+    u32 v[6];
+    u8 coli[0x68];
+    memcpy(v, info, sizeof v);
+    if (!Readable((void*)v[0], sizeof coli)) return;
+    memcpy(coli, (void*)v[0], sizeof coli);
+    v[0] = (u32)coli;
+    if (from != to) {
+        float a[3], b[3];
+        WorldPos(from, a), WorldPos(to, b);
+        for (int k = 3; k <= 6; k += 3) {  // the place is one of the two, the other is a direction
+            float* p = (float*)coli + k;
+            if (fabsf(p[0] - a[0]) + fabsf(p[1] - a[1]) + fabsf(p[2] - a[2]) < 500)
+                for (int q = 0; q < 3; q++) p[q] += b[q] - a[q];
+        }
+    }
+    About a(g_n < 2 ? 0 : i);
+    oHit(to, 0, v);
+}
+
+static int PeopleNear(u8* of, float far_, u8** out, int most) {  // alive, nearest first
+    float a[3], p[3], d[16];
+    int n = 0;
+    most = min(most, 16);
+    WorldPos(of, a);
+    for (auto& g : g_guard) {
+        if (!g.geom || g.geom == of || !Human(g.geom)) continue;
+        WorldPos(g.geom, p);
+        const float x = p[0] - a[0], z = p[2] - a[2], w = sqrtf(x * x + z * z);
+        if (w > far_ || fabsf(p[1] - a[1]) > 250) continue;
+        int k = n < most ? n++ : n;
+        if (k == most && d[--k] <= w) continue;
+        for (; k > 0 && d[k - 1] > w; k--) d[k] = d[k - 1], out[k] = out[k - 1];
+        d[k] = w, out[k] = g.geom;
+    }
+    return n;
+}
+
+static bool WackyNew(int i) {  // the pellets of one shell count once
+    static DWORD last[MAXP + 1];
+    const DWORD now = GetTickCount();
+    const bool is = now - last[i] >= 60;
+    if (is) last[i] = now;
+    return is;
+}
+
+static bool TrickRounds(int i) {
+    return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SWAP) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_MAGNET) || WackyHas(i, W_PARTY);
+}
+
+static bool TricksOn(int i, u8* g) {
+    if (!TrickRounds(i) || !Human(g)) return false;
+    if (!WackyNew(i)) return true;
+    Log("wacky: player %d plays a trick on %p", i, g);
+    if (WackyHas(i, W_MAGNET)) {
+        float a[3], b[3];
+        WorldPos(P[i].geom, a), WorldPos(g, b);
+        const float x = b[0] - a[0], z = b[2] - a[2];
+        WackyPush(g, i, max(0.0f, sqrtf(x * x + z * z) - 120), 160, true);
+    } else if (WackyHas(i, W_PARTY)) {
+        WackyPush(g, i, 30, 260, false);
+    }
+    if (WackyHas(i, W_PARTY)) {
+        const float up[3] = { 0, 5, 0 };
+        float a[3];
+        WorldPos(g, a);
+        a[1] += 120;
+        Coins(5, a, up, 3);
+    }
+    if (WackyHas(i, W_ZOMBIE)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
+    if (WackyHas(i, W_SLEEPY)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+    if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
+    return true;
+}
+
+static int g_wackyFaults;
+
+static bool WackyBefore(int i, u8* g) {  // hits.h: true if the shot itself does nothing
+    if (g_wackyFaults > 2 || i < 1 || !WackyAny() || !Readable(g, 0xA4C)) return false;
+    __try {
+        return TricksOn(i, g);
+    } __except (1) { Log("wacky: a trick failed"), g_wackyFaults++; }
+    return false;
+}
+
+static void Rounds(int i, u8* g, void* info) {
+    if (*(u32*)g != 0x795334 || *(u32*)(g + 0xA48)) return;
+    if (WackyHas(i, W_GOLDEN)) {
+        int k = 0;
+        while (k < 15 && !Dead_(g)) HitToo(i, g, g, info), k++;
+        if (k) Log("wacky: golden gun of player %d, %d hits in one%s", i, k + 1, Dead_(g) ? "" : ", he still lives");
+    }
+    if (WackyHas(i, W_VAMPIRE)) ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, 10, false);
+    u8* near_[16];
+    if (WackyHas(i, W_SHARED)) {
+        const int n = PeopleNear(g, 500, near_, 8);
+        for (int k = 0; k < n; k++) HitToo(i, g, near_[k], info);
+        Log("wacky: %d others feel the shot of player %d", n, i);
+    } else if (WackyHas(i, W_RICOCHET) && PeopleNear(g, 1000, near_, 1)) {
+        Log("wacky: the shot of player %d goes on to %p", i, near_[0]);
+        HitToo(i, g, near_[0], info);
+    }
+    if (!WackyNew(i)) return;
+    if (WackyHas(i, W_CANNON) && Human(g)) WackyPush(g, i, 1200, 260, false);
+    if (WackyHas(i, W_BLAST)) {
+        float a[3];
+        WorldPos(g, a);
+        a[1] += 100;
+        Blast(i, a);
+    }
+    if (WackyHas(i, W_LUCKY)) Lucky(i, g);
+}
+
+static void WackyHit(int i, u8* g, void* info) {  // hits.h, after the shot
+    static bool in;
+    if (in || g_wackyFaults > 2 || i < 1 || !info || !WackyAny() || !Readable(g, 0xA4C)) return;
+    in = true;
+    __try {
+        Rounds(i, g, info);
+    } __except (1) { Log("wacky: a round failed"), g_wackyFaults++; }
+    in = false;
+}
+
+// 47's own weapon gets its values anew (arms.h): +0xDC time between two shots, +0xD8 how hard it pushes a dead body
+static void WackyGun(int i, u8* t) {
+    if (WackyHas(i, W_HAIR)) *(float*)(t + 0xDC) /= 3;
+    if (WackyHas(i, W_CANNON)) *(float*)(t + 0xD8) *= 8;
+}
+
+// ---- where a coin lands
+static struct Landing {
+    u8* coin;
+    int who;
+    float thrown, still, at[3];
+} g_landing[8];
+
+static void WatchCoin(int i, u8* coin) {
+    if (!WackyHas(i, W_SWAPCOIN) && !WackyHas(i, W_BLASTCOIN)) return;
+    Landing* f = &g_landing[0];
+    for (auto& l : g_landing)
+        if (!l.coin || l.thrown < f->thrown) f = &l;
+    *f = { coin, i, GameSeconds(), GameSeconds(), { 0, 0, 0 } };
+}
+
+static void CoinsLand() {
+    const float now = GameSeconds();
+    for (auto& l : g_landing) {
+        if (!l.coin) continue;
+        if (now < l.thrown || now - l.thrown > 15 || !Readable(l.coin, 0x60) || Gone(l.who)) {
+            l.coin = 0;
+            continue;
+        }
+        float p[3], h;
+        WorldPos(l.coin, p);
+        if (fabsf(p[0] - l.at[0]) + fabsf(p[1] - l.at[1]) + fabsf(p[2] - l.at[2]) > 3) l.still = now;
+        memcpy(l.at, p, 12);
+        if (now - l.thrown < 0.5f || now - l.still < 0.25f) continue;
+        l.coin = 0;
+        Log("wacky: the coin of player %d lies at %.0f %.0f %.0f", l.who, p[0], p[1], p[2]);
+        if (WackyHas(l.who, W_BLASTCOIN)) {
+            p[1] += 20;
+            Blast(l.who, p);
+        } else if (FloorAt(p[0], p[1] + 50, p[2], &h)) {
+            p[1] = h + 2;
+            MovePlayer(l.who, p);
+        }
+    }
+}
+
+// ---- mines
+static struct Frozen {
+    u8* who;
+    float m[9], p[3], until;
+} g_iced[32];
+
+static void MineTrick(u8* bomb, int who, bool freeze) {
+    u8* near_[16];
+    const int n = PeopleNear(bomb, 600, near_, 16);
+    Log("wacky: %s mine of player %d, %d people", freeze ? "freeze" : "party", who, n);
+    for (int k = 0; k < n; k++) {
+        if (!freeze) {
+            WackyPush(near_[k], who, 60, 280, false);
+            continue;
+        }
+        for (auto& f : g_iced)
+            if (!f.who || f.who == near_[k]) {
+                f.who = near_[k], f.until = GameSeconds() + 10;
+                RootOf(f.who, f.m, f.p);
+                break;
+            }
+    }
+    if (!freeze) {
+        const float up[3] = { 0, 6, 0 };
+        float a[3];
+        WorldPos(bomb, a);
+        a[1] += 40;
+        Coins(12, a, up, 4);
+    }
+}
+
+static void MineHop(u8* bomb) {
+    static float last;
+    const float now = GameSeconds();
+    if (now >= last && now - last < 0.8f) return;
+    last = now;
+    const float v[3] = { (rand() % 601 - 300) / 100.0f, 7, (rand() % 601 - 300) / 100.0f };
+    Toss(bomb, v);
+}
+
+// ---- on the player
+static bool g_livedOn[MAXP + 1];
+
+static bool SecondLife(int i, u8* h, float hurt) {  // gear.h: this would be the end of him
+    if (i < 1 || g_livedOn[i] || !WackyHas(i, W_SECOND) || *(float*)(h + 0xFA4) <= 0 || hurt < *(float*)(h + 0xFA4)) return false;
+    g_livedOn[i] = true;
+    *(float*)(h + 0xFA4) = *(float*)(h + 0xFA8);
+    Log("wacky: the second life of player %d begins", i);
+    return true;
+}
+
+static float RubberVest(int i, float hurt) {  // gear.h: a shot hits him
+    if (i < 1 || !WackyHas(i, W_RUBBER)) return hurt;
+    static DWORD last;
+    if (g_acting && !g_struckBang && GetTickCount() - last > 800 && Human(g_acting->geom)) {
+        last = GetTickCount();
+        WackyPush(g_acting->geom, i, 350, 120, false);
+    }
+    return hurt * 0.2f;
+}
+
+static void WackyTurn() {  // once a frame
+    const float now = GameSeconds();
+    for (auto& b : g_bang) {
+        if (!b.bomb || now < b.at) continue;
+        u8* t = b.bomb;
+        b.bomb = 0;
+        if (Readable(t, 0x160) && !t[0x15C] && !t[0x15D]) hBombMsg(t, 0, *(u32*)0x9B03EC, 0);
+    }
+    for (auto& f : g_iced) {
+        if (!f.who) continue;
+        if (now > f.until || f.until - now > 11 || !Human(f.who))
+            f.who = 0;
+        else
+            RootTo(f.who, f.m, f.p);
+    }
+    CoinsLand();
+}
+
+static void WackyHitsForget() {
+    memset(g_bang, 0, sizeof g_bang);
+    memset(g_landing, 0, sizeof g_landing);
+    memset(g_iced, 0, sizeof g_iced);
+    memset(g_livedOn, 0, sizeof g_livedOn);
+}

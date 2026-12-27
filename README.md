@@ -245,6 +245,45 @@ Vibration for each player and giving out the controllers anew, with two pages be
 
 **Resolutions:** Graphics > Render options > Screen resolution lists every size your graphics driver offers. The game alone only knows 16 sizes from 2006.
 
+### Wacky upgrades
+
+On a page of their own under *Cheats*. They are free, all off at first and never written into your profile. With *Own loadout for each player* they stand in purple in the equipment list, and everybody can leave them at home; otherwise everybody has them.
+
+| Option | What it does |
+|---|---|
+| All of them | all of the following at once |
+| Surprise me | at every start each player gets one of them by chance; the ticked ones, or all |
+| ***Rounds*** | |
+| Explosive rounds | every hit explodes. Mind the distance |
+| Cannon rounds | whoever is hit flies through the air |
+| Zombie rounds | whoever is hit becomes a zombie. The shot itself does no harm |
+| Swap rounds | you and whoever you hit swap places. The shot itself does no harm |
+| Sleepy rounds | whoever is hit falls asleep. The shot itself does no harm |
+| Magnet rounds | whoever is hit flies to you. The shot itself does no harm |
+| Ricochet rounds | every shot that hits goes on to the nearest person, up to 10 metres |
+| Vampire rounds | every hit gives you 10 health |
+| ***Guns*** | |
+| Lucky bullets | every hit does something else: flying, sleep, health, coins, a bigger head, or you swap places |
+| Shared pain | everybody within 5 metres feels the shot too |
+| Party rounds | whoever is hit goes up in the air in a shower of coins. The shot itself does no harm |
+| Golden gun | one hit is enough, wherever it lands |
+| Endless magazine | the magazine never gets empty |
+| Hair trigger | your five own guns fire three times as fast. Needs *Own loadout for each player* |
+| ***Mines*** | |
+| Black hole mine | with a mine in hand, Reload chooses it. It pulls everybody in for 4 seconds, then explodes |
+| Bouncy mine | with a mine in hand, Reload chooses it. It hops about for 6 seconds, then explodes |
+| Freeze mine | with a mine in hand, Reload chooses it. Whoever comes near and everybody around stands still for 10 seconds |
+| Party mine | with a mine in hand, Reload chooses it. Everybody around goes up in the air. It does not explode |
+| Chain mines | when one of your mines goes off, all your others follow |
+| ***Coins and body*** | |
+| Big push | whoever is shoved flies through the air. It does not hurt |
+| Coin rain | one throw, twenty coins |
+| Big heads | everybody has one, in every view |
+| Swap coin | throw a coin and you go where it lands |
+| Exploding coin | throw a coin and it explodes where it lands |
+| Second life | once per mission you go on with full health instead of dying |
+| Rubber vest | shots do a fifth of the harm and push the shooter away |
+
 ## What the team shares
 
 - **Keycards** count for everybody, in every mission: one player with the card is enough. Real keys, passes and invitations only work for whoever carries them.
