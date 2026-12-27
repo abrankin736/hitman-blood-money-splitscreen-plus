@@ -175,12 +175,15 @@ static void Reach(u8* geom, int i) {
 // how often each body was animated, per view (0 = outside the views)
 static int g_anim[MAXP + 1][MAXP + 1], g_animFirst[MAXP + 1];
 
+static void BigHead(u8* geom);  // wacky.h
+
 static void __cdecl AnimDone(u8* geom) {
     if (!g_bendInit || g_n < 2) {
         for (auto& b : g_bend) *(int*)(b + 0x38) = -1;
         g_bendInit = true;
     }
     if (g_n < 2) {
+        BigHead(geom);
         ((void(__cdecl*)())0x46EEB0)();
         return;
     }
@@ -189,6 +192,7 @@ static void __cdecl AnimDone(u8* geom) {
         Reach(geom, i);
         Bones2(geom, i);
     }
+    BigHead(geom);
     g_anim[i][g_side]++;
     g_animFirst[i] = Viewer() ? g_body[i].bones : geom[0x104C];
     if (!i) return;

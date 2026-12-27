@@ -19,7 +19,7 @@ static void FindSaved(), LoadOver(), SaveBack(), MinesBack(int slot), TestDiffer
 static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), SheetFrame(int, int), GearItems(), GearFrame(),
     SmithFrame();
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
-static void GuardLine(), HitchFrame();
+static void GuardLine(), HitchFrame(), WackyStart(), WackyFrame();
 static void WarnLine();
 static void PoolLine(const char* when);
 
@@ -57,12 +57,14 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             if (fresh) __try {
                     KitTools();
                     GearItems();
+                    WackyStart();
                 } __except (1) { Log("random loadout: failed"); }
             RecStart();
         }
     }
     CheatFrame();
     GearFrame();
+    WackyFrame();
     SmithFrame();
     ZombieFrame();
     BriefFrame();

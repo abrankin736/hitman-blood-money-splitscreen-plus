@@ -9,6 +9,8 @@ typedef bool(__fastcall* Shove_t)(u8*, void*);
 static Shove_t oShove, oShoveCall;
 static u8 g_shove[MAXP + 1];
 
+static void Shoved(int i, u8* g);  // wacky.h
+
 static bool __fastcall hShove(u8* a, void* e) {
     int i = IndexOf(*(u8**)(a + 0xC));
     g_shove[i] = 1;
@@ -30,5 +32,6 @@ static bool __fastcall hShoveCall(u8* a, void* e) {
     g_shove[i] = f;
     f = was;
     Log("shove of player %d: %s", i, r ? "contact" : "over");
+    if (r) Shoved(i, *(u8**)(a + 0x10));
     return r;
 }

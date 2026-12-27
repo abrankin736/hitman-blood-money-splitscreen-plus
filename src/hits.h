@@ -78,6 +78,8 @@ static void HitLine(u8* t, void* info) {
 
 static int TypeOf(void* item);  // inv.h
 
+static void LuckyHit(int i, u8* g);  // wacky.h
+
 static void __fastcall hHit(u8* t, void* e, void* info) {
     HitLine(t, info);
     FallFrom(t);
@@ -86,6 +88,7 @@ static void __fastcall hHit(u8* t, void* e, void* info) {
         oHit(t, e, info);
         static int alone;
         if (i && alone++ < 60) Log("player %d hits %p", i, t);
+        if (i) LuckyHit(i, t);
         return;
     }
     u8* gun = GeomOf(((u32*)info)[2]);
@@ -99,6 +102,7 @@ static void __fastcall hHit(u8* t, void* e, void* info) {
     CountFor(i, i);
     static int said;
     if (said++ < 60) Log("player %d hits %p", i, t);
+    LuckyHit(i, t);
 }
 
 // An explosion names itself as the one who did it (guide: ZHM3ItemBomb::ProjectileHitEvent, CExplosionController), so these kills

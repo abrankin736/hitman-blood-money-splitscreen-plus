@@ -50,6 +50,7 @@ enum { LH_FIELD, LH_LEFT, LH_RIGHT, LH_ROW, LH_BACK, LH_OPEN, LH_READY, LH_START
 enum { LK_UP = 1001, LK_DOWN, LK_LEFT, LK_RIGHT, LK_OPEN, LK_BACK, LK_READY, LK_NEXT, LK_CLICK };
 
 static const int LOAD_PLUS = 100;  // LoadPart::up of our own upgrades: this and the place in PLUS
+static const int LOAD_WACKY = 200;  // the same for WACKY (wacky.h), in the list of equipment
 
 static int LoadSize(int type) { return ((int(__cdecl*)(int))0x648F00)(type); }
 
@@ -312,6 +313,12 @@ static void LoadBegin(u8* win) {
         p.needs = e.needs;
         g.gear.push_back(p);
     }
+    for (int k = 0; k < W_N; k++) {
+        if (!WackyBox(k) || Opt(O_WSURPRISE)) continue;
+        LoadPart p = { LOAD_WACKY + k, 0 };
+        strcpy_s(p.name, WACKY[k].name), strcpy_s(p.info[0], WACKY[k].does);
+        g.gear.push_back(p);
+    }
     for (int i = 1; i <= g_want; i++) LoadCheck(i);
     LoadFirst();
     if (g_extra[X_PANEL].faults) return LoadLeave(true);  // the page cannot be shown: with what was chosen last
@@ -356,6 +363,11 @@ struct LoadState {
 static LoadState LoadLook(int i, int type, const LoadPart& p) {
     LoadState s = {};
     s.open = LoadOpen(p.tier);
+    if (!type && p.up >= LOAD_WACKY) {
+        s.open = s.bought = true;
+        s.on = !(g_pack[i].tame >> (p.up - LOAD_WACKY) & 1);
+        return s;
+    }
     if (!type) {
         const u32 have = LoadGear(), on = GearOn(have, g_pack[i].away);
         s.bought = have >> p.up & 1, s.on = on >> p.up & 1;
@@ -415,7 +427,7 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
     int type, n = LoadRows(i, list, type);
     if (c.row >= n) return;
     const LoadPart& p = (*list)[c.row];
-    if (p.up >= LOAD_PLUS) return LoadPlusDo(i, type, p, 0);
+    if (type && p.up >= LOAD_PLUS) return LoadPlusDo(i, type, p, 0);
     const LoadState s = LoadLook(i, type, p);
     if (!s.bought) {
         if (!s.open || s.cost > Account()) return MenuSound(13);
@@ -446,7 +458,9 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
         Log("loadout: player %d buys '%s' and what it needs for %d, %d left", i, p.name, s.cost, Account());
     }
     c.ask = false;
-    if (!type) {
+    if (!type && p.up >= LOAD_WACKY) {
+        g_pack[i].tame ^= 1u << (p.up - LOAD_WACKY);
+    } else if (!type) {
         u32& away = g_pack[i].away;
         if (s.on)
             away |= 1u << p.up;
@@ -754,12 +768,13 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         const float y = y0 + (r - c.top) * step;
         const bool at = r == c.row, dim = !s.bought;
         if (at) a.box(x0 + 3, y, x1 - 3, y + step - 1, 0xE6464A4E);
-        const bool plus = p.up >= LOAD_PLUS;
+        const bool plus = type && p.up >= LOAD_PLUS, wacky = !type && p.up >= LOAD_WACKY;
         int sign = plus ? PLUS[p.up - LOAD_PLUS].sign : type ? LoadSign(p.up) : 335;
         for (auto& e : GEAR)
             if (!type && e.bit == p.up) sign = e.sign;
-        LoadSmall(a, sign, x0 + 14, y + 10.3f, 13, dim || s.worse ? 0x50FFFFFF : 0xFFFFFFFF);
-        const D3DCOLOR col = dim || s.worse ? (at ? 0xFFA0A4A8 : LC_DIM) : C_WHITE;
+        if (wacky) sign = WACKY[p.up - LOAD_WACKY].sign;
+        LoadSmall(a, sign, x0 + 14, y + 10.3f, 13, dim || s.worse ? 0x50FFFFFF : wacky ? 0xFFC792FF : 0xFFFFFFFF);
+        const D3DCOLOR col = wacky ? 0xFFC792FF : dim || s.worse ? (at ? 0xFFA0A4A8 : LC_DIM) : C_WHITE;
         char price[32] = "";
         if (dim) s.open ? MoneyText(s.cost, price, sizeof price) : (void)strcpy_s(price, "Later");
         const bool narrow = wide < 160;  // four on a 4:3 screen: the price stands under the list only

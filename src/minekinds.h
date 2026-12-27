@@ -5,9 +5,9 @@
 // is never on (ZHitman3::StartActionPlaceTripwireBomb, PC 0x5F28D0): on a wall, a line of up to 5 m straight away from it that
 // wakes up after 3 s and goes off when somebody crosses it, one of the 47s as well. The other two are ours. They go off by the
 // order the wire uses ("HM3ExplodeBombNoDelay", number at 0x9B03EC).
-enum { MINE_REMOTE, MINE_WIRE, MINE_10, MINE_30, MINE_60, MINE_NEAR, MINE_N };
+enum { MINE_REMOTE, MINE_WIRE, MINE_10, MINE_30, MINE_60, MINE_NEAR, MINE_HOLE, MINE_N };
 
-static const char* const MINE_NAME[] = { "Remote", "Trip wire", "10 seconds", "30 seconds", "60 seconds", "Proximity" };
+static const char* const MINE_NAME[] = { "Remote", "Trip wire", "10 seconds", "30 seconds", "60 seconds", "Proximity", "Black hole" };
 static int g_mineKind[MAXP + 1];
 static DWORD g_mineKey[MAXP + 1], g_mineWall[MAXP + 1];
 
@@ -23,7 +23,12 @@ static u8* g_mineHeld[MAXP + 1];  // the mine in his hand a moment ago
 static float GameSeconds();  // gear.h
 static int __fastcall hBombMsg(u8* t, void* e, u32 msg, void* data);  // bombs.h
 
+static bool WackyHas(int i, int k);  // wacky.h
+static void HolePull(u8* bomb, float age);
+static const int W_HOLE_ = 2;  // W_HOLE
+
 static bool MineHas(int i, int kind) {
+    if (kind == MINE_HOLE) return WackyHas(i, W_HOLE_);
     return kind == MINE_REMOTE || GearHas(i, kind == MINE_WIRE ? OG_TRIP : kind == MINE_NEAR ? OG_NEAR : OG_TIMED);
 }
 
@@ -32,7 +37,7 @@ static int MineKind(int i) { return MineHas(i, g_mineKind[i]) ? g_mineKind[i] : 
 static bool MineInHand(int i) {
     void* has = InHand(i);
     if (!has || TypeOf(has) != 8) return false;
-    return MineHas(i, MINE_WIRE) || MineHas(i, MINE_10) || MineHas(i, MINE_NEAR);
+    return MineHas(i, MINE_WIRE) || MineHas(i, MINE_10) || MineHas(i, MINE_NEAR) || MineHas(i, MINE_HOLE);
 }
 
 static bool MineKey(int i) {  // from the reload button (input.h)
@@ -146,9 +151,10 @@ static void MineTurn(u8* t) {  // the turn of a bomb (bombs.h)
         Log("mine: %p is in place", t);
     }
     const float age = now - m->lies;
-    static const float SECS[] = { 0, 0, 10, 30, 60, 0 };
+    static const float SECS[] = { 0, 0, 10, 30, 60, 0, 7 };
     bool go = SECS[m->kind] > 0 && age >= SECS[m->kind];
     if (m->kind == MINE_NEAR && age >= 3) go = SomebodyNear(t, in);
+    if (m->kind == MINE_HOLE && age >= 3 && !in) HolePull(t, age);
     if (!go) return;
     Log("mine: %p goes off after %.1f s, '%s' of player %d", t, age, MINE_NAME[m->kind], m->who);
     m->bomb = 0;

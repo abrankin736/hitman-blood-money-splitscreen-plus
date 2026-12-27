@@ -10,10 +10,12 @@ static struct {
 } g_bomb[32];
 
 static void MineTurn(u8* t), MinesForget();  // minekinds.h
+static void WackyForget();  // wacky.h
 
 static void BombsForget() {
     memset(g_bomb, 0, sizeof g_bomb);
     MinesForget();
+    WackyForget();
 }
 
 static bool OutOfList(int i, u8* bomb) {

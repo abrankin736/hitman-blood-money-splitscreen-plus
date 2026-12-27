@@ -57,9 +57,11 @@ static void CheatsBack(u8* profile) { memcpy(CheatHead(profile, 0), g_cheatWas, 
 
 static bool CheatOn(int k) { return OptNum(k) != 0; }
 
+static bool WackyAny();  // wacky.h
+
 static bool CheatAny() {
     return CheatOn(O_CMONEY) || CheatOn(O_CGUNS) || CheatOn(O_CUPGRADES) || CheatOn(O_CAMMO) || CheatOn(O_CGOD) ||
-           CheatOn(O_CQUIET) || CheatOn(O_ZOMBIES);
+           CheatOn(O_CQUIET) || CheatOn(O_ZOMBIES) || WackyAny();
 }
 
 static void CheatProfile() {

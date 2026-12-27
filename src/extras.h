@@ -5,7 +5,7 @@
 // is not hidden: going on with half-done work would only move the crash somewhere else. extras=0: nothing is caught. Test step:
 // "break rank".
 static const char* const EXTRA[X_N] = { "letters", "ask",      "names",   "dying",     "exit",  "rank",    "contract",
-                                        "point",   "mine",     "pads",    "inventory", "panel", "pause",   "stats",
+                                        "point",   "mine",     "wacky",   "pads",    "inventory", "panel", "pause",   "stats",
                                         "share",   "fail",     "version", "update",    "money", "livemap", "vibration",
                                         "clock",   "briefing", "sheets",  "results",   "music" };
 

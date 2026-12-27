@@ -119,7 +119,8 @@
 #include "quick.h"            // the short versions of wire and syringe, everywhere
 #include "gear.h"             // what our own equipment does
 #include "smith.h"            // the skip button for Agent Smith
-#include "minekinds.h"            // mines with a wire, a clock or an eye
+#include "minekinds.h"        // mines with a wire, a clock or an eye
+#include "wacky.h"            // wacky upgrades
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission
