@@ -50,6 +50,9 @@ Set-Content -LiteralPath $list -Value (@($old + $new) | Select-Object -Unique) -
 foreach ($f in 'dinput8.dll', 'dsound.dll', 'winmm.dll') { if ($f -ne $as -and $known[$f] -and (Test-Path -LiteralPath (Join-Path $game $f)) -and -not (Is-Foreign $f)) { Remove-Item -LiteralPath (Join-Path $game $f) } }      # from an earlier version, under another name
 foreach ($f in $put.Keys) { Copy-Item -LiteralPath (Join-Path $from $f) -Destination (Join-Path $game $put[$f]) -Force }
 Set-Content -LiteralPath $list -Value $new -Encoding ASCII
+# Folders for the player's own music. What is there already stays as it is; without them the mod still works.
+$music = Join-Path $game 'music'
+try { foreach ($m in 'calm', 'alarm', 'event', 'menu') { $null = New-Item -ItemType Directory -Force -Path (Join-Path $music $m) } } catch { $music = $null }
 Write-Host ''
 if ($as -eq 'dinput8.dll') { Write-Host 'The mod is in the game folder as dinput8.dll.' } else { Write-Host "Another mod uses dinput8.dll, so this one was put in as $as. Both files can stay." }
 if (Test-Path -LiteralPath (Join-Path $game 'Requiem')) { Write-Host 'The mod Requiem is installed as well. The two have not been tried together: if something goes wrong, take one of them out.' -ForegroundColor Yellow }
@@ -58,4 +61,5 @@ if ($off) { Write-Host 'You had deleted d3d9.dll (DXVK), so it was left out agai
 if ($foreign) { Write-Host 'Another mod uses d3d9.dll. It was left alone, so DXVK is not used (the game may run slower with several players).' }
 Write-Host ''; Write-Host 'Done. Start the game from Steam as always.' -ForegroundColor Green
 Write-Host 'Number of players, names, controllers and everything else: Options, Split screen (main menu or pause menu).'
+if ($music) { Write-Host "Your own music goes into the folders in $music and is switched on under Options, Enhancements, Music." }
 Write-Host 'To take the mod out again: "Remove split screen.bat".'

@@ -363,3 +363,7 @@ game's, or only the own. Look at how the game does it before building.
 - Owner: "for the upgraded armour jackets make it so they aren't lost on disguise change". Option "Vests work under disguises", on at first
   because it was asked for as a change, not as a choice. Off: as in the original. With it on, the flexible flak vest is no better than the
   flak vest (both 35 %); it keeps its price until the new vests come.
+
+## Music folders at the installation (27 December 2026)
+- Owner: "Make the folders on install." The installer makes `music` with `calm`, `alarm`, `event` and `menu`; what is there stays. The remover
+  takes them away only when no file of the player is in them. The mod still makes them itself when they are missing.

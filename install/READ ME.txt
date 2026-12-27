@@ -8,8 +8,8 @@ Install
      internet: "More info", then "Run anyway".
   1. Close the game.
   2. Double-click "Install split screen.bat". It finds the game by itself,
-     makes a copy of your saves and adds three files. None of the game's
-     own files is changed.
+     makes a copy of your saves and adds three files, and empty folders
+     for music of your own. None of the game's own files is changed.
   3. In Steam, right-click the game > Properties > Controller > "Disable
      Steam Input". Otherwise Steam may turn every controller into a
      keyboard and mouse, and then they all move player 1.
@@ -85,9 +85,9 @@ Play
     Largest. "Original" is the size the game had.
   - Your own music: Options > Enhancements > Music. "Mixed" plays your
     tracks and the game's shuffled together, "Mine only" just yours. The
-    game then makes a folder "music" in its own folder. Close the game and
-    put your files (flac, mp3, m4a, aac, wma, wav) into "calm", "alarm",
-    "event" or "menu" there. No music comes with the mod.
+    installer makes a folder "music" in the game's folder. With the game
+    closed, put your files (flac, mp3, m4a, aac, wma, wav) into "calm",
+    "alarm", "event" or "menu" there. No music comes with the mod.
 
 Update
   When there is a newer version, the main menu says so and where to get it.

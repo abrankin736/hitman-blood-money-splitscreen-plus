@@ -302,10 +302,10 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
 ## Your own music
 
-The mod can play music files of yours in the missions and in the menu, shuffled, beside the game's own music or instead of it. No music comes with it.
+The mod can play music files of yours in the missions and in the menus, shuffled, beside the game's own music or instead of it. No music comes with it.
 
-1. Set Options > Enhancements > Music > "Music" to Mixed or Mine only. The game then makes a folder `music` in its own folder, with four folders in it.
-2. Close the game and put your files in: FLAC, MP3, M4A, AAC, WMA or WAV. New files are found at the next start.
+1. The installer makes a folder `music` in the game's folder, with four folders in it. With the game closed, put your files in: FLAC, MP3, M4A, AAC, WMA or WAV. New files are found at the next start.
+2. In the game, set Options > Enhancements > Music > "Music" to Mixed or Mine only.
 
 | Folder | Plays |
 |---|---|
