@@ -1,5 +1,6 @@
 // Wacky upgrades, third part: people who shoot. Rampage rounds: whoever is hit gets a gun and fires at whoever is nearest, the
-// players too, for 20 seconds; then he passes out. Everybody armed: civilians who would run from a player shoot at him instead.
+// players too, for 20 seconds; then he puts it away and goes on as before. Everybody armed: civilians who would run from a player
+// shoot at him instead.
 // All of it is the original's own: every person can hold, aim and fire a weapon (guide: ZHM3Actor::CreateItemFromItemTemplate,
 // SetWeapon, ActivateItem, ZLNKWHANDS::SetAimTarget, ZHM3Actor::FireWeapon). Only his script does not get its turn meanwhile, or
 // it would make him run away or put the gun back.
@@ -103,11 +104,9 @@ static void RageEnd(Rager& r) {
     r.who = 0;
     if (!Human(g)) return;
     ((void(__fastcall*)(void*, void*, float, int, int, int, int))(*(void***)g)[0x46C / 4])(g, 0, 0.0f, 0, 0, 0, 0);
-    if (r.by)
-        (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
-    else
-        ((bool(__fastcall*)(void*, void*, u32, int))(*(void***)g)[0x6BC / 4])(
-            g, 0, ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x66C / 4])(g, 0), 1);
+    // the gun goes back into the pocket and his script has its turn again
+    ((bool(__fastcall*)(void*, void*, u32, int))(*(void***)g)[0x6BC / 4])(
+        g, 0, ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x66C / 4])(g, 0), 1);
 }
 
 static void EverybodyArmed() {  // civilians who have seen a player do something he should not
