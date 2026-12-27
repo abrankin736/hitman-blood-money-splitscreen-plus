@@ -11,7 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
-| 120 | 27 Dec | Long freeze when the game starts, stutter when the briefing and the loadout page come up | **Fixed.** Start: the original made up to 64 sound channels one after the other only to count them, 0.3 to 0.6 s each; now one is tried and all are counted. Pages: our pictures and letters are unpacked by a thread of their own while the game starts or the level loads |
+| 120 | 27 Dec | Long freeze when the game starts, stutter when the briefing and the loadout page come up | **Fixed.** Start: the original made up to 64 sound channels one after the other only to count them, 0.3 to 0.6 s each; now one is tried and all are counted (menu after about 3 s, run start2). Pages: our pictures and letters are unpacked by a thread of their own while the game starts or the level loads |
 | 119 | 27 Dec | Controller does nothing when the number of players is 1 | **Fixed**: with one player, keyboard and controller both work, whatever "Player 1 controls" says |
 | 118 | 27 Dec | One player: the inventory is half outside the picture | **Fixed.** Its window hangs on the lower edge and was enlarged around the middle; now it grows from the edge. The words of the first mission hung on the upper edge in the same way |
 | 117 | 27 Dec | The players' own music is not slowed while somebody dies | **Fixed**: it follows the pitch the game gives its own sounds |
