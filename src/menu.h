@@ -391,8 +391,8 @@ static void ExtraGone(int k) {
 static bool g_ovAny;
 
 static void OvAsk(int, int) {
-    bool any = PauseShown() || g_naming || StatsShown() || VersionShown() || UpdateShown() || PoorShown() || FailShown() ||
-               PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn();
+    bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
+               FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -402,7 +402,8 @@ static bool g_ovReady;
 
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
     if (!d || !rt ||
-        (g_n < 2 && !g_naming && !RankOn() && !ClockOn() && !StatsShown() && !VersionShown() && !UpdateShown() && !PoorShown()))
+        (g_n < 2 && !g_naming && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() && !VersionShown() &&
+         !UpdateShown() && !PoorShown()))
         return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;

@@ -150,7 +150,12 @@ static float BriefScale();
 static bool LoadoutOn();
 static float LoadoutScale();
 
+static char g_scene[80];  // the level, as the game names it: "M04\\M04_main"
+
 static float UiScale() {
+    // the newspaper: its line at the lower left edge would slide out of the picture (run res10)
+    if (size_t n = strlen(g_scene))
+        if (n > 5 && !_stricmp(g_scene + n - 5, "_News")) return 1;
     return BriefOn()        ? BriefScale()
            : LoadoutOn()    ? LoadoutScale()
            : ResultsLarge() ? ResultsScale()

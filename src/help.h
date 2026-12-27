@@ -46,6 +46,7 @@ static const struct {
     { "clock", "Time in the mission. Pauses do not count" },
     { "uiscale", "Size of all menus" },
     { "widebrief", "Briefing and choice of weapons fill the screen. From the next level on" },
+    { "newresults", "Everything each player did after a mission, on one page. Off: as before" },
     { "hudscale", "Size of health, weapon, compass and prompts" },
     { "redscreen", "Off: no red picture while a player goes down" },
     { "fov", "How much you see to the left and right. The original has 86 degrees" },

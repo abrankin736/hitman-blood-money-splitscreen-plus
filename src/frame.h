@@ -1,6 +1,5 @@
 // Once a frame: makes the players, then gives every small part its turn.
 
-static char g_scene[80];
 static void LeftAfter();
 static void RecStart();
 static void SwapWatch(), SwapAtStart(), NameFrame(), AnimLine(), PointFrame(), CutFrame(), CutHook();

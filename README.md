@@ -182,6 +182,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Mission timer | off | how long you have been in the mission, by the game's own clock, so pauses do not count. Once for all, or in every view |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. They have new backgrounds, icons and lettering, drawn after the originals for wide screens and high resolutions, and the briefing's lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
+| New results pages | on | what every player did, their noise, violence and rating, and the money, on pages of one style. Off: the pages of the original |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
 
@@ -240,9 +241,11 @@ Vibration for each player and giving out the controllers anew, with two pages be
 - **Clothes that lie ready** in a mission can be taken once by each player; clothes from a body are for one player.
 - **Weapons in the crate** of a mission are there once for the whole team.
 - **Saving during a mission** keeps place, health, clothes, weapons and items of everybody.
-- **The results page** has a column for each player and one for the team: rank, kills by kind, shots and accuracy, favourite weapon, disguises, bodies hidden and found, witnesses, and each player's part of the rating lost. Rows in which nobody has anything are left out. There is one rating for the team, as before.
+- **The pages after a mission** are new, playing alone as well. "Mission accomplished": a column for each player and one for the team, with kills by kind, shots and accuracy, preferred weapon, disguises, bodies hidden and found, witnesses, and each player's part of the rating lost. "Mission performance": noise, violence and rating of everybody. "Mission breakdown": the money. There is one rating for the team, as before, and "Upload scores" is gone (Enhancements > Menus and display, "New results pages": off brings the original pages back).
 
-![The results page with four players: kills, shots, stealth and rating lost for each of them](docs/pictures/results.jpg)
+![Mission accomplished with four players: kills, shots, stealth and rating lost for each of them](docs/pictures/results.jpg)
+
+![Mission performance: noise, violence and rating of each player and of the team](docs/pictures/performance.jpg)
 
 ## Contracts
 

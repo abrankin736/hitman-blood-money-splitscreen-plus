@@ -179,7 +179,8 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
 // is open)
 typedef void(__fastcall* PageOpen_t)(u8*, void*, void*, u32, void*, u32);
 static PageOpen_t oPageOpen;
-static u8 *g_pageNow, *g_pageLast, *g_statPage;
+static u8 *g_pageNow, *g_pageLast, *g_statPage, *g_perfPage, *g_moneyPage;  // the last three: the pages of results
+static char g_money[6][32];  // the sums on the third (results.h)
 static void FailPage(u8* t);
 
 static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) {
@@ -192,9 +193,9 @@ static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d)
 
 static bool PageUp(u8* p) { return p && Readable(p, 0x90) && (*(u32*)p == 0x780A84 || *(u32*)p == 0x7A79C4) && p[0x8C]; }
 
-static bool StatsShown() {
-    return g_statPage && g_statOf > 1 && PageUp(g_statPage) && (g_pageLast == g_statPage || !PageUp(g_pageLast));
-}
+static bool PageFront(u8* p) { return PageUp(p) && (g_pageLast == p || !PageUp(g_pageLast)); }
+
+static bool StatsShown() { return g_statOf > 1 && PageFront(g_statPage); }
 
 static void StatsText(int W, int H) {
     if (!StatsShown() || ResultsOn()) return;
@@ -215,10 +216,35 @@ static void StatsText(int W, int H) {
     }
 }
 
+// what a row of the game writes: read as it hands it over (its text object, slot 0x260)
+typedef void(__fastcall* SetText_t)(void*, void*, const char*);
+static SetText_t oSetText;
+static char* g_rowText;
+
+static void __fastcall hSetText(void* t, void* e, const char* text) {
+    if (g_rowText && text) strncpy_s(g_rowText, 32, text, _TRUNCATE);
+    oSetText(t, e, text);
+}
+
 static void __fastcall hRow(u8* t, void* e) {
+    char text[32] = "";
+    u8* o = *(u8**)(t + 0x68);
+    if (o && !oSetText) oSetText = (SetText_t)PatchSlot(*(void***)o + 0x260 / 4, hSetText);
+    if (o && *(void**)(*(u8**)o + 0x260) == (void*)hSetText) g_rowText = text;
     oRow(t, e);
-    if (g_statOf < 2) return;
+    g_rowText = 0;
     auto is = [&](const char* id) { return ((bool(__fastcall*)(void*, void*, const char*))0x43B5F0)(t + 0x84, 0, id); };
+    if (is("Time")) g_perfPage = g_pageNow;
+    static const char* const SUM[6] = { "PrimaryTargets",         "RatingBonus", "DamageControl", "SuitRetrieval",
+                                        "CustomWeaponsRetrieval", "TotalPayment" };
+    for (int k = 0; k < 6; k++)
+        if (is(SUM[k])) {
+            strcpy_s(g_money[k], text);
+            g_moneyPage = g_pageNow;
+            Log("results: %s %s", SUM[k], text);
+        }
+    if (g_statOf < 2 && is("txtTotalKills")) g_statPage = g_pageNow;
+    if (g_statOf < 2) return;
     char b[100] = "";
     for (auto& r : STATROW)
         if (is(r.id)) {

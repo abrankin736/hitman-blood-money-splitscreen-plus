@@ -128,7 +128,25 @@ static int __fastcall hSaveProfile(void* t, void* e, bool check) {
     return r;
 }
 
+// The newspaper goes on as soon as "Continue" is held (guide: ZStatisticsTest::FrameUpdate; PC 0x65E1B3). The press that ended
+// the
+// page before it still counted in its first frame, so nobody ever saw it (owner, 27 December; every run since as1: shown for 0
+// frames). Now the button has to be let go once, and the newspaper stays for a second at least.
+static bool __fastcall hNewsGo(void* action, void* e) {
+    static LONG of = -1;
+    static DWORD at;
+    static bool let;
+    bool down = ((bool(__fastcall*)(void*, void*))0x44B020)(action, 0);
+    if (of != g_changes)
+        of = g_changes, at = GetTickCount(), let = false, Log("newspaper: open, 'Continue' is %s", down ? "still held" : "free");
+    if (!down) let = true;
+    if (!down || !let || GetTickCount() - at < 1000) return false;
+    Log("newspaper: on after %lu ms", GetTickCount() - at);
+    return true;
+}
+
 static void AutoSaveHook() {
+    if (!PatchCall(0x65E1B3, 0x44B020, (void*)hNewsGo)) Log("newspaper: code differs");
     void** s = (void**)0x7A18C0;
     if ((u32)*s == 0x675600)
         oSaveProfile = (SaveProfile_t)PatchSlot(s, hSaveProfile);

@@ -88,6 +88,16 @@ static float Lost(int* st) { return max(0.0f, 100 - (int)((u32(__fastcall*)(void
 
 typedef u32(__fastcall* Rate_t)(void*, void*, int*);
 
+static void ArmName(int type, char* t, int size) {
+    strcpy_s(t, size, "-");
+    if (!type) return;
+    char p[200];
+    for (const char* how : { "Shortname", "Longname" }) {
+        sprintf_s(p, "AllLevels/Items/%s/%s", ((const char*(__cdecl*)(int))0x648CA0)(type), how);
+        if (LocText(p, t, size)) return;
+    }
+}
+
 // Rank and weapon are only known while the level is still there. [0]: the weapon most used by all together.
 static void ResultsKeep() {
     UsedBy all = {};
@@ -104,15 +114,7 @@ static void ResultsKeep() {
         auto* best = (i ? g_usedBy[i] : all).arm;
         for (auto& a : (i ? g_usedBy[i] : all).arm)
             if (a.kills > best->kills) best = &a;
-        strcpy_s(r.arm, "-");
-        if (best->kills) {
-            const char* n = ((const char*(__cdecl*)(int))0x648CA0)(best->type);
-            char p[200];
-            for (const char* how : { "Shortname", "Longname" }) {
-                sprintf_s(p, "AllLevels/Items/%s/%s", n, how);
-                if (LocText(p, r.arm, sizeof r.arm)) break;
-            }
-        }
+        ArmName(best->kills ? best->type : 0, r.arm, sizeof r.arm);
         if (i) strcpy_s(r.rank, RankOf(i));
         for (int k = 0; i && k < g_usedBy[i].suits; k++) {  // the same clothes on two players count once for the team
             bool had = false;
@@ -172,8 +174,8 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
             v = max(0, v - own[at / 4]);
         }
         if (own[0xEC / 4]) rest[0xEC / 4] = 0;
+        raw[i] = Lost(own);  // writes noise and violence into the table as well
         memcpy(g_result[i].st, own, 0x10C);
-        raw[i] = Lost(own);
         sum += raw[i];
     }
     // whole numbers that add up: the largest remainders are rounded up

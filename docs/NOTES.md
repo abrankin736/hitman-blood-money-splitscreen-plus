@@ -1265,9 +1265,11 @@ Not widened: a bought hint (200 at 0x685D02). The pages for weapons (weaponselec
 weapon gets its place once, when its page opens. They exist only in the levels "Mxx_premission". Runs: bw1, bw2, up1 (all weapon pages), r43, r54, r219, r329,
 r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
 
-## Results page (`results.h`, 27 December; `newresults=0` brings back the original page with our columns)
+## Results pages (`results.h`, 27 December; option `newresults`)
 
-- `ResultsMenu` changes the text of the window "LevelPerformance" for two or more players: the panel, the account and nine of the ten rows go, one row stays far outside the picture (`hRow` in `stats.h` knows the page by it). `ResultsText` draws the table; how high it gets depends on the rows that have something in them. `ResultsLarge`: with a scaled menu size all pages after a mission are 0.9 of the screen's height.
+- `ResultsMenu` changes the text of three windows (LevelPerformance, LevelPerformance2, MissionBreakdown), for one player as well: panel, account and rows go. A few rows stay far outside the picture: `hRow` in `stats.h` knows the pages by them, and `hSetText` (slot 0x260 of their text object) reads the sums of money as the game writes them. `ResultsText` draws one of three tables. "Upload scores" goes as well.
+- `ResultsLarge`: with a scaled menu size all pages after a mission are 0.9 of the screen's height.
+- **Newspaper.** ZStatisticsTest::FrameUpdate (PC 0x65E190) goes on while "Continue" is held. The press of the page before still counted in its first frame: shown for 0 frames in every run since as1. `hNewsGo` (autosave.h) wants the button let go once, and a second.
 - The team's figures are the game's (0x6AFE20). A player's are taken when the mission is completed (`ResultsKeep`, `left.h`), because guards and witnesses are gone on the page.
 - **Favourite weapon.** The game's own count (WeaponUsed, 0x6ADC00) leaves kills out, a guard shot with his own rifle for example. So the weapon is noted at the hit (`HitWith`: `hHit`, `hUsed`) and counted with the kill, if that comes within five seconds.
 - **Wounded.** The game takes somebody off the wounded when he dies (guide: levelcontrolbase.cpp, `--lEnemiesWounded`). Ours did not, so a player's own rank and part of the rating were worse than right. Now off the killer, or else off the player with the most.
@@ -1280,3 +1282,5 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
 | res3 | A Vintage Year, 1280x1024, on with Continue | 1 kill, 3 shots, 3 hits; newspaper, saved |
 | res4 | the same, 2560x1080, everybody shoots | 23 kills = 5+9+6+3, 80 shots = 18+22+20+20, 38 hits, four weapons |
 | res6 | two players, 1280x720, original menu size | wounded 1 = 0+1; all pages after it, mission list |
+| res8, res9 | A New Life, all three pages, newspaper | tables 2 and 3 there from res9 on; newspaper shown for the first time, our letters read those of the page before (now forgotten with the level) |
+| res10, res11, res12 | four players 1280x1024, one player, four players with a gunfight | same words everywhere, newspaper 7.5 s until the next press, profile saved, mission list, no fault |
