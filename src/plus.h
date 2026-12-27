@@ -69,7 +69,7 @@ static int PlusStep(u64 steps, int k) { return steps >> 2 * k & 3; }
 static u64 PlusWith(u64 steps, int k, int step) { return (steps & ~(3ull << 2 * k)) | (u64)step << 2 * k; }
 
 static u64 PlusMay(u64 want, int type) {  // no more than is bought
-    u32 may = 0;
+    u64 may = 0;
     for (int k = 0; k < PLUSES; k++)
         if (PlusFor(type, k)) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(g_plusHas[PlusAt(type)], k)));
     return may;

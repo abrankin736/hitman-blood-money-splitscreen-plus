@@ -41,7 +41,7 @@ static u64 g_fitMask;
 
 static u8* ArmAmmo(u8* t) {
     u8* am = (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0);
-    return am && *(u32*)am == 0x797F14 ? am : 0;
+    return am && (*(u32*)am == 0x797F14 || *(u32*)am == 0x79796C) ? am : 0;  // 47's own, any other
 }
 
 static void ArmCopy(u8* t, ArmSet& s, bool out, bool plain = false) {  // out: from the record into the set
@@ -56,7 +56,10 @@ static void ArmCopy(u8* t, ArmSet& s, bool out, bool plain = false) {  // out: f
         if (!plain || p.at < 0x1AC) one(t + p.at, s.v + k, p.n);  // the last part only 47's own have
         k += p.n;
     }
-    if (u8* am = ArmAmmo(t)) one(am + 0x74, s.am, 16), one(am + 0xBC, s.am + 16, 1);
+    if (u8* am = ArmAmmo(t)) {
+        one(am + 0x74, s.am, 16);
+        if (*(u32*)am == 0x797F14) one(am + 0xBC, s.am + 16, 1);  // the other record is shorter
+    }
 }
 
 static Arm* ArmOf(void* t) {

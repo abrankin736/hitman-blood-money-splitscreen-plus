@@ -172,7 +172,7 @@ static void WatchCoin(int i, u8* coin);  // wackyhits.h
 // the moment a thrown thing gets its speed (call at 0x60EAE3)
 static void Thrown(u8* ev, const float* data) {
     const int i = g_player;
-    u8* item = *(u8**)(ev + 0x34);
+    u8* item = *(u8**)(ev + 0x24);  // whose event it is
     if (!item || i < 1 || !WackyAny() || TypeOf(item) != 300) return;
     WatchCoin(i, item);
     if (!WackyHas(i, W_COINS)) return;
