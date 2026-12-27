@@ -383,6 +383,14 @@ game's, or only the own. Look at how the game does it before building.
   first 3 seconds; the padded vest takes 75 % off explosions and falls; long adrenaline protects for 8 seconds; the wire reaches 60 cm
   further, only from behind; walking makes no sound at all; the coin is heard from 12 m instead of 6; the hidden holster is one piece of
   equipment for all pistols and submachine guns instead of an upgrade of each weapon, and only for weapons that are put away.
+
+## New mines (27 December 2026)
+
+- One mine, several kinds: whoever has bought a kind can choose it with the reload button, instead of a new weapon for each.
+- Chosen without asking: 10, 30 and 60 seconds; the proximity mine reacts to people within 1.5 m, not to players, and wakes up after
+  3 seconds like the original's wire. The trip wire is the original's unused one and does not tell players from others.
+- A trip wire needs an upright surface, as in the original's own code. Dropped, the mine stays a remote one.
+- Saved with the mission: a timed mine goes on where it was.
 - Strong painkillers, second pack and long adrenaline need the original's painkillers or adrenaline; buying one buys both.
 
 ## Skipping Agent Smith (27 December 2026)

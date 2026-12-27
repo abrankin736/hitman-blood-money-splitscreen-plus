@@ -321,6 +321,13 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Soft soles | walking is not heard; running still is |
   | Heavier coin | heard from twice as far |
   | Hidden holster | metal detectors and searches miss pistols and submachine guns that are put away |
+  | Trip wire mine | placed on a wall it stretches a wire straight away from it, up to 5 m; whoever crosses it sets it off, players too |
+  | Timed mine | goes off after 10, 30 or 60 seconds |
+  | Proximity mine | wakes up after 3 seconds and goes off when somebody comes within 1.5 m, but not for players |
+
+  With a remote mine in your hand, the reload button chooses which kind it will be; the name is shown at the bottom of your view.
+  Timed and proximity mines also work when dropped, put into a box or slipped into a pocket. Picking one up again stops it, and the
+  detonator works on all of them.
 
 - A weapon keeps the upgrades of whoever brought it, also when somebody else picks it up.
 - The choices are remembered. A player without a controller takes the same as last time; player 1 can step into that column.

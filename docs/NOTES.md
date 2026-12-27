@@ -1368,6 +1368,14 @@ any menu: `gear1=16775168` (all thirteen, as a decimal number; written as FFF800
 | Heavier coin | hearing distance of event 17 at 0x805154 and 0x817BEC, 6 to 12; ZHM3Actor::OnSound 0x635940 leaves other things beyond 6 out |
 | Hidden holster | "detectable?" slot 0x364 as asked by searches (0x6A70FA, 0x6A73AC); metal detector 0x5D5330 at 0x5D573C and 0x5D5766 |
 
+### Kinds of mine (`src/minekinds.h`)
+
+`MineKey` (reload button, `input.h`) chooses, `hPlaceMine` (call at 0x62F91D) notes a mine placed with the trigger, `MineDropped` one
+that leaves the hand in any other way. `MineFrame` runs in the bomb's own turn (`bombs.h`). It goes off by the wire's own order
+(0x9B03EC); in a box or a pocket by the detonator's (0x9B03E0), which takes it out first. Trip wire: the original's code, only its switch
+0x9AF898 was never on. Saves: `MinesKeep`, `MinesBack`, found again by the place where it lies. Test: `gear1=117440512` (all three),
+step `mine KIND`. **Not run in the game yet.**
+
 ### Agent Smith can be skipped (`src/smith.h`, off: `skipsmith=0`)
 
 - The original: his script locks the talk (`Dialog__Setdialogskipable(0)`, PC flag +0x54 bit 0x20 of the conversation), and the injection, the

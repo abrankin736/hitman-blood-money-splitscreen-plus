@@ -611,7 +611,10 @@ static void TestDiffer() {
 typedef bool(__fastcall* Save_t)(void*, void*, void*, void*);
 static Save_t oSave;  // 0x45E770 ZEngineDataBase::SaveGame
 
+static void MinesKeep(int slot), MinesBack(int slot);  // minekinds.h
+
 static bool __fastcall hSave(void* t, void* e, void* a, void* b) {
+    if (g_slot >= 0 && g_slot < 8) MinesKeep(g_slot);
     if (g_n < 2 || !Ini("saves", 1)) {
         if (g_slot >= 0 && g_slot < 8) memset(g_kept[g_slot], 0, sizeof g_kept[0]), g_statKept[g_slot].on = false;
         return oSave(t, e, a, b);

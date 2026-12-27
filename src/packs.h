@@ -35,7 +35,10 @@ enum {  // ours
     OG_WIRE,
     OG_SOLES,
     OG_COIN,
-    OG_HOLSTER
+    OG_HOLSTER,
+    OG_TRIP,
+    OG_TIMED,
+    OG_NEAR
 };
 
 static const struct Gear {
@@ -69,7 +72,10 @@ static const struct Gear {
              { OG_WIRE, 0, 1, 0, "Longer fiber wire", 335, "Reaches a step further" },
              { OG_SOLES, 0, 2, 0, "Soft soles", 368, "Walking is not heard" },
              { OG_COIN, 0, 1, 0, "Heavier coin", 366, "Heard from twice as far" },
-             { OG_HOLSTER, 0, 4, 0, "Hidden holster", 369, "Searches miss pistols and submachine guns" } };
+             { OG_HOLSTER, 0, 4, 0, "Hidden holster", 369, "Searches miss pistols and submachine guns" },
+             { OG_TRIP, 0, 1, 0, "Trip wire mine", 370, "On a wall: goes off when crossed" },
+             { OG_TIMED, 0, 1, 0, "Timed mine", 370, "10, 30 or 60 seconds" },
+             { OG_NEAR, 0, 3, 0, "Proximity mine", 370, "Goes off when somebody comes near" } };
 
 static const int GEARS = sizeof GEAR / sizeof *GEAR;
 
@@ -251,7 +257,7 @@ static int __fastcall hOwned(u8* link, void* e, int type, CaseThing* out) {
     return at;
 }
 
-static void OwnGearSay(), GearHook(), SmithHook();  // gear.h, smith.h
+static void OwnGearSay(), GearHook(), SmithHook(), MineHook();  // gear.h, smith.h, minekinds.h
 
 static void GearSay() {  // test step "arms": who has what equipment, and what the game is told about it in his turn
     for (int i = 1; i <= g_n; i++) {
@@ -335,6 +341,7 @@ static void PackPrims(u8* gd) {
 static void PacksHook() {
     GearHook();
     SmithHook();
+    MineHook();
     static const u8 in[] = { 0x8D, 0x41, 0x08, 0x8B, 0x88, 0x04, 0x5C, 0, 0 }, own[] = { 0x8B, 0x91, 0x0C, 0x5C, 0, 0 };
     if (!Detour(0x6AF8F0, in, 9, (void*)hInCase, (void**)&oInCase) || !Detour(0x6AF9F0, own, 6, (void*)hOwned, (void**)&oOwned))
         Log("own loadout: code differs");

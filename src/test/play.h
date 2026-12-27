@@ -765,6 +765,16 @@ static void Play() {
             next = g_play.until;
             return;
         }
+        if (!strcmp(v, "mine")) {  // mine KIND: chooses it (0 to 5) and says what he aims at and which mines lie there
+            u8* h = P[who].geom;
+            if (c > 1) g_mineKind[who] = max(0, min(MINE_N - 1, (int)num(1, 0)));
+            const float* q = ((float*(__fastcall*)(void*, void*))0x65A870)(*(u8**)(h + 0x814), 0);
+            Log("play: p%d has '%s' chosen (%s), a mine in his hand: %s, aims at a surface %.2f %.2f %.2f, %u lie there", who,
+                MINE_NAME[MineKind(who)], MINE_NAME[g_mineKind[who]], MineInHand(who) ? "yes" : "no", q[0], q[1], q[2],
+                *(u32*)(h + 0x12B8));
+            next = now + 100;
+            return;
+        }
         if (!strcmp(v, "splat")) {
             u8* g = Named(c > 1 ? a[1] : "", true, 0);
             float p[3];

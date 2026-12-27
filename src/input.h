@@ -190,7 +190,7 @@ static bool PauseShown() {
     return g_pauseBy != 0;
 }
 
-static bool FilmButton(void* h, void* e, bool& down), OwnCloses(const char* w, bool& down), InMove(int i);
+static bool FilmButton(void* h, void* e, bool& down), OwnCloses(const char* w, bool& down), InMove(int i), MineKey(int i);
 static int g_skipFilms;
 
 static bool __fastcall hButton(void* h, void* e) {
@@ -220,7 +220,8 @@ static bool __fastcall hButton(void* h, void* e) {
         if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo")))
             return GetTickCount() / 200 & 1;
         if (InMove(1) && Readable(c, 16) && (!strcmp(c, "IngameMenu") || !strcmp(c, "Briefing"))) return false;  // smith.h
-        return oButton(h, e);
+        const bool v = oButton(h, e);
+        return v && !(Readable(c, 13) && !strcmp(c, "ReloadWeapon") && MineKey(1));
     }
     const char* n = *(const char**)h;
     Pad& p = PadOf(g_player);
@@ -262,5 +263,6 @@ static bool __fastcall hButton(void* h, void* e) {
     if (v && (!strcmp(n, "UseAction") || !strcmp(n, "ActionMenuFast") ||
               !strcmp(n, "ActionMenuOpen") /* held: whoever wants to revive somebody does not only tap */))
         g_acted[g_player] = GetTickCount();
+    if (v && !strcmp(n, "ReloadWeapon") && MineKey(g_player)) return false;  // minekinds.h
     return InvKey(n, v);
 }

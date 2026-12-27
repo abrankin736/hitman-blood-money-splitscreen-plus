@@ -9,7 +9,12 @@ static struct {
     int who;
 } g_bomb[32];
 
-static void BombsForget() { memset(g_bomb, 0, sizeof g_bomb); }
+static void MineFrame(u8* t), MinesForget();  // minekinds.h
+
+static void BombsForget() {
+    memset(g_bomb, 0, sizeof g_bomb);
+    MinesForget();
+}
 
 static bool OutOfList(int i, u8* bomb) {
     u32* n = (u32*)(P[i].geom + 0x12B8);
@@ -49,6 +54,7 @@ static int BombOf(u8* bomb) {
 static Void1_t oBombFrame;
 
 static void __fastcall hBombFrame(u8* t, void* e) {
+    MineFrame(t);
     if (g_n < 2) {
         oBombFrame(t, e);
         return;
@@ -80,7 +86,10 @@ typedef int(__fastcall* BombMsg_t)(u8*, void*, u32, void*);
 static BombMsg_t oBombMsg;
 
 static int __fastcall hBombMsg(u8* t, void* e, u32 msg, void* data) {
-    About a(g_n < 2 ? 0 : BombOf(t));
+    const int who = BombOf(t);
+    // by a wire, a clock or somebody near: the original leaves it among the three he may have lying about
+    if (msg && msg == *(u32*)0x9B03EC && who && !t[0x15C]) OutOfList(who, t);
+    About a(g_n < 2 ? 0 : who);
     return oBombMsg(t, e, msg, data);
 }
 

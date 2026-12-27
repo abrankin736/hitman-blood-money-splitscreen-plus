@@ -14,8 +14,8 @@ struct SubsKeep {
     }
 };
 
-static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(),
-    Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players);
+static void FindSaved(), LoadOver(), SaveBack(), MinesBack(int slot), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(),
+    FarCheck(), PipTest(), Sweep(), Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players);
 static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), SheetFrame(int, int), GearItems(), GearFrame(),
     SmithFrame();
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
@@ -49,8 +49,11 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             PoolLine("with all players there");
             StatsStart(g_n);
             FindSaved();
-            bool fresh = g_load < 0 || g_load >= 8;
+            LoadOver();
+            const int from = g_load;
+            bool fresh = from < 0 || from >= 8;
             SaveBack();
+            if (!fresh) MinesBack(from);
             if (fresh) __try {
                     KitTools();
                     GearItems();
