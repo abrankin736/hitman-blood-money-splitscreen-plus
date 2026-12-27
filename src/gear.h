@@ -32,8 +32,10 @@ static void GearForget() { memset(g_gearAt, 0, sizeof g_gearAt); }
 typedef bool(__fastcall* Pick_t)(u8*, void*, u8*);
 static Pick_t oPick;
 
+static bool WackyKey(int i);  // wackyhits.h
+
 static bool __fastcall hPick(u8* door, void* e, u8* who) {
-    const bool any = WackyHas(IndexOf(who), W_KEY);
+    const bool any = WackyKey(IndexOf(who));
     if (!any && !GearHas(IndexOf(who), OG_PICK)) return oPick(door, e, who);
     float& times = *(float*)(who + 0xFC4);
     const float was = times;
@@ -59,6 +61,7 @@ static void __fastcall hSeen(u8* h, void* e) {
 
 // ---- vests
 static float RubberVest(int i, float hurt);  // wackyhits.h
+static void EnergyDrink(int i);
 static bool SecondLife(int i, u8* h, float hurt);
 
 static void __fastcall hVest(u8* h, void* e, float hurt, float* at, float* n, u32 part, u32 punch) {
@@ -79,7 +82,9 @@ static void __fastcall hVest(u8* h, void* e, float hurt, float* at, float* n, u3
 static void* oFalls;
 
 static void __cdecl GearFalls(u8* move) {  // he begins to fall: how much every metre will hurt
-    if (GearHas(IndexOf(*(void**)(move + 0x38)), OG_PADDED)) *(float*)(move + 0x4E0) *= 0.25f;
+    const int i = IndexOf(*(void**)(move + 0x38));
+    if (GearHas(i, OG_PADDED)) *(float*)(move + 0x4E0) *= 0.25f;
+    if (WackyHas(i, W_MOON)) *(float*)(move + 0x4E0) = 0;
 }
 
 static __declspec(naked) void hGearFalls() {
@@ -101,6 +106,7 @@ static void __fastcall hPills(u8* h, void* e, float by, bool adrenaline) {
     const int i = IndexOf(h);
     if (GearHas(i, OG_STRONG)) by = *(float*)(h + 0xFA8);
     ((Heal_t)0x5FB880)(h, 0, by, adrenaline);
+    EnergyDrink(i);
     Log("health: player %d takes painkillers, now %.0f", i, Health(h));
 }
 
@@ -110,6 +116,7 @@ static void __fastcall hAdrenaline(u8* h, void* e, float by, bool adrenaline) {
     const int i = IndexOf(h);
     ((Heal_t)0x5FB880)(h, 0, by, adrenaline);
     if (GearHas(i, OG_LONG)) g_gearAt[i].safe = GameSeconds() + SAFE_FOR;
+    EnergyDrink(i);
     Log("health: player %d takes adrenaline, now %.0f%s", i, Health(h), GearHas(i, OG_LONG) ? ", nothing hurts for a while" : "");
 }
 
@@ -226,7 +233,9 @@ static bool Holstered(void* item) {  // small, put away, and he has the holster
     if (!item) return false;
     int i = IndexOf((*(void*(__fastcall***)(void*, void*))item)[0x280 / 4](item, 0));  // whose it is, else whose turn it is
     if (!i) i = IndexOf(Current().ptr);
-    if (!GearHas(i, OG_HOLSTER) || InHand(i) == item) return false;
+    if (InHand(i) == item) return false;
+    if (WackyHas(i, W_HIDE)) return true;
+    if (!GearHas(i, OG_HOLSTER)) return false;
     const int type = TypeOf(item);
     if (!KitGun(type) || (u32)((int(__cdecl*)(int))0x648F00)(type) > 1) return false;
     static int said;

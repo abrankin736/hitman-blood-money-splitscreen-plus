@@ -319,11 +319,23 @@ static struct Landing {
 } g_landing[8];
 
 static void WatchCoin(int i, u8* coin) {
-    if (!WackyHas(i, W_SWAPCOIN) && !WackyHas(i, W_BLASTCOIN)) return;
+    if (!WackyHas(i, W_SWAPCOIN) && !WackyHas(i, W_BLASTCOIN) && !WackyHas(i, W_GIANT)) return;
     Landing* f = &g_landing[0];
     for (auto& l : g_landing)
         if (!l.coin || l.thrown < f->thrown) f = &l;
     *f = { coin, i, GameSeconds(), GameSeconds(), { 0, 0, 0 } };
+}
+
+static void GiantCoin(int i, u8* coin) {
+    u8* near_[16];
+    const int n = PeopleNear(coin, 300, near_, 16);
+    for (int k = 0; k < n; k++) (*(int(__fastcall***)(void*, void*, u32, void*, void*))near_[k])[0x120 / 4](near_[k], 0, 0x92D, 0, 0);
+    float m[9], p[3];
+    ((GetXf_t)0x4335B0)(*(void**)(coin + 4), 0, m, p);
+    for (float& f : m) f *= 25;
+    p[1] += 5;
+    (*(void(__fastcall***)(void*, void*, float*, float*))coin)[0x94 / 4](coin, 0, m, p);
+    Log("wacky: the giant coin of player %d knocks out %d", i, n);
 }
 
 static void CoinsLand() {
@@ -339,12 +351,14 @@ static void CoinsLand() {
         if (fabsf(p[0] - l.at[0]) + fabsf(p[1] - l.at[1]) + fabsf(p[2] - l.at[2]) > 3) l.still = now;
         memcpy(l.at, p, 12);
         if (now - l.thrown < 0.5f || now - l.still < 0.25f) continue;
+        u8* const coin = l.coin;
         l.coin = 0;
         Log("wacky: the coin of player %d lies at %.0f %.0f %.0f", l.who, p[0], p[1], p[2]);
+        if (WackyHas(l.who, W_GIANT)) GiantCoin(l.who, coin);
         if (WackyHas(l.who, W_BLASTCOIN)) {
             p[1] += 20;
             Blast(l.who, p);
-        } else if (FloorAt(p[0], p[1] + 50, p[2], &h)) {
+        } else if (WackyHas(l.who, W_SWAPCOIN) && FloorAt(p[0], p[1] + 50, p[2], &h)) {
             p[1] = h + 2;
             MovePlayer(l.who, p);
         }
@@ -391,7 +405,81 @@ static void MineHop(u8* bomb) {
     Toss(bomb, v);
 }
 
+// Rubber duck: people near it hear something odd, as they hear a coin (guide: ZHM3Actor::OnSound takes a list of what there is to
+// hear; this one has a single entry).
+static struct {
+    void** table;
+    Heard one;
+} g_quack;
+
+static void __fastcall QuackInit(void* t, void* e, int* run) { *run = 0; }
+
+static Heard* __fastcall QuackNext(void* t, void* e, int* run) { return (*run)++ ? 0 : &g_quack.one; }
+
+static void DuckTurn(u8* bomb) {
+    static float last;
+    const float now = GameSeconds();
+    if (!oSound || (now >= last && now - last < 1.5f)) return;
+    last = now;
+    static void* table[0x80 / 4];
+    table[0x50 / 4] = (void*)QuackInit, table[0x68 / 4] = (void*)QuackNext;
+    g_quack.table = table;
+    WorldPos(bomb, g_quack.one.at);
+    g_quack.one.what = 17;
+    g_quack.one.whose = g_quack.one.from = IdOf(*(u8**)(bomb + 4));
+    u8* near_[16];
+    const int n = PeopleNear(bomb, 1500, near_, 16);
+    for (int k = 0; k < n; k++) {
+        float p[3];
+        WorldPos(near_[k], p);
+        const float x = p[0] - g_quack.one.at[0], z = p[2] - g_quack.one.at[2];
+        g_quack.one.far_ = sqrtf(x * x + z * z);
+        oSound(near_[k], 0, &g_quack);
+    }
+    static int said;
+    if (said++ < 20) Log("wacky: the duck calls, %d people hear it", n);
+}
+
 // ---- on the player
+static float g_truth[MAXP + 1], g_fast[MAXP + 1];  // until when, seconds of the game
+
+static bool WackyKey(int i) {  // gear.h, cards.h: every lock opens for him
+    if (i < 1 || i > MAXP) return false;
+    const float left = g_truth[i] - GameSeconds();
+    return WackyHas(i, W_KEY) || (left > 0 && left <= 120);
+}
+
+static void EnergyDrink(int i) {  // gear.h: painkillers or adrenaline
+    if (WackyHas(i, W_ENERGY)) g_fast[i] = GameSeconds() + 20;
+}
+
+static void EnergyFrame(int i) {  // every step he takes on a floor gets longer, as far as nothing is in the way
+    static float was[MAXP + 1][3];
+    const float left = g_fast[i] - GameSeconds();
+    float p[3], h;
+    if (Gone(i)) return;
+    WorldPos(P[i].geom, p);
+    const float x = (p[0] - was[i][0]) * 0.8f, z = (p[2] - was[i][2]) * 0.8f, l = sqrtf(x * x + z * z);
+    if (left > 0 && left <= 20 && l > 0.3f && l < 60 && !Dying(i)) {
+        const float knee[3] = { p[0], p[1] + 45, p[2] }, chest[3] = { p[0], p[1] + 120, p[2] };
+        const float dx = x + x / l * 35, dz = z + z / l * 35;
+        if (!Blocked(knee, dx, 0, dz, 0x40, 0) && !Blocked(chest, dx, 0, dz, 0x40, 0) &&
+            FloorAt(p[0] + x, p[1] + 50, p[2] + z, &h) && fabsf(h - p[1]) < 25) {
+            p[0] += x, p[1] = h, p[2] += z;
+            MovePlayer(i, p);
+        }
+    }
+    memcpy(was[i], p, 12);
+}
+
+// Bottomless pockets: whether a weapon can be put away is one number of its pattern (guide: ZItemTemplate::GetItemSize, +0x50, 1 =
+// large). It is asked while his own code runs; the answer is for him only.
+static int __fastcall hSize(u8* t, void* e) {
+    const int size = *(int*)(t + 0x50);
+    if (size != 1 || g_acting) return size;
+    return WackyHas(IndexOf(Current().ptr), W_POCKETS) ? 0 : 1;
+}
+
 static bool g_livedOn[MAXP + 1];
 
 static bool SecondLife(int i, u8* h, float hurt) {  // gear.h: this would be the end of him
@@ -432,6 +520,10 @@ static void GhostFrame(int i) {
 static bool ZombieDart(u8* g, u32* v) {
     const u32 kind = v[0x80 / 4];
     const int i = kind == 13 || kind == 14 ? ByRef(v[3]) : 0;
+    if (i && WackyHas(i, W_TRUTH) && Human(g)) {
+        g_truth[i] = GameSeconds() + 120;
+        Log("wacky: player %d has heard everything about the locks", i);
+    }
     if (!i || !WackyHas(i, W_ZOMBIEDART) || !Human(g)) return false;
     Log("wacky: the syringe of player %d makes a zombie of %p", i, g);
     (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
@@ -447,6 +539,13 @@ static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound,
 
 static void WackyHitsHook() {
     if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
+    for (u32 table : { 0x798F54, 0x79993C }) {  // the patterns of weapons
+        void** s = (void**)(table + 0x284);
+        if ((u32)*s == 0x50DC70)
+            PatchSlot(s, hSize);
+        else
+            Log("wacky: the size of a weapon is asked in another way");
+    }
 }
 
 static void WackyTurn() {  // once a frame
@@ -467,7 +566,7 @@ static void WackyTurn() {  // once a frame
     }
     CoinsLand();
     ShotsLand();
-    for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i);
+    for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i), EnergyFrame(i);
 }
 
 static void WackyHitsForget() {
@@ -477,5 +576,7 @@ static void WackyHitsForget() {
     memset(g_cannoned, 0, sizeof g_cannoned);
     memset(g_livedOn, 0, sizeof g_livedOn);
     memset(g_ghost, 0, sizeof g_ghost);
+    memset(g_truth, 0, sizeof g_truth);
+    memset(g_fast, 0, sizeof g_fast);
     if (g_slowUntil) SlowTime(false);
 }

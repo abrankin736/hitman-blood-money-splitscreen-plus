@@ -277,20 +277,28 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Freeze mine | with a mine in hand, Reload chooses it. Whoever comes near and everybody around stands still for 10 seconds |
 | Party mine | with a mine in hand, Reload chooses it. Everybody around goes up in the air. It does not explode |
 | Chain mines | when one of your mines goes off, all your others follow |
-| ***Coins and body*** | |
-| Big push | whoever is shoved flies through the air. It does not hurt |
+| Rubber duck | with a mine in hand, Reload chooses it. People come to look at it, then it explodes |
+| ***Coins and tools*** | |
 | Coin rain | one throw, twenty coins |
 | Swap coin | throw a coin and you go where it lands |
 | Exploding coin | throw a coin and it explodes where it lands |
+| Skeleton key | every lock opens at once, with or without a keycard |
+| Zombie syringe | whoever gets a syringe becomes a zombie |
+| Giant coin | a thrown coin gets huge and knocks out everybody where it lands |
+| Truth syringe | whoever gets a syringe tells you everything: every lock opens for you for 2 minutes |
+| ***On the player*** | |
+| Big push | whoever is shoved flies through the air. It does not hurt |
 | Second life | once per mission you go on with full health instead of dying |
 | Rubber vest | shots do a fifth of the harm and push the shooter away |
 | Ghost suit | once per mission, when your health falls below 40 %, nobody sees you for 10 seconds |
-| ***Everything else*** | |
+| Energy drink | painkillers and adrenaline make you nearly twice as fast for 20 seconds |
+| Moon boots | no fall hurts you, however deep |
+| Bottomless pockets | large weapons can be put away like a pistol |
+| Hide anything | no search and no metal detector finds what is in your pockets |
+| ***Whole game*** | |
 | Big heads | everybody has one, in every view |
 | Tiny 47s | all players are half as tall |
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |
-| Skeleton key | every lock opens at once, with or without a keycard |
-| Zombie syringe | whoever gets a syringe becomes a zombie |
 
 ## What the team shares
 
