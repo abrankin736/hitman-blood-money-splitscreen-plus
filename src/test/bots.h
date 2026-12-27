@@ -84,8 +84,11 @@ static void Mash(Pad& p, int player, float t, u32& b) {
         else {
             m.pick = rnd() % (sizeof MASH / sizeof *MASH);
             m.hold = 0.1f + rnd() % 15 * 0.1f;
-            m.dx = rnd() % 3 - 1.0f;
-            m.dy = rnd() % 3 - 1.0f;
+            if (m.fails && (m.dx || m.dy))  // he got nowhere: the other way round, or a wall looks like somebody who is stuck
+                m.dx = -m.dx, m.dy = -m.dy;
+            else
+                do m.dx = rnd() % 3 - 1.0f, m.dy = rnd() % 3 - 1.0f;
+                while (!m.dx && !m.dy);
         }
     }
     // grab=1: whatever he can do he does at once ("use"), at most every five seconds
