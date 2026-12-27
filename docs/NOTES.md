@@ -1317,7 +1317,9 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
 - Test settings: `mymusicwav=1` (written to `mymusic.wav`, nothing heard), `mymusiclog=1`, `mymusicseed=N` (13: own, own, game's in M04).
 - Runs: own1 (M04, Mine only, two players: alarm and back, calm goes on at the same second), own2 (menu), own3 (Mixed, chance took the
   game's both times), own4 (Mixed, own ones, four players, pause: stands at 15 s and goes on there).
-- Not run: sound through real speakers, the game's music slider moved while playing, bars in M06, the option switched in a mission, mp3/m4a/wma.
+- The player alone (no game): mp3, m4a, aac, wma, wav and flac at 22 to 96 kHz, through the real sound output at volume 0, each ends on time.
+- own5 (M06, Mine only, four players, real sound output): in both bars the bar's own piece plays, outside the own track goes on at the same second.
+- Not run: heard by somebody, the game's music slider moved while playing, a track from `event`, the option switched in a mission.
 
 Music of the other games, for a private collection (never in the repository or the package):
 
