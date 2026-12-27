@@ -46,8 +46,11 @@ static D3DCOLOR ColourOf(int i) {
             now[k] = was[k] ? light(was[k]) : 0;
             // two with the same theme: the second is written in another colour of it
             auto free_ = [&](D3DCOLOR d) {
-                for (int j = 1; j < k; j++)
-                    if (now[j] && Alike(now[j], d)) return false;
+                for (int j = 1; j < k; j++) {
+                    int far_ = 0;
+                    for (int b = 0; b < 24; b += 8) far_ += abs((int)(now[j] >> b & 255) - (int)(d >> b & 255));
+                    if (now[j] && far_ < 60) return false;
+                }
                 return true;
             };
             if (now[k] && !free_(now[k]))

@@ -170,9 +170,12 @@ static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dul
 
 static float g_wearAvg = 80;  // how light the cloth of this picture is on average
 
+// Measured on the pictures of M06, M11 and M12: skin is redder than any cloth of the same lightness. A guard's beige shirt in M11
+// lies closest: red over green 0.15, green over blue 0.10; an arm 0.23 and 0.06, a hand 0.36 and 0.11.
 static float SkinTone(const u8* p) {
-    const float r = p[2], g = p[1], b = p[0];
-    return Soft(r - g, 20, 36) * (1 - Soft(r - g, 90, 115)) * Soft(g - b, 4, 14) * Soft(.3f * r + .59f * g + .11f * b, 55, 85);
+    const float r = max((float)p[2], 1.0f), q = (r - p[1]) / r, d = (p[1] - p[0]) / r;
+    return max(Soft(q - d, 0.08f, 0.14f), Soft(q, 0.24f, 0.29f)) * Soft(q, 0.15f, 0.19f) * (1 - Soft(q, 0.5f, 0.62f)) *
+           Soft(d, -0.07f, -0.03f) * (1 - Soft(d, 0.2f, 0.26f)) * Soft(.3f * r + .59f * p[1] + .11f * p[0], 45, 75);
 }
 
 static float Light(const u8* p) { return .3f * p[2] + .59f * p[1] + .11f * p[0]; }
@@ -190,7 +193,7 @@ static void WearSpot(u8* p, const u32* part) {
             const u32 s = part[LK_SHIRT];
             u8 as[4] = { p[0], p[1], p[2], p[3] };
             Dye(p, c, light, g_wearAvg, 0.9f, 0.1f, 1.5f, 0.88f * (1 - skin));
-            if (g_wearAvg < 120 && shirt > 0) {  // something light on darker cloth: a shirt, a badge
+            if (g_wearAvg < 85 && shirt > 0) {  // something light on darker cloth: a shirt, a badge
                 if (s) Dye(as, s, low, 205, 1, 0.1f, 1.2f, 1);
                 for (int n = 0; n < 3; n++) p[n] = (u8)(p[n] * (1 - shirt) + as[n] * shirt);
             }

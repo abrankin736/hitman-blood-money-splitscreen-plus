@@ -177,7 +177,7 @@ static void SuitFigure(float x, float y, float s, int i) {
 
 static void SuitAsk(int W, int H) {
     if (g_nameEnds) return;
-    const float s = OvScale(H) * 1.1f, wide = 640 * s, tall = 372 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 25 * s,
+    const float s = OvScale(H) * 1.1f, wide = 720 * s, tall = 392 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 25 * s,
                 xr = x0 + 230 * s;
     const LookOwn& o = g_lookOwn[g_suitOf];
     const int team = TeamTheme(g_suitOf);
@@ -218,11 +218,11 @@ static void SuitAsk(int W, int H) {
         SuitFigure(x0 + wide - 92 * s, y0 + 44 * s, s * 0.92f, g_suitOf);
         if (g_suitRowAt == SP_THEME) {
             for (int k = 0; k < THEMES_N; k++) {
-                float x = xr + k / THEME_TALL * 104 * s, y = y0 + 38 * s + k % THEME_TALL * 18.5f * s;
+                float x = xr + k / THEME_TALL * 122 * s, y = y0 + 38 * s + k % THEME_TALL * 21 * s;
                 bool on = k == g_suitAt;
-                if (on) OvBox(x - 3 * s, y - 2 * s, 102 * s, 17 * s, 0x80A01818);
-                if (k) OvBox(x, y + 2 * s, 8 * s, 9 * s, 0xFF000000 | THEMES[k].main);
-                OvLine(F_MENU, x + 12 * s, y, s * 0.68f, THEMES[k].name, on ? C_WHITE : DIM);
+                if (on) OvBox(x - 3 * s, y - 3 * s, 119 * s, 19 * s, 0x80A01818);
+                if (k) OvBox(x, y + s, 9 * s, 10 * s, 0xFF000000 | THEMES[k].main);
+                OvLine(F_MENU, x + 13 * s, y, s * 0.8f, THEMES[k].name, on ? C_WHITE : DIM);
             }
         } else {
             const bool part = g_suitRowAt >= SP_PART;
