@@ -1,0 +1,244 @@
+// Weapons with values of their own per player (wish of the owner, 27 December: everybody chooses weapons and fitted upgrades).
+// The game keeps one record for each kind of 47's own weapons (guide: ZHM3ItemWeaponCustomTemplate): damage, range, recoil,
+// magazine, sights, and the list of what is fitted; every copy of the weapon asks that record. Here every player's weapon has a
+// set of those values, and the set of whoever's turn it is lies in the record. A set belongs to the weapon, not to the person:
+// a pistol somebody else picks up stays as it was built.
+//   the record    +0xA0 kinds of fire, +0xC4 to +0xE2 speed, precision, ranges, damage, impact, time between shots,
+//                 +0x16C to +0x178 recoil and scope, +0x19C silencer, +0x1AC to +0x1BD what is fitted, +0x1A0 the list
+//   ammunition    +0x74 to +0x83 bullets per magazine and shot, damage near and far; +0xBC goes through
+// The list is asked through one function (0x649E70), which gets its answer from the set; the list itself is only put right where
+// the game walks through it (fitting the parts, saving).
+struct ArmSet {
+    bool on;
+    u64 mask;  // EUpgradeType, one bit each
+    u8 v[0x5C], am[0x14];
+};
+
+struct Arm {
+    u8* t;
+    u32 ref;
+    int type, now;  // whose set lies in the record
+    ArmSet set[MAXP + 1];
+};
+
+static Arm g_arm[16];
+static int g_armN;
+static bool g_armsOn;
+static short g_armWho[MAXP + 1][16];  // the set of the weapon he carries
+
+static struct ArmItem {
+    u32 ref;
+    short set;
+} g_armItem[64];
+
+static int g_armItems;
+static u8* g_fitting;  // the weapon the game is fitting parts to, and which
+static u64 g_fitMask;
+
+static u8* ArmAmmo(u8* t) {
+    u8* am = (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0);
+    return am && *(u32*)am == 0x797F14 ? am : 0;
+}
+
+static void ArmCopy(u8* t, ArmSet& s, bool out) {  // out: from the record into the set
+
+    static const struct {
+        short at, n;
+    } PART[] = { { 0xA0, 4 }, { 0xC4, 0x1F }, { 0x16C, 16 }, { 0x19C, 4 }, { 0x1AC, 0x12 } };
+
+    int k = 0;
+    auto one = [&](u8* p, u8* q, int n) { out ? memcpy(q, p, n) : memcpy(p, q, n); };
+    for (auto& p : PART) one(t + p.at, s.v + k, p.n), k += p.n;
+    if (u8* am = ArmAmmo(t)) one(am + 0x74, s.am, 16), one(am + 0xBC, s.am + 16, 1);
+}
+
+static Arm* ArmOf(void* t) {
+    for (int k = 0; k < g_armN; k++)
+        if (g_arm[k].t == t) return &g_arm[k];
+    return 0;
+}
+
+static void ArmLoad(Arm& a, int set) {
+    if (set == a.now || !a.set[set].on) return;
+    if (a.set[a.now].on) ArmCopy(a.t, a.set[a.now], true);  // the kind of fire can be changed while playing
+    ArmCopy(a.t, a.set[set], false);
+    a.now = set;
+}
+
+static int ArmSetOf(u8* item) {  // 0: not known
+    u32 ref = item ? IdOf(*(u8**)(item + 4)) : 0;
+    for (int k = 0; k < g_armItems && ref; k++)
+        if (g_armItem[k].ref == ref) return g_armItem[k].set;
+    return 0;
+}
+
+static void ArmBelongs(u8* item, int set) {
+    u32 ref = IdOf(*(u8**)(item + 4));
+    int k = 0;
+    while (k < g_armItems && g_armItem[k].ref != ref) k++;
+    if (k == 64) return;
+    if (k == g_armItems) g_armItems++;
+    g_armItem[k].ref = ref, g_armItem[k].set = (short)set;
+}
+
+// Which sets he carries. The two of a pair are made anew whenever he takes them in his hands, so they go by the pair in his
+// pocket.
+static void ArmsLook(int who) {
+    for (int k = 0; k < g_armN; k++) {
+        Arm& a = g_arm[k];
+        int set = 0;
+        if (u8* it = (u8*)Carried(who, a.type)) set = ArmSetOf(it);
+        if (!set && a.type == 2)
+            if (u8* it = (u8*)Carried(who, 3)) set = ArmSetOf(it);
+        g_armWho[who][k] = (short)(set ? set : who);
+    }
+}
+
+static void ArmsUse(int who) {  // SwitchTo: his turn
+    if (!g_armsOn || who < 1 || who > g_n) return;
+    static LONG seen[MAXP + 1];
+    if (g_frame - seen[who] >= 6 || g_frame < seen[who]) seen[who] = g_frame, ArmsLook(who);
+    for (int k = 0; k < g_armN; k++) ArmLoad(g_arm[k], g_armWho[who][k]);
+}
+
+static void ArmList(Arm& a) {  // the list as the set says
+    void* l = *(void**)(a.t + 0x1A0);
+    if (!l || !a.set[a.now].on) return;
+    ((void(__fastcall*)(void*, void*))(*(void***)l)[0xC / 4])(l, 0);
+    for (int b = 0; b < 47; b++)
+        if (a.set[a.now].mask >> b & 1) ((int(__fastcall*)(void*, void*, int))(*(void***)l)[4 / 4])(l, 0, b);
+}
+
+typedef bool(__fastcall* Fitted_t)(u8*, void*, int);
+static Fitted_t oFitted;
+
+static bool __fastcall hFitted(u8* t, void* e, int what) {
+    Arm* a = g_armsOn ? ArmOf(t) : 0;
+    return a && a->set[a->now].on ? a->set[a->now].mask >> (what & 63) & 1 : oFitted(t, e, what);
+}
+
+static void __fastcall hFit(u8* w, void* e, int what) {  // the parts of a player's weapon, one after the other
+    if (g_fitting != w) g_fitting = w, g_fitMask = 0;
+    g_fitMask |= 1ull << (what & 63);
+    ((void(__fastcall*)(u8*, void*, int))0x64A050)(w, e, what);
+}
+
+// A player's own weapon gets its parts (upgrades.h, hUpgrades). Without "effect" only the visible parts change: a pair is fitted
+// three times, but its values count once.
+static bool ArmFit(u8* w, u8* t, bool effect, int who) {
+    if (!g_armsOn || who < 1 || who > MAXP) return false;
+    Arm* a = ArmOf(t);
+    if (!a) {
+        if (g_armN == 16) return false;
+        a = &g_arm[g_armN++];
+        memset(a, 0, sizeof *a);
+        a->t = t, a->ref = IdOf(*(u8**)(t + 4));
+        a->type = (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0);
+        a->now = who;
+    }
+    ArmSet& s = a->set[who];
+    if (a->now != who && a->set[a->now].on) ArmCopy(t, a->set[a->now], true);
+    bool first = a->now != who || !s.on;
+    a->now = who;
+    s.on = true, s.mask = g_fitting == w ? g_fitMask : 0;
+    if (first || effect) {
+        ((void(__fastcall*)(void*, void*))0x649D50)(t, 0);
+        if (u8* am = ArmAmmo(t)) memcpy(am + 0x74, am + 0xA8, 16), am[0xBC] = am[0xB8];
+    }
+    ((void(__fastcall*)(void*, void*, bool))0x64FEA0)(w, 0, effect);  // hApply puts the list right first
+    ArmCopy(t, s, true);
+    ArmBelongs(w, who);
+    // it was made while the record still held the magazine of the player before
+    if (first || effect)
+        if (u8* am = ArmAmmo(t)) *(int*)(w + 0x94) = *(int*)(am + 0x74);
+    for (int i = 1; i <= MAXP; i++) g_armWho[i][a - g_arm] = (short)i;
+    u8* am = ArmAmmo(t);
+    Log("own weapon of player %d: '%s', parts %llx, effect %d: magazine %d, damage %.1f/%.1f, recoil %.2f, precision %.2f", who,
+        GeomName(w), s.mask, effect, am ? *(int*)(am + 0x74) : -1, am ? *(float*)(am + 0x7C) : 0, am ? *(float*)(am + 0x80) : 0,
+        *(float*)(t + 0x170), *(float*)(t + 0xC8));
+    return true;
+}
+
+typedef void(__fastcall* Apply_t)(u8*, void*, bool);
+static Apply_t oApply;
+
+static void __fastcall hApply(u8* w, void* e, bool effect) {  // the pictures of the inventory: the list has to be right
+    u8* t = g_armsOn ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
+    if (Arm* a = t ? ArmOf(t) : 0) ArmList(*a);
+    oApply(w, e, effect);
+}
+
+static void ArmsForget() {
+    g_armN = g_armItems = 0;
+    g_fitting = 0;
+    memset(g_armWho, 0, sizeof g_armWho);
+}
+
+// With every save the sets are kept, in memory like everything else of the others (saves.h). The game's own save holds the record
+// as it is in player 1's turn.
+static struct {
+    bool on;
+    int arms, items;
+    Arm arm[16];
+    ArmItem item[64];
+} g_armKept[8];
+
+static void ArmsKeep(int slot) {
+    auto& k = g_armKept[slot];
+    k.on = g_armsOn;
+    if (!g_armsOn) return;
+    for (int j = 0; j < g_armN; j++) {
+        Arm& a = g_arm[j];
+        if (a.set[a.now].on) ArmCopy(a.t, a.set[a.now], true);
+        ArmList(a);
+    }
+    k.arms = g_armN, k.items = g_armItems;
+    memcpy(k.arm, g_arm, sizeof g_arm);
+    memcpy(k.item, g_armItem, sizeof g_armItem);
+}
+
+static void ArmsBack(int slot) {
+    auto& k = g_armKept[slot];
+    ArmsForget();
+    g_armsOn = k.on;
+    if (!k.on) return;
+    for (int j = 0; j < k.arms; j++) {
+        u8* t = GeomOf(k.arm[j].ref);
+        if (!t || *(u32*)t != 0x79930C) continue;
+        g_arm[g_armN] = k.arm[j];
+        g_arm[g_armN++].t = t;
+    }
+    memcpy(g_armItem, k.item, sizeof g_armItem);
+    g_armItems = k.items;
+    for (int i = 1; i <= MAXP; i++)
+        for (int j = 0; j < g_armN; j++) g_armWho[i][j] = (short)i;
+    Log("load: own weapons: %d of %d kinds are back", g_armN, k.arms);
+}
+
+static void ArmsSay() {  // test step "arms": what every player's weapons can do in his turn
+    for (int i = 1; i <= g_n; i++) {
+        int was = SwitchTo(i);
+        ArmsLook(i);
+        ArmsUse(i);
+        for (int k = 0; k < g_armN; k++) {
+            Arm& a = g_arm[k];
+            u8 *am = ArmAmmo(a.t), *it = (u8*)Carried(i, a.type);
+            char parts[200] = "";
+            for (int b = 1; b < 47; b++)
+                if (((bool(__fastcall*)(void*, void*, int))0x649E70)(a.t, 0, b)) sprintf_s(parts + strlen(parts), 8, " %d", b);
+            Log("play: p%d %s '%s' (kind %d), set %d: magazine %d, damage %.1f/%.1f, recoil %.2f, precision %.2f, parts%s; "
+                "%d in the magazine",
+                i, it ? "has" : "without", GeomName(a.t), a.type, a.now, am ? *(int*)(am + 0x74) : -1,
+                am ? *(float*)(am + 0x7C) : 0, am ? *(float*)(am + 0x80) : 0, *(float*)(a.t + 0x170), *(float*)(a.t + 0xC8),
+                parts, it ? *(int*)(it + 0x94) : -1);
+        }
+        SwitchTo(was);
+    }
+}
+
+static void ArmsHook() {
+    static const u8 fitted[] = { 0x83, 0xEC, 0x0C, 0x56, 0x8B, 0xF1 }, apply[] = { 0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x57 };
+    bool ok = Detour(0x649E70, fitted, 6, (void*)hFitted, (void**)&oFitted) &&
+              Detour(0x64FEA0, apply, 6, (void*)hApply, (void**)&oApply) && PatchCall(0x5FED97, 0x64A050, (void*)hFit);
+    if (!ok) Log("own weapons: code differs");
+}

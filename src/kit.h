@@ -68,8 +68,12 @@ static int g_kitCount[2];
 static u8* g_kitHead;
 
 // GiveDefaultWeapons, the first thing in there: now the list of the profile is complete
+static void PacksLoad(), PackOnes(u8* h), PackInto(u8* h, int i);  // packs.h
+static bool PackWants(int i);
+static void __fastcall hDefaults(void* t, void* e);  // menu.h: the game's 0x69D3D0
+
 static void __fastcall hKitList(u8* gd, void* e) {
-    ((void(__fastcall*)(u8*, void*))0x69D3D0)(gd, e);
+    hDefaults(gd, e);
     int i = g_new ? g_n + 1 : 1;
     if (i == 1) {
         g_kitOn = KitWanted();
@@ -94,13 +98,20 @@ static void __fastcall hKitList(u8* gd, void* e) {
         }
     }
     u32 at = *(u32*)(gd + 0xA58 + 0x5C0C);
-    if (!g_kitOn || i > MAXP || at > 3) return;
+    if (i > MAXP || at > 3) return;
     u8* h = gd + 0xA58 + 0x48 + at * 0x16F0;
+    if (i == 1) {
+        ArmsForget();
+        g_armsOn = !g_kitOn && Opt(O_OWNLOAD);
+        if (g_armsOn) PacksLoad(), PackOnes(h);
+    }
+    if (!g_kitOn && !PackWants(i)) return;
     int &in = *(int*)(h + 0x2C), &n = *(int*)(h + 0x30);
     if (n < 0 || n > 62) return;
     memcpy(g_kitList, h + 0xDE0, sizeof g_kitList);
     g_kitCount[0] = in, g_kitCount[1] = n;
     g_kitHead = h;
+    if (!g_kitOn) return PackInto(h, i);
     for (int want : { g_kit[i].gun, g_kit[i].small_ }) {
         int k = 0;
         while (k < n && *(int*)(h + 0xDE0 + k * 0x20) != want) k++;
@@ -152,8 +163,7 @@ static void KitTools() {
 // what player 1 has from the draw is not shared with the others (saves.h, Share)
 static bool KitOwn(const char* name) {
     if (!g_kitOn || !name) return false;
-    if (strstr(name, "ContainerSuitcaseSniper") || strstr(name, "Container_Suitcase_Sniper") || !strncmp(name, "Ammo", 4))
-        return true;
+    if (strstr(name, "SuitcaseSniper") || !strncmp(name, "Ammo", 4)) return true;
     for (int t : { g_kit[1].gun, g_kit[1].small_ })
         if (!strcmp(name, ItemName(t))) return true;
     return false;

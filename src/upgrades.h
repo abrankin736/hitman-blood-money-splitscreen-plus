@@ -7,6 +7,7 @@
 static void __fastcall hUpgrades(u8* w, void* e, bool effect) {
     u8* t = (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0);
     u8* am = t ? (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0) : 0;
+    if (t && *(u32*)t == 0x79930C && ArmFit(w, t, effect, g_new ? g_n + 1 : 1)) return;
     bool own = am && *(u32*)am == 0x797F14;
     int was = own ? *(int*)(am + 0x74) : -1;
     if (g_new && effect && t && *(u32*)t == 0x79930C) {
@@ -24,4 +25,5 @@ static void __fastcall hUpgrades(u8* w, void* e, bool effect) {
 
 static void UpgradesHook() {
     if (!PatchCall(0x5FEDDC, 0x64FEA0, hUpgrades)) Log("weapon upgrades: code differs");
+    ArmsHook();
 }

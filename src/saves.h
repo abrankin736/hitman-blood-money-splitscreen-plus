@@ -10,10 +10,14 @@ static int g_moreN;  // bundles.h
 
 // kind 1 ammunition, 2 weapon, 0 other; tmpl: the item's template in the mission (the same object after loading); real: the item
 // itself, if it is one of the mission's own
+static int ArmSetOf(u8* item);
+static void ArmBelongs(u8* item, int set), ArmsKeep(int slot), ArmsBack(int slot);  // arms.h
+
 struct Owned {
     u32 tmpl;
     int kind, ammo, mag;
     bool chamber, hand;
+    short set;  // whose own weapon it is (arms.h)
     u32 real;
 };
 
@@ -295,7 +299,7 @@ static void Things(int i, Kept& k) {
         if (IsKind(o, 0x771EA4 + 0x38))
             w.kind = 1, w.ammo = *(int*)(o + 0x84);
         else if (gun)
-            w.kind = 2, w.mag = *(int*)(o + 0x94), w.chamber = o[0x98] != 0;
+            w.kind = 2, w.mag = *(int*)(o + 0x94), w.chamber = o[0x98] != 0, w.set = (short)ArmSetOf(o);
     });
     auto one = [&](u8* o) {
         return o && Readable(o, 0x9C) && IsKind(o, 0x771B64 + 0x38) &&
@@ -326,6 +330,7 @@ static int Hand(int i, Kept& k) {
             // ForceRHandItem
             if (w.kind == 1) *(int*)(o + 0x84) = w.ammo, ammo[j] = o;
             if (w.kind == 2) *(int*)(o + 0x94) = w.mag, o[0x98] = w.chamber;
+            if (w.set) ArmBelongs(o, w.set);
             if (w.hand) (*(void(__fastcall***)(void*, void*, void*, int))p)[0x510 / 4](p, 0, o, 0);
             if (w.kind == 2 && strstr(GeomName(o), "_PICKUP")) pair = o;
         }
@@ -356,7 +361,7 @@ static int Hand(int i, Kept& k) {
 
 // The game hands the weapons a mission starts with to player 1 only (guide: PostInit2, m_BeginningItems). Whatever he has more of
 // than another player, that player gets too.
-static bool KitOwn(const char* name);  // kit.h
+static bool KitOwn(const char* name), PackOwn(const char* name);  // kit.h, packs.h
 
 static void Share(int i) {
     static Kept one, his;
@@ -367,7 +372,8 @@ static void Share(int i) {
         int need = 0, has = 0;
         for (int q = 0; q <= j; q++) need += one.item[q].tmpl == one.item[j].tmpl;
         for (int q = 0; q < his.items; q++) has += his.item[q].tmpl == one.item[j].tmpl;
-        if (has < need && !KitOwn(GeomName(GeomOf(one.item[j].tmpl)))) one.item[n] = one.item[j], one.item[n++].real = 0;
+        if (has < need && !KitOwn(GeomName(GeomOf(one.item[j].tmpl))) && !PackOwn(GeomName(GeomOf(one.item[j].tmpl))))
+            one.item[n] = one.item[j], one.item[n++].real = 0;
     }
     one.items = n;
     if (!n) return;
@@ -449,6 +455,7 @@ static void Keep(int slot) {
     DeedsKeep(slot);
     SleepKeep(slot);
     LevelKeep(slot);
+    ArmsKeep(slot);
     for (int i = 2; i <= g_n; i++) {
         Kept& k = g_kept[slot][i];
         u8* p = P[i].geom;
@@ -691,6 +698,7 @@ static void SaveBack() {
     Log("load: player 1 has health %.0f%s, controls locked %d times", one, Gone(1) ? ", dead" : "", *(int*)(P[1].geom + 0x5A0));
     if (!Gone(1) && one < 1) one = 1;
     Belongings("copied from player 1");
+    ArmsBack(from);
     for (int i = 2; i <= g_n; i++) __try {
             BombsBack(i, g_kept[from][i].on ? &g_kept[from][i] : 0);
         } __except (1) { Log("load: the bombs of player %d failed", i); }

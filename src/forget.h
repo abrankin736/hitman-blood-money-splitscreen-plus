@@ -3,6 +3,7 @@
 // ---- the level is gone: so is every person and thing in it, and the level's script file. Whatever the mod still remembers of
 // them would point into nothing (players' report: crashes after a restart, mostly after a gunfight) ----
 static void ForgetAll() {
+    ArmsForget();
     SuitsForget();
     ColourForget();
     g_syringeOf = 0;

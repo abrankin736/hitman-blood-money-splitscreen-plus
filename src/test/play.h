@@ -30,6 +30,7 @@
 //  race 2          waits until the second target of the contracts race is there (@target is his name in all steps; @target3 the
 //      one of player 3, if everybody has his own)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
+//  arms           what every player's own weapons can do
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
 //  do SedateCIA    he gives the order of an action of the level whose name contains that, offered or not
 //  find 7th / use Keycard   the ten nearest actions with such a text / he gives the order of the nearest one, offered or not
@@ -843,6 +844,10 @@ static void Play() {
             SwitchTo(was);
             next = now + 300;
             return;
+        }
+        if (!strcmp(v, "arms")) {
+            ArmsSay();
+            continue;
         }
         if (!strcmp(v, "fight")) {
             static DWORD end;

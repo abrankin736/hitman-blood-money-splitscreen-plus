@@ -184,6 +184,7 @@ static void Packed() {
 // throws big weapons out again when they are put in earlier (P).
 static void __fastcall hDefaults(void* t, void* e) {
     ((void(__fastcall*)(void*, void*))0x69D3D0)(t, 0);
+    PackPrims((u8*)t);
     int all = Ini("packall", 0);
     for (int k = 0; all && k < 5; k++, all /= 10) {
         static const struct {
@@ -199,6 +200,9 @@ static void __fastcall hDefaults(void* t, void* e) {
         it.mask[0] = it.can[0] = Ini("packmask", 0);
         it.in = true;
         bool ok = ((bool(__fastcall*)(void*, void*, decltype(it), bool))0x6B07D0)(GameData() + 0xA58, 0, it, true);
+        u8* h = PackHead();
+        for (int q = 0; h && q < *(int*)(h + 0x30); q++)
+            if (CaseList(h)[q].type == it.type && !CaseList(h)[q].in) CaseList(h)[q].in = true, ++*(int*)(h + 0x2C);
         Log("test: weapon %d goes into the case: %d", it.type, ok);
     }
 }
@@ -302,9 +306,7 @@ static u8* __fastcall hPicture(u8* t, void* e, const char** name, int moves) {
 }
 
 static void MenuHooks() {
-    if (Ini("packall", 0) &&
-        (!PatchCall(0x678319, 0x69D3D0, (void*)hDefaults) || !PatchCall(0x5FEA7A, 0x69D3D0, (void*)hDefaults)))
-        Log("test: start mission differs");
+    if (!PatchCall(0x678319, 0x69D3D0, (void*)hDefaults)) Log("own loadout: start mission differs");
     if (!PatchCall(0x565492, 0x564EC0, hPicture)) Log("menu: the pictures are fetched in another way");
     {
         static const u8 row[] = { 0x56, 0x8B, 0xF1, 0x8A, 0x86, 0xB0, 0, 0, 0 };

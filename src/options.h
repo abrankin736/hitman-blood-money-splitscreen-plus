@@ -28,7 +28,7 @@ enum {
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
-    O_N
+    O_OWNLOAD, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -118,6 +118,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "newresults", "New results pages", 1, "" },      // results.h; wish of the owner, 27 December
     { PG_MUSIC, "mymusic", "Music", 0, "Game only|Mixed|Mine only" },      // mine.h
     { PG_MUSIC, "mymusicloud", "Volume of my music", 100, "25 %|50 %|75 %|100 %|125 %|150 %|200 %" },
+    { PG_RULES, "ownload", "Own loadout for each player", 0, "" },      // packs.h; wish of the owner, 27 December
 };
 
 // clang-format on

@@ -20,6 +20,7 @@
 #include <type_traits>
 typedef unsigned char u8;
 typedef DWORD u32;
+typedef unsigned long long u64;
 
 static int g_slot0;
 static volatile bool g_loading;

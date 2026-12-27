@@ -90,7 +90,9 @@
 #include "rounds.h"           // how a round goes
 #include "contracttext.h"     // what stands on the screen
 #include "failing.h"          // failed, completed, somebody dies
+#include "arms.h"             // own weapons with values of their own per player
 #include "kit.h"              // random loadout
+#include "packs.h"            // what players 2 to 4 take along
 #include "clock.h"            // mission timer
 #include "fell.h"             // "Mission failed" says who and why
 #include "left.h"             // the end of a mission: things left behind, share of the rating

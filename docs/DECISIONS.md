@@ -338,3 +338,11 @@ game's, or only the own. Look at how the game does it before building.
 - No page found says for each track in which mission it plays; only Harbor Themes is stated (Rotterdam missions).
 - Built like this: page "Music" under Enhancements, folders `calm`, `alarm`, `event`, `menu`. Chosen without asking: Mixed is an even chance,
   never more than two of a kind in a row; calm goes on where an alarm interrupted it; the quiet stretches of the original stay in Mixed.
+
+## Own loadout for each player (27 December 2026)
+- Option "Own loadout for each player" (Team rules, off at first). Player 1's choice is the one in the game's profile; those of players 2 to 4
+  are in `loadout.txt` beside the mod, one line per profile and player. Money, weapons and upgrades bought are shared.
+- A weapon keeps its owner's upgrades when somebody else picks it up. Groundwork: `src/arms.h`, `src/packs.h`; runs arm1, arm2.
+- The original's limits stay: one pistol, one submachine gun, one large weapon each.
+- Page: draft shown to the owner (four columns, each with a field for the pistol, the submachine gun and the large weapon; upgrades open in
+  the player's own column). Not built yet.

@@ -432,6 +432,8 @@ static int Drugged(int i) {
     return max(0, 2 - (int)(i == g_player ? *(u32*)(lc + 0x304) : g_syringe[i][2]));
 }
 
+static void ArmsUse(int who);  // arms.h
+
 static int SwitchTo(int who) {  // returns whose turn it was
     int was = g_player;
     if (who == was) return was;
@@ -479,6 +481,7 @@ static int SwitchTo(int who) {  // returns whose turn it was
         g_camOf = who;
     }
     FilmTurn(who);
+    ArmsUse(who);
     return was;
 }
 
