@@ -1,117 +1,134 @@
-# The skull on "Mission performance", drawn new after the small one of the game (23 dots high there; places measured in it, on a
-# square of 128). python art/skull.py [preview] [the original, cut out]
+# The skull on "Mission performance", drawn new after the small one of the game (23 dots high there): the same place and pose,
+# with the bone modelled as a relief and lit from above. A square of 128. python art/skull.py [preview] [the original, cut out]
 import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_edt as edt
+from scipy.ndimage import gaussian_filter as blur
 
-N, UP = 128, 8
+N, UP, C = 128, 8, 64
+Y, X = np.mgrid[0 : N * UP, 0 : N * UP] / UP
 
 
-def smooth(points, steps=14):  # a closed curve through all points
+def shape(points, both=False):  # a closed soft curve through all points; both: and its mirror picture
     p = np.array(points, float)
     out = []
     for i in range(len(p)):
         a, b, c, d = p[i - 1], p[i], p[(i + 1) % len(p)], p[(i + 2) % len(p)]
-        for t in np.linspace(0, 1, steps, endpoint=False):
+        for t in np.linspace(0, 1, 14, endpoint=False):
             out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * (b - c) + d - a) * t**3))
-    return [tuple(q * UP) for q in out]
-
-
-def mirror(points):  # the left half from the top to the bottom -> both
-    return points + [(130 - x, y) for x, y in reversed(points) if x != 65]
-
-
-def layer(draw):
     m = Image.new("L", (N * UP, N * UP), 0)
-    draw(ImageDraw.Draw(m))
-    return np.asarray(m.filter(ImageFilter.GaussianBlur(0.7 * UP)), float) / 255
+    ImageDraw.Draw(m).polygon([tuple(q * UP) for q in out], fill=255)
+    m = np.asarray(m) > 0
+    return m | m[:, ::-1] if both else m
 
 
-def shape(points):
-    return layer(lambda d: d.polygon(smooth(points), fill=255))
+def half(points):  # the left half from the top to the bottom -> both
+    return shape(points + [(2 * C - x, y) for x, y in reversed(points) if x != C])
+
+
+def round_(mask, r, high=1.0):  # a mask as a body with a round edge, r wide
+    d = np.minimum(edt(mask) / UP / r, 1)
+    return np.sqrt(1 - (1 - d) ** 2) * r * high
+
+
+def bump(x, y, sx, sy, h):  # a soft rise on both sides
+    return h * (np.exp(-(((X - x) / sx) ** 2) - ((Y - y) / sy) ** 2) + np.exp(-(((X - 2 * C + x) / sx) ** 2) - ((Y - y) / sy) ** 2))
+
+
+def lit(h, soft, depth):  # light from above, a little from the left
+    gy, gx = np.gradient(blur(h, soft * UP), 1 / UP)
+    gx, gy = gx * depth, gy * depth
+    n = np.sqrt(gx**2 + gy**2 + 1)
+    return np.clip((0.22 * gx + 0.60 * gy + 0.77) / n, 0, 1)
 
 
 def main():
-    head = shape(mirror([(65, 14), (53, 15.5), (43.5, 22), (39, 34), (37.5, 49), (33, 62), (29.5, 71), (32, 79), (40, 83.5), (47.5, 84), (49.5, 88), (52, 91), (65, 92.5)]))
-    jaw = shape(mirror([(65, 103), (54, 101), (47.5, 95), (45, 86), (41, 86.5), (42.5, 98), (49.5, 109), (57.5, 115.3), (65, 116.5)]))
-    mouth = shape(mirror([(65, 90), (52, 88), (46.5, 86), (46, 93), (53, 103), (65, 107)]))
-    eyes = np.maximum(shape([(43, 66), (47, 60), (54, 59.5), (59.5, 64), (58, 70), (51, 72), (45, 71)]),
-                      shape([(87, 66), (83, 60), (76, 59.5), (70.5, 64), (72, 70), (79, 72), (85, 71)]))
-    nose = shape([(65, 70), (69.5, 77.5), (68, 81), (65, 79.3), (62, 81), (60.5, 77.5)])
+    head = half([(C, 11.5), (51, 13), (41, 18.5), (35, 28), (33.2, 39), (34.8, 49), (35.8, 55), (33.6, 59.5), (31.5, 66), (32, 72.5),
+                 (36, 78), (42, 80.5), (46, 83), (47.3, 88), (49, 93), (C, 95)])
+    jaw = half([(C, 98), (52, 97), (47.5, 94), (44, 88), (41.8, 81), (38, 77), (35.4, 79), (36.2, 90), (39.5, 101), (46, 109.5),
+                (52, 115), (58, 117), (C, 116.4)])
+    eyes = shape([(39.6, 62), (43, 58.2), (50, 57.4), (56.5, 60.2), (58.6, 65), (56.5, 70.8), (50.5, 73.6), (43.6, 72), (40, 67.5)], True)
+    nose = shape([(63.2, 69.5), (60.6, 74), (58.8, 79.2), (60, 82), (62.4, 81.6), (63.4, 79)], True)
 
-    # single teeth, larger in the middle, in two rows that follow the curve of the jaw
-    up = lambda x: ((x - 65) / 17) ** 2 * 5.5
-    teeth = np.zeros_like(head)
-    x = 65.0
-    for k, (w, high) in enumerate(((5.7, 9.9), (4.8, 9.2), (4.4, 9.0), (3.3, 7.4))):
-        for side in (-1, 1):
-            c = 65 + side * (x - 65 + w / 2)
-            top, r = 87.5 - up(c), w / 2 - 0.02
-            lean = side * k * 0.35
-            teeth = np.maximum(teeth, shape([(c - r * 0.8 + lean, top), (c - r, top + high * 0.55), (c - r * 0.82, top + high * 0.94),
-                                             (c, top + high), (c + r * 0.82, top + high * 0.94), (c + r, top + high * 0.55),
-                                             (c + r * 0.8 + lean, top)]))
-        x += w
-    x = 65.0
-    for k, (w, high) in enumerate(((4.1, 7.8), (4.1, 7.6), (3.9, 7.2), (3.2, 6.4))):
-        for side in (-1, 1):
-            c = 65 + side * (x - 65 + w / 2)
-            top, r = 97.6 - up(c) * 1.15, w / 2 - 0.05
-            teeth = np.maximum(teeth, shape([(c - r * 0.85, top + 0.3), (c, top), (c + r * 0.85, top + 0.3), (c + r, top + high * 0.4),
-                                             (c + r * 0.6, top + high), (c - r * 0.6, top + high), (c - r, top + high * 0.4)]))
-        x += w
+    up, low = [], []
+    for row, widths, high, top, bend in ((up, (5.3, 4.5, 4.3, 3.6), (9.4, 8.8, 8.8, 7.6), 87.6, 3.2), (low, (3.9, 4.1, 4.2, 3.6), (8.2, 8.0, 7.6, 6.6), 97.6, 3.6)):
+        x = 0.0
+        for k, (w, h) in enumerate(zip(widths, high)):
+            c, r = C - x - w / 2, w / 2 - 0.12
+            t = top - ((x + w / 2) / 17) ** 2 * bend
+            edge, neck = (t + h, t) if row is up else (t, t + h)
+            s = 1 if row is up else -1
+            row.append(shape([(c - r * 0.72, neck), (c + r * 0.72, neck), (c + r, edge - s * h * 0.45), (c + r * 0.9, edge - s * 0.7),
+                              (c, edge), (c - r * 0.9, edge - s * 0.7), (c - r, edge - s * h * 0.45)], True))
+            x += w
+    teeth = np.any(up + low, axis=0)
+    # the dark of the mouth: between the rows and towards the cheeks
+    mouth = half([(C, 92), (54, 91), (47.5, 86), (43.8, 83.5), (44.2, 90), (47.5, 97.5), (54, 101.5), (C, 103)])
 
-    bones = np.zeros_like(head)
-    for end, a, b in (((37, 46), (11, 36), (25, 23)), ((37.5, 95), (15, 107), (29.5, 121)), ((93, 46), (119, 36), (105, 23)),
-                      ((92.5, 95), (115, 107), (100.5, 121))):
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        neck = (mid[0] + (end[0] - mid[0]) * 0.3, mid[1] + (end[1] - mid[1]) * 0.3)
+    bones = np.zeros_like(X)
+    ends = np.zeros_like(head)
+    for end, a, b in (((38, 45), (11.5, 35.5), (24.5, 22.5)), ((40, 93), (13.5, 106.5), (27.5, 120.5))):
+        end, a, b = np.array(end), np.array(a), np.array(b)
+        mid = (a + b) / 2
+        way = (end - mid) / np.hypot(*(end - mid))
+        side = np.array((-way[1], way[0]))
+        far = np.hypot(*(end - mid))
+        out = []
+        for along, wide in ((-3.6, 3.2), (-5.6, 9.0), (0.5, 13.2), (6.2, 9.8), (9.5, 5.4), (far * 0.62, 4.0), (far + 6, 4.6)):
+            out.append(mid + way * along + side * wide)
+        for along, wide in ((far + 6, 4.6), (far * 0.62, 4.0), (9.5, 5.4), (6.2, 9.8), (0.5, 13.2), (-5.6, 9.0), (-3.6, 3.2)):
+            out.append(mid + way * along - side * wide)
+        ends |= shape(out, True)
+    solid = head | jaw | mouth
+    ends &= edt(~solid) / UP > 2.3  # dark all round the head: the bones lie behind it
 
-        def bone(d):
-            d.line([v * UP for v in end + neck], fill=255, width=int(8.5 * UP))
-            for x, y in (a, b):
-                x, y = x + (neck[0] - x) * 0.18, y + (neck[1] - y) * 0.18
-                d.line([x * UP, y * UP, neck[0] * UP, neck[1] * UP], fill=255, width=int(10 * UP))
-                d.ellipse([(x - 6.2) * UP, (y - 6.2) * UP, (x + 6.2) * UP, (y + 6.2) * UP], fill=255)
+    # the relief
+    h = round_(head, 13, 1.0)
+    h += bump(47, 55.5, 9, 3.0, 1.7) + bump(37, 73.5, 5.5, 4.5, 1.6) + bump(C, 62, 3.5, 7, 0.9)  # brow, cheekbones, bridge of the nose
+    h -= bump(34.5, 48, 4.5, 8, 2.0) + bump(44, 83, 5, 4, 1.6)  # temples, below the cheekbones
+    hj = round_(jaw, 7, 0.9) + bump(57, 112.5, 5, 3.5, 0.8)
+    ht = np.max([round_(t, 1.9, 0.85) for t in up + low], axis=0)
+    light = np.where(jaw & ~head, lit(hj, 0.8, 0.75), lit(h, 1.1, 0.62))
+    light = np.where(teeth, 0.10 + 0.93 * lit(ht, 0.35, 0.55), light)
+    light = np.where(ends & ~solid, lit(round_(ends, 5.5), 0.8, 0.8), light)
+    light = np.clip((light - 0.30) / 0.52, 0, 1)
+    # shadow: round the sockets and below the head, on the jaw and at the roots of the teeth
+    for hole, r, much in ((eyes, 2.0, 0.55), (nose, 1.3, 0.5), (mouth & ~teeth, 1.2, 0.45)):
+        light = light * (1 - much * np.clip(blur(hole.astype(float), r * UP) * 1.6, 0, 1))
+    under = np.clip(blur((head & ~teeth).astype(float), 3 * UP) * 1.4, 0, 1)
+    light = np.where(jaw & ~head & ~teeth, light * (1 - 0.45 * under), light)
 
-        bones = np.maximum(bones, layer(bone))
-    # dark all round the head and the jaw, so that the bones lie behind them
-    solid = Image.fromarray((np.maximum(head, jaw) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5))
-    solid = np.asarray(solid.filter(ImageFilter.GaussianBlur(2.2 * UP)), float) / 255
-    hard = lambda v: np.clip((v - 0.5) * 5 + 0.5, 0, 1)
-    bone_ = np.maximum(hard(head), hard(jaw))
-    whole = np.maximum(bone_, hard(mouth))  # with the mouth, which is dark between the teeth
-    t = hard(teeth)
-    skull = np.maximum(np.where(hard(mouth) > 0.5, np.minimum(bone_, 1 - hard(mouth)), bone_), t)
-    cover = np.maximum(skull * (1 - hard(eyes)) * (1 - hard(nose)), hard(bones) * (1 - np.clip(solid * 3.2, 0, 1)) * (1 - whole))
-    # light: a paler edge as in the original, a little darker towards the cheeks and the chin
-    y = np.linspace(0, 1, N * UP)[:, None]
-    soft = lambda v, r: np.asarray(Image.fromarray((v * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r * UP)), float) / 255
-    inner = np.clip(soft(np.maximum(skull * (1 - hard(eyes)), hard(bones)), 4) * 2 - 1, 0, 1)
-    light = np.clip(1.06 - 0.10 * inner - 0.10 * y, 0, 1.0)
-    near = np.clip(soft(hard(eyes), 3) * 1.2, 0, 1) * 0.22 + hard(jaw) * 0.04
-    near += np.clip(soft(hard(mouth), 2.2), 0, 1) * (1 - t) * 0.25  # the bone round the teeth lies a little back
-    shade = t * (1 - np.clip(soft(t, 1.1) * 1.5 - 0.35, 0, 1)) * 0.30  # each tooth is round
-    light = light * (1 - near) * (1 - shade)
-    rgb = np.stack([light * c for c in (246, 244, 230)] + [cover * 255], -1)
-    big = Image.fromarray(np.clip(rgb, 0, 255).astype("uint8"), "RGBA")
-    # premultiplied, so that no dark seam comes in
+    cover = ((head | jaw) & ~mouth | teeth) & ~eyes & ~nose | ends
+    dark, pale = np.array((104, 95, 78.0)), np.array((250, 247, 233.0))
+    tone = (light**0.8)[..., None]
+    rgb = dark + (pale - dark) * tone
+    alpha = np.clip((blur(cover.astype(float), 0.32 * UP) - 0.5) * 2.2 + 0.5, 0, 1) * 255
+    # colour also outside the edge, so that no dark seam comes in
+    near = edt(~cover, return_distances=False, return_indices=True)
+    rgb = rgb[near[0], near[1]]
+    big = Image.fromarray(np.dstack([rgb, alpha]).clip(0, 255).astype("uint8"), "RGBA")
     im = big.convert("RGBa").resize((N, N), Image.LANCZOS).convert("RGBA")
     a = np.asarray(im).copy()
-    a[a[..., 3] == 0, :3] = (232, 230, 214)
+    a[a[..., 3] == 0, :3] = (232, 228, 214)
     im = Image.fromarray(a)
     im.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "signs", "skull.png"), optimize=True)
-    if len(sys.argv) > 1:
-        o = Image.new("RGB", (1240, 470), (10, 12, 14))
+
+    if len(sys.argv) > 1:  # beside the original, and in its box at the sizes it has on the screen
+        o = Image.new("RGB", (1300, 560), (14, 16, 18))
         if len(sys.argv) > 2:
-            was = Image.open(sys.argv[2]).convert("RGB")
-            o.paste(was.resize((440, 440), Image.LANCZOS), (10, 15))
-            o.paste(was, (1000, 40))
-        for s, x, y in ((440, 470, 15), (23, 1060, 43), (32, 1100, 38), (60, 1000, 120), (100, 1090, 120)):
-            q = im.resize((s, s), Image.LANCZOS)
-            o.paste(q, (x, y), q)
+            o.paste(Image.open(sys.argv[2]).convert("RGB").crop((0, 0, 22, 22)).resize((520, 520), Image.LANCZOS), (20, 20))
+        q = im.resize((520, 520), Image.LANCZOS)
+        o.paste(q, (560, 20), q)
+        d = ImageDraw.Draw(o)
+        for x, y, s in ((1120, 30, 28), (1120, 90, 56), (1120, 190, 110)):
+            e = max(1, s // 13)
+            d.rectangle([x, y, x + s, y + s], fill=(220, 220, 220))
+            d.rectangle([x + e, y + e, x + s - e, y + s - e], fill=(10, 12, 14))
+            q = im.resize((s - 2 * e, s - 2 * e), Image.LANCZOS)
+            o.paste(q, (x + e, y + e), q)
         o.save(sys.argv[1])
 
 
