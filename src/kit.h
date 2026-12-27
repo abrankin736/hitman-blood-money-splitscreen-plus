@@ -101,7 +101,7 @@ static void __fastcall hEquip(u8* t, void* e) {
     g_kitHead = 0;
 }
 
-// Everybody is there (saves.h, SaveBack): the thing for close range, one the mission has a model of (HasModel, contracts.h)
+// Everybody is there (saves.h, SaveBack): the thing for close range, one the mission has a model of (HasModel, targets.h)
 static void KitTools() {
     if (!g_kitOn) return;
     int can[8], n = 0;

@@ -80,7 +80,13 @@
 #include "audit26.h"          // small differences from the guide: first person, suspicion
 #include "climb.h"            // climbing, second line
 #include "asleep.h"           // people the level puts to sleep
-#include "contracts.h"        // contracts mode
+#include "contracts.h"        // contracts mode: rules, state, ways out, witnesses
+#include "ranks.h"            // the rank a player would get
+#include "targets.h"          // names of people and places, who can be the target
+#include "deeds.h"            // who did it, points
+#include "rounds.h"           // how a round goes
+#include "contracttext.h"     // what stands on the screen
+#include "failing.h"          // failed, completed, somebody dies
 #include "kit.h"              // random loadout
 #include "clock.h"            // mission timer
 #include "fell.h"             // "Mission failed" says who and why

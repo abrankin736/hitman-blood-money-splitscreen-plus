@@ -112,7 +112,7 @@ static void StandsAgain(int i) {
     g_fallen[i].on = false;
 }
 
-// g_failNext: it is about a dead 47 (contracts.h, hFail)
+// g_failNext: it is about a dead 47 (failing.h, hFail)
 typedef void(__fastcall* Words_t)(void*, void*, const char*);
 
 static void __fastcall hFailWords(void* t, void* e, const char* text) {

@@ -18,7 +18,7 @@ static void DeadHook() {
         Log("pausing while player 1 is dead: the program looks different");
 }
 
-static void FailTick();  // contracts.h
+static void FailTick();  // failing.h
 static void LockNote(int i, u8* gui);  // locks.h
 
 static void __fastcall hGui(u8* t, void* e) {

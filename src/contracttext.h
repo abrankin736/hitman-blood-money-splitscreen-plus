@@ -1,0 +1,212 @@
+// Contracts and rank display: what stands on the screen
+static u8* RaceTarget(int i) {
+    GoalOf o(Own() ? i : 0);
+    return g_c.state == C_HUNT ? g_c.target : g_c.state == C_FLEE && g_c.marked ? P[g_c.marked].geom : 0;
+}
+
+static bool InvOpen(int i);
+
+static void ContractText(int W, int H) {
+    if (!ContractOn() || g_n < 2 || Paused()) return;
+    float s = OvScale(H);
+    DWORD now = GetTickCount();
+    for (int v = 1; v <= g_n; v++) {
+        if (Watching(v) || (!HudTop(v) && !HasMap(v) && !g_c.out[v])) continue;
+        GoalOf own(Own() && g_c.state == C_HUNT ? v : 0);
+        RECT r = PartOf(v, W, H);
+        float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top), x = (float)r.left, y = r.top + h * 0.035f;
+        char t[300] = "";
+        bool flee = g_c.state == C_FLEE && g_c.marked, me = flee && v == g_c.marked, map = HasMap(v);
+        if (!map && !(g_c.state == C_HUNT && Elusive()) && ((g_c.state == C_HUNT && g_c.target) || flee)) {
+            float p[3], a[3], way = 0;
+            if (me)
+                way = NearestExit(v, p), p[1] -= 60;
+            else
+                WorldPos(flee ? P[g_c.marked].geom : g_c.target, p);
+            WorldPos(P[v].geom, a);
+            float d[3], f, rt, up,
+                *c = CamXf(v),
+                far_ = sqrtf((p[0] - a[0]) * (p[0] - a[0]) + (p[1] - a[1]) * (p[1] - a[1]) + (p[2] - a[2]) * (p[2] - a[2])) / 100;
+            for (int k = 0; k < 3; k++) d[k] = p[k] - c[9 + k] + (k == 1 ? 200 : 0);
+            FromCamera(v, d, f, rt, up);
+            float nx = rt > 0 ? 9.0f : -9.0f, ny = 0;
+            if (f > 1) Spot(v, f, rt, up, w, h, nx, ny);
+            // the mark: a red diamond over his head, seen through walls; beside or behind the player it becomes an arrow at the
+            // edge of his view (wish of the owner: the target must be easy to make out)
+            bool off = f <= 1 || fabsf(nx) > 0.92f || ny > 0.62f || ny < -0.8f;
+            float mx = x + w / 2 + max(-0.45f, min(0.45f, nx / 2)) * w, my = r.top + h / 2 - max(-0.36f, min(0.29f, ny / 2)) * h,
+                  q = 9 * s;
+            auto shape = [&](float grow, D3DCOLOR col) {
+                float z = q + grow;
+                OvTex(0);
+                auto tri = [&](float ax, float ay, float bx, float by, float cx, float cy) {
+                    float pt[3][2] = { { ax, ay }, { bx, by }, { cx, cy } };
+                    for (auto& o : pt) g_vert.push_back({ o[0] - 0.5f, o[1] - 0.5f, 0, 1, col, 0, 0 });
+                };
+                if (off) {
+                    float side = f <= 1 ? (rt > 0 ? 1.0f : -1.0f) : fabsf(nx) > 0.92f ? (nx > 0 ? 1.0f : -1.0f) : 0;
+                    if (side != 0)
+                        tri(mx + side * z, my, mx - side * z * 0.7f, my - z, mx - side * z * 0.7f, my + z);
+                    else {
+                        float d = ny > 0 ? -1.0f : 1.0f;
+                        tri(mx, my + d * z, mx - z, my - d * z * 0.7f, mx + z, my - d * z * 0.7f);
+                    }
+                } else {
+                    tri(mx, my - z, mx + z * 0.75f, my, mx, my + z);
+                    tri(mx, my - z, mx, my + z, mx - z * 0.75f, my);
+                }
+            };
+            float beat = off ? 0.5f + 0.5f * sinf(now * 0.006f) : 1;
+            shape(2.5f * s, 0xE0000000);
+            shape(0, me ? D3DCOLOR_ARGB(255, (int)(60 + 60 * (1 - beat)), 210, (int)(80 + 60 * (1 - beat)))
+                        : D3DCOLOR_ARGB(255, 225, (int)(40 + 60 * (1 - beat)), (int)(35 + 60 * (1 - beat))));
+            char m[60];
+            if (me)
+                sprintf_s(m, "EXIT  %.0f m", way / 100);
+            else if (flee && !off)
+                sprintf_s(m, "%s  %.0f m", Who(g_c.marked), far_);
+            else
+                sprintf_s(m, far_ < 25 && !off ? "TARGET  %.0f m" : "%.0f m", far_);
+            if (flee) _strupr_s(m);
+            float mw = OvWidth(F_MENU, m, s);
+            OvLine(F_MENU, max(x + 6 * s, min(x + w - mw - 6 * s, mx - mw / 2)), my + 12 * s, s, m, me ? 0xFF60E070 : 0xFFFF6050);
+            // white walls: the words need something dark behind them
+            OvBox(x + w * 0.29f, y - 4 * s, w * 0.42f, 54 * s, 0x78000000);
+            if (flee) {
+                if (me)
+                    strcpy_s(t, "Reach the exit");
+                else
+                    sprintf_s(t, "Stop %s", Who(g_c.marked));
+                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, me ? 0xFF60E070 : 0xFFFF5040, true);
+                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, "Friendly fire on", C_WHITE, true);
+            } else {
+                sprintf_s(t, "%s%s%s%s", g_c.name, g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? " (" : "",
+                          g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? g_c.clothes : "",
+                          g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? ")" : "");
+                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, 0xFFFF5040, true);
+                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
+            }
+        }
+        if (!map && g_c.state == C_HUNT && Elusive() && g_c.target) {
+            OvBox(x + w * 0.24f, y - 4 * s, w * 0.52f, (g_c.place[0] ? 70 : 54) * s, 0x78000000);
+            bool worn = g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes);
+            sprintf_s(t, worn ? "%s (%s)" : "%s", g_c.name, g_c.clothes);
+            y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, 0xFFFF5040, true);
+            if (g_c.place[0]) {
+                sprintf_s(t, "Last seen: %s", g_c.place);
+                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, t, C_WHITE, true);
+            }
+            y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
+        }
+        char k[200] = "";
+        for (int i = 1; i <= g_n; i++)
+            if (i != v && !*g_name[i])
+                sprintf_s(k + strlen(k), sizeof k - strlen(k), "P%d %d   ", i, g_c.points[i]);
+            else
+                sprintf_s(k + strlen(k), sizeof k - strlen(k), "%s %d   ", i == v ? "You" : Who(i), g_c.points[i]);
+        sprintf_s(k + strlen(k), sizeof k - strlen(k), "First to %d", PointsToWin());
+        if (!map) OvLine(F_MENU, x + (w - OvWidth(F_MENU, k, s * 0.85f)) / 2, y, s * 0.85f, k, C_BLUE);
+        RECT m = r;
+        m.top += (LONG)(h * 0.3f);
+        if (g_c.out[v]) {
+            sprintf_s(t, "Respawn in %d", (int)(5 - min(4u, (now - g_c.out[v]) / 1000)));
+            OvNotice(m, s * 1.2f, t, 0xFFFF6050);
+        } else if (g_c.state == C_SHOW || g_c.state == C_OVER)
+            OvNotice(m, s * (g_c.state == C_OVER ? 1.8f : 1.4f), g_c.news, 0xFFFFD060);
+        else if (flee && now - g_c.at < 6000 && !InvOpen(v)) {
+            if (me)
+                strcpy_s(t, "You are marked\nReach the exit");
+            else
+                sprintf_s(t, "%s got the kill\nStop them", Who(g_c.marked));
+            OvNotice(m, s * 1.4f, t, me ? 0xFF60E070 : 0xFFFFD060);
+        } else if (g_goalOf && !g_c.target && g_goalNoteAt && now - g_goalNoteAt < 6000 && !InvOpen(v))
+            OvNotice(m, s * 1.4f, g_goalNote, 0xFFFFD060);
+        else if (g_c.state == C_HUNT && g_c.target && now - (g_goalOf ? g_goalAt : g_c.at) < 6000 && !InvOpen(v)) {
+            if (Elusive())
+                sprintf_s(t, "Elusive target\n%s%s%s\n%s", g_c.name, g_c.place[0] ? "\n" : "", g_c.place, CWAY[g_c.way].text);
+            else
+                sprintf_s(t, g_goalOf ? "Your target: %s\n%s" : "New target: %s\n%s", g_c.name, CWAY[g_c.way].text);
+            OvNotice(m, s * 1.4f, t, 0xFFFFD060);
+        }
+    }
+}
+
+// The rank so far, above the health display of every player: his own work by the game's own rule; in a mission also the team's,
+// because that is the one the results page gives.
+// just above the health display, in a wide and in a tall view (seen in pictures)
+static const float RANK_AT = 0.735f, RANK_TALL = 0.835f, SOLO_X = 0.04f, SOLO_Y = 0.83f;
+
+static bool Solo() { return g_n < 2 && g_frame - g_solo <= 3; }
+
+static bool RankOn() { return Opt(O_RANK) && (g_n > 1 || Solo()); }
+
+// On a dark strip with a thin line in the player's colour, like the game's own windows. Quiet most of the time, bright for four
+// seconds when it has changed.
+static float RankPlate(float x, float y, float s, const char* rank, bool top, D3DCOLOR line, DWORD since) {
+    char t[60];
+    strcpy_s(t, rank);
+    _strupr_s(t);
+    float f = since < 4000 ? 1 : since < 5000 ? (5000 - since) / 1000.0f : 0, k = 0.62f + 0.38f * f;
+    auto dim = [&](D3DCOLOR c) { return (c & 0xFFFFFF) | (DWORD)((c >> 24) * k) << 24; };
+    float w = OvWidth(F_MENU, t, s);
+    OvBox(x, y - 4.5f * s, w + 13 * s, 21 * s, dim(0xA0000000));
+    OvBox(x, y - 4.5f * s, 2.5f * s, 21 * s, dim(line));
+    if (f > 0) OvBox(x + 2.5f * s, y + 15.5f * s, (w + 10.5f * s) * f, s, dim(line));
+    OvLine(F_MENU, x + 7.5f * s, y, s, t, dim(top ? 0xFF60E070 : C_WHITE));
+    return w + 13 * s;
+}
+
+// where the plate of view v is; false: that view shows no display just now
+static bool RankSpot(int v, int W, int H, float* x, float* y) {
+    float f = HudScale() / FitScale(); /* the health display grows from its corner, the rank stays on top of it */
+    if (g_n < 2) {
+        *x = W * SOLO_X * f, *y = H * (1 - (1 - SOLO_Y) * f);
+        return !g_mapOf && HudLow(0);
+    }
+    RECT r = PartOf(v, W, H);
+    bool tall = r.bottom - r.top > r.right - r.left;
+    *x = r.left + (r.right - r.left) * (tall ? 0.07f : 0.057f) * f;
+    *y = r.bottom - (r.bottom - r.top) * (Stacked() ? 2 : 1) * (1 - (tall || Stacked() ? RANK_TALL : RANK_AT)) * f;
+    return !Watching(v) && HudLow(v) && !HasMap(v) && !InvOpen(v);
+}
+
+static float g_rankWide[MAXP + 1];  // how wide the plate of this view is just now, 0: none (clock.h stands beside it)
+
+static void RankText(int W, int H) {
+    memset(g_rankWide, 0, sizeof g_rankWide);
+    if (!RankOn() || Paused()) return;
+    static const char* mine[MAXP + 1];
+    static bool top[MAXP + 1];
+    static DWORD at, when[MAXP + 1];
+    static LONG of;
+    DWORD now = GetTickCount();
+    if (of != g_changes) of = g_changes, memset(mine, 0, sizeof mine);
+    if (now - at > 500 || !mine[0] || !mine[g_n]) {
+        at = now;
+        for (int i = 0; i <= g_n; i++) {
+            const char* was = mine[i];
+            bool t = false;
+            mine[i] = RankOf(i, &t);
+            top[i] = t;
+            if (was && strcmp(was, mine[i]))
+                RankOf(i, 0, true), when[i] = now;
+            else if (!was)
+                when[i] = now;
+        }
+    }
+    float s = OvScale(H) * 0.85f, x, y;
+    if (g_n < 2) {
+        if (RankSpot(0, W, H, &x, &y)) g_rankWide[0] = RankPlate(x, y, s * 0.8f, mine[0], top[0], 0xFFBED4D4, now - when[0]);
+        return;
+    }
+    for (int v = 1; v <= g_n; v++) {
+        if (!mine[v] || !RankSpot(v, W, H, &x, &y)) continue;
+        g_rankWide[v] = RankPlate(x, y, s * 0.92f, mine[v], top[v], ColourOf(v), now - when[v]);
+        if (!ContractOn() && strcmp(mine[0], mine[v])) {
+            char t[80];
+            sprintf_s(t, "TEAM RANK: %s", mine[0]);
+            _strupr_s(t);
+            OvLine(F_MENU, x, y - 19 * s, s * 0.85f, t, C_BLUE);
+        }
+    }
+}
