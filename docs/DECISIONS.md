@@ -235,13 +235,23 @@ Files: searched in the test copy's level files. Guide: Open Blood Money. Forum: 
 
 | What | What is there | Can it come back? |
 |---|---|---|
-| Requiem: tape recorder and limousine | texts "Retrieve journalist tape recorder", "Escape in limo", "Enter Limo", "Gardener"; the limo driver has a script (`M13_Limodriver.c`) | most promising; look first at what the driver and the car still do |
+| Requiem: tape recorder and limousine | Three old objectives with texts: "Kill journalist", "Retrieve journalist tape recorder", "Escape in limo". The tape recorder has its model and a place of its own in the level (`Journalist!voiceRecorder`). A luxury car is in the level, and its car key is in the files. The driver has a finished script (sits in the car, gets out after 30 s, then walks his path), but nobody named after him is in the level. Cover spots "coversLimo" are there, no object named limo was found. "Enter Limo" is only a text | yes. Tape recorder: pick it up from the journalist. Way out: the car that is there. The driver would be a person placed by us, or left out. What picking up the recorder and entering the car do has to be ours |
 | Amendment XXV: Morris with the First Lady as hostage | 5 lines of his, 3 of hers with subtitles; no script or code of the guide names them | the voices yes, the scene would be ours |
 | Speech groups no script names | about 100 groups in 13 missions, for instance guards on a human shield (M00), the agent's arrival (M01), the bad cops in the alley (M06) | leads only: the notoriety lines are in this list too and do play, called by number. Each has to be checked |
 | Hats (angel, unicorn), DNA case, brothel pass, negotiator's suitcase, fishing pole | models in the hideout's files, in no mission file | in the hideout at once; in a mission the model has to be brought in |
 | Mission 7 "Crab Island" | rules for five targets (negotiator, crab boss, pilot, messenger, gambler) and a few names; no map, no people, no script | no. The five-target idea could be a contract |
 | Night vision goggles | a hint text (M00) and a mark that is only ever switched off | no model, no effect found; would be our own |
 | Light meter, standoff with the albino | demo and trailer only (forum) | not in the PC files; a meter could be made by us |
+
+Found in the guide on 27 December (read only, nothing run). Searched: functions nobody calls, script commands no script uses (100 of 710), item kinds the code never names (155 of 322). Many of the item kinds are ordinary props placed by the level files, so that list alone proves nothing.
+
+| What | What is there | Use |
+|---|---|---|
+| Amendment XXV: "Remote bomb disarmed" | text and a finished command to show it (`DisplayBombHint`); no script of the guide calls it | small and complete: show it when the bomb is disarmed |
+| 47 as escort | commands to make 47 somebody's escort and to ask for it (`Sethmescort`, `Gethmescort`), used by no script | lead only |
+| Guards | commands for a radio call to a number of guards near by or to as many as are needed, used by no script | lead only; would make the game harder, so off at first |
+| Chloroform, dog, wheelchair | a kind of damage and two kinds of beings by name only | nothing behind them |
+| Vests, binoculars, lock picks | looked unused, but are the ordinary upgrades | not cut |
 
 To do, after the menus and the map; each an option in the Enhancements menu, off at first: 1. Requiem (what do the limo and the driver still do?), 2. the unused speech, 3. the hats, 4. the hostage scene in Amendment XXV.
 
