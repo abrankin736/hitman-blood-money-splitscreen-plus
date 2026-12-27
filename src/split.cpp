@@ -124,6 +124,7 @@
 #include "wacky.h"            // wacky upgrades
 #include "wackyhits.h"        // wacky upgrades: rounds, coins, frozen people
 #include "rampage.h"          // wacky upgrades: people who shoot
+#include "xray.h"             // wacky upgrades: the x-ray scope
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission

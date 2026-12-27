@@ -314,7 +314,10 @@ static void WackyForget() {
     g_bigHeads = g_tiny = false;
 }
 
+static void XrayText(int W, int H);  // xray.h
+
 static void WackyText(int W, int H) {  // what he drew, for the first seconds
+    XrayText(W, H);
     if (!Opt(O_WSURPRISE) || Paused() || GetTickCount() - g_botStart > 10000) return;
     const float s = OvScale(H);
     for (int v = 1; v <= g_n; v++) {
