@@ -1448,3 +1448,12 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
 - Recoil: +0x170 sideways, +0x174 up. +0x16C is its kind, a whole number; until 27 December that one was multiplied and the upward kick was not.
 - Whether a player looks through a scope: the camera class (+0xB50), number +0xD0 = 3 (`Looking`, `src/maps.h`).
 - People far away have a reduced skeleton: no head, hands or feet (x-ray scope).
+
+## Wacky upgrades (27 December 2026)
+
+- Names and order `src/wackylist.h` (same order as the boxes in `options.h`), rules `wacky.h`, rounds and coins `wackyhits.h`, people who
+  shoot `rampage.h`, bones through a scope `xray.h`, mines `minekinds.h`. The head of each file says how it works.
+- A person who shoots: SetAimTarget 0x464, SetWeapon 0x668, ActivateItem 0x6B8, FireWeapon 0x678 of the vtable at 0x795334. The person's
+  script gets no turn meanwhile, or it would make them run or put the gun away.
+- Test settings: `wacky1` to `wacky4` and `wackyb1` to `wackyb4` (one bit each, per player), `luck`, `ammo1` to `ammo4`, `plusall=1`
+  (everything bought, nothing written). Tests of what people hear need the sound on: no `DisableAudio=1`.
