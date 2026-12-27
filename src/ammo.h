@@ -379,7 +379,7 @@ static void AmmoHook() {
         !Detour(0x5E55C0, zoom, 6, (void*)hZoom, (void**)&oZoom))
         Log("ammo: silencer and scope work in another way");
     if (!PatchCall(0x633F4C, 0x51CB40, (void*)hBoneMult)) Log("ammo: damage by body part works in another way");
-    for (u32 table : { 0x798F54, 0x79993C }) {  // the patterns of weapons
+    for (u32 table : { 0x798F54, 0x79930C, 0x79993C }) {  // the patterns of weapons and mines
         void** s = (void**)(table + 0x284);
         if ((u32)*s == 0x50DC70)
             PatchSlot(s, hSize);

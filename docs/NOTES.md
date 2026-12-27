@@ -1438,7 +1438,7 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
 - Damage by body part: 0x633F4C -> 0x51CB40. Damage type 1 (tranquillising) is asked at 0x63D0B5; the script sets the damage to 1 and starts
   a countdown to dizziness, which a fighting guard does not listen to. So 0x92D (unconscious) is sent after 2 s.
 - Size of a weapon: slot 0x284 of its record (+0x50), asked by everybody. For guards it stays as it was (`OthersTurn`, `src/scripts.h`).
-- Weapons found in missions (0x79993C) share one record with guards. `ArmPlain` (`src/arms.h`) keeps the original's values as set 0, which
+- Weapons found in missions (0x798F54) share one record with guards. `ArmPlain` (`src/arms.h`) keeps the original's values as set 0, which
   lies there during every guard's script and for every hit that is no player's; a player's set only in that player's turn. 0x5FEEB9 is where the
   original looks at every weapon it hands out.
 - Silencer: `ESilencerType`, record +0x19C (47's own +0x1AC), asked in FireRound 0x64DCEB: 0 loud (event 1), 1 slow bullets, 2 and 3 silenced

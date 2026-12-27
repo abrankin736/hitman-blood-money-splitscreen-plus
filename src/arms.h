@@ -191,7 +191,7 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
 // guide: ZHitman3::InitializeLevelLinking)
 static void ArmPlain(u8* w, int who) {
     u8* t = g_armsOn && w && who >= 1 && who <= MAXP ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
-    if (!t || *(u32*)t != 0x79993C) return;
+    if (!t || *(u32*)t != 0x798F54) return;
     const int type = (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0);
     const u64 want = PlusMay(PackPlus(who, type), type);
     if (!want) return;
@@ -276,7 +276,7 @@ static void ArmsBack(int slot) {
     if (!k.on) return;
     for (int j = 0; j < k.arms; j++) {
         u8* t = GeomOf(k.arm[j].ref);
-        if (!t || *(u32*)t != (k.arm[j].plain ? 0x79993C : 0x79930C)) continue;
+        if (!t || *(u32*)t != (k.arm[j].plain ? 0x798F54 : 0x79930C)) continue;
         g_arm[g_armN] = k.arm[j];
         if (k.arm[j].plain) ArmCopy(t, g_arm[g_armN].set[0], false, true), g_arm[g_armN].now = 0;
         g_arm[g_armN++].t = t;
