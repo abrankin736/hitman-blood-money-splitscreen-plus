@@ -159,6 +159,7 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 17 | Our own menus: the option pages | What do B and Esc do? | The same as "Cancel": what was changed on that page is put back | As on the game's own pages | - |
 | 18 | Our own menus: help | The original has no help lines. Add them although the look should be the same? | Yes, one small line outside the page | Many of our options need a word of explanation; the page itself stays as in the original | `HelpOf` in `src/help.h` |
 | 19 | Sharp letters | Only on the new pages? | For everything the mod writes itself: names, rank, contracts, inventory | They are the same letters, only sharper | `sharpletters=0` |
+| 20 | Tidying up | Take out the switches back to the old behaviour? | Those for faults long settled, yes; not the ones named in this file, nor the ones that help to find a crash on another PC | Nobody used them, and they made the code harder to read | commit "Switches for faults long settled taken out" |
 
 ## Ideas, not built
 
