@@ -47,6 +47,7 @@ Player 1 can use keyboard and mouse. Everybody else presses a button on a contro
 | Left stick held down, right stick pressed | throw; first person |
 | Left bumper | map (left stick moves, right stick zooms, D-pad changes the floor, Y shows the legend, B closes) |
 | Left bumper held (keyboard: F or middle mouse button) | point at something: a mark in your colour for eight seconds, for everybody |
+| A or Start (keyboard: Esc) in a scene | ends it, for whoever is in it. Also with Agent Smith in Flatline, where the original has no such button |
 | Start, Back | pause menu, briefing. Everybody can pause; the screen says who did it |
 | Both sticks pressed in for a second (keyboard: F9) | everybody comes to player 1, if somebody is stuck or fell off the map |
 | View and Menu held for a second (keyboard: F8) | give out the controllers anew: everybody presses a button in turn |
@@ -196,7 +197,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Option | At first | What it does |
 |---|---|---|
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
-| Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin |
+| Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin, and so do the talk with Agent Smith in Flatline, his injection, the call to Diana and waking him up |
 | Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
 | Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
 | All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
@@ -286,7 +287,41 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
 - Each player takes up to one pistol, one submachine gun and one large weapon, as in the original. Large weapons that cannot be hidden wait in the ICA crate.
 - The upgrades open in the player's own column, with what they do under the list. Money and everything bought are shared: an upgrade is paid for once, and then each player decides whether to fit it.
-- Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home.
+- Below the game's upgrades are eight more, in three steps each, for the five weapons 47 owns:
+
+  | Upgrade | Step 1 | Step 2 | Step 3 |
+  |---|---|---|---|
+  | Recoil spring: less recoil | 20 % | 40 % | 60 % |
+  | Match barrel: more precise | 15 % | 30 % | 50 % |
+  | Stronger rounds: more damage | 10 % | 20 % | 35 % |
+  | Heavy rounds: more impact | 25 % | 50 % | 100 % |
+  | Long barrel: more range | 15 % | 30 % | 50 % |
+  | Bigger magazine: more rounds | 25 % | 50 % | 100 % |
+  | Faster trigger: faster fire | 10 % | 20 % | 35 % |
+  | Quick hands: faster reload | 15 % | 30 % | 50 % |
+
+  They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. The three small squares show the steps: yellow is fitted, white is bought. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
+  ![Steps of the new upgrades](docs/pictures/upgrades.jpg)
+
+- The page also works for one player, who gets a single column.
+- Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home. There are thirteen new pieces, also without drawbacks:
+
+  | Equipment | What it does |
+  |---|---|
+  | Electric lock pick | locks take a quarter of the time |
+  | Quiet lock pick | nobody notices for the first 3 seconds |
+  | Plate vest | half the damage |
+  | Padded vest | a quarter of the damage from explosions and falls |
+  | Strong painkillers | give back full health |
+  | Second pack | two painkillers and two adrenaline |
+  | Long adrenaline | nothing hurts for 8 seconds as well |
+  | First-aid kit | partners are revived twice as fast |
+  | Second syringes | one more sedative and one more poison syringe |
+  | Longer fiber wire | reaches people a step further away, from behind |
+  | Soft soles | walking is not heard; running still is |
+  | Heavier coin | heard from twice as far |
+  | Hidden holster | metal detectors and searches miss pistols and submachine guns that are put away |
+
 - A weapon keeps the upgrades of whoever brought it, also when somebody else picks it up.
 - The choices are remembered. A player without a controller takes the same as last time; player 1 can step into that column.
 - The mission begins when everybody is ready, or when player 1 holds Start.
@@ -295,6 +330,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 |---|---|---|
 | Choose a field, a weapon | stick or D-pad | arrow keys, click |
 | Upgrades, fit, buy (twice) | A | Enter, click |
+| Step of a new upgrade down, up | stick or D-pad left, right | left and right arrow keys |
 | Back | B | Esc |
 | Ready | Start or Y | Space |
 | Begin at once | player 1 holds Start | hold Space, or click "Start mission" |

@@ -113,7 +113,10 @@ static void __fastcall hTalk(u8* t, void*, u8* one, u8* two, const char* s, cons
     g_talkNow = t;
 }
 
+static void SmithTalk(u8* t);  // smith.h
+
 static void __fastcall hTalkFrame(u8* t, void* e) {
+    SmithTalk(t);
     if (g_n < 2 || !(t[0x54] & 1)) {
         oTalkFrame(t, e);
         return;

@@ -123,6 +123,7 @@ static int __fastcall hSaveProfile(void* t, void* e, bool check) {
         if (CopyFileA(file, before, TRUE)) Log("cheats: the profile before them is kept as Profile.beforecheats");
     }
     bool any = profile && CheatsOff(profile);
+    if (profile) PlusSave();
     int r = SaveHonest(t, e, check);
     if (any) CheatsBack(profile);
     return r;

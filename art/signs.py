@@ -575,5 +575,6 @@ if __name__ == '__main__':
             for c in (['yellow'] if n in SHARED else []) + ['purple', 'red', 'grey']: sign(n, c)
         for n in PURPLE: sign(n, 'purple')
         for n in YELLOW: sign(n, 'yellow')
+        for n in (*SHARED, *YELLOW): little(n)
     if 'names' in sys.argv or len(sys.argv) < 4:
         for m in METAL: name(m)

@@ -30,6 +30,8 @@ static void VestRule() {
     Log("vests: %s", want == 0xEB ? "count in all clothes" : "as in the original");
 }
 
+static bool g_struckBang;  // the hit is an explosion (gear.h)
+
 static void __fastcall hStruck(u8* p, void* e, u8* info) {
     VestRule();
     float was = *(float*)(p + 0xFA4);
@@ -41,6 +43,7 @@ static void __fastcall hStruck(u8* p, void* e, u8* info) {
         int k = GunKind(gun);
         kind = k == 5 || k == 6 ? SH_HITBIG : SH_HIT;
     }
+    g_struckBang = bang;
     ((void(__fastcall*)(void*, void*, void*))0x600310)(p, 0, info);
     if (*(float*)(p + 0xFA4) != was) {
         int i = IndexOf(p);

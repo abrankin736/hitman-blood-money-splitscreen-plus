@@ -190,7 +190,7 @@ static bool PauseShown() {
     return g_pauseBy != 0;
 }
 
-static bool FilmButton(void* h, void* e, bool& down), OwnCloses(const char* w, bool& down);
+static bool FilmButton(void* h, void* e, bool& down), OwnCloses(const char* w, bool& down), InMove(int i);
 static int g_skipFilms;
 
 static bool __fastcall hButton(void* h, void* e) {
@@ -219,6 +219,7 @@ static bool __fastcall hButton(void* h, void* e) {
         }
         if (skip && Readable(c, 16) && (!strncmp(c, "DropCutSequence", 15) || !strcmp(c, "DropVideo")))
             return GetTickCount() / 200 & 1;
+        if (InMove(1) && Readable(c, 16) && (!strcmp(c, "IngameMenu") || !strcmp(c, "Briefing"))) return false;  // smith.h
         return oButton(h, e);
     }
     const char* n = *(const char**)h;
@@ -234,17 +235,17 @@ static bool __fastcall hButton(void* h, void* e) {
     if (g_player != 1 && common) return false;
     if (!common && g_n > 1 && g_frame - g_lastUpd <= 3 && Gone(g_player) && OthersLive(g_player)) return false;
     if (g_mapMany && !strcmp(n, "MapSelect")) return false;
-    bool v = g_player == 1 && g_bot < 2 && !AnyPadsMap(n) ? oButton(h, e) : false;
+    bool v = g_player == 1 && g_bot < 2 && !AnyPadsMap(n) && !(common && InMove(1)) ? oButton(h, e) : false;
     if (g_player == 1 && !g_invOpen &&
         (common || (g_frame - g_lastUpd > 3 &&
                     (!strncmp(n, "Menu", 4) || !strcmp(n, "Accept") || !strcmp(n, "Enter") || !strcmp(n, "Back")))))
         for (int i = 2; i <= g_n; i++) {
             Pad& q = PadOf(i);
-            bool his = q.on && !(common && HasMap(i)) && PadButton(q, n);
+            bool his = q.on && !(common && (HasMap(i) || InMove(i))) && PadButton(q, n);
             if (his && common) PauseBy(i);
             v = v || his;
         }
-    v = v || (p.on && !(HasMap(g_player) && !strcmp(n, "Back")) &&
+    v = v || (p.on && !(HasMap(g_player) && !strcmp(n, "Back")) && !(common && InMove(g_player)) &&
               PadButton(p, n)); /* Y is the legend there, not "back": the map closed again at once */
     if (common && g_mapMany && HasMap(1)) v = v && !(p.on && PadButton(p, n));
     if (common && v && g_pressBy[1] != g_frame) PauseBy(1);

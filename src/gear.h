@@ -1,0 +1,304 @@
+// What our own equipment does (rows and prices: GEAR in packs.h; agreed with the owner, 27 December; none has a drawback). What
+// is
+// bought is shared and stands in upgrades.txt (plus.h); each player can leave it at home. Everything works through the place
+// where
+// the original does its own sums:
+//   lock picks     CDoorBase::RequestPickLock (0x5B5860): 47's own multiplier +0xFC4 counts there, after the game's picks
+//   quiet pick     the mark "is picking a lock" people see (0x100000 in +0xB7C, made by 0x5F7580 from +0x1038)
+//   vests          the damage a hit hands on (0x60047F), the damage of a fall (movement +0x4E0, set at 0x61F44A)
+//   health items   ZHitman3::GiveHealth (0x5FB880) as called for painkillers (0x604F03) and adrenaline (0x604F5D)
+//   fibre wire     the box in which the nearest person is looked for (0x6047F4: 30 60 80)
+//   soft soles     "footsteps make events" (+0x231), read by ZHitman3's step sound (0x5FD7C0)
+//   coin           hearing distance of event 17 "DISTRACTION" (6), people hear in ZHM3Actor::OnSound (0x635940)
+//   holster        "is it detectable?" of every weapon (slot 0x364), the metal detector's look at one thing (0x5D5330)
+static bool GearHas(int i, int bit) {
+    static int test[] = { 0, Ini("gear1", 0), Ini("gear2", 0), Ini("gear3", 0), Ini("gear4", 0) };  // test: without any menu
+    if (i >= 1 && i <= 4 && test[i] >> bit & 1) return true;
+    return g_armsOn && !g_kitOn && i >= 1 && i <= MAXP && g_gearOwn >> bit & 1 && !(g_pack[i].away >> bit & 1);
+}
+
+static float GameSeconds() {
+    u8* sys = *(u8**)0x81F820;
+    return *(int*)(sys + 0x48) * *(float*)0x756108;
+}
+
+static struct {
+    float pickFrom, pickLast, safe;  // seconds of the game
+} g_gearAt[MAXP + 1];
+
+static void GearForget() { memset(g_gearAt, 0, sizeof g_gearAt); }
+
+// ---- locks
+typedef bool(__fastcall* Pick_t)(u8*, void*, u8*);
+static Pick_t oPick;
+
+static bool __fastcall hPick(u8* door, void* e, u8* who) {
+    if (!GearHas(IndexOf(who), OG_PICK)) return oPick(door, e, who);
+    float& times = *(float*)(who + 0xFC4);
+    const float was = times;
+    times *= 0.25f;
+    const bool done = oPick(door, e, who);
+    times = was;
+    return done;
+}
+
+typedef void(__fastcall* Seen_t)(u8*, void*);
+static Seen_t oSeen;
+
+static void __fastcall hSeen(u8* h, void* e) {
+    oSeen(h, e);
+    const int i = IndexOf(h);
+    if (!h[0x1038] || !GearHas(i, OG_QUIET)) return;
+    auto& g = g_gearAt[i];
+    const float now = GameSeconds();
+    if (now - g.pickLast > 0.5f || now < g.pickLast) g.pickFrom = now;
+    g.pickLast = now;
+    if (now - g.pickFrom < 3) *(u32*)(h + 0xB7C) &= ~0x100000u;
+}
+
+// ---- vests
+static void __fastcall hVest(u8* h, void* e, float hurt, float* at, float* n, u32 part, u32 punch) {
+    const int i = IndexOf(h);
+    const float whole = hurt;
+    if (g_struckBang && GearHas(i, OG_PADDED))
+        hurt *= 0.25f;
+    else if (GearHas(i, OG_PLATE))
+        hurt *= 0.5f;
+    if (hurt != whole) {
+        static int said;
+        if (said++ < 40) Log("vest: player %d takes %.1f of %.1f%s", i, hurt, whole, g_struckBang ? " (explosion)" : "");
+    }
+    ((void(__fastcall*)(void*, void*, float, float*, float*, u32, u32))0x5FFC40)(h, 0, hurt, at, n, part, punch);
+}
+
+static void* oFalls;
+
+static void __cdecl GearFalls(u8* move) {  // he begins to fall: how much every metre will hurt
+    if (GearHas(IndexOf(*(void**)(move + 0x38)), OG_PADDED)) *(float*)(move + 0x4E0) *= 0.25f;
+}
+
+static __declspec(naked) void hGearFalls() {
+    __asm { pushad
+    pushfd
+    push esi
+    call GearFalls
+    add esp, 4
+    popfd
+    popad
+    jmp dword ptr [oFalls]
+    }
+}
+
+// ---- painkillers, adrenaline
+typedef void(__fastcall* Heal_t)(u8*, void*, float, bool);
+
+static void __fastcall hPills(u8* h, void* e, float by, bool adrenaline) {
+    const int i = IndexOf(h);
+    if (GearHas(i, OG_STRONG)) by = *(float*)(h + 0xFA8);
+    ((Heal_t)0x5FB880)(h, 0, by, adrenaline);
+    Log("health: player %d takes painkillers, now %.0f", i, Health(h));
+}
+
+static const float SAFE_FOR = 8;
+
+static void __fastcall hAdrenaline(u8* h, void* e, float by, bool adrenaline) {
+    const int i = IndexOf(h);
+    ((Heal_t)0x5FB880)(h, 0, by, adrenaline);
+    if (GearHas(i, OG_LONG)) g_gearAt[i].safe = GameSeconds() + SAFE_FOR;
+    Log("health: player %d takes adrenaline, now %.0f%s", i, Health(h), GearHas(i, OG_LONG) ? ", nothing hurts for a while" : "");
+}
+
+typedef void(__fastcall* Lose_t)(u8*, void*, float);
+static Lose_t oLose;
+
+static void __fastcall hLose(u8* h, void* e, float hurt) {  // TakeDamageBase: every harm ends here
+    const int i = IndexOf(h);
+    if (i && GearHas(i, OG_LONG)) {
+        const float left = g_gearAt[i].safe - GameSeconds();
+        if (left > 0 && left <= SAFE_FOR) return;
+    }
+    oLose(h, e, hurt);
+}
+
+// ---- the nearest person, with the wire in hand
+static u32 __fastcall hNearest(u8* h, void* e, float* mid, float* box) {
+    typedef u32(__fastcall * F)(u8*, void*, float*, float*);
+    u32 ref = ((F)0x5287D0)(h, 0, mid, box);
+    const int i = IndexOf(h);
+    if (ref || !GearHas(i, OG_WIRE)) return ref;
+    void* has = InHand(i);
+    if (!has || TypeOf(has) != 0x26) return ref;
+    float mid2[3] = { mid[0], mid[1], mid[2] - 30 }, box2[3] = { box[0], box[1], box[2] + 30 };
+    u32 far_ = ((F)0x5287D0)(h, 0, mid2, box2);
+    u8* g = far_ ? GeomOf(far_) : 0;
+    if (!g) return 0;
+    float a[9], x[3], b[9], y[3];  // only somebody who has his back to him; the attack asks for that as well (120 degrees)
+    ((GetXf_t)0x4335B0)(*(void**)(h + 4), 0, a, x);
+    ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, b, y);
+    const float dx = y[0] - x[0], dz = y[2] - x[2], d = sqrtf(dx * dx + dz * dz);
+    const bool back = d > 1 && (-b[0] * dx - b[2] * dz) / d > 0.5f;
+    static int said;
+    if (said++ < 30) Log("wire: player %d reaches '%s' from %.0f%s", i, GeomName(g), d, back ? "" : ", but not from behind");
+    return back ? far_ : 0;
+}
+
+// ---- footsteps
+typedef u32(__fastcall* Step_t)(u8*, void*, u32);
+static Step_t oStep;
+
+static u32 __fastcall hStep(u8* h, void* e, u32 a) {
+    const int i = IndexOf(h);
+    if (!h[0x231] || !GearHas(i, OG_SOLES) || (*(bool(__fastcall***)(void*, void*))h)[0x3D4 / 4](h, 0)) return oStep(h, e, a);
+    static int said;
+    if (said++ < 10) Log("steps: player %d walks without a sound", i);
+    h[0x231] = 0;
+    const u32 r = oStep(h, e, a);
+    h[0x231] = 1;
+    return r;
+}
+
+// ---- the coin: people get to hear everything of its kind from twice as far; what is not such a coin is left out again
+static struct {
+    void* coin;
+    int who;
+} g_coinOf[MAXP * 10];
+
+static int g_coinsKnown;
+
+static void CoinIs(void* coin, int who) {  // inv.h: every player's ten coins are noted once
+    static LONG in = -1;
+    if (in != g_changes) in = g_changes, g_coinsKnown = 0;
+    if (g_coinsKnown < (int)(sizeof g_coinOf / sizeof *g_coinOf)) g_coinOf[g_coinsKnown++] = { coin, who };
+}
+
+static float* const HEAR[] = { (float*)0x805154, (float*)0x817BEC };  // the general table and the one of A New Life
+
+struct Heard {  // guide: CEVENTINFO
+    float at[3];
+    int what;
+    float far_;
+    u32 whose;
+    int kind;
+    u32 from;
+};
+
+typedef void(__fastcall* Sound_t)(u8*, void*, void*);
+static Sound_t oSound;
+
+static void __fastcall hSound(u8* t, void* e, void* list) {
+    if (!list || *HEAR[0] <= 6) return oSound(t, e, list);
+    typedef void(__fastcall * Init_t)(void*, void*, int*);
+    typedef Heard*(__fastcall * Next_t)(void*, void*, int*);
+    int run[8] = {}, n = 0;
+    Heard* out[16];
+    ((Init_t)(*(void***)list)[0x50 / 4])(list, 0, run);
+    for (Heard* h = ((Next_t)(*(void***)list)[0x68 / 4])(list, 0, run); h && n < 16;
+         h = ((Next_t)(*(void***)list)[0x68 / 4])(list, 0, run)) {
+        if (h->what != 17) continue;
+        int who = 0;
+        void* g = h->whose ? GeomOf(h->whose) : 0;
+        for (int k = 0; k < g_coinsKnown && g; k++)
+            if (g_coinOf[k].coin == g) who = g_coinOf[k].who;
+        const float far_ = h->far_ > 50 ? h->far_ / 100 : h->far_;
+        static int said;
+        if (far_ > 6 && said++ < 60)
+            Log("hearing: a thing of player %d from %.1f m%s", who, far_, GearHas(who, OG_COIN) ? "" : ", left out");
+        if (far_ > 6 && !GearHas(who, OG_COIN)) h->what = 0, out[n++] = h;
+    }
+    oSound(t, e, list);
+    for (int k = 0; k < n; k++) out[k]->what = 17;
+}
+
+static void GearFrame() {  // once a frame
+    bool any = false;
+    for (int i = 1; i <= g_n; i++) any |= GearHas(i, OG_COIN);
+    for (float* f : HEAR)
+        if (*f == 6 || *f == 12) *f = any ? 12.0f : 6.0f;
+}
+
+// ---- searches
+static bool Holstered(void* item) {  // small, put away, and he has the holster
+    if (!item) return false;
+    int i = IndexOf((*(void*(__fastcall***)(void*, void*))item)[0x280 / 4](item, 0));  // whose it is, else whose turn it is
+    if (!i) i = IndexOf(Current().ptr);
+    if (!GearHas(i, OG_HOLSTER) || InHand(i) == item) return false;
+    const int type = TypeOf(item);
+    if (!KitGun(type) || (u32)((int(__cdecl*)(int))0x648F00)(type) > 1) return false;
+    static int said;
+    if (said++ < 40) Log("search: nobody finds '%s' of player %d", ItemName(type), i);
+    return true;
+}
+
+static bool __fastcall hGearFound(void* item, void* e) {
+    return (*(bool(__fastcall***)(void*, void*))item)[0x364 / 4](item, 0) && !Holstered(item);
+}
+
+static bool __fastcall hGearMetal(void* t, void* e, void* item) {
+    return ((bool(__fastcall*)(void*, void*, void*))0x5D5330)(t, 0, item) && !Holstered(item);
+}
+
+static bool PatchSlotCall(u32 at, void* to) {  // call [edx+0x364], six bytes
+    static const u8 was[] = { 0xFF, 0x92, 0x64, 0x03, 0, 0 };
+    u8* c = (u8*)at;
+    if (memcmp(c, was, 6)) return false;
+    DWORD o;
+    VirtualProtect(c, 6, PAGE_EXECUTE_READWRITE, &o);
+    c[0] = 0xE8, *(int*)(c + 1) = (int)to - (int)(at + 5), c[5] = 0x90;
+    VirtualProtect(c, 6, o, &o);
+    FlushInstructionCache(GetCurrentProcess(), c, 6);
+    return true;
+}
+
+// ---- things there are two of: handed out when a mission begins, not after loading (then they are in the save)
+static void GearItems() {
+    GearForget();
+    if (!g_armsOn || g_kitOn) return;
+    for (int i = 1; i <= g_n; i++) {
+        auto more = [&](int type) {
+            if (!Carried(i, type)) return;
+            int was = SwitchTo(i);
+            ((void*(__fastcall*)(void*, void*, int, bool))0x617DC0)(P[i].geom + 0xB40, 0, type, true);
+            SwitchTo(was);
+            Log("equipment: player %d has a second '%s'", i, ItemName(type));
+        };
+        if (GearHas(i, OG_SECOND)) more(265), more(267);
+        if (GearHas(i, OG_SYRINGE))
+            for (int t = 0x33; t <= 0x36; t++)
+                if (const char* n = ItemName(t))
+                    if (strstr(n, "Anastetic") || strstr(n, "Poison")) more(t);
+    }
+}
+
+static void OwnGearSay() {  // test step "arms"
+    for (int i = 1; i <= g_n; i++) {
+        char t[400] = "";
+        for (auto& g : GEAR)
+            if (g.does && GearHas(i, g.bit)) sprintf_s(t + strlen(t), 40, " %s;", g.name);
+        Log("play: p%d own equipment:%s", i, t);
+    }
+}
+
+static void GearHook() {
+    static const u8 pick[] = { 0x83, 0xEC, 0x20, 0x56, 0x8B, 0xF1 }, seen[] = { 0x83, 0xEC, 0x18, 0x56, 0x8B, 0xF1 },
+                    lose[] = { 0x56, 0x8B, 0xF1, 0x8A, 0x86, 0xF4, 0x13, 0, 0 };
+    char no[200] = "";
+    auto ok = [&](const char* what, bool is) {
+        if (!is) strcat_s(no, " "), strcat_s(no, what);
+    };
+    ok("lock", Detour(0x5B5860, pick, 6, (void*)hPick, (void**)&oPick));
+    ok("quiet", Detour(0x5F7580, seen, 6, (void*)hSeen, (void**)&oSeen));
+    ok("vest", PatchCall(0x60047F, 0x5FFC40, (void*)hVest));
+    oFalls = (void*)0x523EA0;
+    ok("fall", PatchCall(0x61F450, 0x523EA0, (void*)hGearFalls));
+    ok("painkillers", PatchCall(0x604F03, 0x5FB880, (void*)hPills));
+    ok("adrenaline", PatchCall(0x604F5D, 0x5FB880, (void*)hAdrenaline));
+    ok("damage", Detour(0x5FB950, lose, 9, (void*)hLose, (void**)&oLose));
+    ok("wire", PatchCall(0x6047F4, 0x5287D0, (void*)hNearest));
+    void **step = (void**)0x7903C8, **sound = (void**)0x795920;
+    if ((u32)*step == 0x5FD7C0) oStep = (Step_t)PatchSlot(step, hStep);
+    if ((u32)*sound == 0x635940) oSound = (Sound_t)PatchSlot(sound, hSound);
+    ok("steps", oStep != 0), ok("hearing", oSound != 0);
+    ok("search", PatchSlotCall(0x6A70FA, (void*)hGearFound) && PatchSlotCall(0x6A73AC, (void*)hGearFound));
+    ok("metal", PatchCall(0x5D573C, 0x5D5330, (void*)hGearMetal) && PatchCall(0x5D5766, 0x5D5330, (void*)hGearMetal));
+    Log("own equipment: %s%s", *no ? "code differs for" : "ready", no);
+}

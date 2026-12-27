@@ -29,6 +29,7 @@
 //  runover NAME   this car runs somebody over, the way its script does it
 //  race 2          waits until the second target of the contracts race is there (@target is his name in all steps; @target3 the
 //      one of player 3, if everybody has his own)
+//  reach NAME     from how far behind this person the fiber wire finds them (have it in hand)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
 //  arms           what every player's own weapons can do
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
@@ -43,6 +44,7 @@
 //  fight 30       everybody shoots at guards, each at another one, and they shoot back; goes on until the level is left. The next
 //      step comes after 30 s or as soon as somebody is down: he (or else the next in turn) is the player of the next steps
 //  blast 30 2     an explosion of player 2 hits him with that much, vests count
+//  health         how many hit points everybody has
 //  hurt 200       he loses that many hit points (the game's own function, so 0 begins his last stand)
 //  shot 2 900     he shoots player 2: noted as his doing, then the same function as hurt
 //  kill           he dies at once, last stand or not (the order the game gives in its own cut scenes)
@@ -617,6 +619,12 @@ static void Play() {
             next = now + 1500;
             return;
         }
+        if (!strcmp(v, "health")) {
+            char t[200] = "";
+            for (int k = 1; k <= g_n; k++) sprintf_s(t + strlen(t), 40, " p%d %.0f", k, Health(P[k].geom));
+            Log("play: health%s", t);
+            continue;
+        }
         if (!strcmp(v, "hurt")) {
             float n = num(1, 50);
             Log("play: p%d is hurt by %.0f", who, n);
@@ -993,8 +1001,8 @@ static void Play() {
         }
         float w[3];
         const char* name = c > 1 ? a[1] : "";
-        bool person = !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") || !strcmp(v, "mishap") ||
-                      !strcmp(v, "bring") || !strcmp(v, "where") || !strcmp(v, "deal");
+        bool person = !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") || !strcmp(v, "reach") ||
+                      !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") || !strcmp(v, "deal");
         u8* g = Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
@@ -1105,6 +1113,23 @@ static void Play() {
             Log("play: p%d is put behind '%s': %.0f %.0f %.0f, he looks %.2f %.2f", who, GeomName(g), to[0], to[1], to[2], -m[0],
                 -m[2]);
             next = now + (DWORD)(num(3, 0.3f) * 1000);
+            return;
+        }
+        if (!strcmp(v, "reach")) {  // the original's box (0x6047F4) and the one of the longer wire, from 100 to 260 behind him
+            float m[9], x[3], h;
+            ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x);
+            char t[400] = "";
+            FaceLike(who, m);
+            for (int d = 100; d <= 260; d += 10) {
+                float to[3] = { w[0] + m[0] * d, w[1] + 2, w[2] + m[2] * d }, mid[3] = { 0, 0, -70 }, box[3] = { 30, 60, 80 };
+                if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2;
+                MovePlayer(who, to);
+                u32 first = ((u32(__fastcall*)(void*, void*, float*, float*))0x5287D0)(P[who].geom, 0, mid, box),
+                    ours = hNearest(P[who].geom, 0, mid, box);
+                sprintf_s(t + strlen(t), 20, " %d:%d%d", d, first != 0, ours != 0);
+            }
+            Log("play: p%d reaches '%s' (distance: original, now):%s", who, GeomName(g), t);
+            next = now + 300;
             return;
         }
         if (!strcmp(v, "mishap")) {

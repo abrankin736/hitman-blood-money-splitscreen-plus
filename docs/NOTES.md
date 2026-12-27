@@ -1341,6 +1341,46 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
   again while playing, through 0x6AF8F0 and 0x6AF9F0; `GearHide` answers for the player whose turn it is.
 - Test: `keys=`, with b, c or d before a button for players 2 to 4 (`bA`), `cheatguns=1 cheatmoney=1 cheatupgrades=1`, step `arms`.
 
+### Upgrades of our own in steps (`src/plus.h`)
+
+- Rows of the loadout page from `LOAD_PLUS` on. Two bits a kind; what a player has fitted stands in `loadout.txt` after the parts
+  (`2:4200+3f`), what is bought in `upgrades.txt` (`profile|kind:steps`), written by `PlusSave` just before the game writes the profile.
+- `PlusApply` multiplies the record of the weapon after the game has put its own parts in (0x649D50 resets it first, so nothing adds up):
+  recoil +0x16C/+0x170, precision +0xC8, impact +0xD8, range +0xCC/+0xD0, time between shots +0xDC; bullets: damage +0x7C/+0x80, magazine
+  +0x74. Recoil can be negative with the game's own parts. That is only its direction: it is multiplied into the kick (guide:
+  `ZHM3ItemWeapon::GetRecoil`), so nearer to 0 is always less.
+- Quick hands: `ZHitmanActionReloadItem::Update` (table 0x7926D4, slot 4) goes by the time since it began; `hReload` moves that time on.
+  Test: `reloadlog=1` notes how long a reload takes.
+
+### Equipment of our own (`src/gear.h`, rows in `src/packs.h`)
+
+What is bought is `0:<bits>` in `upgrades.txt`, what stays at home stands in `loadout.txt`. `GearHas(player, OG_...)` asks both. Test without
+any menu: `gear1=16775168` (all thirteen, as a decimal number; written as FFF800 it reads as 0), `gear2=` and so on.
+
+| Piece | Place in the PC program |
+|---|---|
+| Electric lock pick | CDoorBase::RequestPickLock 0x5B5860; 47 +0xFC4 "time multiplier" times 0.25 for this call |
+| Quiet lock pick | 0x5F7580 turns the byte +0x1038 "picks a lock" into the visible mark 0x100000 of +0xB7C; taken away for 3 s |
+| Vests | damage handed on at 0x60047F; explosions by `g_struckBang`; falls: movement +0x4E0 at 0x61F450 |
+| Painkillers, adrenaline | GiveHealth 0x5FB880, called at 0x604F03 and 0x604F5D; "nothing hurts": TakeDamageBase 0x5FB950 |
+| Fiber wire | box of the nearest person, call 0x6047F4 to 0x5287D0; 60 further, only somebody with his back turned |
+| Soft soles | step sound 0x5FD7C0 (slot 0x7903C8), +0x231 "makes events" off while walking |
+| Heavier coin | hearing distance of event 17 at 0x805154 and 0x817BEC, 6 to 12; ZHM3Actor::OnSound 0x635940 leaves other things beyond 6 out |
+| Hidden holster | "detectable?" slot 0x364 as asked by searches (0x6A70FA, 0x6A73AC); metal detector 0x5D5330 at 0x5D573C and 0x5D5766 |
+
+### Agent Smith can be skipped (`src/smith.h`, off: `skipsmith=0`)
+
+- The original: his script locks the talk (`Dialog__Setdialogskipable(0)`, PC flag +0x54 bit 0x20 of the conversation), and the injection, the
+  call and waking him up are moves of 47 that ask for no button. Measured (smith_off): talk about 27 s, injection 11.2 s, call about 32 s.
+- **Without the mod:** each line of the call waits until the voice of the last has ended (`ZHitmanPhoning::Update` 0x613750, `StartDialog`
+  0x60C410). With `DisableAudio` in HitmanBloodMoney.ini there is no sound object (+0xB0C), all five lines pass at once and 2 s remain (read;
+  the run smith_mute fits it). The talk then takes 5 s a line, 25 s in all (measured), the injection stays as it is.
+- The mission needs it: the exit opens when the target is dead and Smith was woken in the morgue; he is taken there once nobody is in the
+  medical wing (`ZHM3LevelControlM04::FrameUpdate`).
+- Ours: the fifth entry of the moves' tables (0x79188C, 0x791A84, 0x7920E4) says "over" and stops 47's animations, as the call does at its
+  end. The photo he hands over 13 s into the talk (level +0x6F0) is given 8 s after a skip if it has no owner yet.
+- Runs: smith1 (option on, one player), smith3 (button, player 3 of 3), smithrev (button; he reaches the morgue and wakes up).
+
 Music of the other games, for a private collection (never in the repository or the package):
 
 | Game | Where | Format |

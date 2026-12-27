@@ -3,7 +3,7 @@
 Every problem or wish that came up while playing, with its number and where it stands, newest first.
 
 - **Open**: not solved, or solved without proof that it was the same fault.
-- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **27 December, 07:20**; rows 102 to 109 and 82 are in the one after it.
+- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **27 December, 19:28**; rows 114 to 116 are in the one after it.
 
 Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, section 5.
 
@@ -11,6 +11,9 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 116 | 27 Dec | Agent Smith's sedation in Flatline takes forever | **Built**: A, Start or Esc ends the talk, the injection, the call to Diana and waking him up (smith3, smithrev); "Skip cutscenes" does it by itself |
+| 115 | 27 Dec | Upgrades for items, without drawbacks | **Built**: thirteen new pieces of equipment, see README "Loadout" |
+| 114 | 27 Dec | More weapon upgrades that go up in steps | **Built**: eight kinds with three steps |
 | 113 | 27 Dec | Vests should not be lost when changing clothes | **Built as an option, on at first** |
 | 112 | 27 Dec | Skip videos entirely instead of ending them as they begin | **Built**: with "Skip cutscenes" no video is opened any more |
 | 111 | 27 Dec | In A Vintage Year the background of the weapon pages kept its small size | **Fixed**: the game writes that level's name differently |

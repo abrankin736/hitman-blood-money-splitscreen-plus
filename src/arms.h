@@ -11,6 +11,7 @@
 struct ArmSet {
     bool on;
     u64 mask;  // EUpgradeType, one bit each
+    u32 plus;  // steps of our own (plus.h)
     u8 v[0x5C], am[0x14];
 };
 
@@ -123,6 +124,8 @@ static void __fastcall hFit(u8* w, void* e, int what) {  // the parts of a playe
     ((void(__fastcall*)(u8*, void*, int))0x64A050)(w, e, what);
 }
 
+static u32 PackPlus(int i, int type);  // packs.h
+
 // A player's own weapon gets its parts (upgrades.h, hUpgrades). Without "effect" only the visible parts change: a pair is fitted
 // three times, but its values count once.
 static bool ArmFit(u8* w, u8* t, bool effect, int who) {
@@ -146,6 +149,10 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
         if (u8* am = ArmAmmo(t)) memcpy(am + 0x74, am + 0xA8, 16), am[0xBC] = am[0xB8];
     }
     ((void(__fastcall*)(void*, void*, bool))0x64FEA0)(w, 0, effect);  // hApply puts the list right first
+    if (effect) {
+        s.plus = PlusMay(PackPlus(who, a->type == 3 ? 2 : a->type), LoadOwn(a->type));
+        PlusApply(t, ArmAmmo(t), a->type, s.plus);
+    }
     ArmCopy(t, s, true);
     ArmBelongs(w, who);
     // it was made while the record still held the magazine of the player before
@@ -228,15 +235,64 @@ static void ArmsSay() {  // test step "arms": what every player's weapons can do
             char parts[200] = "";
             for (int b = 1; b < 47; b++)
                 if (((bool(__fastcall*)(void*, void*, int))0x649E70)(a.t, 0, b)) sprintf_s(parts + strlen(parts), 8, " %d", b);
-            Log("play: p%d %s '%s' (kind %d), set %d: magazine %d, damage %.1f/%.1f, recoil %.2f, precision %.2f, parts%s; "
+            Log("play: p%d %s '%s' (kind %d), set %d: magazine %d, damage %.2f/%.2f, recoil %.2f, precision %.2f, impact %.2f, range %.0f/%.0f, "
+                "between shots %.3f, parts%s; "
                 "%d in the magazine",
                 i, it ? "has" : "without", GeomName(a.t), a.type, a.now, am ? *(int*)(am + 0x74) : -1,
                 am ? *(float*)(am + 0x7C) : 0, am ? *(float*)(am + 0x80) : 0, *(float*)(a.t + 0x170), *(float*)(a.t + 0xC8),
-                parts, it ? *(int*)(it + 0x94) : -1);
+                *(float*)(a.t + 0xD8), *(float*)(a.t + 0xCC), *(float*)(a.t + 0xD0), *(float*)(a.t + 0xDC), parts,
+                it ? *(int*)(it + 0x94) : -1);
         }
         SwitchTo(was);
     }
     GearSay();
+}
+
+// "Quick hands": 47's reload goes by the time since it began (guide: ZActionReloadItem::Update, PC 0x5206F0; start +0x30, time in
+// the round that is being loaded +0x34, where in the animation such a round begins +0x38), so the time is moved on a little
+typedef bool(__fastcall* Reload_t)(u8*, void*);
+static Reload_t oReload;
+
+static bool __fastcall hReload(u8* a, void* e) {
+    u8* hand = *(u8**)(a + 0xC);
+    u8* w = g_armsOn && hand ? (*(u8 * (__fastcall***)(void*, void*)) hand)[0xC / 4](hand, 0) : 0;
+    u8* t = w ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
+    Arm* m = t ? ArmOf(t) : 0;
+    const int step = m && m->set[m->now].on ? PlusStep(m->set[m->now].plus, PLUS_HANDS) : 0;
+    if (step) {
+        u8* sys = *(u8**)0x81F820;
+        const float now = *(int*)(sys + 0x48) * *(float*)0x756108,
+                    more = *(float*)(sys + 0x50) * PLUS[PLUS_HANDS].pct[step - 1] / 100;
+        float *begin = (float*)(a + 0x30), single = *(float*)(a + 0x38);
+        if (single != 0 && now - *begin >= single)
+            *(float*)(a + 0x34) += more;
+        else
+            *begin -= more;
+    }
+    static int say = -1;  // test: how long a reload takes
+    if (say < 0) say = Ini("reloadlog", 0);
+    if (!say) return oReload(a, e);
+
+    static struct {
+        u8* a;
+        DWORD from, last;
+    } seen[8];
+
+    const DWORD t0 = GetTickCount();
+    bool r = oReload(a, e);
+    int k = 0;
+    while (k < 7 && seen[k].a != a && seen[k].a) k++;
+    auto& x = seen[k];
+    if (x.a != a || t0 - x.last > 300) {
+        x = { a, t0, t0 };
+        Log("play: p%d reloads '%s', quick hands %d", g_player, w ? GeomName(w) : "?", step);
+    }
+    x.last = t0;
+    if (!r) {
+        Log("play: reload over after %.2f s", (t0 - x.from) / 1000.0f);
+        x.a = 0;
+    }
+    return r;
 }
 
 static void ArmsHook() {
@@ -244,4 +300,6 @@ static void ArmsHook() {
     bool ok = Detour(0x649E70, fitted, 6, (void*)hFitted, (void**)&oFitted) &&
               Detour(0x64FEA0, apply, 6, (void*)hApply, (void**)&oApply) && PatchCall(0x5FED97, 0x64A050, (void*)hFit);
     if (!ok) Log("own weapons: code differs");
+    void** reload = (void**)(0x7926D4 + 4 * 4);
+    if ((u32)*reload == 0x5206F0) oReload = (Reload_t)PatchSlot(reload, hReload);
 }

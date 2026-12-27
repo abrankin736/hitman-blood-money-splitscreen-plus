@@ -367,3 +367,25 @@ game's, or only the own. Look at how the game does it before building.
 ## Music folders at the installation (27 December 2026)
 - Owner: "Make the folders on install." The installer makes `music` with `calm`, `alarm`, `event` and `menu`; what is there stays. The remover
   takes them away only when no file of the player is in them. The mod still makes them itself when they are missing.
+
+## New weapon upgrades in steps (27 December 2026)
+- Eight kinds with three steps each, as agreed (`src/plus.h`); below the original's upgrades on the loadout page.
+- Chosen without asking: heavy rounds give 25/50/100 % more impact; step 1 costs and becomes available like the original's upgrades of
+  level 2, step 2 like level 3, step 3 like level 4; the button fits what is bought, then buys the next step (press twice), then takes it
+  off; left and right change the step fitted.
+- What is bought is in `upgrades.txt`, one line per profile, written when the game writes the profile, so money and purchase stay together.
+  "Remove split screen" leaves the file, because it was paid for.
+- "Own loadout for each player" now also works alone (one column): otherwise somebody playing alone could not get at the new upgrades.
+
+## New equipment (27 December 2026)
+- Thirteen pieces, as agreed. Shared purchase, each player can leave a piece at home.
+- Chosen without asking: prices and when they appear (like the original's equipment of the same level); the quiet lock pick hides the
+  first 3 seconds; the padded vest takes 75 % off explosions and falls; long adrenaline protects for 8 seconds; the wire reaches 60 cm
+  further, only from behind; walking makes no sound at all; the coin is heard from 12 m instead of 6; the hidden holster is one piece of
+  equipment for all pistols and submachine guns instead of an upgrade of each weapon, and only for weapons that are put away.
+- Strong painkillers, second pack and long adrenaline need the original's painkillers or adrenaline; buying one buys both.
+
+## Skipping Agent Smith (27 December 2026)
+- Owner: "it takes forever. Maybe we can add a button to skip them in our mod". The button of the other scenes (A, Start, Esc) now works for
+  the talk, the injection, the call and waking him up. No option of its own: nothing changes for whoever does not press it. "Skip cutscenes"
+  does it by itself.

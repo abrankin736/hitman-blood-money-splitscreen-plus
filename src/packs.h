@@ -1,7 +1,7 @@
 // What everybody takes along, when each player chooses for himself (option "Own loadout for each player"; owner, 27 December).
 // Money, bought weapons and bought parts are shared: they are in the game's profile. The choices stay beside the mod, one line
 // per profile and player, in loadout.txt:
-//     profile|player|kind:parts -kind:parts 0:left      parts: EUpgradeType, one bit each, hexadecimal
+//     profile|player|kind:parts+steps -kind:parts 0:left      parts: EUpgradeType, one bit each, hexadecimal; steps: plus.h
 // "-": stays at home, but its parts are remembered. 0: equipment that stays at home (IU_...). A player without a line takes what
 // player 1 takes. The weapons of player 1 are also in the profile, as always; his line is there for the equipment and for the
 // next time. The page is in loadout.h, the handing out is the game's own, see kit.h.
@@ -14,6 +14,7 @@ struct Pack {
         int type;
         bool in;
         u64 mask;
+        u32 plus;  // steps of our own upgrades (plus.h)
     } it[12];
 };
 
@@ -21,17 +22,54 @@ static Pack g_pack[MAXP + 1];
 
 // What can be bought for things that are no weapons (guide: ZItemUpgrades; the bits are IU_...). In the original everything
 // bought is worn; here it can be left at home. "better": if one of those comes along, this one does nothing.
+enum {  // ours
+    OG_PICK = 11,
+    OG_QUIET,
+    OG_PLATE,
+    OG_PADDED,
+    OG_STRONG,
+    OG_SECOND,
+    OG_LONG,
+    OG_AID,
+    OG_SYRINGE,
+    OG_WIRE,
+    OG_SOLES,
+    OG_COIN,
+    OG_HOLSTER
+};
+
 static const struct Gear {
     int bit, type, tier;
     u32 better;
     const char* name;
     int sign;
-} GEAR[] = { { 0, 265, 0, 0, "Painkillers", 336 },         { 1, 266, 0, 0, "ImprovedBinocularOptics", 335 },
-             { 2, 1, 0, 1 << 8, "ImprovedLockPick", 337 }, { 3, 174, 1, 1 << 7 | 1 << 10, "KevlarVest", 335 },
-             { 4, 9, 1, 0, "EnhancedBombRemote", 335 },    { 5, 267, 2, 0, "Adrenaline", 336 },
-             { 7, 174, 2, 1 << 10, "FlakVest", 335 },      { 6, 8, 2, 0, "ExtraBomb", 335 },
-             { 8, 1, 3, 0, "CrattSchultzLockPick", 337 },  { 9, 61, 3, 0, "FoilPaddedSafeSuitcase", 335 },
-             { 10, 174, 4, 0, "FlexibleFlakVest", 335 } };
+    const char *does, *also;  // only ours: what it does, and what must have been bought before
+    u32 needs;
+} GEAR[] = { { 0, 265, 0, 0, "Painkillers", 336 },
+             { 1, 266, 0, 0, "ImprovedBinocularOptics", 335 },
+             { 2, 1, 0, 1 << 8 | 1 << OG_PICK, "ImprovedLockPick", 337 },
+             { 3, 174, 1, 1 << 7 | 1 << 10 | 1 << OG_PLATE, "KevlarVest", 335 },
+             { 4, 9, 1, 0, "EnhancedBombRemote", 335 },
+             { 5, 267, 2, 0, "Adrenaline", 336 },
+             { 7, 174, 2, 1 << 10 | 1 << OG_PLATE, "FlakVest", 335 },
+             { 6, 8, 2, 0, "ExtraBomb", 335 },
+             { 8, 1, 3, 1 << OG_PICK, "CrattSchultzLockPick", 337 },
+             { 9, 61, 3, 0, "FoilPaddedSafeSuitcase", 335 },
+             { 10, 174, 4, 1 << OG_PLATE, "FlexibleFlakVest", 335 },
+             // ours (gear.h); type 0: the profile knows nothing of them
+             { OG_PICK, 0, 4, 0, "Electric lock pick", 337, "Locks take a quarter of the time" },
+             { OG_QUIET, 0, 2, 0, "Quiet lock pick", 337, "Nobody notices for 3 seconds" },
+             { OG_PLATE, 0, 4, 0, "Plate vest", 365, "50 % less damage" },
+             { OG_PADDED, 0, 3, 0, "Padded vest", 365, "75 % less from explosions and falls" },
+             { OG_STRONG, 0, 2, 0, "Strong painkillers", 336, "Give back full health", "Needs painkillers", 1 << 0 },
+             { OG_SECOND, 0, 3, 0, "Second pack", 336, "Two painkillers, two adrenaline", "Needs one of them", 1 << 0 | 1 << 5 },
+             { OG_LONG, 0, 3, 0, "Long adrenaline", 336, "Nothing hurts for 8 seconds", "Needs adrenaline", 1 << 5 },
+             { OG_AID, 0, 1, 0, "First-aid kit", 336, "Partners are revived twice as fast" },
+             { OG_SYRINGE, 0, 2, 0, "Second syringes", 367, "One more of each kind" },
+             { OG_WIRE, 0, 1, 0, "Longer fiber wire", 335, "Reaches a step further" },
+             { OG_SOLES, 0, 2, 0, "Soft soles", 368, "Walking is not heard" },
+             { OG_COIN, 0, 1, 0, "Heavier coin", 366, "Heard from twice as far" },
+             { OG_HOLSTER, 0, 4, 0, "Hidden holster", 369, "Searches miss pistols and submachine guns" } };
 
 static const int GEARS = sizeof GEAR / sizeof *GEAR;
 
@@ -41,8 +79,6 @@ static u32 GearOn(u32 have, u32 away) {  // what of it comes along and counts
         if (on & g.better) on &= ~(1u << g.bit);
     return on;
 }
-
-static bool PackShared() { return g_want >= 2; }  // alone, all is as in the original
 
 static u8* PackHead() {  // the slot of the profile that is in use
     u8* gd = GameData();
@@ -65,12 +101,22 @@ static void PackRead(Pack& p, const char* s) {
         u64 mask = 0;
         if (sscanf_s(s, " %d:%llx%n", &type, &mask, &used) != 2) break;
         s += used;
+        u32 plus = 0;
+        if (sscanf_s(s, "+%x%n", &plus, &used) == 1) s += used;
         if (!type) p.away = (u32)mask;
-        if (KitGun(abs(type))) p.it[p.n++] = { abs(type), type > 0, mask };
+        if (KitGun(abs(type))) p.it[p.n++] = { abs(type), type > 0, mask, plus };
     }
 }
 
+static u32 PackPlus(int i, int type) {  // the steps he has fitted to it
+    Pack& p = g_pack[i];
+    for (int k = 0; k < p.n; k++)
+        if (p.it[k].type == type) return p.it[k].plus;
+    return 0;
+}
+
 static void PacksLoad() {
+    PlusLoad();
     memset(g_pack, 0, sizeof g_pack);
     char f[MAX_PATH], l[600];
     sprintf_s(f, "%s\\loadout.txt", g_dir);
@@ -106,7 +152,10 @@ static void PacksSave() {
         if (!p.on) continue;
         sprintf_s(l, "%s|%d|", who, i);
         all += l;
-        for (int k = 0; k < p.n; k++) sprintf_s(l, "%s%d:%llx ", p.it[k].in ? "" : "-", p.it[k].type, p.it[k].mask), all += l;
+        for (int k = 0; k < p.n; k++) {
+            const auto& e = p.it[k];
+            sprintf_s(l, e.plus ? "%s%d:%llx+%x " : "%s%d:%llx ", e.in ? "" : "-", e.type, e.mask, e.plus), all += l;
+        }
         sprintf_s(l, "0:%x", p.away);
         all += l;
         all += "\r\n";
@@ -166,7 +215,7 @@ static void PackGear(u8* h, int i) {
         for (auto& g : GEAR)
             if (g.type == e.type) all |= 1u << g.bit;
         if (!all) continue;
-        const u32 on = GearOn((u32)e.fitted & all, g_pack[i].away);
+        const u32 on = GearOn(((u32)e.fitted & all) | g_gearOwn, g_pack[i].away) & all;
         e.fitted = (e.fitted & ~(u64)all) | on;
         if (e.in && !on && (e.type == 265 || e.type == 267 || e.type == 174)) e.in = false, --*(int*)(h + 0x2C);
     }
@@ -180,13 +229,13 @@ static InCase_t oInCase;
 static Owned_t oOwned;
 
 static bool GearHide(CaseThing* e) {  // false: he has nothing of the kind with him
-    if (!g_armsOn || !g_mission || !g_n || g_new || g_kitHead || !PackShared() || g_player < 1 || g_player > MAXP) return true;
-    if (!g_pack[g_player].away) return true;
+    if (!g_armsOn || !g_mission || !g_n || g_new || g_kitHead || g_player < 1 || g_player > MAXP) return true;
+    if (!g_pack[g_player].away && !g_gearOwn) return true;
     u32 all = 0;
     for (auto& g : GEAR)
         if (g.type == e->type) all |= 1u << g.bit;
     if (!((u32)e->fitted & all)) return true;
-    const u32 on = GearOn((u32)e->fitted & all, g_pack[g_player].away);
+    const u32 on = GearOn(((u32)e->fitted & all) | g_gearOwn, g_pack[g_player].away) & all;
     e->fitted = (e->fitted & ~(u64)all) | on;
     return on || (e->type != 265 && e->type != 267 && e->type != 174);  // a hit only asks whether there is a vest at all
 }
@@ -202,11 +251,14 @@ static int __fastcall hOwned(u8* link, void* e, int type, CaseThing* out) {
     return at;
 }
 
+static void OwnGearSay(), GearHook(), SmithHook();  // gear.h, smith.h
+
 static void GearSay() {  // test step "arms": who has what equipment, and what the game is told about it in his turn
     for (int i = 1; i <= g_n; i++) {
         int was = SwitchTo(i);
         char t[300] = "";
         for (auto& g : GEAR) {
+            if (g.does) continue;
             CaseThing e = {};
             bool in = ((bool(__fastcall*)(u8*, void*, int, CaseThing*))0x6AF8F0)(GameData() + 0xA58, 0, g.type, &e);
             int at = ((int(__fastcall*)(u8*, void*, int, CaseThing*))0x6AF9F0)(GameData() + 0xA58, 0, g.type, &e);
@@ -217,6 +269,7 @@ static void GearSay() {  // test step "arms": who has what equipment, and what t
         Log("play: p%d equipment:%s left at home %x", i, t, g_pack[i].away);
         SwitchTo(was);
     }
+    OwnGearSay();
 }
 
 static bool PackWants(int i) { return g_armsOn && i >= 2 && g_pack[i].on; }
@@ -232,9 +285,8 @@ static void PackOnes(u8* h) {
 static bool PackOwn(const char* name) {
     if (!g_armsOn || !name) return false;
     if (strstr(name, "SuitcaseSniper") || !strncmp(name, "Ammo", 4)) return true;
-    if (PackShared())  // everybody got his own from the list, or left them at home
-        for (int t : { 265, 267, 174, 8 })
-            if (!strcmp(name, ItemName(t))) return true;
+    for (int t : { 265, 267, 174, 8 })  // everybody got his own from the list, or left them at home
+        if (!strcmp(name, ItemName(t))) return true;
     for (int k = 0; k < g_packOnes; k++)
         if (!strcmp(name, ItemName(g_packOne[k]))) return true;
     return false;
@@ -246,13 +298,13 @@ static Prims_t oPrims;
 
 static void __fastcall hPrims(u8* gd, void* e, int* count, u32* prims) {
     u8* h = PackHead();
-    if (!Opt(O_OWNLOAD) || !h || !PackShared() || *(int*)(h + 0x30) > 62) return oPrims(gd, e, count, prims);
+    if (!Opt(O_OWNLOAD) || !h || *(int*)(h + 0x30) > 62) return oPrims(gd, e, count, prims);
     static CaseThing was[64], all[64];
     int in = *(int*)(h + 0x2C), n = *(int*)(h + 0x30), m = n;
     memcpy(was, CaseList(h), sizeof was);
     memcpy(all, was, sizeof all);
     PacksLoad();
-    for (int i = 2; i <= MAXP; i++) {
+    for (int i = 2; i <= MAXP && g_want > 1; i++) {
         if (!g_pack[i].on) continue;
         PackInto(h, i);
         for (int k = 0; k < *(int*)(h + 0x30); k++) {
@@ -281,6 +333,8 @@ static void PackPrims(u8* gd) {
 }
 
 static void PacksHook() {
+    GearHook();
+    SmithHook();
     static const u8 in[] = { 0x8D, 0x41, 0x08, 0x8B, 0x88, 0x04, 0x5C, 0, 0 }, own[] = { 0x8B, 0x91, 0x0C, 0x5C, 0, 0 };
     if (!Detour(0x6AF8F0, in, 9, (void*)hInCase, (void**)&oInCase) || !Detour(0x6AF9F0, own, 6, (void*)hOwned, (void**)&oOwned))
         Log("own loadout: code differs");

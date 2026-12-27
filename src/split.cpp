@@ -90,6 +90,7 @@
 #include "rounds.h"           // how a round goes
 #include "contracttext.h"     // what stands on the screen
 #include "failing.h"          // failed, completed, somebody dies
+#include "plus.h"             // upgrades of our own, in steps
 #include "arms.h"             // own weapons with values of their own per player
 #include "kit.h"              // random loadout
 #include "packs.h"            // what players 2 to 4 take along
@@ -114,6 +115,8 @@
 #include "ragdolls.h"         // more bodies that fall by themselves
 #include "fixes.h"            // faults of the original game put right
 #include "quick.h"            // the short versions of wire and syringe, everywhere
+#include "gear.h"             // what our own equipment does
+#include "smith.h"            // the skip button for Agent Smith
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission

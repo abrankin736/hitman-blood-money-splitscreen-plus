@@ -1,0 +1,116 @@
+// Upgrades of our own for 47's five weapons, in three steps each (wishes of the owner, 27 December). They are numbers only: the
+// original's parts change the same values (guide: ZHM3WeaponUpgradeProperty), and every player's weapon has a set of its own
+// (arms.h). Step k of a kind opens and costs like a part of the original's step k + 1.
+// What is bought is shared like the original's parts, but the profile has no room for it: it stands in upgrades.txt, one line per
+// profile, written when the game writes the profile, so that money and purchase are kept or lost together:
+//     profile|kind:steps 0:equipment     steps: two bits for each of PLUS, hexadecimal; equipment: one bit each (packs.h)
+// Which steps are fitted is each player's own choice (Pack, packs.h).
+static const struct PlusKind {
+    const char *name, *does;
+    int sign, pct[3];
+} PLUS[] = { { "Recoil spring", "%d %% less recoil", 357, { 20, 40, 60 } },
+             { "Match barrel", "%d %% more precise", 358, { 15, 30, 50 } },
+             { "Stronger rounds", "%d %% more damage", 359, { 10, 20, 35 } },
+             { "Heavy rounds", "%d %% more impact", 360, { 25, 50, 100 } },
+             { "Long barrel", "%d %% more range", 361, { 15, 30, 50 } },
+             { "Bigger magazine", "%d %% more rounds", 362, { 25, 50, 100 } },
+             { "Faster trigger", "%d %% faster fire", 363, { 10, 20, 35 } },
+             { "Quick hands", "%d %% faster reload", 364, { 15, 30, 50 } } };
+
+static const int PLUSES = sizeof PLUS / sizeof *PLUS;
+
+enum { PLUS_RECOIL, PLUS_AIM, PLUS_HARD, PLUS_HEAVY, PLUS_FAR, PLUS_MAGAZINE, PLUS_FAST, PLUS_HANDS };
+
+static const int LOAD_OWN[5] = { 2, 4, 5, 6, 7 };  // 47's own weapons
+
+static int LoadOwn(int type) {
+    if (type == 3) type = 2;  // the pair
+    for (int k = 0; k < 5; k++)
+        if (LOAD_OWN[k] == type) return k;
+    return -1;
+}
+
+static u32 g_plusHas[5], g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
+static char g_plusOf[65];
+
+static int PlusStep(u32 steps, int k) { return steps >> 2 * k & 3; }
+
+static u32 PlusWith(u32 steps, int k, int step) { return (steps & ~(3u << 2 * k)) | (u32)step << 2 * k; }
+
+static u32 PlusMay(u32 want, int own) {  // no more than is bought
+    u32 may = 0;
+    for (int k = 0; k < PLUSES && own >= 0; k++) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(g_plusHas[own], k)));
+    return may;
+}
+
+static const char* PackWho();  // packs.h
+
+static void PlusLoad() {  // once for each profile: what was bought since is not in the file yet
+    const char* who = PackWho();
+    if (!strcmp(who, g_plusOf)) return;
+    strcpy_s(g_plusOf, who);
+    memset(g_plusHas, 0, sizeof g_plusHas);
+    g_gearOwn = 0;
+    char f[MAX_PATH], l[300];
+    sprintf_s(f, "%s\\upgrades.txt", g_dir);
+    size_t n = strlen(who);
+    FILE* o = _fsopen(f, "rb", _SH_DENYNO);
+    while (o && fgets(l, sizeof l, o)) {
+        if (strncmp(l, who, n) || l[n] != '|') continue;
+        const char* s = l + n + 1;
+        int type, used;
+        u32 has;
+        while (sscanf_s(s, " %d:%x%n", &type, &has, &used) == 2) {
+            if (!type) g_gearOwn = has;
+            if (LoadOwn(type) >= 0) g_plusHas[LoadOwn(type)] = has;
+            s += used;
+        }
+    }
+    if (o) fclose(o);
+}
+
+static void PlusSave() {  // the game writes the profile (autosave.h)
+    if (!*g_plusOf || strcmp(PackWho(), g_plusOf)) return;
+    char f[MAX_PATH], l[300];
+    sprintf_s(f, "%s\\upgrades.txt", g_dir);
+    size_t n = strlen(g_plusOf);
+    std::string all, was;
+    if (FILE* o = _fsopen(f, "rb", _SH_DENYNO)) {
+        while (fgets(l, sizeof l, o)) {
+            was += l;
+            if (strncmp(l, g_plusOf, n) || l[n] != '|') all += l;
+        }
+        fclose(o);
+    }
+    bool any = g_gearOwn != 0;
+    for (u32 h : g_plusHas) any |= h != 0;
+    if (any) {
+        all += std::string(g_plusOf) + "|";
+        for (int k = 0; k < 5; k++)
+            if (g_plusHas[k]) sprintf_s(l, "%d:%x ", LOAD_OWN[k], g_plusHas[k]), all += l;
+        if (g_gearOwn) sprintf_s(l, "0:%x ", g_gearOwn), all += l;
+        all += "\r\n";
+    }
+    if (all == was) return;
+    if (FILE* o = _fsopen(f, "wb", _SH_DENYNO)) fwrite(all.data(), 1, all.size(), o), fclose(o);
+}
+
+// The record has the game's values and those of the fitted parts; ours come on top (arms.h, ArmFit)
+static void PlusApply(u8* t, u8* am, int type, u32 want) {
+    const int own = LoadOwn(type);
+    const u32 steps = PlusMay(want, own);
+    if (!steps) return;
+    float by[8] = {};
+    for (int k = 0; k < PLUSES; k++)
+        if (int s = PlusStep(steps, k)) by[k] = PLUS[k].pct[s - 1] / 100.0f;
+    auto mul = [&](u8* p, float f) { *(float*)p *= f; };
+    mul(t + 0x16C, 1 - by[PLUS_RECOIL]), mul(t + 0x170, 1 - by[PLUS_RECOIL]);
+    mul(t + 0xC8, 1 - by[PLUS_AIM]);
+    mul(t + 0xD8, 1 + by[PLUS_HEAVY]);
+    mul(t + 0xCC, 1 + by[PLUS_FAR]), mul(t + 0xD0, 1 + by[PLUS_FAR]);
+    mul(t + 0xDC, 1 / (1 + by[PLUS_FAST]));
+    if (!am) return;
+    mul(am + 0x7C, 1 + by[PLUS_HARD]), mul(am + 0x80, 1 + by[PLUS_HARD]);
+    int& holds = *(int*)(am + 0x74);
+    holds = (int)ceilf(holds * (1 + by[PLUS_MAGAZINE]) - 0.001f);
+}

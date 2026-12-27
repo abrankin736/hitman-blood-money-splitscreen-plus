@@ -11,6 +11,8 @@ struct Entry {
     u8* item;
 };
 
+static void CoinIs(void* coin, int who);  // gear.h
+
 static struct {
     bool open;
     LONG want;
@@ -180,7 +182,7 @@ static void InvList(int i) {  // guide: InitInventoryList
                 fill(o, -1);
             }
             int& c = *(int*)(g + 0x144C);
-            if (keep && c < 10) ((void**)(g + 0x1450))[c++] = o;
+            if (keep && c < 10) ((void**)(g + 0x1450))[c++] = o, CoinIs(o, IndexOf(g));
         } else
             fill(o, t == 0x26 && !wire ? first : -1);
         if (!held && !cancel && t && t == last) {

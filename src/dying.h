@@ -12,6 +12,7 @@ static bool g_failNext;  // fell.h
 static const float SAVE_WITHIN = 20, SAVE_TAKES = 3, SAVE_NEAR = 150, SAVE_HEALTH = 0.3f;
 // how often each player can be saved in one mission (wish of the owner); starts anew with the map
 static const int REVIVES[] = { 0, 1000, 1, 2, 3, 5 };
+static bool GearHas(int i, int bit);  // gear.h
 static int g_revived[MAXP + 1];
 
 static int RevivesLeft(int i) { return max(0, REVIVES[max(0, min(5, OptNum(O_REVIVE)))] - g_revived[i]); }
@@ -199,7 +200,7 @@ static void DyingFrame() {  // once a frame
         // while somebody is at him his time stands still (wish of the owner, 24 December)
         if (s.by) *(int*)(g + 0x13F8) += passed;
         // with head shots counted the next time would be death at once
-        if (s.by && (s.done += dt) >= SAVE_TAKES) {
+        if (s.by && (s.done += GearHas(s.by, 18) ? 2 * dt : dt) >= SAVE_TAKES) {  // the first-aid kit (OG_AID, packs.h)
             int by = s.by;
             Log("player %d still had %.1f s", i, DyingLeft(i));
             s = { 0, 0 };

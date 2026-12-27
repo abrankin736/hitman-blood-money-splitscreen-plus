@@ -49,13 +49,7 @@ enum { LH_FIELD, LH_LEFT, LH_RIGHT, LH_ROW, LH_BACK, LH_OPEN, LH_READY, LH_START
 
 enum { LK_UP = 1001, LK_DOWN, LK_LEFT, LK_RIGHT, LK_OPEN, LK_BACK, LK_READY, LK_NEXT, LK_CLICK };
 
-static const int LOAD_OWN[5] = { 2, 4, 5, 6, 7 };
-
-static int LoadOwn(int type) {
-    for (int k = 0; k < 5; k++)
-        if (LOAD_OWN[k] == type) return k;
-    return -1;
-}
+static const int LOAD_PLUS = 100;  // LoadPart::up of our own upgrades: this and the place in PLUS
 
 static int LoadSize(int type) { return ((int(__cdecl*)(int))0x648F00)(type); }
 
@@ -73,8 +67,9 @@ static u64 LoadBought(int type) {
 
 static u32 LoadGear() {
     u32 all = 0;
-    for (auto& g : GEAR) all |= (u32)LoadBought(g.type) & 1u << g.bit;
-    return all;
+    for (auto& g : GEAR)
+        if (g.type) all |= (u32)LoadBought(g.type) & 1u << g.bit;
+    return all | g_gearOwn;
 }
 
 static int LoadPrice(int tier) { return ((int(__fastcall*)(u8*, void*, int))0x6CF0D0)(*(u8**)(GameData() + 0x6984), 0, tier); }
@@ -140,6 +135,11 @@ static void LoadParts(int k) {  // guide: ZWeaponUpgrade::Setup
             LoadWords(p, ItemName(type), ((const char*(__fastcall*)(void*, void*, int))0x6B18F0)(u, 0, p.up));
             list.push_back(p);
         }
+    for (int q = 0; q < PLUSES; q++) {
+        LoadPart p = { LOAD_PLUS + q, 1 };
+        strcpy_s(p.name, PLUS[q].name);
+        list.push_back(p);
+    }
 }
 
 static const LoadPart* LoadPartOf(int k, int up) {
@@ -189,6 +189,12 @@ static u64* LoadMask(Pack& p, int type) {
     return 0;
 }
 
+static u32* LoadPlus(Pack& p, int type) {
+    for (int k = 0; k < p.n; k++)
+        if (p.it[k].type == type) return &p.it[k].plus;
+    return 0;
+}
+
 static void LoadTake(Pack& p, int size, int type) {
     int n = 0;
     for (int k = 0; k < p.n; k++) {
@@ -215,7 +221,7 @@ static void LoadCheck(int i) {
         if (size < 0 || size > 2 || (one.in && full[size])) one.in = false;
         if (one.in) full[size] = true;
         if (LoadOwn(one.type) >= 0)
-            one.mask &= e->fitted | e->bought;
+            one.mask &= e->fitted | e->bought, one.plus = PlusMay(one.plus, LoadOwn(one.type));
         else if (!one.in)
             continue;
         p.it[n++] = one;
@@ -268,7 +274,8 @@ static void LoadLeave(bool start) {
         char t[300] = "";
         for (int k = 0; k < g_pack[i].n; k++)
             if (g_pack[i].it[k].in)
-                sprintf_s(t + strlen(t), 80, " %s (%llx)", ItemName(g_pack[i].it[k].type), g_pack[i].it[k].mask);
+                sprintf_s(t + strlen(t), 90, " %s (%llx, steps %x)", ItemName(g_pack[i].it[k].type), g_pack[i].it[k].mask,
+                          g_pack[i].it[k].plus);
         Log("loadout: player %d takes%s; equipment left at home %x", i, *t ? t : " no weapon", g_pack[i].away);
     }
     g.win = 0;
@@ -297,7 +304,12 @@ static void LoadBegin(u8* win) {
     g.gear.clear();
     for (auto& e : GEAR) {
         LoadPart p = { e.bit, e.tier };
-        LoadWords(p, "ItemUpgrades", e.name);
+        if (e.does) {
+            strcpy_s(p.name, e.name), strcpy_s(p.info[0], e.does);
+            if (e.also) strcpy_s(p.info[1], e.also);
+        } else
+            LoadWords(p, "ItemUpgrades", e.name);
+        p.needs = e.needs;
         g.gear.push_back(p);
     }
     for (int i = 1; i <= g_want; i++) LoadCheck(i);
@@ -338,7 +350,7 @@ static int LoadFit(bool gear) { return gear ? 8 : 6; }  // so many rows are in s
 
 struct LoadState {
     bool on, bought, open, worse;
-    int cost;
+    int cost, has, fit;  // our own: steps bought and fitted
 };
 
 static LoadState LoadLook(int i, int type, const LoadPart& p) {
@@ -349,6 +361,15 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
         s.bought = have >> p.up & 1, s.on = on >> p.up & 1;
         s.worse = s.bought && !s.on && !(g_pack[i].away >> p.up & 1);
         s.cost = LoadPrice(p.tier);
+        if (p.needs && !(have & (u32)p.needs)) s.open = false;
+        return s;
+    }
+    if (p.up >= LOAD_PLUS) {
+        const int k = p.up - LOAD_PLUS;
+        u32* f = LoadPlus(g_pack[i], type);
+        s.has = PlusStep(g_plusHas[LoadOwn(type)], k), s.fit = f ? PlusStep(*f, k) : 0;
+        s.bought = s.has > 0, s.on = s.fit > 0;
+        s.open = LoadOpen(s.has + 1), s.cost = s.has < 3 ? LoadPrice(s.has + 1) : 0;
         return s;
     }
     const u64 has = LoadBought(type);
@@ -359,12 +380,42 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
     return s;
 }
 
+// One of our own: up a step, down a step, or (0) the button: what is bought is fitted, then the next step is bought, and when
+// there
+// is none left it comes off
+static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
+    auto& c = g_kitPage.col[i];
+    const LoadState s = LoadLook(i, type, p);
+    const int k = p.up - LOAD_PLUS;
+    u32* f = LoadPlus(g_pack[i], type);
+    if (!f) return;
+    int to = s.fit + by;
+    if (!by) to = s.fit < s.has ? s.has : s.has < 3 ? s.has + 1 : 0;
+    if (to < 0) return;
+    if (to > s.has) {
+        if (s.has == 3) return;
+        if (!s.open || s.cost > Account()) return MenuSound(13);
+        if (!c.ask || by) {
+            c.ask = true;
+            return MenuSound(4);
+        }
+        u32& has = g_plusHas[LoadOwn(type)];
+        has = PlusWith(has, k, to);
+        LoadPay(s.cost);
+        Log("loadout: player %d buys step %d of '%s' for %d, %d left", i, to, p.name, s.cost, Account());
+    }
+    c.ask = false;
+    *f = PlusWith(*f, k, to);
+    MenuSound(by ? 4 : 5);
+}
+
 static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he says it twice
     auto& c = g_kitPage.col[i];
     const std::vector<LoadPart>* list;
     int type, n = LoadRows(i, list, type);
     if (c.row >= n) return;
     const LoadPart& p = (*list)[c.row];
+    if (p.up >= LOAD_PLUS) return LoadPlusDo(i, type, p, 0);
     const LoadState s = LoadLook(i, type, p);
     if (!s.bought) {
         if (!s.open || s.cost > Account()) return MenuSound(13);
@@ -374,7 +425,9 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
         }
         if (!type) {
             for (auto& g : GEAR)
-                if (g.bit == p.up) {
+                if (g.bit == p.up && g.does)
+                    g_gearOwn |= 1u << g.bit;
+                else if (g.bit == p.up) {
                     if (!LoadHas(g.type)) {
                         CaseThing none = {};
                         none.type = g.type;
@@ -456,6 +509,8 @@ static void LoadDo(int hand, int i, int key) {
         return;
     }
     if (key == LK_OPEN) return LoadChoose(i);
+    if ((key == LK_LEFT || key == LK_RIGHT) && c.row < n && (*list)[c.row].up >= LOAD_PLUS)
+        return LoadPlusDo(i, type, (*list)[c.row], key == LK_LEFT ? -1 : 1);
     if (key != LK_UP && key != LK_DOWN) return;
     c.ask = false;
     c.row = (c.row + (key == LK_UP ? n - 1 : 1)) % n;
@@ -655,15 +710,23 @@ static void LoadField(const Pane& a, int i, int f, float x0, float x1, bool chos
         const u64* fit = LoadMask(p, type);
         if (own >= 0 && fit)
             for (auto& q : g.part[own])
-                if (*fit >> q.up & 1 && (q.up < 24 || q.up > 27) && (q.up < 32 || q.up > 36)) signs.push_back(LoadSign(q.up));
+                if (q.up < 64 && *fit >> q.up & 1 && (q.up < 24 || q.up > 27) && (q.up < 32 || q.up > 36))
+                    signs.push_back(LoadSign(q.up));
+        if (const u32* own_ = own >= 0 ? LoadPlus(p, type) : 0)
+            for (int k = 0; k < PLUSES; k++)
+                if (PlusStep(*own_, k)) signs.push_back(PLUS[k].sign);
         LoadPicture(a, LoadGun(type), m, y + 26, wide * 0.42f, 23, 0xFFFFFFFF);
         a.put(m, y + 48.5f, LoadName(type), 0.8f, C_WHITE, 1, wide - 12);
         if (f == 2 && type != 4) a.put(x1 - 6, y + 10.5f, "In the ICA crate", 0.5f, LC_LABEL, 2, wide * 0.45f);
     } else
         a.put(m, y + 39, "Nothing", 0.75f, LC_DIM, 1);
-    const int n = (int)signs.size();
-    const float step = min(15.5f, (wide - 16) / max(1, n)), at = f == 3 ? y + 30 : y + 57.5f, size = f == 3 ? 17.0f : 13.0f;
-    for (int k = 0; k < n; k++) LoadSmall(a, signs[k], m + (k - (n - 1) / 2.0f) * step, at, size, 0xFFFFFFFF);
+    const int n = (int)signs.size(), rows = f == 3 && n > 8 ? 2 : 1, each = (n + rows - 1) / rows;
+    const float step = min(15.5f, (wide - 16) / max(1, each)), at = f == 3 ? y + (rows > 1 ? 24.5f : 30) : y + 57.5f,
+                size = f == 3 && rows == 1 ? 17.0f : 13.0f;
+    for (int k = 0; k < n; k++) {
+        const int row = k / max(1, each), in = min(each, n - row * each);
+        LoadSmall(a, signs[k], m + (k - row * each - (in - 1) / 2.0f) * step, at + row * 14.5f, size, 0xFFFFFFFF);
+    }
     if (!n && f == 3) a.put(m, y + 33, "Nothing", 0.75f, LC_DIM, 1);
     if (!n && type && LoadOwn(type) >= 0) a.put(m, y + 60, "No upgrades fitted", 0.5f, LC_DIM, 1);
     if (!chosen || f == 3) return;
@@ -693,7 +756,8 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         const float y = y0 + (r - c.top) * step;
         const bool at = r == c.row, dim = !s.bought;
         if (at) a.box(x0 + 3, y, x1 - 3, y + step - 1, 0xE6464A4E);
-        int sign = type ? LoadSign(p.up) : 335;
+        const bool plus = p.up >= LOAD_PLUS;
+        int sign = plus ? PLUS[p.up - LOAD_PLUS].sign : type ? LoadSign(p.up) : 335;
         for (auto& e : GEAR)
             if (!type && e.bit == p.up) sign = e.sign;
         LoadSmall(a, sign, x0 + 14, y + 10.3f, 13, dim || s.worse ? 0x50FFFFFF : 0xFFFFFFFF);
@@ -701,10 +765,18 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         char price[32] = "";
         if (dim) s.open ? MoneyText(s.cost, price, sizeof price) : (void)strcpy_s(price, "Later");
         const bool narrow = wide < 160;  // four on a 4:3 screen: the price stands under the list only
-        const float right = !dim ? 26 : narrow ? 6 : 12 + OvWidth(F_MENU, price, 0.6f);
+        const float right = plus ? 34 : !dim ? 26 : narrow ? 6 : 12 + OvWidth(F_MENU, price, 0.6f);
         a.put(x0 + 25, y + 14, p.name, 0.66f, col, 0, wide - 25 - right);
-        if (dim && !narrow) a.put(x1 - 7, y + 13.7f, price, 0.6f, col, 2);
-        if (!dim) {
+        if (plus)  // three squares: fitted, bought, still to be bought
+            for (int k = 0; k < 3; k++) {
+                const float x = x1 - 31 + k * 8.5f;
+                const D3DCOLOR q = k < s.fit ? 0xFFF0C846 : k < s.has ? C_WHITE : 0xFF55595D;
+                LoadBorder(a, x, y + 7, x + 6.5f, y + 13.5f, q, 0.8f);
+                if (k < s.fit) a.box(x + 1.6f, y + 8.6f, x + 4.9f, y + 11.9f, q);
+            }
+        else if (dim && !narrow)
+            a.put(x1 - 7, y + 13.7f, price, 0.6f, col, 2);
+        if (!dim && !plus) {
             LoadBorder(a, x1 - 17, y + 5.8f, x1 - 8, y + 14.8f, col, 0.8f);
             if (s.on) a.box(x1 - 15, y + 7.8f, x1 - 10, y + 12.8f, 0xFFF0C846);
         }
@@ -713,8 +785,13 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         MoneyText(s.cost, price, sizeof price);
         if (c.ask)
             sprintf_s(buf, size, "Again: buy for %s", price), say = buf;
+        else if (plus)
+            say = s.has == 3 ? 0 : !s.open ? "Next step comes later" : s.cost > Account() ? "Not enough money" : 0;
         else if (dim)
-            say = !s.open ? "Comes with later missions" : s.cost > Account() ? "Not enough money" : 0;
+            say = !type && p.needs && !(LoadGear() & (u32)p.needs) ? p.info[1]
+                  : !s.open                                        ? "Comes with later missions"
+                  : s.cost > Account()                             ? "Not enough money"
+                                                                   : 0;
         else if (s.worse)
             say = "The better one counts";
         // what it does, in the game's words, and what has to be bought with it
@@ -727,6 +804,18 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         };
         for (auto& w : p.info)
             if (*w) tell(w, 0xFFD2D6DA);
+        if (plus) {
+            const PlusKind& q = PLUS[p.up - LOAD_PLUS];
+            char now[60], next[100];
+            sprintf_s(now, q.does, q.pct[max(0, s.fit - 1)]);
+            if (s.fit) tell(now, 0xFFD2D6DA);
+            for (int k = s.fit; k < 3; k++) {
+                sprintf_s(now, q.does, q.pct[k]);
+                sprintf_s(next, k == s.has ? "Step %d: %s, %s" : "Step %d: %s", k + 1, now, s.open ? price : "later");
+                tell(next, k < s.has ? 0xFFD2D6DA : k == s.has ? 0xFFF0C846 : LC_DIM);
+            }
+            continue;
+        }
         const int own = LoadOwn(type);
         if (dim) tell(s.open ? price : "Later", 0xFFF0C846);
         if (own < 0) continue;
@@ -734,7 +823,8 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         u64 seen = 0;
         if (!s.bought) LoadCost(own, p.up, LoadBought(type), seen);
         for (auto& q : *list)
-            if (q.up != p.up && seen >> q.up & 1) with += (with.empty() ? "Comes with " : ", ") + std::string(q.name);
+            if (q.up != p.up && q.up < 64 && seen >> q.up & 1)
+                with += (with.empty() ? "Comes with " : ", ") + std::string(q.name);
         if (!with.empty()) tell(with.c_str(), 0xFFF0C846);
     }
     if (c.top) LoadPicture(a, { 304, 128, 128, 44, 41, 84, 86 }, m, y0 - 4, 5, 5, 0xFFFFFFFF);
@@ -792,6 +882,7 @@ static void LoadText(int W, int H) {
         const LoadState s = LoadLook(g.mine, type, (*list)[c.row]);
         open = !s.bought ? "Buy" : s.on ? "Take off" : "Fit";
         if (!type && s.bought) open = s.on ? "Leave at home" : "Take along";
+        if ((*list)[c.row].up >= LOAD_PLUS) open = s.fit < s.has ? "Fit" : s.has < 3 ? "Buy" : "Take off";
     } else if (n)
         open = type ? "Upgrades" : "Equipment";
 
@@ -847,7 +938,7 @@ static bool LoadPageMenu(std::string& s) {
     size_t at = s.find("<Window Name=\"WeaponSelectMenu\"");
     if (at == s.npos) return false;
     g.page = false;
-    if (!Opt(O_OWNLOAD) || !PackShared()) return false;
+    if (!Opt(O_OWNLOAD)) return false;
     std::string t = s;
     int moved = 0;
     for (at = 0; (at = t.find("<Window Name=\"WeaponSelectMenu\"", at)) != t.npos; at++) {

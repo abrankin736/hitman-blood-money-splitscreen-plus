@@ -585,7 +585,7 @@ static bool LoadoutMenu(std::string& s) {
     g_brief.on = Opt(O_WIDEBRIEF);
     g_brief.select = false;
     g_loadoutBar[0] = g_loadoutBar[1] = 0;
-    if (!g_brief.on || (Opt(O_OWNLOAD) && g_want > 1)) return false;  // our own page (loadout.h)
+    if (!g_brief.on || Opt(O_OWNLOAD)) return false;  // our own page (loadout.h)
     int w, h;
     BriefScreen(w, h);
     const float side = (w / LoadoutScale() - 640) / 2, own = (BACK_SHAPE[BriefShape(w, h)] * 480 - 640) / 2, t = min(own, 170.0f);

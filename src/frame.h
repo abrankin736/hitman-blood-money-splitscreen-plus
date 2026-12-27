@@ -16,7 +16,8 @@ struct SubsKeep {
 
 static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(),
     Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players);
-static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), SheetFrame(int, int);
+static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), SheetFrame(int, int), GearItems(), GearFrame(),
+    SmithFrame();
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
 static void GuardLine();
 static void WarnLine();
@@ -52,11 +53,14 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             SaveBack();
             if (fresh) __try {
                     KitTools();
+                    GearItems();
                 } __except (1) { Log("random loadout: failed"); }
             RecStart();
         }
     }
     CheatFrame();
+    GearFrame();
+    SmithFrame();
     ZombieFrame();
     BriefFrame();
     WornFrame();
