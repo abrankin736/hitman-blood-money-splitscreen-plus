@@ -378,6 +378,8 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
   Weapons you brought home from missions, the TMP for example, can have all of these too. Guards who carry the same weapon are not affected.
 
+  ![Three players: the first looks through a scope on a pistol, the live map beside them](docs/pictures/scope-on-pistol.jpg)
+
   They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. The three small squares show the steps: yellow is fitted, white is bought. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
   ![Steps of the new upgrades](docs/pictures/upgrades.jpg)
 

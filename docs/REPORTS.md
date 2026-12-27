@@ -11,7 +11,8 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
-| 127 | 27 Dec | Better silencers; scopes for all weapons, with more zoom | **Built**: two more upgrades in three steps |
+| 128 | 27 Dec | (own find) Three players: the ring of player 1's scope lay over the live map | **Fixed**, run s1 |
+| 127 | 27 Dec | Better silencers; scopes for all weapons, with more zoom | **Built and tested**: two more upgrades in three steps. Heard up to 20 m without, 7 m with step 1, by nobody 5 m away with steps 2 and 3 (run n1); four zoom levels on pistol, MP5 and shotgun (run s1) |
 | 126 | 27 Dec | Wacky upgrades | **Built**: 46, free, each with a box of its own, see README "Wacky upgrades" |
 | 125 | 27 Dec | A round that makes whoever is hit shoot at everybody | **Built** as a wacky upgrade: until they are killed; they pass out after 10 seconds with nobody in sight |
 | 124 | 27 Dec | An x-ray scope as a cheat | **Built** as a wacky upgrade |
