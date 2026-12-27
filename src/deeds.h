@@ -244,6 +244,28 @@ static const char* Points(int n) {
     return t;
 }
 
+static void Score(int i, int n) {
+    g_c.points[i] += n;
+    RecAdd(i, R_POINTS, n);
+}
+
+// a wrong method can cost a point, but nobody gets below none
+static bool LosesPoint(int i, int worth) {
+    if (worth >= 0 || g_c.points[i] <= 0) return false;
+    g_c.points[i]--;
+    Log("contract: player %d loses a point", i);
+    return true;
+}
+
+static void WinsNow(int i, const char* before) {  // has he won with that?
+    if (g_c.points[i] < PointsToWin()) return;
+    g_c.state = C_OVER;
+    g_c.winner = i;
+    RecRace(i);
+    sprintf_s(g_c.news, "%s%s wins!", before, Who(i));
+    Log("contract: player %d wins", i);
+}
+
 // The target is dead: whose work, and what does it bring? mine: the player whose own target it was (0: one target for all).
 static void Settle(u8* t, int mine, DWORD now) {
     // a shot gas can names nobody: whoever hurt him last (hits.h, hBlast)
@@ -271,11 +293,9 @@ static void Settle(u8* t, int mine, DWORD now) {
         return;
     }
     if (mine && !ok) {
-        if (by == mine && worth < 0 && g_c.points[by] > 0) {
-            g_c.points[by]--;
-            Log("contract: player %d loses a point", by);
+        if (by == mine && LosesPoint(by, worth))
             sprintf_s(g_goalNote, "Wrong method: %s\n-1 point", how);
-        } else if (by == mine)
+        else if (by == mine)
             sprintf_s(g_goalNote, "Wrong method: %s\nNo points", how);
         else if (by)
             sprintf_s(g_goalNote, "%s killed your target", Who(by));
@@ -288,25 +308,16 @@ static void Settle(u8* t, int mine, DWORD now) {
         return;
     }
     if (ok) {
-        g_c.points[by] += worth;
-        RecAdd(by, R_POINTS, worth);
+        Score(by, worth);
         sprintf_s(g_c.news, "%s scores\n%s%s", Who(by), Points(worth), given ? "" : ", other method");
         if (mine) g_c.target = 0;  // done with; the others' targets stay
     } else if (!by)
         strcpy_s(g_c.news, "Target lost. No points.");
-    else if (worth < 0 && g_c.points[by] > 0) {
-        g_c.points[by]--;
-        Log("contract: player %d loses a point", by);
+    else if (LosesPoint(by, worth))
         sprintf_s(g_c.news, "%s: wrong method\n%s, -1 point", Who(by), how);
-    } else
+    else
         sprintf_s(g_c.news, "%s: wrong method\n%s, no points", Who(by), how);
     g_c.state = C_SHOW;
     g_c.at = now;
-    if (ok && g_c.points[by] >= PointsToWin()) {
-        g_c.state = C_OVER;
-        g_c.winner = by;
-        RecRace(by);
-        sprintf_s(g_c.news, "%s wins!", Who(by));
-        Log("contract: player %d wins", by);
-    }
+    if (ok) WinsNow(by, "");
 }

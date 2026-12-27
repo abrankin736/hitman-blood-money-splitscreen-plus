@@ -154,7 +154,7 @@ static void ContractFrame() {  // once a frame
     for (int i = 1; i <= g_n; i++) {
         u8* g = P[i].geom;
         if (g_c.state == C_FLEE) {
-            bool gone = (*(u32*)(g + 0x3D8) & 0x40000) != 0;
+            bool gone = Gone(i);
             if (i == g_c.marked && (gone || Dying(i))) {
                 int by = g_downBy[i] != i && now - g_downAt[i] < 3000 ? g_downBy[i] : 0;
                 Log("contract: marked player %d did not get away, stopped by player %d", i, by);
@@ -165,23 +165,16 @@ static void ContractFrame() {  // once a frame
                 // cannot happen any more (hDie); he would sit out this round
                 if (by) {
                     int won = OptNum(O_STOP);
-                    g_c.points[by] += won;
-                    RecAdd(by, R_POINTS, won);
+                    Score(by, won);
                     sprintf_s(g_c.news, "%s stopped %s\n%s", Who(by), Who(i), won ? Points(won) : "No points");
-                    if (g_c.points[by] >= PointsToWin()) {
-                        g_c.state = C_OVER;
-                        g_c.winner = by;
-                        RecRace(by);
-                        sprintf_s(g_c.news, "%s stopped %s\n%s wins!", Who(by), Who(i), Who(by));
-                        Log("contract: player %d wins", by);
-                    }
+                    WinsNow(by, (std::string(Who(by)) + " stopped " + Who(i) + "\n").c_str());
                 } else
                     sprintf_s(g_c.news, "%s was stopped", Who(i));
                 continue;
             }
             if (gone) continue;
         }
-        if (*(u32*)(g + 0x3D8) & 0x40000) continue;
+        if (Gone(i)) continue;
         if (!Dying(i) || ((g_c.state == C_SHOW || g_c.state == C_OVER) && g_c.loud)) {
             g_c.out[i] = 0;
             continue;
@@ -295,21 +288,14 @@ static void ContractFrame() {  // once a frame
         bool top;
         const char* rank = RankOf(by, &top, true);
         int won = g_c.worth + (top ? OptNum(O_TOP) : 0);
-        g_c.points[by] += won;
-        RecAdd(by, R_POINTS, won);
+        Score(by, won);
         Log("contract: player %d has escaped, %d point%s", by, won, won > 1 ? "s" : "");
         sprintf_s(g_c.news, "%s escaped\n%s%s%s", Who(by), rank, *rank ? ": " : "", Points(won));
         g_c.marked = 0;
         g_c.loud = Opt(O_SAMEMAP) ? 0 : 1;
         g_c.state = C_SHOW;
         g_c.at = now;
-        if (g_c.points[by] >= PointsToWin()) {
-            g_c.state = C_OVER;
-            g_c.winner = by;
-            RecRace(by);
-            sprintf_s(g_c.news, "%s escaped\n%s wins!", Who(by), Who(by));
-            Log("contract: player %d wins", by);
-        }
+        WinsNow(by, (std::string(Who(by)) + " escaped\n").c_str());
         return;
     }
     case C_SHOW:
