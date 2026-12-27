@@ -84,15 +84,18 @@ static void PlusSays(char* b, int size, const PlusKind& q, int step) {  // 0 is 
 
 static const char* PackWho();  // packs.h
 
-static const int g_plusTest = Ini("plusall", 0);
+static bool PlusTest() {
+    static const int is = Ini("plusall", 0);
+    return is != 0;
+}
 
 static void PlusLoad() {  // once for each profile: what was bought since is not in the file yet
     const char* who = PackWho();
-    if (!g_plusTest && !strcmp(who, g_plusOf)) return;
+    if (!PlusTest() && !strcmp(who, g_plusOf)) return;
     strcpy_s(g_plusOf, who);
     memset(g_plusHas, 0, sizeof g_plusHas);
     g_gearOwn = 0;
-    if (g_plusTest) {  // test: everything is bought
+    if (PlusTest()) {  // test: everything is bought
         for (u64& has : g_plusHas)
             for (int k = 0; k < PLUSES; k++) has = PlusWith(has, k, PLUS[k].steps);
         return;
@@ -116,7 +119,7 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
 }
 
 static void PlusSave() {  // the game writes the profile (autosave.h)
-    if (g_plusTest || !*g_plusOf || strcmp(PackWho(), g_plusOf)) return;
+    if (PlusTest() || !*g_plusOf || strcmp(PackWho(), g_plusOf)) return;
     char f[MAX_PATH], l[900];
     sprintf_s(f, "%s\\upgrades.txt", g_dir);
     size_t n = strlen(g_plusOf);
