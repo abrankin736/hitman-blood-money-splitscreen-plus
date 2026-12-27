@@ -17,6 +17,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     TurnSet();
     Falls();
     TenseLine();
+    Extra(X_MUSIC, MineFrame);
     HideLine();
     static int n;
     DWORD now = GetTickCount();

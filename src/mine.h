@@ -1,0 +1,319 @@
+// Music of the players' own beside the game's (wish of the owner, 27 December): "Game only", "Mixed" (chance decides between a
+// piece of the game and one of the folder whenever music begins, for calm places, alarms, events and the menu alike) or "Mine
+// only".
+// The game's piece always goes on, only silent: missions wait for its end or ask which one plays (guide: StoppedCallback,
+// GetCurrentMusic). Every sound has two volumes that are multiplied (+0xE8, guide: m_fVolumeAttenuation[2]); the music's fades
+// use
+// the first, nobody the second, so that one is ours. Music that belongs to the place stays: the opera, radios, bars, clubs.
+static const char* const PIECE[63] = { "Silence",
+                                       "C02_Lounge",
+                                       "Exploration",
+                                       "Action3End",
+                                       "AmbZone",
+                                       "ClubHeaven",
+                                       "ClubHell",
+                                       "AmbientLight",
+                                       "AmbientDark",
+                                       "Apocalypse",
+                                       "BeforeTheStorm",
+                                       "Hunter",
+                                       "HunterIntro",
+                                       "Scary",
+                                       "ScaryIntro",
+                                       "ScaryNoIntro",
+                                       "ScaryShort1",
+                                       "ScaryShort2",
+                                       "ScaryShort3",
+                                       "Tosca",
+                                       "MainTheme",
+                                       "OperaPlayBackLong",
+                                       "OperaSingerLong",
+                                       "SecretInvasion",
+                                       "SalsaShort",
+                                       "M06PartySalsa",
+                                       "M06PartyBlues",
+                                       "M06PartyRock",
+                                       "AmbientBeats",
+                                       "SuspenseFast",
+                                       "SuspenseSlow",
+                                       "SniperSlow",
+                                       "SniperFast",
+                                       "HarpEnd",
+                                       "HarpLoop",
+                                       "HarpMixed",
+                                       "M09_BallRoom",
+                                       "M06SalsaRadio",
+                                       "M06BluesRadio",
+                                       "M06RockRadio",
+                                       "ThemeInGame",
+                                       "TomorrowNeverDies_Mix",
+                                       "TomorrowNeverDies_Vocal",
+                                       "TomorrowNeverDies_Music",
+                                       "Funeral",
+                                       "Ethnic_Mix2",
+                                       "Elevator_EQ",
+                                       "ClubHeavenMaster44Mix",
+                                       "DeathSound",
+                                       "Choir5",
+                                       "Choir3",
+                                       "Cello",
+                                       "Ave_Maria",
+                                       "Action3endElectronics",
+                                       "Action5",
+                                       "Action4",
+                                       "Action3",
+                                       "Action2",
+                                       "Action1",
+                                       "47MenuBounce",
+                                       "SecretInvasionSuspense",
+                                       "SecretInvasionSuspenseEnd",
+                                       "Credits" };
+
+static int PieceOf(const wchar_t* name) {
+    char n[MAX_PATH];
+    WideCharToMultiByte(CP_UTF8, 0, name, -1, n, sizeof n, 0, 0);
+    if (char* dot = strrchr(n, '.')) *dot = 0;
+    for (int i = 1; i < 63; i++)
+        if (!_stricmp(n, PIECE[i])) return i;
+    return 0;
+}
+
+static bool OfThePlace(int piece) {
+    static const u8 IS[] = { 5, 6, 19, 21, 22, 24, 25, 26, 27, 36, 37, 38, 39, 41, 42, 43, 44, 46, 47, 48, 51, 52 };
+    return memchr(IS, piece, sizeof IS) != 0;
+}
+
+// Most missions start their ordinary music as "events" too, so only the short pieces and the fast ones count as one here.
+static int MoodOf(u32 flags, int piece) {
+    static const u8 EVENT[] = { 3, 16, 17, 18, 35, 49, 50, 53, 54, 55, 56, 57, 58, 60, 61 };
+    if (flags & 0x10000000) return T_ALARM;
+    return (flags & 0x20000000) && memchr(EVENT, piece, sizeof EVENT) ? T_EVENT : T_CALM;
+}
+
+static int TuneFor(int piece) {  // a file named after this piece of the game
+    for (int i = 0; i < g_tunes && piece; i++)
+        if (g_tune[i].piece == piece) return i;
+    return -1;
+}
+
+static struct Mine {
+    bool on[T_N];  // ours plays for this mood
+    int tune[T_N];
+    u32 sound, menu;  // the game's piece we have decided about
+    u32 last;  // the one whose volume was set
+    u32 hush;  // the one that is silent; it stays so while it fades out after its time
+    bool alarm;
+    float gain;  // of the game's own piece
+    DWORD seen, at;  // the last frame with a mission's music; the last look
+    DWORD from;  // when the level began
+    LONG level;
+    int said;
+} g_mine = { {}, {}, 0, 0, 0, 0, false, 1 };
+
+static u32 MineRand() {
+    static u32 s;
+    if (!s) s = Ini("mymusicseed", 0), s = s ? s : GetTickCount() | 1;
+    s ^= s << 13, s ^= s >> 17, s ^= s << 5;
+    return s;
+}
+
+static int MineCount(int mood) {
+    int n = 0;
+    for (int i = 0; i < g_tunes; i++) n += g_tune[i].mood == mood && !g_tune[i].piece;
+    return n;
+}
+
+// Shuffle: every track once before one comes again, and never the same twice in a row.
+static int MineNext(int mood) {
+    static short bag[T_N][TUNES];
+    static int left[T_N], last[T_N] = { -1, -1, -1, -1 };
+    if (left[mood] <= 0) {
+        int n = 0;
+        for (int i = 0; i < g_tunes; i++)
+            if (g_tune[i].mood == mood && !g_tune[i].piece) bag[mood][n++] = (short)i;
+        if (!n) return -1;
+        for (int i = n - 1; i > 0; i--) {
+            int j = MineRand() % (i + 1);
+            short x = bag[mood][i];
+            bag[mood][i] = bag[mood][j], bag[mood][j] = x;
+        }
+        if (n > 1 && bag[mood][n - 1] == last[mood]) bag[mood][n - 1] = bag[mood][0], bag[mood][0] = (short)last[mood];
+        left[mood] = n;
+    }
+    return last[mood] = bag[mood][--left[mood]];
+}
+
+static bool MineCoin(int mood) {  // Mixed: even chances, but never three times the same
+    static int row[T_N];
+    bool ours = MineRand() >> 7 & 1;
+    if (row[mood] >= 2) ours = false;
+    if (row[mood] <= -2) ours = true;
+    row[mood] = ours ? max(1, row[mood] + 1) : min(-1, row[mood] - 1);
+    return ours;
+}
+
+// Something of this mood begins: ours or the game's?
+static void MineChoose(int mood, int piece) {
+    auto& g = g_mine;
+    int how = OptNum(O_MUSIC), t = TuneFor(piece);
+    if (t < 0 && !MineCount(mood)) {
+        g.on[mood] = false;
+        return;
+    }
+    g.on[mood] = how == 2 || MineCoin(mood);
+    if (g.on[mood]) DeckPlay(mood, g.tune[mood] = t >= 0 ? t : MineNext(mood));
+    if (g.said++ < 300)
+        Log("own music: %s, %s%s%s, instead of piece %d %s", MOOD[mood], g.on[mood] ? "'" : "the game's",
+            g.on[mood] ? TuneName(g.tune[mood]) : "", g.on[mood] ? "'" : "", piece, piece > 0 && piece < 63 ? PIECE[piece] : "-");
+}
+
+static void MineLoud() {  // the volume of the game's menu, and ours on top
+    u8* sys = *(u8**)0x81F820;
+    static LONG at;
+    if (g_frame - at < 15 && at) return;
+    at = g_frame;
+    float v = 100;
+    __try {
+        void* c = ((void*(__fastcall*)(void*, void*))(*(void***)sys)[0x5C / 4])(sys, 0);
+        if (c)
+            v = ((float(__fastcall*)(void*, void*, const char*, float))(*(void***)c)[0x40 / 4])(c, 0, "Audio_Volume_Music",
+                                                                                                100.0f);
+    } __except (1) { v = 100; }
+    u8* s = *(u8**)(sys + 0xB0C);
+    float all = s && Readable(s + 0x50B4, 4) && !g_mineWav ? *(float*)(s + 0x50B4) : 1;
+    g_mineLoud = max(0.0f, min(100.0f, v)) / 100 * max(0.0f, min(1.0f, all)) * OptNum(O_MUSICLOUD) / 100;
+}
+
+static void MineGain(u8* sound, float goal, float secs) {
+    auto& g = g_mine;
+    float step = min(0.1f, (GetTickCount() - g.at) / 1000.0f) / secs;
+    g.at = GetTickCount();
+    g.gain = g.gain < goal ? min(goal, g.gain + step) : max(goal, g.gain - step);
+    if (sound) *(float*)(sound + 0xEC) = g.gain;
+}
+
+static bool MineReady() {
+    if (g_mineRuns ? g_mineFault != 0 : !OptNum(O_MUSIC)) return false;
+    return PlayerOn();
+}
+
+static void MineLetGo(float secs) {
+    for (int m = 0; m < T_N; m++) {
+        DeckTo(m, 0, secs);
+        g_mine.on[m] = false;
+    }
+}
+
+// after every step of the mission's music
+static void MineMission(u8* c) {
+    auto& g = g_mine;
+    g.seen = GetTickCount();
+    if (!MineReady()) return;
+    const int mode = *(int*)(c + 0x198), piece = *(int*)(c + 0x1ABC), how = OptNum(O_MUSIC);
+    const u32 ref = *(u32*)(c + 0x160), flags = *(u32*)(c + 0x1A94);
+    const bool plays = *(int*)(c + 0x170) == 1 && c[0x18A] && piece;
+    u8* s = plays ? MusicSound(c) : 0;
+    if (g.level != g_changes) {
+        g.level = g_changes;
+        MineLetGo(1.5f);
+        g.sound = g.hush = g.last = 0;
+        g.alarm = false;
+        g.gain = 1;
+        g.from = GetTickCount();
+    }
+    if (!how) {
+        MineLetGo(1);
+        g.sound = g.hush = 0;
+        MineGain(s, 1, 1);
+        return;
+    }
+    const bool place = plays && ((flags & 0x2000) || OfThePlace(piece));
+    const int mood = MoodOf(flags, piece);
+    const bool alarm = mode == 1;
+    if (alarm != g.alarm) {
+        g.alarm = alarm;
+        if (alarm)
+            MineChoose(T_ALARM, 0);
+        else
+            g.on[T_ALARM] = false;
+    }
+    if (plays && ref != g.sound) {  // a piece of the game begins
+        g.sound = ref;
+        bool again = mood == T_EVENT || (mood == T_CALM && (!g.on[T_CALM] || DeckOver(T_CALM)));
+        if (!place && (again || TuneFor(piece) >= 0)) MineChoose(mood, piece);
+    }
+    const bool event = plays && !place && mood == T_EVENT && !alarm;
+    if (!event) g.on[T_EVENT] = false;
+    // the end of one of ours: the next one, or in "Mixed" the game's piece comes back if it still runs
+    const int now = alarm ? T_ALARM : event ? T_EVENT : T_CALM;
+    if (g.on[now] && DeckOver(now)) {
+        g.on[now] = false;
+        g.hush = 0;
+        if (how == 2 || now == T_ALARM) MineChoose(now, 0);
+    }
+    if (how == 2 && now == T_CALM && !place && !g.on[T_CALM] && (plays || (!c[0x215] && g.seen - g.from > 8000)))
+        MineChoose(T_CALM, 0);
+    DeckTo(T_CALM, g.on[T_CALM] && now == T_CALM && !place ? 1.0f : 0.0f, alarm ? 0.5f : 2.0f);
+    DeckTo(T_ALARM, g.on[T_ALARM] ? 1.0f : 0.0f, alarm ? 0.3f : 3.0f);
+    DeckTo(T_EVENT, g.on[T_EVENT] ? 1.0f : 0.0f, 1.0f);
+    DeckTo(T_MENU, 0, 1);
+    if (plays && !place && g.on[mood]) g.hush = ref;
+    bool ours = plays && g.hush == ref;
+    if (s && ref != g.last) g.last = ref, g.gain = ours ? 0.0f : 1.0f;  // a new piece starts right away the way it goes on
+    MineGain(s, ours ? 0.0f : 1.0f, alarm ? 0.3f : 1.5f);
+    g_mineDuck = c[0x215] ? 0.5f : 1.0f;  // somebody talks: half, as the game does it
+}
+
+// In the menu: the scene's sound "TitleMusic" (guide: ZXMLGUISystem, CMainMenu).
+static void MineMenu() {
+    auto& g = g_mine;
+    u8* com = ((u8 * (__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+    u32 ref = 0;
+    if (com) ((void(__fastcall*)(void*, void*, const char*, u32*))(*(void***)com)[0x7C / 4])(com, 0, "TitleMusic", &ref);
+    u8* geom = ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0;
+    u8* s = geom ? ((u8 * (__fastcall*)(void*, void*))0x4F9160)(geom, 0) : 0;
+    const int how = OptNum(O_MUSIC);
+    const bool plays = s && !(*(u32*)(s + 0x84) & 0x40);
+    if (!s) g.menu = 0;
+    if (plays && how && g.menu != ref) {
+        g.menu = ref;
+        MineChoose(T_MENU, 0);
+    }
+    if (g.on[T_MENU] && DeckOver(T_MENU)) {
+        g.on[T_MENU] = false;
+        MineChoose(T_MENU, 0);
+    }
+    if (!how) g.on[T_MENU] = false, g.menu = 0;
+    DeckTo(T_CALM, 0, 1.5f), DeckTo(T_ALARM, 0, 1.5f), DeckTo(T_EVENT, 0, 1.5f);
+    DeckTo(T_MENU, g.on[T_MENU] && plays ? max(0.0f, min(1.0f, *(float*)(s + 0xE8))) : 0.0f, 1.0f);
+    MineGain(s, g.on[T_MENU] ? 0.0f : 1.0f, 0.5f);
+    g_mineDuck = 1;
+}
+
+// once a frame, in menus as well
+static void MineFrame(int, int) {
+    if (!MineReady()) return;
+    DWORD now = GetTickCount();
+    g_mineBeat = now;
+    u8* t = *(u8**)(*(u8**)0x81F820 + 0xB0C);
+    g_mineHold = t && Readable(t + 0x509A, 1) && t[0x509A] != 0;
+    MineLoud();
+    if (now - g_mine.seen > 1000 && !g_mineHold) {
+        if (!g_mission) MineMenu();
+    }
+    static DWORD at;
+    if (Ini("mymusiclog", 0) && now - at > 2000) {
+        at = now;
+        char l[300];
+        int k = 0;
+        for (int m = 0; m < T_N; m++) {
+            Deck& d = g_deck[m];
+            if (d.tune)
+                k += sprintf_s(l + k, sizeof l - k, " %s '%.20s' %.2f of %.2f, %.0f s;", MOOD[m], TuneName(d.tune - 1), d.level,
+                               d.goal, d.out / (float)HZ);
+        }
+        if (k)
+            Log("own music now:%s the game's at %.2f, volume %.2f, half %.1f%s", l, g_mine.gain, g_mineLoud, g_mineDuck,
+                g_mineHold ? ", paused" : "");
+    }
+}

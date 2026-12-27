@@ -83,6 +83,11 @@ Play
     has a quarter of the screen. Menus and display grow with it. Still too
     small? Enhancements > Menus and display > both sizes > Large or
     Largest. "Original" is the size the game had.
+  - Your own music: Options > Enhancements > Music. "Mixed" plays your
+    tracks and the game's shuffled together, "Mine only" just yours. The
+    game then makes a folder "music" in its own folder. Close the game and
+    put your files (flac, mp3, m4a, aac, wma, wav) into "calm", "alarm",
+    "event" or "menu" there. No music comes with the mod.
 
 Update
   When there is a newer version, the main menu says so and where to get it.

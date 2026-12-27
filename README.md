@@ -229,6 +229,13 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 
 Money and weapons from cheats are left out whenever the game saves your profile. Switch them off and you have what you had before, plus what you earned; upgrades you bought stay. A mission played with a cheat (All missions aside) counts for the player statistics, but does not replace an earlier result. The profile from before your first cheat is kept as `Profile.beforecheats`.
 
+**Music** (see [Your own music](#your-own-music))
+
+| Option | At first | What it does |
+|---|---|---|
+| Music | Game only | Mixed: whenever music begins, chance decides between the game's and yours. Mine only: yours wherever you have some |
+| Volume of my music | 100 % | from 25 to 200 %, on top of the game's own music volume |
+
 **Controllers**
 
 Vibration for each player and giving out the controllers anew, with two pages below it: "Controller buttons" and "Look settings" (speed, inverted look). They count with two or more players; alone, the game reads its own controls.
@@ -268,6 +275,32 @@ Nothing is written into your profile.
 | Something thrown | hold the left stick down with the knife or tool in hand |
 
 All rules in detail: [docs/CONTRACTS.md](docs/CONTRACTS.md).
+
+## Your own music
+
+The mod can play music files of yours in the missions and in the menu, shuffled, beside the game's own music or instead of it. No music comes with it.
+
+1. Set Options > Enhancements > Music > "Music" to Mixed or Mine only. The game then makes a folder `music` in its own folder, with four folders in it.
+2. Close the game and put your files in: FLAC, MP3, M4A, AAC, WMA or WAV. New files are found at the next start.
+
+| Folder | Plays |
+|---|---|
+| `calm` | in the mission, as long as nobody is after you |
+| `alarm` | when they are. Afterwards the calm track goes on where it stopped |
+| `event` | for short pieces at special moments |
+| `menu` | in the main menu |
+
+- An empty folder means: the game's music there, also with "Mine only".
+- Every track plays once before one comes again. "Mixed" never picks the same side more than twice in a row.
+- The mod makes all tracks about as loud as the game's own.
+- Music that belongs to a place stays the game's: the opera, radios, bars and clubs.
+- A file named after one of the game's pieces, put straight into `music`, replaces only that piece: `Apocalypse.mp3`, for example. The names stand at the top of [src/mine.h](src/mine.h).
+- Only parts of a file: write a text file `music\parts.txt` with a line for each part, `file | from | to | folder`. Without an end it plays to the end of the file.
+
+```
+Hotel Themes.flac | 0:00 | 5:44 | calm
+Hotel Themes.flac | 5:44.4 | | alarm
+```
 
 ## Problems
 

@@ -336,3 +336,5 @@ game's, or only the own. Look at how the game does it before building.
   suites, calm and fight music in one file. So a text file beside the tracks should be able to name parts of a file by time and folder.
 - The loudness of the owner's tracks lies up to 8 dB apart: balance it automatically, besides the slider.
 - No page found says for each track in which mission it plays; only Harbor Themes is stated (Rotterdam missions).
+- Built like this: page "Music" under Enhancements, folders `calm`, `alarm`, `event`, `menu`. Chosen without asking: Mixed is an even chance,
+  never more than two of a kind in a row; calm goes on where an alarm interrupted it; the quiet stretches of the original stay in Mixed.

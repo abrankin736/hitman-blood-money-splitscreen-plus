@@ -1305,3 +1305,26 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
 - PC: volume of a sound 0x4C46F0(sound, volume, 0), called by the fade at 0x6CD53D; `TitleMusic` looked up at 0x560812.
 - Windows' own decoder (Media Foundation, 32-bit test program): 32 of 32 FLAC files open, first sound after 30 to 390 ms from the USB
   drive, 30 s decoded in 0.2 to 0.8 s, 3 MB memory, jumping works. The game's engine only knows the pieces packed into its levels.
+
+### Music of the players' own (`src/player.h`, `src/mine.h`)
+
+- `player.h` plays: Windows opens the files (Media Foundation, loaded only when wanted), one thread fetches and measures, one mixes four
+  decks (calm, alarm, event, menu) and gives them to Windows. A faded deck stands still and goes on there later.
+- `mine.h` decides: called after every step of the mission's music (`hMusic`) and once per frame. The game's piece always goes on, silent
+  through the second volume factor of its sound (+0xEC), which the game never uses. `g.hush` keeps it silent while it fades out after its time.
+- Loudness: six samples of each track, aimed at the mean of the game's own pieces (-18.5 dB calm and event, -16.5 alarm, -20 menu), at most
+  8 dB up. Kept in `music\volumes.ini`.
+- Test settings: `mymusicwav=1` (written to `mymusic.wav`, nothing heard), `mymusiclog=1`, `mymusicseed=N` (13: own, own, game's in M04).
+- Runs: own1 (M04, Mine only, two players: alarm and back, calm goes on at the same second), own2 (menu), own3 (Mixed, chance took the
+  game's both times), own4 (Mixed, own ones, four players, pause: stands at 15 s and goes on there).
+- Not run: sound through real speakers, the game's music slider moved while playing, bars in M06, the option switched in a mission, mp3/m4a/wma.
+
+Music of the other games, for a private collection (never in the repository or the package):
+
+| Game | Where | Format |
+|---|---|---|
+| Codename 47 | `Music\<country>\*.sgt` | DirectMusic segments with their own instruments; played by Windows and recorded |
+| Silent Assassin, Contracts | `streams.wav`, listed in the levels' `.WHD` | 0x80001000 Ogg Vorbis, 0x80000001 PCM, 0x80000011 ADPCM |
+
+The album of the first two games, compared by sound: every track of Silent Assassin is one piece of the game (0.93 to 1.00), whose name
+says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its pieces in a row, with pauses between them.

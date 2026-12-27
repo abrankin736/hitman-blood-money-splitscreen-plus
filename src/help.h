@@ -43,6 +43,8 @@ static const struct {
     { "sharp", "Floors and walls stay sharp far away" },
     { "blood", "About twice as many marks stay" },
     { "rank", "Your rank so far, above your health" },
+    { "mymusic", "Tracks of your own from the folder \"music\", in the game's folder" },
+    { "mymusicloud", "On top of the game's own music volume" },
     { "clock", "Time in the mission. Pauses do not count" },
     { "uiscale", "Size of all menus" },
     { "widebrief", "Briefing and choice of weapons fill the screen. From the next level on" },

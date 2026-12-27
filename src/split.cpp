@@ -124,7 +124,9 @@
 #include "turns.h"            // the characters' turns
 #include "res.h"              // every resolution, previews of weapons
 #include "upgrades.h"         // upgrades of 47's own weapons
+#include "player.h"           // plays music files of the players' own
 #include "music.h"            // the mission's music
+#include "mine.h"             // which music: the game's, mixed, or the players' own
 #include "ambient.h"          // the sounds of places
 #include "vbuf.h"             // the shared drawing buffers
 #include "mesh.h"             // the templates of the models

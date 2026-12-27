@@ -92,6 +92,7 @@ static u8* MusicFollows(u8* c) {  // whose room counts; 0: leave it
     return g_musicOf > 1 ? P[g_musicOf].geom : 0;
 }
 
+static void MineMission(u8* c);  // mine.h
 static u8* g_music;  // for the tests
 
 static void __fastcall hMusic(u8* c, void* e) {
@@ -105,6 +106,7 @@ static void __fastcall hMusic(u8* c, void* e) {
         ((Void1_t)0x6CD6A0)(c, 0);
     if (who) *(u8**)(c + 0x184) = own;
     MusicAgain(c);
+    MineMission(c);
     SoundClock(c);
 
     struct M {

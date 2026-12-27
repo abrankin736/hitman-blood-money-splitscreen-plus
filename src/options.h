@@ -6,18 +6,18 @@
 // place in the list.
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
-    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_N
+    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_N
 };
 
 static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",     "Enhancements",    "Names and colours",
                                         "Team rules",         "Views",         "Allowed methods", "Picture",
                                         "Menus and display",  "Gameplay",      "Bug fixes",       "Controllers",
                                         "Controller buttons", "Look settings", "Points",          "Cheats",
-                                        "Special rounds" };
+                                        "Special rounds",     "Music" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
 // page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
 static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA,
-                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE };
+                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE,  PG_EXTRA };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
@@ -27,7 +27,8 @@ enum {
     O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST =
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
-    O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_N
+    O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
+    O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -115,6 +116,8 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PLAY, "quickkill", "Quick wire and syringe", 0, "" },      // quick.h; wish of the owner, 27 December
     { PG_SIZES, "widebrief", "Full screen briefing, weapons", 1, "" },      // brief.h; wish of the owner, 27 December
     { PG_SIZES, "newresults", "New results pages", 1, "" },      // results.h; wish of the owner, 27 December
+    { PG_MUSIC, "mymusic", "Music", 0, "Game only|Mixed|Mine only" },      // mine.h
+    { PG_MUSIC, "mymusicloud", "Volume of my music", 100, "25 %|50 %|75 %|100 %|125 %|150 %|200 %" },
 };
 
 // clang-format on
