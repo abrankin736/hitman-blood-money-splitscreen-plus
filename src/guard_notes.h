@@ -159,8 +159,7 @@ struct About {
 };
 
 static void RangeAs(int i, u8* a, void* e, void* who) {
-    static int on = Ini("rangeas", 1);
-    About me(on ? i : 0);
+    About me(i);
     oRange(a, e, who);
 }
 

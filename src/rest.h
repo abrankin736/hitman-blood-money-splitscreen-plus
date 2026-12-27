@@ -12,10 +12,9 @@ static DeadMove_t oDeadMove;
 
 static void __fastcall hDeadMove(u8* t, void* e, float* mFrom, float* from, float* mTo, float* to, float* speed) {
     static bool held[MAXP + 1];
-    static int on = Ini("bodyrest", 1);
 
     u8* geom = *(u8**)(t + 0x70);
-    int i = on ? IndexOf(geom) : 0;
+    int i = IndexOf(geom);
     float was[3] = { from[0], from[1], from[2] };
     oDeadMove(t, e, mFrom, from, mTo, to, speed);
     if (!i || !((u8(__fastcall*)(u8*, void*))0x46ED10)(*(u8**)(geom + 0x84), 0)) return;

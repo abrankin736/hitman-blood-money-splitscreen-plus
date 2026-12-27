@@ -33,8 +33,7 @@ static bool IconRefused(u32 kind) {
 }
 
 static void __fastcall hAddIcon(void* map, void* e, Icon* icon, u32 force) {
-    static int on = Ini("hideicons", 1);
-    u8* g = on && g_want > 1 && !(force & 0xFF) && IconRefused(icon->kind) ? GeomOf(icon->ref) : 0;
+    u8* g = g_want > 1 && !(force & 0xFF) && IconRefused(icon->kind) ? GeomOf(icon->ref) : 0;
     if (!g || !Readable(g, 8) || *(u32*)g != 0x795334) {
         oAddIcon(map, 0, icon, force);
         return;

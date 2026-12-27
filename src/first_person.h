@@ -40,8 +40,7 @@ static float* BonesOf(u8* geom, int& n) {
 }
 
 static void ArmsNote(int i) {
-    static int on = Ini("fparms", 1);
-    if (!on || i < 1 || i > g_n || !g_body[i].bones) return;
+    if (i < 1 || i > g_n || !g_body[i].bones) return;
     Arms& a = g_arms[i];
     int n;
     float* b = BonesOf(P[i].geom, n);

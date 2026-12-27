@@ -20,8 +20,7 @@ static struct {
 static int g_draggeds;
 
 static int DraggedBy(void* t) {
-    static int on = Ini("everybody", 1);
-    u8* d = on ? *(u8**)((u8*)t + 0x91C) : 0;
+    u8* d = *(u8**)((u8*)t + 0x91C);
     int k = d ? IndexOf(d) : 0;
     if (!k) return 0;
     int j = -1;
@@ -58,8 +57,7 @@ static bool Searching(void* t);
 
 static bool HarmlessNear(Guard* g, int i, DWORD now) {
     // he is just telling somebody off
-    static int on = Ini("everybody", 1);
-    if (!on || g->grudge || g->mad || g->alarm > 1 || g->talks || Bad(i, g) || Bad(g->who, g) || now - g->since < 3000 ||
+    if (g->grudge || g->mad || g->alarm > 1 || g->talks || Bad(i, g) || Bad(g->who, g) || now - g->since < 3000 ||
         Searching(g->geom))
         return false;
     for (int k = 0; k < g_owns; k++)

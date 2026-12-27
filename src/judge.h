@@ -110,8 +110,7 @@ static Send_t oSend;
 // message he got about the player he deals with only: beside player 1 in a guard's sight the others walked past in any clothes.
 // inspects=0: as before.
 static void LookOver(Guard* g, int i, bool begin) {
-    static int on = Ini("inspects", 1);
-    if (!on || (begin && (g->geom[0xA3E] & 0x20))) return;
+    if ((begin && (g->geom[0xA3E] & 0x20))) return;
     u32 ref = ((u32(__fastcall*)(void*, void*))0x4E50F0)(g->geom, 0);
     About a(i);
     {

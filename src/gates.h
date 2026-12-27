@@ -25,9 +25,9 @@ static const unsigned short GATE = 0x47F;
 static u8* g_searchBox;
 
 static void SearchStuck() {
-    static int on = Ini("gatefree", 1), at, idle;
+    static int at, idle;
     static u32 was;
-    if (!on || g_frame == at) return;
+    if (g_frame == at) return;
     at = g_frame;
     u32& note = *(u32*)(GameData() + 0x69A0);
     if (!note || note != was) {
@@ -221,8 +221,8 @@ static void FindSaved() {
                 // often. And who warns a trespasser or somebody at a lock is one name each for civilians and guards
                 // (Alllevels_Civilian, 1 and 2). ownrolls=0: off.
                 u32* w = *(u32**)(sc + 0x20);
-                if (Ini("ownrolls", 1) && Readable(w + 22, 8) && Readable((void*)w[23], 4) && *(float*)w[23] >= -1 &&
-                    *(float*)w[23] < 1e6f && g_owns < 8) {
+                if (Readable(w + 22, 8) && Readable((void*)w[23], 4) && *(float*)w[23] >= -1 && *(float*)w[23] < 1e6f &&
+                    g_owns < 8) {
                     g_own[g_owns] = { (u32*)w[23], {}, false, true };
                     for (u32& v : g_own[g_owns].of) v = *(u32*)w[23];
                     g_owns++;
@@ -231,12 +231,11 @@ static void FindSaved() {
                     Log("guards: recognised: not as expected");
             } else if (!strcmp(n, "Alllevels_Civilian")) {
                 u32* w = *(u32**)(sc + 0x20);
-                if (Ini("ownrolls", 1))
-                    for (int q : { 1, 2 })
-                        if (Readable(w + q * 2, 8) && Readable((void*)w[q * 2 + 1], 4) && g_owns < 8) {
-                            g_own[g_owns++] = { (u32*)w[q * 2 + 1], {}, true };
-                            Log("guards: civilian value %d at %p (now %lx)", q, w[q * 2 + 1], *(u32*)w[q * 2 + 1]);
-                        }
+                for (int q : { 1, 2 })
+                    if (Readable(w + q * 2, 8) && Readable((void*)w[q * 2 + 1], 4) && g_owns < 8) {
+                        g_own[g_owns++] = { (u32*)w[q * 2 + 1], {}, true };
+                        Log("guards: civilian value %d at %p (now %lx)", q, w[q * 2 + 1], *(u32*)w[q * 2 + 1]);
+                    }
                 continue;
             } else if (!strcmp(n, "Alllevels_Baseboid"))
                 from = to = 0;

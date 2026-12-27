@@ -1,6 +1,6 @@
 // Lights on walls and furniture. PC 0x47FF10 collects the lights that reach an object: the first 12 switched-on ones of the
 // object's list (base +0x54, low 24 bits; manager *(*(0x81F820)+0xB8)+0x52C4, table entry 2 gives the list), the rest is dropped.
-// In the last mission at most 11 were used: this was not why walls turned black (see KeepLight).
+// In the last mission at most 11 were used: this was not why walls turned black (see Stay).
 // lightlog=1: says once a second how full these lists are, and for the first objects at the limit which lights were taken and
 // which left out.
 typedef u32(__cdecl* Lights_t)(void*, u8*, u8*);

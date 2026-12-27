@@ -61,8 +61,7 @@ static void __fastcall hCleanup(void* t, void* e) {
         Void1_t reset = (*(Void1_t**)r)[0x1C / 4];
         // people have a cleaner of their own: these two things and then the usual one. Called in every view it threw away whoever
         // was not in sight there, to be built again in the next view: 300 models a frame in a fight (keeppeople=0)
-        static int people = Ini("keeppeople", 1);
-        if ((u32)reset == 0x4783C0 && people && !(g_abOld & 2)) {
+        if ((u32)reset == 0x4783C0 && !(g_abOld & 2)) {
             *(u32*)(r + 0xA4) = 0x7E967699;
             ((Void1_t)0x477170)(r, 0);
         } else if ((u32)reset != 0x476AD0) {
@@ -83,8 +82,7 @@ static void __fastcall hCleanup(void* t, void* e) {
 // thrown away, and the list of things to draw grew until the end of the level (report 23, audit of 24 December). So it is done
 // after the views in that case. cleanlate=0: as before.
 static void CleanLate(u8* draw) {
-    static int on = Ini("cleanlate", 1);
-    if (g_cleaned || !on || !g_usedN) return;
+    if (g_cleaned || !g_usedN) return;
     u32 n = *(u32*)(draw + 0x27F84);
     for (u32 i = 0; i < n; i++) {
         u8* r = *(u8**)(draw + 0x27F88 + i * 4);

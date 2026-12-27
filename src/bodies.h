@@ -40,10 +40,9 @@ static void NoteUsual(u8* part, u8 l) {
 }
 
 static void PartLayers(u8* rec, u8 v) {
-    static int on = Ini("partlayer", 1);
     u8** l = *(u8***)(rec + 0x44);
     int n = *(unsigned short*)(rec + 0x32);
-    if (!on || !l || n > 200) return;
+    if (!l || n > 200) return;
     for (int j = 0; j < n; j++)
         if (u8* q = l[j]) {
             if (v && q[0xD] != v) {
@@ -131,7 +130,6 @@ static void WhoTest() {
 // With a map open the game has switched its camera off, and the record then takes over a move one view late: player 1 in first
 // person with the map open was missing in player 2's view, which was still asked from inside his head.
 static void CamRecord(int side) {
-    static int on = Ini("camrecord", 1);
     u8* e = g_cam ? EntryOf(CamGeom()) : 0;
     if (!e) return;
     float x[12];
@@ -142,7 +140,7 @@ static void CamRecord(int side) {
     if (late && said[g_mapOf != 0]++ < 6)
         Log("camera record of view %d is late: at %.0f %.0f %.0f instead of %.0f %.0f %.0f, map %d; axes %.2f %.2f %.2f and %.2f %.2f %.2f",
             side, r[9], r[10], r[11], x[9], x[10], x[11], g_mapOf, r[0], r[1], r[2], x[0], x[1], x[2]);
-    if (on && late) memcpy(r, x, sizeof x);
+    if (late) memcpy(r, x, sizeof x);
     // the second camera of some scopes has such a record too, and two players may look through one at the same time
     u8* c = ScopeCam();
     if (!c || !(*(u32*)(c + 0x2C) & 0x20) || !(e = EntryOf(c))) return;
@@ -158,6 +156,5 @@ static void CamRecord(int side) {
         Log("  scope of view %d: angle %.3f, picture %.3f %.3f %.3f %.3f aspect %.3f, room %lx %lx, record at %.0f %.0f %.0f",
             side, *(float*)(c + 0x40), q[0], q[1], q[2], q[3], q[4], *(u32*)(c + 0x15C), *(u32*)(c + 0x180), r[9], r[10], r[11]);
     }
-    static int fix = Ini("scoperecord", 1);
-    if (fix && late) memcpy(r, x, sizeof x);
+    if (late) memcpy(r, x, sizeof x);
 }

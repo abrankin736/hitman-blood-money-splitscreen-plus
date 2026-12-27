@@ -20,22 +20,17 @@ static void DropKept() {
 static void __fastcall hKept(u8* f, void* e) {
     typedef void(__fastcall * Mix_t)(u8*, void*);
     const Mix_t mix = (Mix_t)0x4AB500;
-    static int own = Ini("kept", 1);
     int v = Viewer(), &none = *(int*)(f + 0x1A0);
     IDirect3DTexture9*& tex = *(IDirect3DTexture9**)(f + 0x14C);
     float s = *(float*)(f + 0x18);
-    static int mixed[MAXP + 1], wrong[MAXP + 1], last;
+    static int mixed[MAXP + 1];
     static DWORD at;
-    if (s && !none && !own) {
-        mixed[v]++;
-        if (last != v) wrong[v]++;
-    }
     if (!Opt(O_RED)) {
         none = 1;
         if (v) g_lastPic[v].none = 1;
         return;
     }
-    if (own && v) {
+    if (v) {
         auto& k = g_lastPic[v];
         if (!s) {
             k.none = 1;
@@ -79,7 +74,6 @@ static void __fastcall hKept(u8* f, void* e) {
         none = n;
     } else {
         mix(f, 0);
-        if (s) last = v;
     }
     DWORD now = GetTickCount();
     if (now - at > 1000) {
@@ -87,10 +81,9 @@ static void __fastcall hKept(u8* f, void* e) {
         int sum = 0;
         for (int i = 0; i <= MAXP; i++) sum += mixed[i];
         if (sum)
-            Log("last picture mixed in: view 1-4 %d %d %d %d times (one view %d), with that of another player %d %d %d %d; strength now %.2f in view %d",
-                mixed[1], mixed[2], mixed[3], mixed[4], mixed[0], wrong[1], wrong[2], wrong[3], wrong[4], s, v);
+            Log("last picture mixed in: view 1-4 %d %d %d %d times (one view %d); strength now %.2f in view %d", mixed[1],
+                mixed[2], mixed[3], mixed[4], mixed[0], s, v);
         memset(mixed, 0, sizeof mixed);
-        memset(wrong, 0, sizeof wrong);
     }
 }
 

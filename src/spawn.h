@@ -70,7 +70,7 @@ static bool Spawn(int who) {
     // just moving. The copy is not in that list, so the engine never noticed that he moves: he stayed
     // in the room where he appeared and was not drawn anywhere else (last mission, on the grass), nor was his light worked out
     // again. The game drops this flag itself when it loads (guide: ZGEOM::LoadObject).
-    if (Ini("moved", 1)) {
+    {
         int n = 0, kept = 0;
         for (u8* it = *(u8**)(grp + 4); it; (*(Next_t**)grp)[0x80 / 4](grp, 0, &it))
             if (*(u32*)(it + 0x3C) & 0x20000000) {
@@ -87,7 +87,8 @@ static bool Spawn(int who) {
             }
         Log("inherited 'has moved' notes removed: %d, right ones: %d", n, kept);
     }
-    if (Ini("flag1000", 1)) {  // copies lose flag 0x1000, which the collision parts and 47 himself carry
+    // copies lose flag 0x1000, which the collision parts and 47 himself carry
+    {
         typedef void(__fastcall * Flags_t)(void*, void*, u32, u32);
         u8 *i0 = *(u8**)(pg + 4), *i1 = *(u8**)(grp + 4);
         int n = 0;
@@ -120,7 +121,7 @@ static bool Spawn(int who) {
             if (!n) continue;
             bool tie = strstr(n, "ZTie@") != 0;
             if (tie) o[0xE] = 5;
-            if ((tie || !strncmp(GeomName(o), "Tie", 3)) && Ini("hidetie", 1)) {
+            if (tie || !strncmp(GeomName(o), "Tie", 3)) {
                 typedef void(__fastcall * Flags_t)(void*, void*, u32, u32);
                 ((Flags_t)0x434030)(it, 0, 0x1000, 0);
                 Log("%s hidden", GeomName(o));
@@ -173,7 +174,7 @@ static bool Spawn(int who) {
     (*(Start_t**)c)[23](c, 0);
     Log("started");
     if (tied) TieStarted(grp, c);
-    Owners(g_p1, c, Ini("owners", 1) != 0);
+    Owners(g_p1, c, true);
     ListGroup("his group now", grp);
     int fixed = 0;
     for (u32 i = 0; i < 0x1A80; i++)

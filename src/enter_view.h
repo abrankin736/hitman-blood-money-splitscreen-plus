@@ -51,9 +51,8 @@ static void WideView(bool in, int who = 0) {
 // open, warmer colours for everybody during a scene). So then once more, when everything is set for this view. filternow=0: as
 // before.
 static void FilterNow(int side) {
-    static int on = Ini("filternow", 1);
     u32 now = *(unsigned short*)0x99EDAC;
-    if (!on || !side || !g_cam || !now || !(g_mapOf || g_film.cam)) return;
+    if (!side || !g_cam || !now || !(g_mapOf || g_film.cam)) return;
     u8* c = Watching(side) && !g_liveView ? g_film.cam : CamGeom();
     if (!c || !(*(u32*)(c + 0x2C) & 0x20)) return;
     static int said;
@@ -69,8 +68,7 @@ static void FilterNow(int side) {
 static u8* g_closet[MAXP + 1];
 
 static void ClosetView(int side) {
-    static int on = Ini("closetview", 1);
-    if (!on || g_n < 2) return;
+    if (g_n < 2) return;
     for (int i = 1; i <= g_n; i++) {
         u8 *p = P[i].geom, *c = *(u32*)(p + 0xB64) & 0x40000 ? *(u8**)(p + 0x12F8) : 0;
         if (!c || !Readable(c, 8) || !*(u8**)(c + 4) || !Readable(*(u8**)(c + 4), 0x64) || *(u8**)(*(u8**)(c + 4) + 0x60) != c) {

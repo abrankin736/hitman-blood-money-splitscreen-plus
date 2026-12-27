@@ -40,11 +40,11 @@ static void EarsBack(void* pool) {
 }
 
 static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, void* sus) {
-    static int on = Ini("ears", 1), mute = Ini("mute", 0);
+    static int mute = Ini("mute", 0);
     if (mute) *(float*)(t + 0x50B4) = 0, *(int*)(t + 0x5088) = 0;
     void* pool = *(void**)(*(u8**)0x81F820 + 0xB8);
     if (g_shifts) EarsBack(pool);
-    if (g_n < 2 || !on || !g_two || !src) {
+    if (g_n < 2 || !g_two || !src) {
         oAud(t, e, src, pre, aud, sus);
         return;
     }

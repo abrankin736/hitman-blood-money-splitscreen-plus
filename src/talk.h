@@ -169,12 +169,11 @@ static void __fastcall hUnlock(u8* t, void* e) {
 // in each player's view; but of two views side by side only the middle half is shown: there it moves in. SetViewPort (0x5E7B00)
 // puts it in place.
 static void __fastcall hPipPlace(u8* t, void* e, float x0, float y0, float x1, float y1) {
-    static int on = Ini("pip", 1);
-    if (on && Stacked()) {
+    if (Stacked()) {
         float H = (float)*(int*)(*(u8**)0x81F820 + 0x88);
         y0 = H / 4 + y0 / 2;
         y1 = H / 4 + y1 / 2;
-    } else if (on && g_n == 2 && g_views == 2) {
+    } else if (g_n == 2 && g_views == 2) {
         void* w = *(void**)(*(u8**)0x81F820 + 0x97C);
         float W = (float)((int(__fastcall*)(void*, void*))(*(void***)w)[0xB8 / 4])(w, 0);
         x0 = W / 4 + x0 / 2;
@@ -227,8 +226,6 @@ static void PipTest() {
 static void TalkHook() {
     for (u32 a : { 0x5E8791u, 0x5E893Du })
         if (!PatchCall(a, 0x5E7B00, hPipPlace)) Log("extra picture: code differs at %lx", a);
-    static int on = Ini("talk", 1);
-    if (!on) return;
     static const u32 CALLS[] = { 0x6AA183, 0x6AA1D3, 0x6AA223, 0x6AA2F6 };
     for (u32 c : CALLS)
         if (!PatchCall(c, 0x644E00, hTalk)) Log("conversation start at %lx differs", c);

@@ -17,10 +17,9 @@ static bool __fastcall hShove(u8* a, void* e) {
 }
 
 static bool __fastcall hShoveCall(u8* a, void* e) {
-    static int own = Ini("shoveflag", 1);
     int i = IndexOf(*(u8**)(a + 0xC));
     u8& f = *(u8*)0x800C29;
-    if (!i || !own) {
+    if (!i) {
         bool r = oShoveCall(a, e);
         if (i) Log("shove of player %d: %s", i, r ? "contact" : "over");
         return r;

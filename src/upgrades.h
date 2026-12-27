@@ -9,7 +9,7 @@ static void __fastcall hUpgrades(u8* w, void* e, bool effect) {
     u8* am = t ? (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0) : 0;
     bool own = am && *(u32*)am == 0x797F14;
     int was = own ? *(int*)(am + 0x74) : -1;
-    if (g_new && effect && t && *(u32*)t == 0x79930C && Ini("upgradesonce", 1)) {
+    if (g_new && effect && t && *(u32*)t == 0x79930C) {
         ((void(__fastcall*)(void*, void*))0x649D50)(t, 0);
         if (own) {
             memcpy(am + 0x74, am + 0xA8, 16);

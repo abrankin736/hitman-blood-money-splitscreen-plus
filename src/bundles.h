@@ -28,10 +28,7 @@ static struct {
 static int g_readyN;
 static u32 g_wore[MAXP + 1];
 
-static bool BundlesOn() {
-    static int on = Ini("bundles", 1);
-    return on != 0;
-}
+static bool BundlesOn() { return true; }
 
 static void BundlesForget() {
     g_readyN = g_moreN = 0;

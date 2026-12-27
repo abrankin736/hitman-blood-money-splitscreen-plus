@@ -37,11 +37,8 @@ static u32 CamCopy(u8* buf, bool save) {
     if (!save) f = (f & ~0x1000000) | first;
     // perspective, field of view, near, far; the room it is in
     move(c + 0x3C, 0x18);
-    static int rooms = Ini("rooms", 1);
-    if (rooms) {
-        move(c + 0x15C, 4);
-        move(c + 0x180, 4);
-    }
+    move(c + 0x15C, 4);
+    move(c + 0x180, 4);
     return n;
 }
 
@@ -293,7 +290,6 @@ static void ScopeCopy(Player& p, bool save) {
 // What such a scope does not show is put far outside: no name, and an arrow at the edge for marks.
 static void Spot(int v, float f, float rt, float up, float w, float h, float& nx, float& ny) {
     // of two views only half of the picture is shown: measured on the whole, then on what is shown
-    static int on = Ini("scopetags", 1);
     Player& p = P[v];
     float half = tanf(Wider(p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f, v) / 2);
     const bool two = g_two && g_views == 2;
@@ -313,7 +309,7 @@ static void Spot(int v, float f, float rt, float up, float w, float h, float& nx
     nx = rt / f / half;
     ny = up / f / half * w / h;
     u8* c = ScopeCam();
-    if (!c || !on) return;
+    if (!c) return;
     bool live = v == g_camOf;
     if (!(live ? *(u32*)(c + 0x2C) & 0x20 : p.scopeOn)) return;
     float fov = *(float*)(live ? c + 0x40 : p.scope + 4), *port = (float*)(live ? c + 0x164 : p.scope + 0x18);
@@ -447,20 +443,14 @@ static int SwitchTo(int who) {  // returns whose turn it was
         // PC 0x9AFB24 and 28; g_SuperDuperInputVect behind it), and "is there one that is a pipe" is all his code asks (PC
         // 0x6251F0): as soon as one player climbed a pipe, all the others were put on it.
         static u32* const G = (u32*)0x9AFB24;
-        static int own = Ini("guides", 1);
-        if (own) {
-            memcpy(P[was].guide, G, 16);
-            memcpy(G, P[who].guide, 16);
-        }
+        memcpy(P[was].guide, G, 16);
+        memcpy(G, P[who].guide, 16);
         // Where the room he is in was last looked up is one place for all (guide: ZHitman3::UpdateClearance, vLastPosition; PC
         // 0x5F4420, 0x9AF8F8): looked up again after 50 units, so somebody who walked close to another player kept his old room,
         // and with it the wrong answer to "may he be here?".
         static float* const Z = (float*)0x9AF8F8;
-        static int zone = Ini("zoneat", 1);
-        if (zone) {
-            memcpy(P[was].zoneAt, Z, 12);
-            memcpy(Z, P[who].zoneAt, 12);
-        }
+        memcpy(P[was].zoneAt, Z, 12);
+        memcpy(Z, P[who].zoneAt, 12);
         // How fast he looks round while zoomed in (guide: g_fZoomInputScale, hm3camerascope.cpp; PC 0x801B20: 1, and 0.5 to 0.2
         // in a scope) and "was he on the net of paths a moment ago?" (guide: ZHitman3::SetGroupPos, static bInsidePathfinderInfo;
         // PC 0x800A2F, 1 = yes) are one value each for all: whoever used a scope slowed everybody down,
@@ -468,15 +458,10 @@ static int SwitchTo(int who) {  // returns whose turn it was
         // had been. zoomown=0, netown=0: as before.
         static float* const T = (float*)0x801B20;
         static u8* const N = (u8*)0x800A2F;
-        static int zoom = Ini("zoomown", 1), net = Ini("netown", 1);
-        if (zoom) {
-            P[was].zoomTurn = *T;
-            *T = P[who].zoomTurn > 0 ? P[who].zoomTurn : 1;
-        }
-        if (net) {
-            P[was].offNet = !*N;
-            *N = !P[who].offNet;
-        }
+        P[was].zoomTurn = *T;
+        *T = P[who].zoomTurn > 0 ? P[who].zoomTurn : 1;
+        P[was].offNet = !*N;
+        *N = !P[who].offNet;
     }
     g_player = who;
     Current() = { P[who].geom, P[who].ref };
@@ -544,9 +529,8 @@ static void __fastcall hCamUpdate(void* t, void* e) {
     // ZHM3CameraScope::UpdatePerturbation; PC 0x5E5070, only reader of these two). A controller is handed over as a mouse and
     // never got there. sway=0: as before.
     auto swing = [](int i) {
-        static int on = Ini("sway", 1);
         Pad& p = PadOf(i);
-        if (!on || !p.on) return;
+        if (!p.on) return;
         bool far_ = fabsf(p.rx) > 0.7f || fabsf(p.ry) > 0.7f;
         if (far_ || i > 1) *(float*)0x9AFB2C = *(float*)0x9AFB30 = far_ ? 100.0f : 0.0f;
     };

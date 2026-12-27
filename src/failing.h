@@ -95,8 +95,7 @@ static void __fastcall hFail(void* t, void* e, const char* why) {
         *(float*)((u8*)t + 0x30) = 0;
         return;
     }
-    static int waits = Ini("failwait", 1);
-    if (waits && g_n > 1 && g_mapOf && why && Readable(why, 1)) {
+    if (g_n > 1 && g_mapOf && why && Readable(why, 1)) {
         if (g_failWait.t) return;
         g_failWait = { t, g_frame, g_changes };
         strncpy_s(g_failWait.why, why, _TRUNCATE);

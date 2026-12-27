@@ -23,8 +23,7 @@ static void __fastcall hPlanes(u8* c, void* e, float fov, float nr, float fr, in
 }
 
 static void Planes(u8* c) {
-    static int on = Ini("viewplanes", 1);
-    if (on && oPlanes && g_planeW && c)
+    if (oPlanes && g_planeW && c)
         ((Planes_t)0x4E3830)(c, 0, *(float*)(c + 0x40), *(float*)(c + 0x4C), *(float*)(c + 0x50), g_planeW, g_planeH, g_planeP);
 }
 

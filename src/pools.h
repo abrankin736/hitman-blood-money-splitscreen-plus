@@ -152,7 +152,6 @@ static EventRam_t oEventRam;
 // +0x22: its size, just entered by the function itself
 static u8* __fastcall hEventRam(void* t, void* e, u32 size) {
     u8* p = oEventRam(t, e, size);
-    static int zero = Ini("eventzero", 1);
     unsigned short head = *(unsigned short*)(p + 0x22);
     if (g_copying) {
         g_eventsNew++;
@@ -160,10 +159,8 @@ static u8* __fastcall hEventRam(void* t, void* e, u32 size) {
         for (u32 k = 0; k + 4 <= size && !dirty; k += 4) dirty = (k == 0x20 ? *(unsigned short*)(p + k) : *(u32*)(p + k)) != 0;
         if (dirty) g_eventsDirty++;
     }
-    if (zero) {
-        memset(p, 0, (size + 3) & ~3);
-        *(unsigned short*)(p + 0x22) = head;
-    }
+    memset(p, 0, (size + 3) & ~3);
+    *(unsigned short*)(p + 0x22) = head;
     return p;
 }
 

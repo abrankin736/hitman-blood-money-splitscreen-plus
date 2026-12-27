@@ -49,12 +49,11 @@ static void BigSplit() {
 
 static void* __stdcall hBigTake(HANDLE heap, DWORD flags, SIZE_T n) {
     if (n < BIG_FROM) return HeapAlloc(heap, flags, n);
-    static int on = Ini("bigblock", 1);
     BigSplit();
     u32 most = LargestFree();
     void* p = 0;
     for (auto& b : g_big) {
-        if (p || !on || !b.at || n > b.size || InterlockedExchange(&b.used, 1)) continue;
+        if (p || !b.at || n > b.size || InterlockedExchange(&b.used, 1)) continue;
         p = VirtualAlloc(b.at, n, MEM_COMMIT, PAGE_READWRITE);
         if (!p) InterlockedExchange(&b.used, 0);
     }

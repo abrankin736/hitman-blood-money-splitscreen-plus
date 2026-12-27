@@ -181,7 +181,7 @@ static void Attachments(int who) {  // every frame: cheap unless a list names so
             u8* g = bs ? *(u8**)(bs + 0x60) : 0;
             if (log || mine)
                 Log("  %x %s '%s'%s -> %x", *id, g ? ClassName(g) : "-", g ? GeomName(g) : "-", mine ? " is player 1's" : "", to);
-            if (!mine || !Ini("attach", 1)) {
+            if (!mine || !1) {
                 i++;
                 continue;
             }

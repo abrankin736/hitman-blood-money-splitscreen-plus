@@ -94,9 +94,8 @@ typedef void(__fastcall* Run_t)(u8*, void*, u32*, u32);
 static Run_t oRun;
 
 static void __fastcall hRun(u8* t, void* e, u32* data, u32 index) {
-    static int on = Ini("bloodrun", 1);
     u32 n = data[0], first = data[1];
-    if (!on || n < 2 || n > 8 || index > 31) {
+    if (n < 2 || n > 8 || index > 31) {
         oRun(t, e, data, index);
         return;
     }
@@ -127,7 +126,6 @@ static void __fastcall hPoolFrame(u8* t, void* e) {
 // every fifth body. Now it ends at the fifth drop (4). trailend=0: as before.
 static void TrailEnd() {
     u8* c = (u8*)0x5DBE16;
-    if (!Ini("trailend", 1)) return;
     bool ok = c[0] == 0x83 && c[1] == 0xF8 && c[2] == 5;
     if (ok) {
         DWORD o;

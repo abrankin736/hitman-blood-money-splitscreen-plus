@@ -234,8 +234,8 @@ static void HudSeen(u8* o, int v) {
 // subtitle could end up outside the picture (report 77), and so would the display with another field of view. So they are worked
 // out again whenever the lens is another one. edges=0: as before.
 static void FreshEdges(u8* o, void* cam) {
-    static int on = Ini("edges", 1), said;
-    if (!on || !cam || o[0x10]) return;
+    static int said;
+    if (!cam || o[0x10]) return;
     static const float half[2] = { -0.5f, -0.5f };
     float e[3] = { 0, 0, 10 }, *h = (float*)(o + 0x8BC);
     ((void(__fastcall*)(void*, void*, float*, const float*))0x439D40)(cam, 0, e, half);
@@ -314,9 +314,8 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
             static int said;
             if (said++ < 12) Log("subtitles: %d wide, lines broken at %d, was %d", want, at, had);
         }
-    static int texts = Ini("boxtext", 1);
-    if (g_n > 1 && texts) BoxTexts(o, g_player);
-    if (g_n >= 1 && texts) KeyLabels(o, g_player >= 1 ? g_player : 1);
+    if (g_n > 1) BoxTexts(o, g_player);
+    if (g_n >= 1) KeyLabels(o, g_player >= 1 ? g_player : 1);
     auto zoom = [&] {
         g_edgeY = stack ? 0.5f : 1;
         if (!grid && !stack) return;

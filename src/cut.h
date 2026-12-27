@@ -140,9 +140,8 @@ static void FilmCheck() {
 }
 
 static void CutFrame() {
-    static int on = Ini("cutdown", 1);
     if (int subs = Ini("subs", 0)) *(u8*)0x8ABA9C = subs == 1;
-    if (!on || g_n < 2 || Paused()) return;
+    if (g_n < 2 || Paused()) return;
     TalkCheck();
     FilmCheck();
 }
@@ -162,8 +161,7 @@ static void __fastcall hSub(void* t, void* e, const char* s, float time) {
 
 // while the picture of player v gets its display
 SubsKeep::SubsKeep(u8* osd, int v) : o(0) {
-    static int on = Ini("subown", 1);
-    if (on && v && g_subOf && g_subOf != v && osd[0x13]) o = osd, was = osd[0x13], osd[0x13] = 0;
+    if (v && g_subOf && g_subOf != v && osd[0x13]) o = osd, was = osd[0x13], osd[0x13] = 0;
 }
 
 // The map and the end of a conversation wipe the subtitle (guide: CIngameMap::OnWindowOpen, DeactivateCurrentCameraMode): with

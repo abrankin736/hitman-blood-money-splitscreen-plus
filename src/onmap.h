@@ -76,8 +76,7 @@ static void MapPeople(u8* map) {
 // 0x663F36; esi+ebx+0x14 = kind, +0x18 = whose). It is that dark because the picture is drawn brighter than its colour: ours is
 // brought to the same strength. mapicons=0: all green.
 static u32 __cdecl IconColour(u32 kind, u32 ref, u32 usual) {
-    static int on = Ini("mapicons", 1);
-    if (!on || kind != 10 || g_n < 2) return usual;
+    if (kind != 10 || g_n < 2) return usual;
     for (int i = 1; i <= g_n; i++)
         if (P[i].ref == ref) {
             D3DCOLOR c = ColourOf(i);
@@ -140,8 +139,7 @@ static float NameUp(u8* t, u32 at) {
 }
 
 static void __fastcall TextAnim(u8* t, void* e, u32 how, float* size, float* up, u32* colour) {
-    static int may = Ini("mapstack", 1);
-    const bool on = may && Opt(O_APART);
+    const bool on = Opt(O_APART);
     const u32 at = g_mapText;
     ((TextAnim_t)0x662C30)(t, 0, how, size, up, colour);
     if (on && g_n > 1) *up += NameUp(t, at);

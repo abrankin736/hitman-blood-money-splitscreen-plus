@@ -3,8 +3,7 @@ typedef u32(__fastcall* BodyFlags_t)(u8*, void*, u8*);
 static BodyFlags_t oBodyFlags;
 
 static u32 __fastcall hBodyFlags(u8* t, void* e, u8* body) {  // what a person notices about a body that he sees
-    static int on = Ini("everybody", 1);
-    if (!on || g_n < 2 || !body) return oBodyFlags(t, e, body);
+    if (g_n < 2 || !body) return oBodyFlags(t, e, body);
     int k = BesideBody(body);
     u32 r;
     Guard* g = GuardOf(t);
@@ -38,8 +37,7 @@ static Command_t oGate00;
 static int __fastcall hGate00(u8* t, void* e, u32 msg, void* data) {
     int by = max(1, IndexOf(Current().ptr)), r = oGate00(t, e, msg, data);
     u8* own = *(u8**)(t + 0x690);
-    static int on = Ini("everybody", 1);
-    if (on && g_n > 1 && own && Readable(own, 10) && (unsigned short)msg == *(unsigned short*)(own + 8)) {
+    if (g_n > 1 && own && Readable(own, 10) && (unsigned short)msg == *(unsigned short*)(own + 8)) {
         float a[3];
         WorldPos(P[by].geom, a);
         Log("training: the scene at the gate is over, player %d stands at %.0f %.0f %.0f, the others follow", by, a[0], a[1],
@@ -56,11 +54,10 @@ typedef void(__cdecl* CarHit_t)(u32);
 static CarHit_t oCarHit;
 
 static void __cdecl hCarHit(u32 car) {
-    static int on = Ini("everybody", 1);
     u8* c = GeomOf(car);
     int k = 0;
     float a[3], b[3], least = 1e9f;
-    if (on && c && g_n > 1) {
+    if (c && g_n > 1) {
         WorldPos(c, a);
         for (int i = 1; i <= g_n; i++) {
             if (Gone(i)) continue;

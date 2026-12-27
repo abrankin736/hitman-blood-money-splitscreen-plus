@@ -151,7 +151,7 @@ static bool HookInput() {
         }
     }
     static const u8 rng[] = { 0x83, 0xEC, 0x08, 0x8B, 0x44, 0x24, 0x0C };
-    if (Ini("near", 1) && !Detour(0x52BDA0, rng, 7, hRange, (void**)&oRange)) Log("range check differs");
+    if (1 && !Detour(0x52BDA0, rng, 7, hRange, (void**)&oRange)) Log("range check differs");
     void** mask = (void**)0x78D610;
     if ((u32)*mask == 0x5E2F20)
         oMaskUpdate = (MaskUpdate_t)PatchSlot(mask, hMaskUpdate);

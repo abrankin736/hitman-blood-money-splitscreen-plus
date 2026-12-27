@@ -45,10 +45,7 @@ static void ZonesForget() {
     SleepForget();
 }
 
-static bool ZonesOn() {
-    static int on = Ini("zones", 1);
-    return on && g_n > 1;
-}
+static bool ZonesOn() { return g_n > 1; }
 
 static const char* ZoneName(u8* t) {
     u8* g = *(u8**)(t + 0x24);
@@ -140,8 +137,7 @@ static void __fastcall hInside(u8* t, void* e) {
         return;
     }
     // a dead player's body does not keep a place occupied
-    static int dead = Ini("deadzone", 1);
-    auto here = [&](int i) { return !(dead && Gone(i)) && ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom); };
+    auto here = [&](int i) { return !(Gone(i)) && ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom); };
     int in = 0;
     for (int i = 1; i <= g_n && !in; i++)
         if (here(i)) in = i;
@@ -159,7 +155,7 @@ static void __fastcall hInside(u8* t, void* e) {
         }
     if (in)
         z->who = in;
-    else if (dead)
+    else
         z->who = Living(z->who);
     if (!was) g_zoneOf = in;
     g_trigNow = t;
@@ -200,8 +196,6 @@ static const char* ScriptName(void* ev, u32** var);
 
 static void ZoneTold(void* script) {
     if (!g_trigNow || !g_trigIn || !ZonesOn()) return;
-    static int on = Ini("zoneagain", 1);
-    if (!on) return;
     Zone* z = ZoneOf(g_trigNow);
     if (!z || z->again) return;
     u32* v;
@@ -238,8 +232,7 @@ static void FirePlace() {
 
 // player i was ordered to die: who stands in the fire? (one bit each; 0: this is not about the fire)
 static int InFire(int i) {
-    static int on = Ini("firewho", 1);
-    if (!on || !g_firePlace || g_fireOf != g_changes || !g_asking || !FireMarks(g_askScript)) return 0;
+    if (!g_firePlace || g_fireOf != g_changes || !g_asking || !FireMarks(g_askScript)) return 0;
     int all = 0;
     for (int k = 1; k <= g_n; k++)
         if (!Gone(k) && ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(g_firePlace, 0, P[k].geom)) all |= 1 << k;
@@ -271,8 +264,7 @@ static u8* __cdecl DistRef(u32 ref) {
 }
 
 static void __fastcall hDist(u8* t, void* e) {
-    static int on = Ini("distances", 1);
-    Zone* z = on && ZonesOn() ? ZoneOf(t) : 0;
+    Zone* z = ZonesOn() ? ZoneOf(t) : 0;
     int was = *(int*)(t + 0x54);
     if (z) g_dist = t;
     oDist(t, e);

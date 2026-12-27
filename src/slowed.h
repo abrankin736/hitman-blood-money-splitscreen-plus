@@ -14,7 +14,7 @@ static struct Slowed {
     u8* group;
 } g_slowed[32];
 
-static int g_slowKeep, g_slowLog;
+static int g_slowLog;
 typedef void*(__fastcall* SlowEnd_t)(u8*, void*, u32);
 static SlowEnd_t oSlowGone;
 static Void1_t oSlowInit, oSlowUpdate, oSlowOff;
@@ -44,7 +44,7 @@ static void SlowSay(const char* what, u8* it, u8* g) {
 }
 
 static void SlowHold(u8* it, u8* g) {
-    if (g_slowKeep && g)
+    if (g)
         if (Slowed* o = SlowOther(it, g, true)) ((void(__fastcall*)(void*, void*, void*))0x5A52D0)(g, 0, o->it + 0x18);
 }
 
@@ -53,7 +53,7 @@ static void __fastcall hSlowInit(void* t, void* e) {
     Slowed* o = g ? SlowOther(it, g, false) : 0;
     oSlowInit(t, e);
     if (!g) return;
-    if (o && g_slowKeep) memcpy(it + 0x24, o->it + 0x24, 12);
+    if (o) memcpy(it + 0x24, o->it + 0x24, 12);
     Slowed* place = 0;
     for (auto& s : g_slowed)
         if (s.it == it) {
@@ -102,7 +102,6 @@ static void SlowedHook() {
         Log("slowed sound: code differs");
         return;
     }
-    g_slowKeep = Ini("soundkeep", 1);
     g_slowLog = Ini("soundlog", 0);
     oSlowGone = (SlowEnd_t)PatchSlot(v, hSlowGone);
     oSlowInit = (Void1_t)PatchSlot(v + 2, hSlowInit);

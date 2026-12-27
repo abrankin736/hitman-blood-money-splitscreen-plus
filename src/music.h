@@ -36,14 +36,14 @@ static void SoundClock(u8* c) {
 }
 
 static void MusicAgain(u8* c) {
-    static int on = Ini("alarmloop", 1), left = Ini("musicleft", 0);
+    static int left = Ini("musicleft", 0);
     static int piece;
     if (left && *(int*)(c + 0x170) == 1) {
         u8* s = MusicSound(c);
         if (s && *(float*)(s + 0xD8) > left) *(float*)(s + 0xD8) = (float)left;
     }
-    if (!on || g_n < 2 || *(int*)(c + 0x198) != 1 || *(int*)(c + 0x170) || c[0x1A4] || c[0x215] || c[0x1C44] ||
-        *(int*)(c + 0x1B8) < 1 || *(int*)(c + 0x1C4) < *(int*)(c + 0x1B8) || *(float*)(GameData() + 0x6A04) <= 90)
+    if (g_n < 2 || *(int*)(c + 0x198) != 1 || *(int*)(c + 0x170) || c[0x1A4] || c[0x215] || c[0x1C44] || *(int*)(c + 0x1B8) < 1 ||
+        *(int*)(c + 0x1C4) < *(int*)(c + 0x1B8) || *(float*)(GameData() + 0x6A04) <= 90)
         return;
     *(int*)(c + 0x1C4) = 0;
     if (piece++ < 100) Log("music: the alarm goes on, the alarm list starts again");
@@ -64,10 +64,10 @@ static u32 MusicRoom(u8* geom) {
 }
 
 static u8* MusicFollows(u8* c) {  // whose room counts; 0: leave it
-    static int on = Ini("musicall", 1), said;
+    static int said;
     static u32 at[MAXP + 1];
     static u8* of[MAXP + 1];
-    if (!on || g_n < 2 || *(u8**)(c + 0x184) != P[1].geom) {
+    if (g_n < 2 || *(u8**)(c + 0x184) != P[1].geom) {
         g_musicOf = 1;
         memset(of, 0, sizeof of);
         return 0;

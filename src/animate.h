@@ -118,16 +118,8 @@ static void __fastcall hAnimate(void* t, void* e, u32* list) {
         }
 }
 
-static bool KeepLight() {
-    static int on = Ini("keeplight", 1);
-    return on != 0;
-}
-
 // marks of a drawing record that are not put back before the next view
-static unsigned short Stay() {
-    static int holes = Ini("keepholes", 1);
-    return (KeepLight() ? 0x30 : 0) | (holes && !(g_abOld & 4) ? 0x400 : 0);
-}
+static unsigned short Stay() { return 0x30 | (g_abOld & 4 ? 0 : 0x400); }
 
 static int MinViews() {
     static int n = Ini("views", 0);

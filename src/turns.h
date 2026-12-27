@@ -21,9 +21,8 @@ static double g_perMs;
 static int g_fed;
 
 static void TurnFeed() {  // tail=0: as the original
-    static int on = Ini("tail", 1);
     u8* q = *(u8**)0x8BD12C;
-    if (!on || g_n < 2 || !q) return;
+    if (g_n < 2 || !q) return;
     int busy = 0;
     for (int p = 0; p < 16; p++)
         if (((u32*)q)[p] && ++busy > 9) {

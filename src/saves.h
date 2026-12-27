@@ -124,10 +124,9 @@ template<class F> static void EachItem(F f) {
 static short g_missionId[65536];
 
 static void MissionItems() {
-    static int on = Ini("missionitems", 1);
     memset(g_missionId, -1, sizeof g_missionId);
     Table* g = Geoms();
-    if (!on || !g || g->step != 112) return;
+    if (!g || g->step != 112) return;
     int n = 0;
     const u32 one = *(u32*)(GameData() + 0xA44); /* P[1].ref is not filled in yet */
     for (u32 k = 0; k < g->n && k < 65536; k++) {

@@ -85,8 +85,7 @@ static int SizeOf(bool hud) { return OptNum(hud ? O_HUDSCALE : O_UISCALE); }
 // stayed small in its old place.
 // Now the rectangle grows with it, round the middle of the screen like everything else in the menus. previews=0: as before.
 static void __fastcall hPreview(void* t, void* e, const float* at, const float* size) {
-    static int on = Ini("previews", 1);
-    float k = on ? UiScale() : 1, a[2] = { at[0], at[1] }, z[2] = { size[0], size[1] };
+    float k = UiScale(), a[2] = { at[0], at[1] }, z[2] = { size[0], size[1] };
     int* s = (int*)(*(u8**)0x81F820 + 0x84);
     if (k > 1)
         for (int i = 0; i < 2; i++) {

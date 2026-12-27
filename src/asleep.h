@@ -49,10 +49,7 @@ static u8* TriggerOf(u32 ref) {
     return 0;
 }
 
-static bool SleepOn() {
-    static int on = Ini("sleepers", 1);
-    return on && g_n > 1;
-}
+static bool SleepOn() { return g_n > 1; }
 
 static void SleepForget() {
     memset(g_sleep, 0, sizeof g_sleep);
@@ -112,9 +109,8 @@ static void __cdecl hBoxEvent(u32 ref, u32 msg, void* data) {
                 g_trigNow ? g_trigIn ? ", somebody came into " : ", the last one left " : "",
                 g_trigNow ? ZoneName(g_trigNow) : "");
     }
-    static int any = Ini("sleepers", 1);
     if (msg == MSG_WAKE) g_woken = ref;
-    if (!g || !any || (msg != MSG_SLEEP && msg != MSG_WAKE)) {
+    if (!g || (msg != MSG_SLEEP && msg != MSG_WAKE)) {
         oBoxEvent(ref, msg, data);
         return;
     }

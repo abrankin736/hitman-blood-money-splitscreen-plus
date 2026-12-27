@@ -86,10 +86,9 @@ typedef void(__fastcall* FightOut_t)(u8*, void*, u32);
 static FightOut_t oFightOut;
 
 static void __fastcall hFightOut(u8* t, void* e, u32 guard) {
-    static int on = Ini("fightlist", 1);
     int n = *(int*)(t + 0x4E8), at = -1;
     u32 last[6];
-    if (on && g_n > 1 && n > 1 && n <= 50) {
+    if (g_n > 1 && n > 1 && n <= 50) {
         memcpy(last, t + 0x38 + (n - 1) * 0x18, 0x18);
         for (int k = 0; k < n && at < 0; k++)
             if (*(u32*)(t + 0x38 + k * 0x18) == guard) at = k;
@@ -226,8 +225,8 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
     // colleague fought another player. hearfight=0: as before.
     if (msg == 0x91F && g_memory && !g_atGate && !g_zoneOf && !g_inTurn && data && Readable(data, 40) &&
         (data[0] == 19 || data[0] == 25) && data[5] && !ByRef(data[5])) {
-        static int on = Ini("hearfight", 1), told;
-        int k = on ? FightTarget(data[5]) : 0;
+        static int told;
+        int k = FightTarget(data[5]);
         if (k && k != g->who && !Gone(k) && !(g->grudge && (g->sees >> g->who & 1)) && !Angry(g) && !g->talks) {
             if (told++ < 100) Log("guard %p hears a colleague fight player %d (dealt with player %d)", t, k, g->who);
             Turn2(g, k, sender);
@@ -242,14 +241,12 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
     // waits: the gate asks again (mark 0x10 off). gateturn=0: the old fault back.
     if (g_atGate && g_searchOf && g_searchOf <= g_n && g_searchOf != g_atGate && g_searchBy == t && Searching(t) &&
         !Gone(g_searchOf)) {
-        static int on = Ini("gateturn", 1), told;
+        static int told;
         if (told++ < 60)
             Log("gate: guard %p is searching player %d, order %lx because of player %d %s", t, g_searchOf, msg, g_atGate,
-                on ? "waits" : "goes through");
-        if (on) {
-            if (msg != 0x84E && g_gateBox) g_gateBox[0x1D8] &= ~0x10;
-            return 0;
-        }
+                "waits");
+        if (msg != 0x84E && g_gateBox) g_gateBox[0x1D8] &= ~0x10;
+        return 0;
     }
     if (g_atGate && msg == 0x846) {
         g_searchOf = g_atGate;

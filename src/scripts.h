@@ -111,9 +111,9 @@ static About* g_askMid;
 static int g_askTo;
 
 static int AskWho(int has) {
-    static int on = Ini("hasit", 1), said;
+    static int said;
     Guard* g = g_asking;
-    if (!on || !g || !g_nNames47 || !has || has > g_n || g_askTo || Gone(has)) return 0;
+    if (!g || !g_nNames47 || !has || has > g_n || g_askTo || Gone(has)) return 0;
     if (ByRef(*g_names47[0]) == has || g->who == has) return 0;
     if (g->talks || Angry(g) || (g->grudge && (g->sees >> g->who & 1))) return 0;
     if (said++ < 100) Log("guard %p looks for his thing: player %d has it, not player %d", g->geom, has, g->who);
@@ -334,8 +334,7 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
     // the carpenter in M03, the captain and the guard with the key in M08, the tourist in M12): if he sees "Hitman" he goes for
     // him. That was the player he dealt with, who may have been standing beside it innocently. Off: thief=0.
     if (person && (msg & 0xFFFF) == 0x823 && data && Readable(data, 8) && !((u32*)data)[1]) {
-        static int on = Ini("thief", 1);
-        int i = on ? IndexOf(Current().ptr) : 0;
+        int i = IndexOf(Current().ptr);
         Guard* g = i ? GuardOf(man) : 0;
         if (g && g->who != i) {
             bool sees = g->sees >> i & 1, busy = Angry(g) || (g->grudge && (g->sees >> g->who & 1));

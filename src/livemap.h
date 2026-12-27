@@ -11,10 +11,7 @@ bool g_liveView;  // 0 no, 1 asked for, 2 there; its picture is being drawn
 
 static bool g_liveShut;  // it is put away, and player 1 does not read a map himself
 
-static bool LiveMute() {
-    static int on = Ini("livemute", 1);
-    return on != 0;
-}
+static bool LiveMute() { return true; }
 
 static bool LiveAsked() { return g_live == 1 && LiveMute(); }
 

@@ -152,8 +152,7 @@ static void __fastcall hUpdate(void* t, void* e) {
         if (one > 1) SwitchTo(one);
         return;
     }
-    static int own = Ini("owncam", 1);
-    if (own && !P[i].own) StartCam(i);
+    if (!P[i].own) StartCam(i);
     int was = SwitchTo(i);
     MarksFor(i);
     g_inTurn = true;

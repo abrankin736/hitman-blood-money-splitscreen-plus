@@ -5,7 +5,7 @@
 // away it is. So it is checked here once more, for the 47 who is being asked (+0x38):
 //  it has to be his turn, and a place he did not go to himself does not count. A balcony is only ever entered through its own
 //      WantControl, after which he is in state 23 until the jump is over. climbnet=0: off.
-static int g_climbNet;
+
 static u32* const GUIDE = (u32*)0x9AFB24;
 
 static bool FarGuide(u8* g, int i) {
@@ -26,7 +26,7 @@ static Want_t oWant[9];
 
 template<int K> static bool __fastcall hWant(u8* t, void* e, float* m, float* p, float* speed) {
     int i = g_n > 1 ? IndexOf(*(u8**)(t + 0x38)) : 0;
-    if (!i || !g_climbNet) return oWant[K](t, e, m, p, speed);
+    if (!i) return oWant[K](t, e, m, p, speed);
     int was = 0;
     if (i != g_player) {
         static int said;
@@ -93,7 +93,6 @@ static void LeapFrame() {
 }
 
 static void ClimbHook() {
-    g_climbNet = Ini("climbnet", 1);
 
     struct {
         u32 table, want;

@@ -264,8 +264,7 @@ static ShowMap_t oShowMap;
 
 static void __fastcall hShowMap(void* t, void* e, u32 show) {
     if ((show & 255) && FilmAll()) return;
-    static int several = Ini("maps", 1);
-    if (several && g_n > 1 && g_mapOf) {
+    if (g_n > 1 && g_mapOf) {
         if (show & 255) {
             MapJoin(g_player);
             return;

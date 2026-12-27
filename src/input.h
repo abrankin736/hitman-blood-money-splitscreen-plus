@@ -107,8 +107,7 @@ static bool InvKey(const char*, bool);
 // legend and the list of maps, and with either open the floor cannot be changed. (Players: "seemingly being moved by another
 // player", "couldn't change floor".) So these are only read from the owner's pad.
 static bool AnyPadsMap(const char* n) {
-    static int on = Ini("mappad", 1);
-    return on && (!strncmp(n, "MapCamera", 9) || !strcmp(n, "MapLegend") || !strcmp(n, "MapSelect"));
+    return (!strncmp(n, "MapCamera", 9) || !strcmp(n, "MapLegend") || !strcmp(n, "MapSelect"));
 }
 
 // Walking in first person (read at 0x62C41F and 0x62C42B; third person has a place of its own). The PC's step only knows "to the
@@ -234,8 +233,6 @@ static bool __fastcall hButton(void* h, void* e) {
     bool common = !strcmp(n, "IngameMenu") || !strcmp(n, "Briefing");
     if (g_player != 1 && common) return false;
     if (!common && g_n > 1 && g_frame - g_lastUpd <= 3 && Gone(g_player) && OthersLive(g_player)) return false;
-    static int several = Ini("maps", 1);
-    if (!strcmp(n, "Map") && g_mapOf && !HasMap(g_player) && !several) return false;
     if (g_mapMany && !strcmp(n, "MapSelect")) return false;
     bool v = g_player == 1 && g_bot < 2 && !AnyPadsMap(n) ? oButton(h, e) : false;
     if (g_player == 1 && !g_invOpen &&
