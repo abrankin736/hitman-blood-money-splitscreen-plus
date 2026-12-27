@@ -68,8 +68,8 @@ static int g_kitCount[2];
 static u8* g_kitHead;
 
 // GiveDefaultWeapons, the first thing in there: now the list of the profile is complete
-static void PacksLoad(), PackOnes(u8* h), PackInto(u8* h, int i);  // packs.h
-static bool PackWants(int i);
+static void PacksLoad(), PacksHook(), PackOnes(u8* h), PackInto(u8* h, int i), PackGear(u8* h, int i);  // packs.h
+static bool PackWants(int i), PackShared();
 static void __fastcall hDefaults(void* t, void* e);  // menu.h: the game's 0x69D3D0
 
 static void __fastcall hKitList(u8* gd, void* e) {
@@ -105,13 +105,18 @@ static void __fastcall hKitList(u8* gd, void* e) {
         g_armsOn = !g_kitOn && Opt(O_OWNLOAD);
         if (g_armsOn) PacksLoad(), PackOnes(h);
     }
-    if (!g_kitOn && !PackWants(i)) return;
+    const bool gear = g_armsOn && PackShared();
+    if (!g_kitOn && !PackWants(i) && !gear) return;
     int &in = *(int*)(h + 0x2C), &n = *(int*)(h + 0x30);
     if (n < 0 || n > 62) return;
     memcpy(g_kitList, h + 0xDE0, sizeof g_kitList);
     g_kitCount[0] = in, g_kitCount[1] = n;
     g_kitHead = h;
-    if (!g_kitOn) return PackInto(h, i);
+    if (!g_kitOn) {
+        if (PackWants(i)) PackInto(h, i);
+        if (gear) PackGear(h, i);
+        return;
+    }
     for (int want : { g_kit[i].gun, g_kit[i].small_ }) {
         int k = 0;
         while (k < n && *(int*)(h + 0xDE0 + k * 0x20) != want) k++;
@@ -187,5 +192,6 @@ static void KitHook() {
     static const u8 equip[] = { 0x6A, 0xFF, 0x68, 0x2B, 0x4D, 0x73, 0 };
     bool ok = PatchCall(0x5FEA7A, 0x69D3D0, (void*)hKitList) && Detour(0x5FEA50, equip, 7, (void*)hEquip, (void**)&oEquip);
     for (u32 at : { 0x6AE307, 0x6AE3BD, 0x656A3B }) ok &= PatchCall(at, 0x6B08F0, (void*)hKitBring);
+    PacksHook();
     Log("random loadout: %s", ok ? "ready" : "code differs");
 }

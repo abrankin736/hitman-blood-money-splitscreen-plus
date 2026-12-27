@@ -95,6 +95,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Slow motion when down | off | as in the game with one player; it slows everybody down |
 | All players needed at exit | off | nobody can leave until all are within 10 m of whoever presses "Escape" |
 | Friendly fire | on | off: the others' shots and explosions do nothing to a player; his own bomb still does |
+| Own loadout for each player | off | before a mission everybody chooses weapons, upgrades and equipment, all at once, see [Loadout](#loadout) |
 | One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split up | on | guards who fight spread over the players |
 
@@ -195,11 +196,12 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Option | At first | What it does |
 |---|---|---|
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
-| Skip cutscenes | off | |
+| Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin |
 | Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
 | Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
 | All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
+| Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
 
 **Bug fixes** (faults of the original game)
 
@@ -276,6 +278,28 @@ Nothing is written into your profile.
 
 All rules in detail: [docs/CONTRACTS.md](docs/CONTRACTS.md).
 
+## Loadout
+
+![Four players choosing weapons and upgrades](docs/pictures/loadout.jpg)
+
+With Options > Split screen > Team rules > "Own loadout for each player" the page for weapons has a column for each player, and everybody chooses at the same time with their own controller. It takes effect with the next mission's briefing.
+
+- Each player takes up to one pistol, one submachine gun and one large weapon, as in the original. Large weapons that cannot be hidden wait in the ICA crate.
+- The upgrades open in the player's own column, with what they do under the list. Money and everything bought are shared: an upgrade is paid for once, and then each player decides whether to fit it.
+- Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home.
+- A weapon keeps the upgrades of whoever brought it, also when somebody else picks it up.
+- The choices are remembered. A player without a controller takes the same as last time; player 1 can step into that column.
+- The mission begins when everybody is ready, or when player 1 holds Start.
+
+| | Controller | Player 1's keyboard and mouse |
+|---|---|---|
+| Choose a field, a weapon | stick or D-pad | arrow keys, click |
+| Upgrades, fit, buy (twice) | A | Enter, click |
+| Back | B | Esc |
+| Ready | Start or Y | Space |
+| Begin at once | player 1 holds Start | hold Space, or click "Start mission" |
+| Column of a player without a controller | player 1: LB or RB | Tab, click |
+
 ## Your own music
 
 The mod can play music files of yours in the missions and in the menu, shuffled, beside the game's own music or instead of it. No music comes with it.
@@ -288,7 +312,7 @@ The mod can play music files of yours in the missions and in the menu, shuffled,
 | `calm` | in the mission, as long as nobody is after you |
 | `alarm` | when they are. Afterwards the calm track goes on where it stopped |
 | `event` | for short pieces at special moments |
-| `menu` | in the main menu |
+| `menu` | in the main menu, the briefing, the loadout and on the results. With "Mixed" chance decides there too between the game's sound and yours. The voice of the briefing stays, and yours is quiet while it speaks |
 
 - An empty folder means: the game's music there, also with "Mine only".
 - Every track plays once before one comes again. "Mixed" never picks the same side more than twice in a row.

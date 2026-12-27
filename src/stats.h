@@ -181,7 +181,7 @@ typedef void(__fastcall* PageOpen_t)(u8*, void*, void*, u32, void*, u32);
 static PageOpen_t oPageOpen;
 static u8 *g_pageNow, *g_pageLast, *g_statPage, *g_perfPage, *g_moneyPage;  // the last three: the pages of results
 static char g_money[6][32];  // the sums on the third (results.h)
-static void FailPage(u8* t);
+static void FailPage(u8* t), LoadPageOpens(u8* t);
 
 static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d) {
     FailPage(t);
@@ -189,6 +189,7 @@ static void __fastcall hPageOpen(u8* t, void* e, void* a, u32 b, void* c, u32 d)
     g_pageNow = g_pageLast = t;
     oPageOpen(t, e, a, b, c, d);
     g_pageNow = was;
+    LoadPageOpens(t);
 }
 
 static bool PageUp(u8* p) { return p && Readable(p, 0x90) && (*(u32*)p == 0x780A84 || *(u32*)p == 0x7A79C4) && p[0x8C]; }

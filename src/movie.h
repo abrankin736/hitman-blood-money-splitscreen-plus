@@ -43,6 +43,7 @@ static void __fastcall hMovieShow(u8* t, void* e) {
     static int fix = Ini("moviefix", 1);
     DWORD now = GetTickCount();
     bool& lost = *(bool*)0x909F04;
+    if (!t[0x1B0]) return oMovieShow(t, e);  // nothing was opened
     if (g_movie.of != t || now - g_movie.said > 5000) {
         g_movie = { t, 0, 0, now, now, 0 };
         MovieSays("begins");
@@ -72,7 +73,26 @@ static void __fastcall hMovieShow(u8* t, void* e) {
     if (now - g_movie.said > 2000) g_movie.said = now, MovieSays("plays");
 }
 
+// "Skip cutscenes": a film is not even begun (owner, 27 December: "any way to skip them entirely?"). Until then the button that
+// ends it was pressed as soon as it ran, so the first pictures were seen. A film whose file is missing counts as over at once
+// (0x599DE0: mark +0x1B2), and whatever comes after it comes as always: the next level, the message at its end. So nothing is
+// opened, whatever the file.
+typedef void(__fastcall* MovieOpen_t)(u8*, void*);
+static MovieOpen_t oMovieOpen;
+
+static void __fastcall hMovieOpen(u8* t, void* e) {
+    if (!OptNum(O_FILMS)) return oMovieOpen(t, e);
+    *(u8**)0x9ABB40 = t;  // as the original notes it down before it looks for the file
+    t[0x1B2] = 1;
+    Log("film: '%.100s' is left out", (const char*)t + 0xAC);
+}
+
 static void MovieHook() {
+    void** open = (void**)(0x7847AC + 4 * 4);
+    if ((u32)*open == 0x599DE0)
+        oMovieOpen = (MovieOpen_t)PatchSlot(open, hMovieOpen);
+    else
+        Log("film: the program looks different, films are ended after they begin");
     if (g_shotMs) oFilmPresent = (FilmPresent_t)PatchSlot((void**)(0x7628EC + 0x50), hFilmPresent);
     void** s = (void**)(0x7847AC + 7 * 4);
     if ((u32)*s == 0x599F80)

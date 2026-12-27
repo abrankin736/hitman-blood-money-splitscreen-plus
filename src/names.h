@@ -114,7 +114,7 @@ static void NameStart(int i) {
 
 static void SuitFrame(), SuitAsk(int W, int H), SwapFrame(), SwapAsk(int W, int H), BtnFrame(), BtnShown(), BtnAsk(int W, int H);
 static bool g_btnNew;
-static void OwnFrame(), OwnText(int W, int H);
+static void OwnFrame(), OwnText(int W, int H), LoadFrame(), LoadText(int W, int H);
 static bool OwnAgain();
 static void NameShown(int i);
 
@@ -143,6 +143,10 @@ static void NameFrame() {
     if (!g_naming && !OwnAgain()) return;
     if (g_naming == -5) {
         OwnFrame();
+        return;
+    }
+    if (g_naming == -6) {
+        LoadFrame();
         return;
     }
     if (g_naming == -2) {
@@ -263,6 +267,10 @@ static void NameText(int W, int H) {
         return;
     }
     if (!g_naming || g_nameEnds) return;
+    if (g_naming == -6) {
+        LoadText(W, H);
+        return;
+    }
     if (g_naming == -2) {
         BtnAsk(W, H);
         return;

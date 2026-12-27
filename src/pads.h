@@ -385,7 +385,9 @@ static void ReadPad(Pad& p, int player) {
         if (g_bot == 10) b = ErrandPad(player);
         if (g_bot == 11) {
             static int of = Ini("keysof", 1);  // whose controller presses the keys (player 1 may be dead)
-            b = (player == of ? KeyList() : 0) | ErrandPad(player);
+            static u32 keys;
+            if (player == 1) keys = KeyList();  // asked first in every frame
+            b = (player == (g_keyOf > 1 ? g_keyOf : of) ? keys : 0) | ErrandPad(player);
         }
         if (g_bot == 11 && (g_keysDone || Ini("playon", 0) == 2)) FightPad(p, player, b), PlayPad(p, player, b);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the

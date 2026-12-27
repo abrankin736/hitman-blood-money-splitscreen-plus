@@ -222,6 +222,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     bool mine = AutoSaveMenu(s);
     mine |= BriefMenu(s);
     mine |= LoadoutMenu(s);
+    mine |= LoadPageMenu(s);
     mine |= ResultsMenu(s);
     if (mine) return oParse(t, e, s.data(), (int)s.size(), last);
     size_t at = s.find("<Window Name=\"OptionMenu\""), end = at == s.npos ? at : s.find("</Window>", at),
@@ -313,6 +314,7 @@ static void MenuHooks() {
         if (!Detour(0x562550, row, 9, hOptRow, (void**)&oOptRow)) Log("menu: rows are written in another way");
     }
     LettersHook();
+    LoadPageHook();
     void** v = (void**)0x7A67F4;
     if ((u32)v[0] != 0x694C40 || (u32)v[1] != 0x6954A0) {
         Log("menu: the options look different, no page of our own");
@@ -369,6 +371,7 @@ static void ExtraGone(int k) {
     }
     if (k == X_PANEL) {
         if (g_naming == ASKPADS && !g_nameEnds) SwapEnd();
+        if (g_naming == LOADOUT) LoadLeave(true);  // the choices stay, the mission starts
         if (g_ownUp) g_ownClose = 6;
         g_naming = 0;
         g_nameEnds = g_ownUp = false;

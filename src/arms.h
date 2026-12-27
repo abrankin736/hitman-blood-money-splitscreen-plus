@@ -215,6 +215,8 @@ static void ArmsBack(int slot) {
     Log("load: own weapons: %d of %d kinds are back", g_armN, k.arms);
 }
 
+static void GearSay();  // packs.h
+
 static void ArmsSay() {  // test step "arms": what every player's weapons can do in his turn
     for (int i = 1; i <= g_n; i++) {
         int was = SwitchTo(i);
@@ -234,6 +236,7 @@ static void ArmsSay() {  // test step "arms": what every player's weapons can do
         }
         SwitchTo(was);
     }
+    GearSay();
 }
 
 static void ArmsHook() {

@@ -143,7 +143,15 @@ static float BriefScale() {
 
 // One size for all the pages for weapons: the turning weapon is given its place once, when its page opens (run bw2). Nothing
 // else is shown in these levels ("M01_premission").
-static bool LoadoutOn() { return g_brief.on && !g_mission && strstr(g_scene, "premission"); }
+// (its name is written "M01_Premission" as well)
+static bool PreMission() {
+    char s[80];
+    strcpy_s(s, g_scene);
+    _strlwr_s(s);
+    return strstr(s, "premission") != 0;
+}
+
+static bool LoadoutOn() { return g_brief.on && !g_mission && PreMission(); }
 
 static float LoadoutScale() {
     int w, h;
@@ -542,6 +550,8 @@ static bool BriefMenu(std::string& s) {
         { "Width=\"", "\"", 270, 2 * list * 5 / 6 },  // the letters are set wider than the game reckons, by a sixth (BreakAt)
         { "X=\"", "\" Y=\"410\"", 465, list },
         { "X=\"", "\" Y=\"390\"", 465, list },
+        // "Select weapons" begins behind the little divider; a large sum of money ran into it (owner, 27 December)
+        { "Alignment=\"Right\" X=\"", "\" Y=\"426\"", 480, 14 },
         // three columns: objectives, words, details
         { "X=\"", "\" Y=\"116\" W=\"254\"", 193, -text },
         { "Y=\"116\" W=\"", "\" H=\"287\"", 254, 2 * text },
@@ -575,7 +585,7 @@ static bool LoadoutMenu(std::string& s) {
     g_brief.on = Opt(O_WIDEBRIEF);
     g_brief.select = false;
     g_loadoutBar[0] = g_loadoutBar[1] = 0;
-    if (!g_brief.on) return false;
+    if (!g_brief.on || (Opt(O_OWNLOAD) && g_want > 1)) return false;  // our own page (loadout.h)
     int w, h;
     BriefScreen(w, h);
     const float side = (w / LoadoutScale() - 640) / 2, own = (BACK_SHAPE[BriefShape(w, h)] * 480 - 640) / 2, t = min(own, 170.0f);

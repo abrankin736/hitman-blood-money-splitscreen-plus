@@ -15,7 +15,23 @@ static void ShakeShot(int i, void* gun) {
     Shake(i, k == 1 ? SH_REVOLVER : k == 5 || k == 6 ? SH_PUMP : SH_SHOT);
 }
 
+// Option "Vests work under disguises" (wish of the owner, 27 December). A hit asks whether he wears his own suit (guide:
+// ZHitman3::OnProjectileHit, m_pCurrentSuit and m_pHMAsHM); if not, only the flexible flak vest counts. With the option on that
+// jump
+// at 0x60044B is always taken, so every vest counts as it does in the suit.
+static void VestRule() {
+    u8* at = (u8*)0x60044B;
+    const u8 want = Opt(O_VEST) ? 0xEB : 0x74;
+    if (*at == want || (*at != 0x74 && *at != 0xEB) || at[1] != 0x41) return;
+    DWORD o;
+    VirtualProtect(at, 1, PAGE_EXECUTE_READWRITE, &o);
+    *at = want;
+    VirtualProtect(at, 1, o, &o);
+    Log("vests: %s", want == 0xEB ? "count in all clothes" : "as in the original");
+}
+
 static void __fastcall hStruck(u8* p, void* e, u8* info) {
+    VestRule();
     float was = *(float*)(p + 0xFA4);
     bool bang = *(int*)(info + 0x80) == 7;
     float base = *(float*)(info + 0x88);

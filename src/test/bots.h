@@ -142,13 +142,15 @@ static void Mash(Pad& p, int player, float t, u32& b) {
 // bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back,
 // a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change, ! = press A
 // every three seconds until the level changes, P = pack a weapon (pack=). Q = player leaver= takes the way out of the level
-// (play.h: leave). After the last one play= goes on, if there is one
+// (play.h: leave). After the last one play= goes on, if there is one. b, c or d before a button: player 2, 3 or 4 presses it
 static volatile LONG g_changes;
 
 static LONG LevelNo() { return g_changes; }
 
 static bool g_keysDone, g_leaveKey;
 static void Packed();
+
+static int g_keyOf = 1;
 
 static u32 KeyList() {
     static char k[200];
@@ -193,6 +195,8 @@ static u32 KeyList() {
     }
     seen = g_changes;
     at++;
+    g_keyOf = 1;
+    if (c >= 'b' && c <= 'd' && k[at]) g_keyOf = c - 'a' + 1, c = k[at++];
 
     static const struct {
         char c;
@@ -207,6 +211,6 @@ static u32 KeyList() {
         if (q.c == c) b = q.b;
     next = t + (c >= '0' && c <= '9' ? (c - '0') * 1000 : 900);
     if (b) down = t + 100;
-    Log("keys: '%c' (%d of %d)%s", c, at, (int)strlen(k), k[at] ? "" : ", that was the last");
+    Log("keys: '%c' of p%d (%d of %d)%s", c, g_keyOf, at, (int)strlen(k), k[at] ? "" : ", that was the last");
     return b;
 }

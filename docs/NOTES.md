@@ -1321,6 +1321,26 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
 - own5 (M06, Mine only, four players, real sound output): in both bars the bar's own piece plays, outside the own track goes on at the same second.
 - Not run: heard by somebody, the game's music slider moved while playing, a track from `event`, the option switched in a mission.
 
+- Menus (`MenuPiece`, `MineMenu`): main menu scene value `TitleMusic`; briefing and loadout (`Mxx_premission`, M01: `M01_Premission`)
+  `PremissionAmbient`; results (`Mxx_postmission`) `Music/47 Main Theme.wav` on the object `TEMP_MUSIC_OBJECT`, found by name. The
+  newspaper (`Mxx_news`) has only a room's sound. Pages with weapons stop all sounds (engine's mark at sound system +0x509A) and let these
+  go on (guide: `UnPauseSpecificAudio`), so in menus the piece's own mark (+0x84 bit 0x40) decides, not the engine's. Voice: scene value
+  `MissionBriefing`, our track at an eighth meanwhile.
+
+### A loadout for each player (`src/loadout.h`, `src/packs.h`, `src/arms.h`, `src/kit.h`)
+
+- The game's page `WeaponSelectMenu` stays under ours. `LoadPageMenu` changes its text: background of the custom weapons (the frame), all
+  words and the list at X = -4000. The list has to stay, because setting it up empties the case. `hPageOpen` knows the page by its name (+4).
+- Rules read in the guide (`ZWeaponUpgradeUtils`, `ZItemUpgrades`) and found in the program: list of a weapon's parts 0x6B1B10, 0x6B1840,
+  0x6B1DC0 (type +0x14, needs +0x18, does not go with +0x1C, step +0x28), price of a step 0x6CF0D0, step reached 0x6CF090, money 0x6AFCA0,
+  size of a weapon 0x648F00. Fitting is worked out on our side, on the player's own mask.
+- Start: any "CheckForNonConcealableWeapons" of the level (0x7A5B3C), but the call goes to 0x6782E0, behind the question.
+- `loadout.txt`: `profile|player|kind:parts -kind:parts 0:left`, "-" stays at home, 0 equipment left at home (bits IU_...). Player 1's
+  weapons are written into the profile as well.
+- Handing out: `hKitList` puts the player's own list in place while InitializeLevelLinking (0x5FEA50) runs for him. Equipment is asked for
+  again while playing, through 0x6AF8F0 and 0x6AF9F0; `GearHide` answers for the player whose turn it is.
+- Test: `keys=`, with b, c or d before a button for players 2 to 4 (`bA`), `cheatguns=1 cheatmoney=1 cheatupgrades=1`, step `arms`.
+
 Music of the other games, for a private collection (never in the repository or the package):
 
 | Game | Where | Format |
@@ -1330,3 +1350,13 @@ Music of the other games, for a private collection (never in the repository or t
 
 The album of the first two games, compared by sound: every track of Silent Assassin is one piece of the game (0.93 to 1.00), whose name
 says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its pieces in a row, with pauses between them.
+
+## Videos left out, vests under disguises (27 December 2026)
+
+- Film table 0x7847AC, slot 4 = 0x599DE0 opens the file. A missing file sets +0x1B2 (over) and leaves +0x1B0 (opened) at 0; the player
+  (0x59B9C0, guide: `ZVideoPlayer::FrameUpdate`) then ends it by its ordinary way, messages and next scene included. `hMovieOpen`
+  (`src/movie.h`) does the same without looking. The wait of about a second before each film stays: it is the engine's own.
+- A hit on a 47: 0x600310. 0x600443 compares the clothes worn (+0xFD0) with his own (+0xFD4); in others only the flexible vest counts.
+  `VestRule` (`src/felt.h`) makes the jump at 0x60044B unconditional. Test step: `blast 30 2`.
+- Equipment left at home: a hit only asks whether the profile holds a vest at all (0x6AF8F0), and without marks it counts as the plain one.
+  So the answer has to be "no" when nothing of the kind came along (`GearHide`); seen in run load9.

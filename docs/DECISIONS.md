@@ -344,5 +344,22 @@ game's, or only the own. Look at how the game does it before building.
   are in `loadout.txt` beside the mod, one line per profile and player. Money, weapons and upgrades bought are shared.
 - A weapon keeps its owner's upgrades when somebody else picks it up. Groundwork: `src/arms.h`, `src/packs.h`; runs arm1, arm2.
 - The original's limits stay: one pistol, one submachine gun, one large weapon each.
-- Page: draft shown to the owner (four columns, each with a field for the pistol, the submachine gun and the large weapon; upgrades open in
-  the player's own column). Not built yet.
+- Page: draft approved by the owner ("the draft looks fine to me"), built in `src/loadout.h`. Four columns, a field each for the pistol, the
+  submachine gun, the large weapon and the equipment; upgrades open in the player's own column with the original's descriptions under them
+  (asked for by the owner after the first pictures).
+- Chosen without asking: the first time everybody has the Silverballer; bought equipment comes along unless somebody leaves it at home (in
+  the original it is always worn); buying asks for the button twice; Start is "ready", player 1 holds it for 1.5 s to begin at once.
+- Own music plays in the briefing and on this page too (owner: "work in the loadout screen too"), and on the results (owner: "the results
+  screen also plays music"). The original has an ambient track in the first two and its main theme on the results: "Mixed" chooses between
+  those and the own tracks. The voice of the mission always stays; own tracks are an eighth as loud while it speaks, the original's own
+  figure for menus that speak.
+
+## Videos left out entirely (27 December 2026)
+- Owner: "all it seems to do is skip them when it starts any way to skip them entirely?" With "Skip cutscenes" on, a video is not opened at
+  all (`src/movie.h`, `hMovieOpen`): the game goes the way it goes for a missing file, which counts as over, and what follows a video comes
+  as always. Scenes the game plays itself in a mission still have to begin before they can be ended, because missions wait for them.
+
+## Vests under disguises (27 December 2026)
+- Owner: "for the upgraded armour jackets make it so they aren't lost on disguise change". Option "Vests work under disguises", on at first
+  because it was asked for as a change, not as a choice. Off: as in the original. With it on, the flexible flak vest is no better than the
+  flak vest (both 35 %); it keeps its price until the new vests come.

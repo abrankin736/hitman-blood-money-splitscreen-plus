@@ -192,6 +192,9 @@ struct Pane {
         box(lo + 3, bottom - 17, hi - 3, bottom - 3, 0xF0686868);
     }
 
+    // only the measures, for a page that draws its own frame (loadout.h)
+    Pane(int w, int h, float scale, bool) : W(w), H(h), s(scale), lo(0), hi(640), top(0), bottom(480) {}
+
     float X(float x) const { return floorf(W / 2 + (x - 320) * s + .5f); }
 
     float Y(float y) const { return floorf(H / 2 + (y - 240) * s + .5f); }
@@ -254,19 +257,9 @@ struct Pane {
 
 static const D3DCOLOR R_SOFT = 0xFFAAB0B0, R_TEXT = 0xFFE4E8E8, R_FIGURE = 0xFFF0F0F0;
 
-static IDirect3DTexture9* Skull() {
-    static IDirect3DTexture9* t;
-    static IDirect3DDevice9* of;
-    typedef HRESULT(WINAPI * Make)(IDirect3DDevice9*, const void*, UINT, IDirect3DTexture9**);
-    static Make make = (Make)GetProcAddress(GetModuleHandleA("d3dx9_27.dll"), "D3DXCreateTextureFromFileInMemory");
-    if (of == g_ovDev) return t;
-    of = g_ovDev;
-    t = 0;
-    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(356), (LPCSTR)RT_RCDATA);
-    HGLOBAL g = r ? LoadResource(g_self, r) : 0;
-    if (!make || !g || FAILED(make(g_ovDev, LockResource(g), SizeofResource(g_self, r), &t))) t = 0, Log("results: no skull");
-    return t;
-}
+static IDirect3DTexture9* Sign(int id);  // loadout.h
+
+static IDirect3DTexture9* Skull() { return Sign(356); }
 
 static void MoneyText(int m, char* t, int size) {
     const char* sign = m < 0 ? "-" : "";

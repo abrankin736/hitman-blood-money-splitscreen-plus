@@ -42,6 +42,7 @@
 //  pipe 2 75       he is put in front of the third drain pipe, 75 away, and looks at it (pipe 0: also says how many there are)
 //  fight 30       everybody shoots at guards, each at another one, and they shoot back; goes on until the level is left. The next
 //      step comes after 30 s or as soon as somebody is down: he (or else the next in turn) is the player of the next steps
+//  blast 30 2     an explosion of player 2 hits him with that much, vests count
 //  hurt 200       he loses that many hit points (the game's own function, so 0 begins his last stand)
 //  shot 2 900     he shoots player 2: noted as his doing, then the same function as hurt
 //  kill           he dies at once, last stand or not (the order the game gives in its own cut scenes)
@@ -603,6 +604,18 @@ static void Play() {
             HurtBySomebody(i, P[who].geom, false);
             AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, float))0x5FB950)(P[i].geom, 0, n); });
             continue;
+        }
+        if (!strcmp(v, "blast")) {  // blast 30 2: an explosion of player 2 takes that much from him, with whatever vest he has
+            float n = num(1, 30);
+            int by = max(1, min(g_n, (int)num(2, 1)));
+            u8 col[0x40] = {}, hit[0x100] = {};
+            *(void**)hit = col, *(u32*)(hit + 0xC) = P[by].ref, *(int*)(hit + 0x80) = 7, *(float*)(hit + 0x88) = n;
+            float was = *(float*)(P[who].geom + 0xFA4);
+            AsPlayer(who, [&] { hStruck(P[who].geom, 0, hit); });
+            Log("play: p%d in '%s', explosion of p%d with %.0f: takes %.1f", who, Suit(who), by, n,
+                was - *(float*)(P[who].geom + 0xFA4));
+            next = now + 1500;
+            return;
         }
         if (!strcmp(v, "hurt")) {
             float n = num(1, 50);

@@ -264,30 +264,73 @@ static void MineMission(u8* c) {
     g_mineDuck = c[0x215] ? 0.5f : 1.0f;  // somebody talks: half, as the game does it
 }
 
-// In the menu: the scene's sound "TitleMusic" (guide: ZXMLGUISystem, CMainMenu).
+// The one piece of music that a menu has (guide: ZXMLGUISystem::UnPauseSpecificAudio, which lets it go on while a page stops all
+// other sounds): "TitleMusic" in the main menu, "PremissionAmbient" in the briefing and the loadout. The results have the main
+// theme on
+// an object of their own level, whose name is all there is to find it by.
+static u8* MenuPiece(u8* com, const char** what) {
+    static const char* const NAME[] = { "TitleMusic", "PremissionAmbient" };
+    for (auto n : NAME) {
+        u32 ref = 0;
+        ((void(__fastcall*)(void*, void*, const char*, u32*))(*(void***)com)[0x7C / 4])(com, 0, n, &ref);
+        if (u8* geom = ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0) return *what = n, geom;
+    }
+    static u8* theme;
+    static int of = -1, tries;
+    static DWORD next;
+    if (of != g_changes) of = g_changes, tries = 0, theme = 0, next = 0;
+    if (!theme && tries < 10 && GetTickCount() >= next && strstr(g_scene, "ostmission")) {
+        tries++, next = GetTickCount() + 500;
+        u8* mgr = *(u8**)0x8B90C0;
+        u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+        for (u32 k = 0; k < top && !theme; k++) {
+            u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+            u8* g = Readable(b, 0x64) ? *(u8**)(b + 0x60) : 0;
+            if (g && !((u32)g & 3) && Readable(g, 8) && *(u8**)(g + 4) == b && !strcmp(GeomName(g), "TEMP_MUSIC_OBJECT"))
+                theme = g;
+        }
+    }
+    *what = "results";
+    return theme;
+}
+
+// In the menus, the briefing, the loadout and the results: a track of ours in place of that piece, or not, as chance has it.
+// The voice of the briefing (scene value "MissionBriefing", guide: ZBriefingControl) belongs to the mission and always stays;
+// while it speaks our track goes down to an eighth, what the game does with its title music when a menu speaks (guide:
+// ZTextBlockSpeech).
 static void MineMenu() {
     auto& g = g_mine;
     u8* com = ((u8 * (__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
-    u32 ref = 0;
-    if (com) ((void(__fastcall*)(void*, void*, const char*, u32*))(*(void***)com)[0x7C / 4])(com, 0, "TitleMusic", &ref);
-    u8* geom = ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0;
+    const char* what = "";
+    u8* geom = com ? MenuPiece(com, &what) : 0;
     u8* s = geom ? ((u8 * (__fastcall*)(void*, void*))0x4F9160)(geom, 0) : 0;
     const int how = OptNum(O_MUSIC);
-    const bool plays = s && !(*(u32*)(s + 0x84) & 0x40);
+    const bool film = g_filmAt && GetTickCount() - g_filmAt < 700;
+    const bool plays = s && !(*(u32*)(s + 0x84) & 0x40) && !film;
+    const u32 id = geom ? (u32)geom ^ (u32)g_changes : 0;
     if (!s) g.menu = 0;
-    if (plays && how && g.menu != ref) {
-        g.menu = ref;
-        MineChoose(T_MENU, 0);
+    if (plays && how && g.menu != id) {
+        g.menu = id;
+        if (g.said < 300) Log("own music: in the place of '%s' (%.2f)", what, *(float*)(s + 0xE8));
+        if (!g.on[T_MENU] || DeckOver(T_MENU)) MineChoose(T_MENU, 0);
     }
     if (g.on[T_MENU] && DeckOver(T_MENU)) {
         g.on[T_MENU] = false;
         MineChoose(T_MENU, 0);
     }
     if (!how) g.on[T_MENU] = false, g.menu = 0;
+    u32 ref = 0;
+    if (com) ((void(__fastcall*)(void*, void*, const char*, u32*))(*(void***)com)[0x7C / 4])(com, 0, "MissionBriefing", &ref);
+    u8* v = ref ? ((u8 * (__stdcall*)(u32))0x45B1C0)(ref) : 0;
+    const bool speaks = v && Readable(v + 0x84, 4) && !(*(u32*)(v + 0x84) & 0x40);
+    static bool was;
+    if (speaks != was) was = speaks, Log("own music: the voice of the briefing %s", speaks ? "speaks" : "is silent");
+    // the title fades by itself, and ours with it
+    const float full = plays && *what == 'T' ? max(0.0f, min(1.0f, *(float*)(s + 0xE8))) : 1.0f;
     DeckTo(T_CALM, 0, 1.5f), DeckTo(T_ALARM, 0, 1.5f), DeckTo(T_EVENT, 0, 1.5f);
-    DeckTo(T_MENU, g.on[T_MENU] && plays ? max(0.0f, min(1.0f, *(float*)(s + 0xE8))) : 0.0f, 1.0f);
+    DeckTo(T_MENU, g.on[T_MENU] && plays ? full : 0.0f, 1.0f);
     MineGain(s, g.on[T_MENU] ? 0.0f : 1.0f, 0.5f);
-    g_mineDuck = 1;
+    g_mineDuck = speaks ? 0.125f : 1.0f;
 }
 
 // once a frame, in menus as well
@@ -297,9 +340,14 @@ static void MineFrame(int, int) {
     g_mineBeat = now;
     u8* t = *(u8**)(*(u8**)0x81F820 + 0xB0C);
     g_mineHold = t && Readable(t + 0x509A, 1) && t[0x509A] != 0;
+    // some pages of the menus stop all sounds but their music (MenuPiece): there its own mark decides
+    if (!g_mission) g_mineHold = false;
     MineLoud();
     if (now - g_mine.seen > 1000 && !g_mineHold) {
-        if (!g_mission) MineMenu();
+        if (!g_mission)
+            MineMenu();
+        else if (g_mine.on[T_MENU])
+            g_mine.on[T_MENU] = false, DeckTo(T_MENU, 0, 2);
     }
     static DWORD at;
     if (Ini("mymusiclog", 0) && now - at > 2000) {
