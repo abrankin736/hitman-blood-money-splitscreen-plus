@@ -407,6 +407,8 @@ game's, or only the own. Look at how the game does it before building.
   seconds, the time the original's own script names. The folding stock is not for sniper rifles: they have their case. The original's
   submachine gun needs none.
 - Night vision brightens by how dark the picture in the scope is, up to six times, so it can be used by day as well.
+- Silencer and scope (owner: "can we make better silencers too? Maybe scopes for all weapons with more zoom options"): the original's own
+  stages of a silencer, the last of which it has but never uses; four zoom levels everywhere, then nearer. Neither is to be seen on the weapon.
 - Weapons found in missions get our upgrades only: the original has no parts for them. What is bought belongs to the kind of weapon.
-  Night vision for them only on sniper rifles, the others have no scope.
+  Night vision needs a scope, the weapon's own or ours.
 - Not for the rifle with tranquilliser darts and the prop pistol of the opera.

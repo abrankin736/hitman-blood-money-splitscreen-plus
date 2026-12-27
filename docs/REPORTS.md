@@ -3,7 +3,7 @@
 Every problem or wish that came up while playing, with its number and where it stands, newest first.
 
 - **Open**: not solved, or solved without proof that it was the same fault.
-- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **27 December, 19:28**; rows 114 to 120 are in the one of 21:58, rows 121 to 126 in the one after it.
+- **Tested, not played yet**: fixed and shown with the test players. "Package" says which zip has it first. The newest one is **27 December, 19:28**; rows 114 to 120 are in the one of 21:58, rows 121 to 127 in the one after it.
 
 Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, section 5.
 
@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 127 | 27 Dec | Better silencers; scopes for all weapons, with more zoom | **Built**: two more upgrades in three steps |
 | 126 | 27 Dec | Wacky upgrades | **Built**: 46, free, each with a box of its own, see README "Wacky upgrades" |
 | 125 | 27 Dec | A round that makes whoever is hit shoot at everybody | **Built** as a wacky upgrade: until they are killed; they pass out after 10 seconds with nobody in sight |
 | 124 | 27 Dec | An x-ray scope as a cheat | **Built** as a wacky upgrade |

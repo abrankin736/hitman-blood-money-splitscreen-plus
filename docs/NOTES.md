@@ -1441,5 +1441,10 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
 - Weapons found in missions (0x79993C) share one record with guards. `ArmPlain` (`src/arms.h`) keeps the original's values as set 0, which
   lies there during every guard's script and for every hit that is no player's; a player's set only in that player's turn. 0x5FEEB9 is where the
   original looks at every weapon it hands out.
+- Silencer: `ESilencerType`, record +0x19C (47's own +0x1AC), asked in FireRound 0x64DCEB: 0 loud (event 1), 1 slow bullets, 2 and 3 silenced
+  (7 and 3 m), 4 no event. The sound comes from the weapon's list (0x64B885), number 9 or 10; without one, another weapon's is played.
+- Scope: record +0x178 (own +0x1B0) says whether there is one. Its picture 0x5DEDF0, chosen in 0x5DF790; the camera class (+0x9C) has the
+  angles at +0x24 to +0x30 and the last level at +0x68. `hZoom` works out levels 3 and 4 from the first.
+- Recoil: +0x170 sideways, +0x174 up. +0x16C is its kind, a whole number; until 27 December that one was multiplied and the upward kick was not.
 - Whether a player looks through a scope: the camera class (+0xB50), number +0xD0 = 3 (`Looking`, `src/maps.h`).
 - People far away have a reduced skeleton: no head, hands or feet (x-ray scope).

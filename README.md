@@ -348,7 +348,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
 - Each player takes up to one pistol, one submachine gun and one large weapon, as in the original. Large weapons that cannot be hidden wait in the ICA crate.
 - The upgrades open in the player's own column, with what they do under the list. Money and everything bought are shared: an upgrade is paid for once, and then each player decides whether to fit it.
-- Below the game's upgrades are sixteen more. Eight change numbers, in three steps each:
+- Below the game's upgrades are eighteen more. Eight change numbers, in three steps each:
 
   | Upgrade | Step 1 | Step 2 | Step 3 |
   |---|---|---|---|
@@ -361,7 +361,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Faster trigger: faster fire | 10 % | 20 % | 35 % |
   | Quick hands: faster reload | 15 % | 30 % | 50 % |
 
-  Eight more change what the weapon does:
+  Ten more change what the weapon does:
 
   | Upgrade | Step 1 | Step 2 | Step 3 | For |
   |---|---|---|---|---|
@@ -372,7 +372,9 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Marking rounds: a mark over whoever was hit, for all players | 30 s | 60 s | 120 s | all |
   | Tranquilliser rounds: people fall asleep after 2 seconds, nobody dies | yes | | | all |
   | Folding stock: fits under the suit like a pistol | yes | | | rifles, shotguns; not sniper rifles |
-  | Night-vision scope: the darker it is, the brighter the picture in the scope | yes | | | 47's two rifles, sniper rifles |
+  | Silencer: how far away shots are heard, 20 m without one | 7 m | 3 m | nobody hears them | all |
+  | Scope: four zoom levels on any weapon; a weapon that has a scope keeps its own | yes | zooms in 50 % further | 100 % further | all |
+  | Night-vision scope: the darker it is, the brighter the picture in the scope | yes | | | all; needs a scope |
 
   Weapons you brought home from missions, the TMP for example, can have all of these too. Guards who carry the same weapon are not affected.
 
