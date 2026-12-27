@@ -57,9 +57,9 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 
 The mod adds three pages to the game's own Options menu, each with smaller pages below it.
 
-| The page "Split screen" | A colour for every player |
+| The page "Split screen" | The look of a player |
 |---|---|
-| ![Options page](docs/pictures/options.jpg) | ![Panel with 24 suit colours](docs/pictures/suit-colours.jpg) |
+| ![Options page](docs/pictures/options.jpg) | ![Page with themes, parts and 36 colours](docs/pictures/suit-colours.jpg) |
 
 ### Split screen
 
@@ -67,9 +67,24 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 |---|---|---|
 | Players (needs restart) | 4 | 1 to 4, from the next start of a mission |
 | Player 1 controls | Keyboard and mouse | or a controller; then player 1 presses a button first |
-| Names and colours | | a page of its own: a name and one of 24 colours for everybody. The colour is that of the suit, the tie and the name over the head, on the map and on the results page. Names over the heads and on the map can be switched off |
+| Names and colours | | a page of its own, see below |
 
 "Player statistics" shows what everybody has done in all missions so far. "Controllers" is the same page as under Enhancements.
+
+**Names and colours**
+
+![Four players as Sonic, Shrek, Mario and Joker](docs/pictures/themes.jpg)
+
+| Option | At first | What it does |
+|---|---|---|
+| Name of each player | Player 1 to 4 | shown over the head, on the map and on the results page. Both can be switched off |
+| Colours of each player | One colour | a page with a theme, one colour for everything, or each part by itself: jacket, trousers, shirt, tie, belt, gloves, shoes and skin, in 36 colours. The name takes the main colour |
+| Team theme | off | gives all four players looks that belong together: Sonic, Mario, Shrek, Turtles, Ghosts, Neon or Noir. Their own colours come back when it is off |
+| Skin colours | on | off: everybody keeps the original skin, whatever the theme says |
+| Disguise colours | Original | or Tinted (the uniform takes on a little of the player's colour) or Full. Only on players, never on the people whose clothes they are |
+| Gloves and shoes in player colour | on | counts for "one colour" |
+
+There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films and series (Shrek, Batman, the Turtles) and plain ones (Black and gold, Ocean, Neon). They are colours only and change nothing about how guards see you.
 
 **Team rules**
 
@@ -259,4 +274,5 @@ The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file
 - [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT), a decompilation of the PS2 version: structure and names come from there. Addresses for the PC version were checked separately.
 - The makers of the mod Requiem found that 47 can fall through floors after a broken off climb. The cause was read in Open Blood Money.
 - The rule for the bar music is the one the game's makers used in their edition of 2024, as described in Open Blood Money.
+- The names of the themes belong to the owners of those games, films and series. The mod only uses colours, no pictures, logos or sounds, and has nothing to do with them.
 - [SDL 3](https://github.com/libsdl-org/SDL) (zlib licence) for controllers and [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) for speed. Both are in the package, not in this repository.

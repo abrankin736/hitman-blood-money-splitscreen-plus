@@ -151,6 +151,11 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 9 | Cheats: all weapons | A weapon found while the cheat is on | Not kept either, it cannot be told apart from ours | The profile stays honest | cheat off before the mission |
 | 10 | Random loadout | What is drawn? | Main weapon of the same kind for all (a machine pistol each, or one time in three the sniper rifle in its case), a pistol, a close-range weapon if the mission has a model of one. No long guns carried openly | Fair in contracts; with a rifle in hand guards shoot at the start | - |
 | 11 | Random loadout | Training mission and Requiem | Nothing is drawn there | The original gives no loadout there either | - |
+| 12 | Bug fix "Bars keep their music" | On or off at first? | On | The bars plainly have music of their own that never came | option |
+| 13 | Colours | Somebody picks a theme or one colour after changing single parts | The single parts are cleared | One sees at once what one picked. The other way round, a single part changes only itself | - |
+| 14 | Colours: disguises | Original, tinted or full at first? | Original | A guard's uniform should be recognised at a glance | option |
+| 15 | Colours: team theme Turtles | All four are green. How to tell them apart? | Trousers and names in the colour of the mask | There is no mask to colour | - |
+| 16 | "The dead stay silent" | Build it although the fault never showed? | No | Two runs with shot people had no moan after death | - |
 
 ## Ideas, not built
 

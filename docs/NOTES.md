@@ -1136,3 +1136,41 @@ Owner's rule: anything that asks for one 47 has to work for whichever player it 
 - **Timer** (`src/clock.h`): 1/1000 s at `*0x81F820 + 0x48`.
 - **Cheats** (`src/cheats.h`): marks lie in bytes of the profile the game leaves empty, so they also survive a save during a mission. hSaveProfile takes them off before writing and puts them back. ch1: 277,000 before + 550,000 earned = 827,000 in the file, 17 things as before, although 99,999,999 and 38 were shown. God mode = 47's own slot +0x580: chd3 no damage from 9 shots, chd0 (off) dead. IncNotoriety 0x6AFCF0, upgrades option asked at 0x67E6D8 and 0x67EAA5, IsCompleted for the mission list at 0x68AC3D.
 - **Random loadout** (`src/kit.h`): InitializeLevelLinking 0x5FEA50 equips each 47 from the profile's list; only while it runs the weapons in the list are the drawn ones. Large weapons go into the crate where there is one (kit1: Sako, Dragunov and Browning have no case on the PC). A weapon carried out goes into the collection through 0x6B08F0 (three calls); drawn ones do not. `seed=` makes the draw repeatable. M03 has no knife with a model.
+
+## 27 December, night: scenes of every level (report 95)
+
+Films are set off by the step `film N` for player 2, 3 and 4 (`skip=0`: full length), talks by player 3 with player 1 beside them. `scenecheck` notes for everybody: controls locked, menus off, inventory off, during and 15 s after. "Free" = nobody but the one in the scene was locked, and nobody afterwards.
+
+| Level | What | Fault | Now | Runs |
+|---|---|---|---|---|
+| M00 Death of a Showman | gate guard, Swing King | bomb place noted once for everybody | `any47.h` | read only; the training mission's talks were not run |
+| M01 A Vintage Year | way out | - | - | read; ending seen in end3new, film1, film2 |
+| M02 You Better Watch Out | 3 films; talks with bartender and photographer | - | - | free: films_M02, tkM02a, tkM02b. Film 1, set off out of its place, does not end, with one player neither |
+| M03 Curtains Down | 2 films (21.0 s); cloakroom, receptionist | bomb places | `any47.h` | free: films_M03. The talk with the receptionist needs a disguise (tkM03: none begins) |
+| M04 Flatline | 1 film (4.4 s); Agent Smith; coffee; wardrobe guard | bomb places; coffee went to player 1 | `any47.h`, `film.h` | free: films_M04, tkM04. Coffee read only |
+| M05 A New Life | 1 film (4.4 s); dog handler | order to the dog handler without a name | `scripts.h` | free: films_M05. Dog handler read only |
+| M06 The Murder of Crows | 2 films (4.4 s, 5.0 s); Angelina; dancer who calls the guard | order without a name; bomb places | `scripts.h`, `any47.h` | free: films_M06. Dancer read only |
+| M08 Death on the Mississippi | 1 film (4.4 s) | - | - | free: films_M08 |
+| M09 Till Death Do Us Part | 2 films; the widow | bomb place | `any47.h` | films_M09: the ceremony (22.6 s) holds only the player who is the priest, and lets go at its end. The widow's talk read only |
+| M10 A House of Cards | 1 film (4.4 s); check-in, bar maid, sheik, guest | - | - | free: films_M10, tkM10a, tkM10b |
+| M11 A Dance with the Devil | 3 films (3.0 s); two receptionists, Eve, arranger | - | - | free: films_M11. The talks need a disguise (tkM11a, tkM11b: none begins) |
+| M12 Amendment XXV | Oval Office, metal detector, x-ray machine, bomb | see the table above | `scripts.h`, `guards.h`, `any47.h` | ov_new, ov_n2, ov_n5, met_w3, met_past, key_oval |
+| M13 Requiem | the ending | - | - | set off by player 2; the ending is for everybody |
+
+- Test runs skip films by themselves (`skip=1` is their default); a film of 0.2 s is that, not a fault.
+- The step `use` did not say whose action it was, so talks turned to player 1 in M04 and M10. A fault of the step only; it goes the way of a real button now.
+
+## 27 December, night: item store, bar music (reports 97, 98)
+
+- **Store for items** (`src/pools.h`): 96 KB; M11 with random loadouts needs more (98,284 of 98,304 used, then a crash while loading). `PoolGrow` runs before the first level now, 295 KB.
+- **Bar music** (`src/music.h`, `hPlace06`): the callback of the three bars in M06 is 0x6BFBF0.
+
+## 27 December, night: colours and themes (report 96)
+
+- `src/looks.h`: a look = eight parts (`LK_JACKET` to `LK_SKIN`). `THEMES`, `TEAMS`, `SUITS`. `LookOf(i)` puts together what counts, in this order: team theme, own theme or one colour, single parts. Saved in options.ini as `theme1=Sonic` and `parts1=0 0 ...` (0 as the theme says, 1 original, else colour + 1). New colours and themes only at the end of the lists, saved numbers point to them.
+- `src/suits.h`: copies of the pictures per part and look, 128 at most, the oldest goes. Cloth is coloured by its own brightness, so folds and seams stay; borders are soft. Head: only a picture with the barcode counts as 47's.
+- **Disguises:** no rule per uniform. Skin is found by tone (`SkinTone`), measured on the pictures of M06, M11, M12, as red over green / green over blue: beige shirt 0.15 / 0.10, arm 0.23 / 0.06, hand 0.36 / 0.11. Light cloth keeps to the shirt's colour only in uniforms that are dark on the whole (average below 85).
+- Copies are drawn only for players. The people whose clothes they are keep theirs (seen beside each other in M10).
+- Two names closer than 60 apart in colour: the second takes the next colour of its theme.
+- Tests: `theme2=Shrek`, `teamtheme=4`, `skin=0`, `wear=0/1/2`, step `wear Cloth N` (N-th clothes of the level), `suitlog=1` saves the pictures.
+- Memory and speed as before (about 700 MB of address space left, 55 to 60 pictures a second with four views).
