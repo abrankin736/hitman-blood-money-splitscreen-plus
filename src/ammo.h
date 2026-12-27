@@ -4,7 +4,9 @@
 //       PC
 //                   0x540329): magnum rounds go through one person or door, armour-piercing ones through two, all others stop
 //   hollow points   what a hit on an arm or a leg counts (guide: GetDamageMultForBone, PC 0x51CB40)
-//   tranquilliser   the original's own kind of ammunition, eDamageType 1, there for an air rifle (PC 0x63D0B5)
+//   tranquilliser   the original's own kind of ammunition, eDamageType 1, there for an air rifle (PC 0x63D0B5): no harm, and two
+//                   seconds later he is to get dizzy. In the middle of a fight that order is not listened to, so the sleep itself
+//                   is sent as well (guide: Alllevels_Basefunc on_actordamage, StartInfectionCountdown)
 //   subsonic        how far people hear a shot (guide: HM3AudioEvents)
 //   marking, night-vision scope, folding stock: ours. A weapon is large or small by one number (ZItemTemplate::GetItemSize).
 // g_hitBy (hits.h): the player whose bullet is being dealt with
@@ -17,7 +19,7 @@ static int StepOf(int i, u8* item, int k) {  // the step of a kind on this weapo
     if (!a) return 0;
     const int set = g_armWho[i][a - g_arm];
     if (set < 0 || set > MAXP || !a->set[set].on) return 0;
-    return PlusStep(PlusMay(a->set[set].plus, LoadOwn(a->type)), k);
+    return PlusStep(PlusMay(a->set[set].plus, a->type), k);
 }
 
 static int HandStep(int i, int k) { return i >= 1 && i <= g_n ? StepOf(i, (u8*)InHand(i), k) : 0; }
@@ -75,6 +77,33 @@ static int __fastcall AmmoKind(u8* ammo, void* e) {
     return g_hitBy && HandStep(g_hitBy, PLUS_TRANQ) ? 1 : is;
 }
 
+static struct Doze {
+    u8* who;
+    float at;
+} g_doze[24];
+
+static void DozeOff(int i, u8* g) {
+    if (!HandStep(i, PLUS_TRANQ) || !Human(g)) return;
+    Doze* d = 0;
+    for (auto& q : g_doze) {
+        if (q.who == g) return;
+        if (!q.who) d = &q;
+    }
+    if (d) *d = { g, GameSeconds() + 2 };
+}
+
+static void AmmoTurn() {  // once a frame
+    const float now = GameSeconds();
+    for (auto& d : g_doze) {
+        if (!d.who || (now < d.at && d.at - now < 3)) continue;
+        u8* const g = d.who;
+        d.who = 0;
+        if (!Human(g)) continue;
+        Log("ammo: %p falls asleep", g);
+        (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+    }
+}
+
 // ---- subsonic: people farther away than this do not hear his shot (gear.h, hSound)
 static bool QuietAny() {
     static DWORD at;
@@ -107,6 +136,7 @@ static struct Mark {
 } g_marked[24];
 
 static void AmmoHit(int i, u8* g) {  // hits.h, after the hit
+    DozeOff(i, g);
     const int step = HandStep(i, PLUS_MARK);
     if (!step || !Human(g)) return;
     Mark* m = 0;
@@ -151,26 +181,88 @@ static void MarkText(int W, int H) {
     }
 }
 
-// ---- night vision: what the scope shows is four times as bright, and green
+// ---- night vision: what the scope shows is green, and brighter the darker it is (up to six times). How dark it is, a small copy
+// of
+// the picture tells, four times a second.
+static IDirect3DSurface9* g_dim[2];
+
+static void NightDrop() {  // before the device is reset
+    for (auto& s : g_dim)
+        if (s) s->Release(), s = 0;
+}
+
+static float NightLight(const RECT& r) {  // 0 to 1, less than 0: not known
+
+    enum { N = 16 };
+
+    IDirect3DDevice9* const d = g_ovDev;
+    IDirect3DSurface9* rt = 0;
+    if (FAILED(d->GetRenderTarget(0, &rt)) || !rt) return -1;
+    D3DSURFACE_DESC s;
+    rt->GetDesc(&s);
+    if (!g_dim[0] && (FAILED(d->CreateRenderTarget(N, N, s.Format, D3DMULTISAMPLE_NONE, 0, FALSE, &g_dim[0], 0)) ||
+                      FAILED(d->CreateOffscreenPlainSurface(N, N, s.Format, D3DPOOL_SYSTEMMEM, &g_dim[1], 0))))
+        NightDrop();
+    float is = -1;
+    D3DLOCKED_RECT l;
+    if (g_dim[0] && SUCCEEDED(d->StretchRect(rt, &r, g_dim[0], 0, D3DTEXF_LINEAR)) &&
+        SUCCEEDED(d->GetRenderTargetData(g_dim[0], g_dim[1])) && SUCCEEDED(g_dim[1]->LockRect(&l, 0, D3DLOCK_READONLY))) {
+        u32 sum = 0;
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++) {
+                const u8* p = (u8*)l.pBits + y * l.Pitch + x * 4;
+                sum += p[0] + 2 * p[1] + p[2];
+            }
+        g_dim[1]->UnlockRect();
+        is = sum / (N * N * 4 * 255.0f);
+    }
+    rt->Release();
+    return is;
+}
+
 static void NightText(int W, int H) {
     static bool was[MAXP + 1];
+    static float gain[MAXP + 1], want[MAXP + 1];
+    static DWORD at[MAXP + 1];
     for (int v = 1; v <= g_n; v++) {
         const bool on = !Gone(v) && !Watching(v) && !HasMap(v) && HandStep(v, PLUS_NIGHT) && ThroughScope(v);
         if (on != was[v]) Log("ammo: player %d, night vision %s", v, on ? "on" : "off");
+        if (on && !was[v]) gain[v] = want[v] = 1, at[v] = 0;
         was[v] = on;
         if (!on) continue;
         const RECT r = PartOf(v, W, H);
+        const float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top), x = r.left + w / 2, y = r.top + h / 2,
+                    o = min(w * 0.5f, h * 0.48f);  // round the glass there is only black
+        OvFlush();
+        if (GetTickCount() - at[v] > 250) {
+            const bool first = !at[v];
+            at[v] = GetTickCount();
+            const int q = (int)(o * 0.55f);
+            const float is = NightLight({ (int)x - q, (int)y - q, (int)x + q, (int)y + q });
+            want[v] = is < 0 ? 1.5f : max(1.0f, min(6.0f, 0.38f / max(is, 0.01f)));
+            if (first) {
+                gain[v] = want[v];
+                static int said;
+                if (said++ < 20) Log("ammo: night vision of player %d: light %.2f, times %.1f", v, is, gain[v]);
+            }
+        }
+        gain[v] += (want[v] - gain[v]) * 0.08f;
         auto pass = [&](D3DBLEND from, D3DBLEND to, D3DCOLOR c) {
-            OvFlush();
             g_ovDev->SetRenderState(D3DRS_SRCBLEND, from);
             g_ovDev->SetRenderState(D3DRS_DESTBLEND, to);
-            OvBox((float)r.left, (float)r.top, (float)(r.right - r.left), (float)(r.bottom - r.top), c);
+            OvTex(0);
+            for (int k = 0; k < 48; k++) {
+                const float a = k * 0.1309f, e = a + 0.1309f;
+                const float t[3][2] = { { x, y }, { x + cosf(a) * o, y + sinf(a) * o }, { x + cosf(e) * o, y + sinf(e) * o } };
+                for (auto& q : t) g_vert.push_back({ q[0] - 0.5f, q[1] - 0.5f, 0, 1, c, 0, 0 });
+            }
             OvFlush();
         };
-        pass(D3DBLEND_DESTCOLOR, D3DBLEND_ONE, 0xFFFFFFFF);
-        pass(D3DBLEND_DESTCOLOR, D3DBLEND_ONE, 0xFFFFFFFF);
-        pass(D3DBLEND_ONE, D3DBLEND_ONE, 0xFF040A05);
-        pass(D3DBLEND_ZERO, D3DBLEND_SRCCOLOR, 0xFF70FF80);
+        for (float g = gain[v]; g > 1.01f; g /= 2) {  // each time at most twice as bright
+            const u32 c = (u32)((min(g, 2.0f) - 1) * 255);
+            pass(D3DBLEND_DESTCOLOR, D3DBLEND_ONE, 0xFF000000 | c << 16 | c << 8 | c);
+        }
+        pass(D3DBLEND_ZERO, D3DBLEND_SRCCOLOR, 0xFF48FF60);
         g_ovDev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         g_ovDev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     }
@@ -185,19 +277,18 @@ static void AmmoText(int W, int H) {
 // ---- folding stock: small while his own code asks. The same number answers for "Bottomless pockets".
 static int __fastcall hSize(u8* t, void* e) {
     const int size = *(int*)(t + 0x50);
-    if (size != 1 || g_acting) return size;
+    if (size != 1 || g_othersTurn) return size;
     const int i = IndexOf(Current().ptr);
     if (WackyHas(i, W_POCKETS)) return 0;
     static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
     if (i >= 1 && i <= MAXP && test[i] >> PLUS_FOLD & 1) return 0;
     Arm* a = i >= 1 && g_armsOn ? ArmOf(t) : 0;
-    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on &&
-                   PlusStep(PlusMay(a->set[a->now].plus, LoadOwn(a->type)), PLUS_FOLD)
+    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on && PlusStep(PlusMay(a->set[a->now].plus, a->type), PLUS_FOLD)
                ? 0
                : size;
 }
 
-static void AmmoForget() { memset(g_marked, 0, sizeof g_marked), g_hitBy = 0; }
+static void AmmoForget() { memset(g_marked, 0, sizeof g_marked), memset(g_doze, 0, sizeof g_doze), g_hitBy = 0; }
 
 static void AmmoHook() {
     static const u8 was[] = { 0x8B, 0x44, 0x24, 0x30, 0x89, 0x46, 0x7C }, kind[] = { 0xFF, 0x90, 0xC0, 0x02, 0x00, 0x00 };

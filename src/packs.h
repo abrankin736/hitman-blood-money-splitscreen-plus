@@ -15,7 +15,7 @@ struct Pack {
         bool in;
         u64 mask;
         u32 plus;  // steps of our own upgrades (plus.h)
-    } it[12];
+    } it[40];
 };
 
 static Pack g_pack[MAXP + 1];
@@ -102,7 +102,7 @@ static const char* PackWho() {  // the profile's name, without the sign that sep
 
 static void PackRead(Pack& p, const char* s) {
     p.on = true, p.n = 0, p.away = p.tame[0] = p.tame[1] = 0;
-    while (p.n < 12) {
+    while (p.n < 40) {
         int type = 0, used = 0;
         u64 mask = 0;
         if (sscanf_s(s, " %d:%llx%n", &type, &mask, &used) != 2) break;
@@ -125,7 +125,7 @@ static u32 PackPlus(int i, int type) {  // the steps he has fitted to it
 static void PacksLoad() {
     PlusLoad();
     memset(g_pack, 0, sizeof g_pack);
-    char f[MAX_PATH], l[600];
+    char f[MAX_PATH], l[1600];
     sprintf_s(f, "%s\\loadout.txt", g_dir);
     const char* who = PackWho();
     size_t n = strlen(who);
@@ -136,7 +136,7 @@ static void PacksLoad() {
     if (o) fclose(o);
     sprintf_s(f, "%s\\splitscreen.ini", g_dir);
     for (int i = 1; i <= MAXP; i++) {  // test: arms2=2:3805000200 4:0
-        char k[8], v[300] = "";
+        char k[8], v[900] = "";
         sprintf_s(k, "arms%d", i);
         GetPrivateProfileStringA("test", k, "", v, sizeof v, f);
         if (*v) PackRead(g_pack[i], v);
@@ -144,7 +144,7 @@ static void PacksLoad() {
 }
 
 static void PacksSave() {
-    char f[MAX_PATH], l[600];
+    char f[MAX_PATH], l[1600];
     sprintf_s(f, "%s\\loadout.txt", g_dir);
     const char* who = PackWho();
     size_t n = strlen(who);

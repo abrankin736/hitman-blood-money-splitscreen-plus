@@ -34,10 +34,21 @@ static bool Rampant(u8* g) {  // wackyhits.h: from now on a hit is a hit, whatev
     return r && r->by && GameSeconds() - r->from > 0.2f;  // not the other pellets of the same shell
 }
 
-static u8* RageGun(int by) {  // the pattern: like the gun he was hit with, otherwise a small one this mission has
+static bool Fires(u8* t) {  // a pattern with a magazine: no wire, no knife
+    u8* const am = t ? (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0) : 0;
+    return am && *(int*)(am + 0x74) > 0;
+}
+
+// the pattern: of his own weapon, or like the gun he was hit with, or a small one this mission has
+static u8* RageGun(u8* g, int by) {
+    const u32 own = ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x674 / 4])(g, 0);
+    if (u8* t = own ? GeomOf(own) : 0)
+        if (Fires(t)) return t;
     u8* const mine = by ? (u8*)InHand(by) : 0;
-    if (mine && IsKind(mine, 0x771B64 + 0x38))
-        if (u8* t = (*(u8 * (__fastcall***)(void*, void*)) mine)[0x274 / 4](mine, 0)) return t;
+    if (mine && IsKind(mine, 0x771B64 + 0x38)) {
+        u8* const t = (*(u8 * (__fastcall***)(void*, void*)) mine)[0x274 / 4](mine, 0);
+        if (Fires(t)) return t;
+    }
     for (int type : KitHas(ALL_SMALL))
         if (u8* t = TemplateOf(type)) return t;
     return 0;
@@ -51,13 +62,16 @@ static bool Rage(u8* g, int by, u32 target, float lasts) {
     if (!r) return false;
     u32 gun = ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x66C / 4])(g, 0);
     if (!gun) {
-        u8* const t = RageGun(by);
+        u8* const t = RageGun(g, by);
         if (!t) {
             Log("rampage: this mission has no gun for %p", g);
             return false;
         }
         u8* item = ((u8 * (__fastcall*)(void*, void*, u32))(*(void***)g)[0x6B4 / 4])(g, 0, RefOf(t));
-        if (!item) return false;
+        if (!item) {
+            Log("rampage: no gun was made for %p", g);
+            return false;
+        }
         gun = RefOf(item);
         ((void(__fastcall*)(void*, void*, u32))(*(void***)g)[0x668 / 4])(g, 0, gun);
     }
@@ -99,7 +113,8 @@ static u8* RageTarget(Rager& r) {
         if (g && (i || Human(g))) look(g);
         return is;
     }
-    for (int i = 1; i <= g_n; i++)
+    static const int people = Ini("ragequiet", 0);  // test: he leaves the players alone
+    for (int i = 1; i <= g_n && !people; i++)
         if (!Gone(i) && !Dying(i)) look((u8*)P[i].geom);
     u8* near_[16];
     const int n = PeopleNear(r.who, 2500, near_, 16);
@@ -201,6 +216,7 @@ static void RageTurn() {  // once a frame
         }
         r.next = now + 0.35f + KitRand(40) * 0.01f;
         if (*(int*)(item + 0x94) < 5) *(int*)(item + 0x94) = 5;  // he does not reload
+        Acting he(r.who);
         ((void(__fastcall*)(void*, void*, u32, bool, float, bool))(*(void***)r.who)[0x678 / 4])(r.who, 0, gun, true, 8.0f, true);
         r.shots++;
     }

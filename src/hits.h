@@ -88,6 +88,7 @@ static void __fastcall hHit(u8* t, void* e, void* info) {
     HitLine(t, info);
     FallFrom(t);
     int i = info ? ByRef(((u32*)info)[3]) : 0;
+    OthersTurn others(!i);
     if (!i && info) RageHit(t, ((u32*)info)[3]);
     if (i && WackyBefore(i, t, info)) return;
 
@@ -253,8 +254,6 @@ static int State(u8* p) {
     typedef int(__fastcall * F)(void*, void*);
     return (*(F**)p)[0x5A4 / 4](p, 0);
 }
-
-static Guard* g_acting;  // the guard whose code is running
 
 // for the log: who hurt player i, and whom was he after? (the shooter is named somewhere in the message, by number or address)
 static void HitBy(int i, u32* data) {

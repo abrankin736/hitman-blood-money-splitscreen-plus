@@ -42,20 +42,38 @@ static int LoadOwn(int type) {
     return -1;
 }
 
-static u32 g_plusHas[5], g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
+// Weapons found in missions (the TMP and so on) can have the same steps. Like which of the five is this one? -1: no upgrades
+static int PlusGun(int type) {
+    static const signed char LIKE[37] = { -1, -1, 0,  0,  1, 2, 3, 4, -1, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0,
+                                          0,  0,  -1, -1, 3, 3, 3, 4, 3,  -1, 1, 1, 1, 2, 2, 2,  2, 2 };
+    return type >= 0 && type < 37 ? LIKE[type] : -1;
+}
+
+static int PlusAt(int type) { return type == 3 ? 2 : type; }  // the pair
+
+static bool PlusFor(int type, int k) {
+    const int gun = PlusGun(type);
+    if (gun < 0 || (k == PLUS_NIGHT && gun == 3 && LoadOwn(type) < 0)) return false;  // no scope on those
+    return PLUS[k].guns >> gun & 1;
+}
+
+static u32 g_plusHas[37], g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
 static char g_plusOf[65];
 
 static int PlusStep(u32 steps, int k) { return steps >> 2 * k & 3; }
 
 static u32 PlusWith(u32 steps, int k, int step) { return (steps & ~(3u << 2 * k)) | (u32)step << 2 * k; }
 
-static u32 PlusMay(u32 want, int own) {  // no more than is bought
+static u32 PlusMay(u32 want, int type) {  // no more than is bought
     u32 may = 0;
-    for (int k = 0; k < PLUSES && own >= 0; k++) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(g_plusHas[own], k)));
+    for (int k = 0; k < PLUSES; k++)
+        if (PlusFor(type, k)) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(g_plusHas[PlusAt(type)], k)));
     return may;
 }
 
 static const char* PackWho();  // packs.h
+
+static const int g_plusTest = Ini("plusall", 0);
 
 static void PlusLoad() {  // once for each profile: what was bought since is not in the file yet
     const char* who = PackWho();
@@ -63,7 +81,12 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
     strcpy_s(g_plusOf, who);
     memset(g_plusHas, 0, sizeof g_plusHas);
     g_gearOwn = 0;
-    char f[MAX_PATH], l[300];
+    if (g_plusTest) {  // test: everything is bought
+        for (u32& has : g_plusHas)
+            for (int k = 0; k < PLUSES; k++) has = PlusWith(has, k, PLUS[k].steps);
+        return;
+    }
+    char f[MAX_PATH], l[900];
     sprintf_s(f, "%s\\upgrades.txt", g_dir);
     size_t n = strlen(who);
     FILE* o = _fsopen(f, "rb", _SH_DENYNO);
@@ -74,7 +97,7 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
         u32 has;
         while (sscanf_s(s, " %d:%x%n", &type, &has, &used) == 2) {
             if (!type) g_gearOwn = has;
-            if (LoadOwn(type) >= 0) g_plusHas[LoadOwn(type)] = has;
+            if (type > 0 && PlusGun(type) >= 0) g_plusHas[PlusAt(type)] = has;
             s += used;
         }
     }
@@ -82,8 +105,8 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
 }
 
 static void PlusSave() {  // the game writes the profile (autosave.h)
-    if (!*g_plusOf || strcmp(PackWho(), g_plusOf)) return;
-    char f[MAX_PATH], l[300];
+    if (g_plusTest || !*g_plusOf || strcmp(PackWho(), g_plusOf)) return;
+    char f[MAX_PATH], l[900];
     sprintf_s(f, "%s\\upgrades.txt", g_dir);
     size_t n = strlen(g_plusOf);
     std::string all, was;
@@ -98,8 +121,8 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
     for (u32 h : g_plusHas) any |= h != 0;
     if (any) {
         all += std::string(g_plusOf) + "|";
-        for (int k = 0; k < 5; k++)
-            if (g_plusHas[k]) sprintf_s(l, "%d:%x ", LOAD_OWN[k], g_plusHas[k]), all += l;
+        for (int k = 0; k < 37; k++)
+            if (g_plusHas[k]) sprintf_s(l, "%d:%x ", k, g_plusHas[k]), all += l;
         if (g_gearOwn) sprintf_s(l, "0:%x ", g_gearOwn), all += l;
         all += "\r\n";
     }
@@ -109,8 +132,7 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
 
 // The record has the game's values and those of the fitted parts; ours come on top (arms.h, ArmFit)
 static void PlusApply(u8* t, u8* am, int type, u32 want) {
-    const int own = LoadOwn(type);
-    const u32 steps = PlusMay(want, own);
+    const u32 steps = PlusMay(want, type);
     if (!steps) return;
     float by[PLUSES] = {};
     for (int k = 0; k < PLUSES; k++)

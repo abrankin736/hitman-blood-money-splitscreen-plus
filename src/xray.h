@@ -2,9 +2,8 @@
 // walls as well. Drawn over the picture from the places of the bones (guide: ZLNKOBJ::GetBoneNrFromId, GetIKBoneMatPos; numbers:
 // Animation::EBoneID), so nobody behind a wall has to be drawn himself. Armed people are orange, the others pale blue.
 static bool ThroughScope(int v) {
-    u8* c = ScopeCam();
-    if (c && (v == g_camOf ? *(u32*)(c + 0x2C) & 0x20 : P[v].scopeOn)) return true;
-    return P[v].lens[0] > 0.001f && P[v].lens[0] < 0.55f;  // a rifle's: the whole picture, a narrow angle
+    u8* const g = (u8*)P[v].geom;
+    return g && Looking(g) == 3;  // maps.h
 }
 
 static bool BoneAt(u8* g, int id, float* p) {
@@ -24,6 +23,14 @@ static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s) {
     WorldPos(g, at);
     for (int k = 1; k < 24; k++) has[k] = BoneAt(g, k, p[k]);
     if (!has[1]) return;
+    // people far away have fewer bones: no head, no hands, no feet. Those are put where they would be.
+    auto on = [&](int to, int from, int before, float times) {
+        if (has[to] || !has[from] || !has[before]) return;
+        for (int a = 0; a < 3; a++) p[to][a] = p[from][a] + (p[from][a] - p[before][a]) * times;
+        has[to] = true;
+    };
+    on(4, 3, 2, 1), on(5, 4, 1, 0.3f), on(16, 15, 4, 1), on(17, 16, 15, 0.9f), on(22, 21, 4, 1), on(23, 22, 21, 0.9f);
+    on(7, 6, 1, 1), on(8, 7, 6, 1), on(11, 10, 1, 1), on(12, 11, 10, 1);
     // out of sight nobody is animated: his bones may still be where he was seen last
     if (fabsf(p[1][0] - at[0]) + fabsf(p[1][2] - at[2]) > 120)
         shift[0] = at[0] - p[1][0], shift[1] = at[1] + 95 - p[1][1], shift[2] = at[2] - p[1][2];
@@ -57,7 +64,7 @@ static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s) {
         for (auto& b : FROM)
             if (has[b[0]] && has[b[1]]) quad(q[b[0]][0], q[b[0]][1], q[b[1]][0], q[b[1]][1], z, of);
         if (has[5] && size > 2) {  // the skull
-            const float o = size * 0.22f + (pass ? 0 : 1.2f * s);
+            const float o = max(size * 0.22f, 2.2f * s) + (pass ? 0 : 1.2f * s);
             for (int k = 0; k < 10; k++) {
                 const float a = k * 0.6283f, e = a + 0.6283f;
                 const float t[3][2] = { { q[5][0], q[5][1] },

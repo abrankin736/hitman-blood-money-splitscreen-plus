@@ -58,11 +58,12 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
     return oScPresent(c, a, b, w, r, f);
 }
 
-static void OvDrop();
+static void OvDrop(), NightDrop();
 
 static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) {
     DropViews();
     OvDrop();
+    NightDrop();
     HRESULT h = oReset(d, p);
     Log("device reset: %lx", h);
     return h;

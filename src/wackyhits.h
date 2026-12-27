@@ -134,7 +134,7 @@ static bool WackyNew(int i) {  // the pellets of one shell count once
 }
 
 static bool Rage(u8* g, int by, u32 target, float lasts);  // rampage.h
-static void RageTurn(), RageForget();
+static void RageTurn(), RageForget(), AmmoTurn();
 static bool Rampant(u8* g);
 
 static bool TrickRounds(int i) {
@@ -223,9 +223,14 @@ static void Rounds(int i, u8* g, void* info) {
     if (WackyHas(i, W_SLOWHEAD) && !g_slowUntil && InTheHead(g, info)) SlowTime(true);
     g_livedBefore = 0;
     if (WackyHas(i, W_GOLDEN)) {
-        int k = 0;
-        while (k < 15 && !Dead_(g)) HitToo(i, g, g, info), k++;
-        if (k) Log("wacky: golden gun of player %d, %d hits in one%s", i, k + 1, Dead_(g) ? "" : ", he still lives");
+        if (!Dead_(g)) {  // guide: ZHM3Actor::DieByForce. What a hit takes away is only taken in his script's next turn
+            float at[3], d[3] = { 0, 0, 1 };
+            WorldPos(g, at);
+            Hurt(g, i);
+            About a(i);
+            (*(void(__fastcall***)(void*, void*, float*, float*, float, u32))g)[0x5F4 / 4](g, 0, at, d, 0.1f, P[i].ref);
+            Log("wacky: golden gun of player %d%s", i, Dead_(g) ? "" : ", he still lives");
+        }
     }
     if (WackyHas(i, W_VAMPIRE)) ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, 10, false);
     u8* near_[16];
@@ -575,6 +580,7 @@ static void WackyHitsHook() {
 
 static void WackyTurn() {  // once a frame
     RageTurn();
+    AmmoTurn();
     const float now = GameSeconds();
     if (g_slowUntil && GetTickCount() > g_slowUntil) SlowTime(false);
     for (auto& b : g_bang) {

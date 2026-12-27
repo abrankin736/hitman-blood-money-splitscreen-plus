@@ -8,6 +8,8 @@
 //   ammunition    +0x74 to +0x83 bullets per magazine and shot, damage near and far; +0xBC goes through
 // The list is asked through one function (0x649E70), which gets its answer from the set; the list itself is only put right where
 // the game walks through it (fitting the parts, saving).
+// Weapons found in missions have such a record too, but guards who carry the same kind use it as well. There set 0 holds the
+// original's values, and it lies in the record whenever a guard's script runs or a guard's bullet arrives (OthersTurn).
 struct ArmSet {
     bool on;
     u64 mask;  // EUpgradeType, one bit each
@@ -19,6 +21,7 @@ struct Arm {
     u8* t;
     u32 ref;
     int type, now;  // whose set lies in the record
+    bool plain;  // found in a mission: guards have it too
     ArmSet set[MAXP + 1];
 };
 
@@ -41,7 +44,7 @@ static u8* ArmAmmo(u8* t) {
     return am && *(u32*)am == 0x797F14 ? am : 0;
 }
 
-static void ArmCopy(u8* t, ArmSet& s, bool out) {  // out: from the record into the set
+static void ArmCopy(u8* t, ArmSet& s, bool out, bool plain = false) {  // out: from the record into the set
 
     static const struct {
         short at, n;
@@ -49,7 +52,10 @@ static void ArmCopy(u8* t, ArmSet& s, bool out) {  // out: from the record into 
 
     int k = 0;
     auto one = [&](u8* p, u8* q, int n) { out ? memcpy(q, p, n) : memcpy(p, q, n); };
-    for (auto& p : PART) one(t + p.at, s.v + k, p.n), k += p.n;
+    for (auto& p : PART) {
+        if (!plain || p.at < 0x1AC) one(t + p.at, s.v + k, p.n);  // the last part only 47's own have
+        k += p.n;
+    }
     if (u8* am = ArmAmmo(t)) one(am + 0x74, s.am, 16), one(am + 0xBC, s.am + 16, 1);
 }
 
@@ -61,8 +67,8 @@ static Arm* ArmOf(void* t) {
 
 static void ArmLoad(Arm& a, int set) {
     if (set == a.now || !a.set[set].on) return;
-    if (a.set[a.now].on) ArmCopy(a.t, a.set[a.now], true);  // the kind of fire can be changed while playing
-    ArmCopy(a.t, a.set[set], false);
+    if (a.set[a.now].on) ArmCopy(a.t, a.set[a.now], true, a.plain);  // the kind of fire can be changed while playing
+    ArmCopy(a.t, a.set[set], false, a.plain);
     a.now = set;
 }
 
@@ -91,20 +97,34 @@ static void ArmsLook(int who) {
         if (u8* it = (u8*)Carried(who, a.type)) set = ArmSetOf(it);
         if (!set && a.type == 2)
             if (u8* it = (u8*)Carried(who, 3)) set = ArmSetOf(it);
-        g_armWho[who][k] = (short)(set ? set : who);
+        g_armWho[who][k] = (short)(set ? set : a.plain ? 0 : who);
     }
 }
+
+static int g_othersTurn;
 
 static void ArmsUse(int who) {  // SwitchTo: his turn
     if (!g_armsOn || who < 1 || who > g_n) return;
     static LONG seen[MAXP + 1];
     if (g_frame - seen[who] >= 6 || g_frame < seen[who]) seen[who] = g_frame, ArmsLook(who);
-    for (int k = 0; k < g_armN; k++) ArmLoad(g_arm[k], g_armWho[who][k]);
+    for (int k = 0; k < g_armN; k++) ArmLoad(g_arm[k], g_othersTurn && g_arm[k].plain ? 0 : g_armWho[who][k]);
+}
+
+OthersTurn::OthersTurn(bool on) : on(on) {  // scripts.h
+    if (!on || g_othersTurn++ || !g_armsOn) return;
+    for (int k = 0; k < g_armN; k++)
+        if (g_arm[k].plain) ArmLoad(g_arm[k], 0);
+}
+
+OthersTurn::~OthersTurn() {
+    if (!on || --g_othersTurn || !g_armsOn || g_player < 1 || g_player > MAXP) return;
+    for (int k = 0; k < g_armN; k++)
+        if (g_arm[k].plain) ArmLoad(g_arm[k], g_armWho[g_player][k]);
 }
 
 static void ArmList(Arm& a) {  // the list as the set says
     void* l = *(void**)(a.t + 0x1A0);
-    if (!l || !a.set[a.now].on) return;
+    if (a.plain || !l || !a.set[a.now].on) return;
     ((void(__fastcall*)(void*, void*))(*(void***)l)[0xC / 4])(l, 0);
     for (int b = 0; b < 47; b++)
         if (a.set[a.now].mask >> b & 1) ((int(__fastcall*)(void*, void*, int))(*(void***)l)[4 / 4])(l, 0, b);
@@ -150,7 +170,7 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
     }
     ((void(__fastcall*)(void*, void*, bool))0x64FEA0)(w, 0, effect);  // hApply puts the list right first
     if (effect) {
-        s.plus = PlusMay(PackPlus(who, a->type == 3 ? 2 : a->type), LoadOwn(a->type));
+        s.plus = PlusMay(PackPlus(who, PlusAt(a->type)), a->type);
         PlusApply(t, ArmAmmo(t), a->type, s.plus);
     }
     ArmCopy(t, s, true);
@@ -164,6 +184,50 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
         GeomName(w), s.mask, effect, am ? *(int*)(am + 0x74) : -1, am ? *(float*)(am + 0x7C) : 0, am ? *(float*)(am + 0x80) : 0,
         *(float*)(t + 0x170), *(float*)(t + 0xC8));
     return true;
+}
+
+// A weapon found in a mission, which he takes along with steps of ours: called for every weapon he gets at the start (PC
+// 0x5FEEB9,
+// guide: ZHitman3::InitializeLevelLinking)
+static void ArmPlain(u8* w, int who) {
+    u8* t = g_armsOn && w && who >= 1 && who <= MAXP ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
+    if (!t || *(u32*)t != 0x79993C) return;
+    const int type = (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0);
+    const u32 want = PlusMay(PackPlus(who, type), type);
+    if (!want) return;
+    u8* const am = ArmAmmo(t);
+    Arm* a = ArmOf(t);
+    if (!a) {
+        if (g_armN == 16) return;
+        for (int k = 0; k < g_armN; k++)
+            if (am && ArmAmmo(g_arm[k].t) == am)
+                Log("own weapon: '%s' shares its ammunition with '%s'", GeomName(t), GeomName(g_arm[k].t));
+        a = &g_arm[g_armN++];
+        memset(a, 0, sizeof *a);
+        a->t = t, a->ref = IdOf(*(u8**)(t + 4)), a->type = type, a->plain = true;
+        a->set[0].on = true;
+        ArmCopy(t, a->set[0], true, true);
+        for (auto& i : g_armWho) i[a - g_arm] = 0;
+    }
+    ArmLoad(*a, 0);
+    PlusApply(t, am, type, want);
+    ArmSet& s = a->set[who];
+    s.on = true, s.mask = 0, s.plus = want;
+    ArmCopy(t, s, true, true);
+    a->now = who, g_armWho[who][a - g_arm] = (short)who;
+    ArmBelongs(w, who);
+    const ArmSet& o = a->set[0];
+    if (am) *(int*)(w + 0x94) = *(int*)(am + 0x74);
+    Log("own weapon of player %d: '%s' (kind %d, found), steps %x: magazine %d (%d), damage %.1f (%.1f), precision %.2f (%.2f), "
+        "recoil %.2f (%.2f), between shots %.3f (%.3f)",
+        who, GeomName(w), type, want, am ? *(int*)(am + 0x74) : -1, *(int*)o.am, am ? *(float*)(am + 0x7C) : 0,
+        *(float*)(o.am + 8), *(float*)(t + 0xC8), *(float*)(o.v + 8), *(float*)(t + 0x170), *(float*)(o.v + 4 + 0x1F + 4),
+        *(float*)(t + 0xDC), *(float*)(o.v + 4 + 0x18));
+}
+
+static int __cdecl hTaken(u8* w) {
+    ArmPlain(w, g_new ? g_n + 1 : 1);
+    return ((int(__cdecl*)(u8*))0x617EB0)(w);
 }
 
 typedef void(__fastcall* Apply_t)(u8*, void*, bool);
@@ -196,7 +260,8 @@ static void ArmsKeep(int slot) {
     if (!g_armsOn) return;
     for (int j = 0; j < g_armN; j++) {
         Arm& a = g_arm[j];
-        if (a.set[a.now].on) ArmCopy(a.t, a.set[a.now], true);
+        if (a.set[a.now].on) ArmCopy(a.t, a.set[a.now], true, a.plain);
+        if (a.plain) ArmLoad(a, 0);  // the game's own save gets the original's values
         ArmList(a);
     }
     k.arms = g_armN, k.items = g_armItems;
@@ -211,14 +276,15 @@ static void ArmsBack(int slot) {
     if (!k.on) return;
     for (int j = 0; j < k.arms; j++) {
         u8* t = GeomOf(k.arm[j].ref);
-        if (!t || *(u32*)t != 0x79930C) continue;
+        if (!t || *(u32*)t != (k.arm[j].plain ? 0x79993C : 0x79930C)) continue;
         g_arm[g_armN] = k.arm[j];
+        if (k.arm[j].plain) ArmCopy(t, g_arm[g_armN].set[0], false, true), g_arm[g_armN].now = 0;
         g_arm[g_armN++].t = t;
     }
     memcpy(g_armItem, k.item, sizeof g_armItem);
     g_armItems = k.items;
     for (int i = 1; i <= MAXP; i++)
-        for (int j = 0; j < g_armN; j++) g_armWho[i][j] = (short)i;
+        for (int j = 0; j < g_armN; j++) g_armWho[i][j] = (short)(g_arm[j].plain ? 0 : i);
     Log("load: own weapons: %d of %d kinds are back", g_armN, k.arms);
 }
 
@@ -299,6 +365,7 @@ static void ArmsHook() {
     static const u8 fitted[] = { 0x83, 0xEC, 0x0C, 0x56, 0x8B, 0xF1 }, apply[] = { 0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x57 };
     bool ok = Detour(0x649E70, fitted, 6, (void*)hFitted, (void**)&oFitted) &&
               Detour(0x64FEA0, apply, 6, (void*)hApply, (void**)&oApply) && PatchCall(0x5FED97, 0x64A050, (void*)hFit);
+    ok &= PatchCall(0x5FEEB9, 0x617EB0, (void*)hTaken);
     if (!ok) Log("own weapons: code differs");
     void** reload = (void**)(0x7926D4 + 4 * 4);
     if ((u32)*reload == 0x5206F0) oReload = (Reload_t)PatchSlot(reload, hReload);

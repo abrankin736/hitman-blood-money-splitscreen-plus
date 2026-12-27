@@ -1,5 +1,23 @@
 // Scripts of the mission: which player do they mean.
 
+struct OthersTurn {  // a guard's script, a guard's bullet: his weapon is as it always was (arms.h)
+    bool on;
+    OthersTurn(bool on);
+    ~OthersTurn();
+};
+
+static Guard* g_acting;  // the guard whose code is running
+
+struct Acting : OthersTurn {  // his script has its turn, or he does what we want him to
+    Guard* before;
+
+    Acting(u8* g) : OthersTurn(g != 0), before(g_acting) {
+        if (g) g_acting = GuardOf(g);
+    }
+
+    ~Acting() { g_acting = before; }
+};
+
 static LONG g_smith = -1;
 static u8* g_smithIs;
 static void* g_scriptOf;
@@ -391,6 +409,8 @@ static bool RageStops(void* script);  // rampage.h
 
 static int __fastcall hSched(void* t, void* e) {
     if (RageStops(t)) return 0;
+    u8* const of = *(u8**)((u8*)t + 0x24);
+    Acting acting(of && *(u32*)of == 0x795334 ? of : 0);
     static bool stage = Ini("bot", 0) == 13;
     if (stage && g_n == 1) WhoseScript(t);
     if (g_n < 2 || !g_guardFix) {

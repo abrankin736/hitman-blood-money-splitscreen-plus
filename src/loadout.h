@@ -36,7 +36,7 @@ static struct {
     LONG startOf, of;
     int mine;  // the column player 1 is in
     std::vector<int> can[3];
-    std::vector<LoadPart> part[5], gear;
+    std::vector<LoadPart> part[5], found[5], gear;  // found: weapons from missions, only our own upgrades
     std::vector<LoadHit> hit;
     LoadCol col[MAXP + 1];
     LoadHand hand[MAXP + 1];
@@ -118,9 +118,20 @@ static u64 LoadRefs(u8* table) {  // the parts a part needs or does not go with,
     return all;
 }
 
+static void LoadPlusRows(std::vector<LoadPart>& list, int type) {
+    for (int q = 0; q < PLUSES; q++) {
+        if (!PlusFor(type, q)) continue;
+        LoadPart p = { LOAD_PLUS + q, 1 };
+        strcpy_s(p.name, PLUS[q].name);
+        list.push_back(p);
+    }
+}
+
 static void LoadParts(int k) {  // guide: ZWeaponUpgrade::Setup
+    static const int LIKE[5] = { 11, 29, 32, 23, 26 };
     auto& list = g_kitPage.part[k];
-    list.clear();
+    list.clear(), g_kitPage.found[k].clear();
+    LoadPlusRows(g_kitPage.found[k], LIKE[k]);
     u8* u = *(u8**)(GameData() + 0x69C8);
     const int type = LOAD_OWN[k];
     if (!u || !LoadHas(type)) return;
@@ -136,12 +147,7 @@ static void LoadParts(int k) {  // guide: ZWeaponUpgrade::Setup
             LoadWords(p, ItemName(type), ((const char*(__fastcall*)(void*, void*, int))0x6B18F0)(u, 0, p.up));
             list.push_back(p);
         }
-    for (int q = 0; q < PLUSES; q++) {
-        if (!(PLUS[q].guns >> k & 1)) continue;
-        LoadPart p = { LOAD_PLUS + q, 1 };
-        strcpy_s(p.name, PLUS[q].name);
-        list.push_back(p);
-    }
+    LoadPlusRows(list, type);
 }
 
 static const LoadPart* LoadPartOf(int k, int up) {
@@ -202,10 +208,10 @@ static void LoadTake(Pack& p, int size, int type) {
     for (int k = 0; k < p.n; k++) {
         auto one = p.it[k];
         if (LoadSize(one.type) == size) one.in = one.type == type;
-        if (one.in || LoadOwn(one.type) >= 0) p.it[n++] = one;
+        if (one.in || one.plus || LoadOwn(one.type) >= 0) p.it[n++] = one;
     }
     p.n = n;
-    if (type && LoadTaken(p, size) != type && p.n < 12) p.it[p.n++] = { type, true, 0 };
+    if (type && LoadTaken(p, size) != type && p.n < 40) p.it[p.n++] = { type, true, 0 };
 }
 
 // What somebody remembered may be sold, or be from before a new weapon was bought
@@ -222,16 +228,15 @@ static void LoadCheck(int i) {
         const int size = LoadSize(one.type);
         if (size < 0 || size > 2 || (one.in && full[size])) one.in = false;
         if (one.in) full[size] = true;
-        if (LoadOwn(one.type) >= 0)
-            one.mask &= e->fitted | e->bought, one.plus = PlusMay(one.plus, LoadOwn(one.type));
-        else if (!one.in)
-            continue;
+        if (LoadOwn(one.type) >= 0) one.mask &= e->fitted | e->bought;
+        one.plus = PlusMay(one.plus, one.type);
+        if (LoadOwn(one.type) < 0 && !one.in && !one.plus) continue;
         p.it[n++] = one;
     }
     p.n = n;
     for (int t : LOAD_OWN)
         if (CaseThing* e = LoadHas(t))
-            if (!LoadMask(p, t) && p.n < 12) p.it[p.n++] = { t, fresh && t == 2, e->fitted };
+            if (!LoadMask(p, t) && p.n < 40) p.it[p.n++] = { t, fresh && t == 2, e->fitted };
 }
 
 // what player 1 takes is in the profile as well, as if he had chosen it on the game's page
@@ -350,7 +355,8 @@ static int LoadRows(int i, const std::vector<LoadPart>*& list, int& type) {
     auto& c = g_kitPage.col[i];
     type = c.field < 3 ? LoadTaken(g_pack[i], c.field) : 0;
     const int own = LoadOwn(type);
-    list = c.field == 3 ? &g_kitPage.gear : own >= 0 ? &g_kitPage.part[own] : 0;
+    const int like = PlusGun(type);
+    list = c.field == 3 ? &g_kitPage.gear : own >= 0 ? &g_kitPage.part[own] : like >= 0 ? &g_kitPage.found[like] : 0;
     return list ? (int)list->size() : 0;
 }
 
@@ -380,7 +386,7 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
     if (p.up >= LOAD_PLUS) {
         const int k = p.up - LOAD_PLUS;
         u32* f = LoadPlus(g_pack[i], type);
-        s.has = PlusStep(g_plusHas[LoadOwn(type)], k), s.fit = f ? PlusStep(*f, k) : 0;
+        s.has = PlusStep(g_plusHas[PlusAt(type)], k), s.fit = f ? PlusStep(*f, k) : 0;
         s.bought = s.has > 0, s.on = s.fit > 0;
         s.open = LoadOpen(s.has + 1), s.cost = s.has < PLUS[k].steps ? LoadPrice(PLUS[k].steps == 1 ? 3 : s.has + 1) : 0;
         return s;
@@ -412,7 +418,7 @@ static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
             c.ask = true;
             return MenuSound(4);
         }
-        u32& has = g_plusHas[LoadOwn(type)];
+        u32& has = g_plusHas[PlusAt(type)];
         has = PlusWith(has, k, to);
         LoadPay(s.cost);
         Log("loadout: player %d buys step %d of '%s' for %d, %d left", i, to, p.name, s.cost, Account());
@@ -725,7 +731,7 @@ static void LoadField(const Pane& a, int i, int f, float x0, float x1, bool chos
             for (auto& q : g.part[own])
                 if (q.up < 64 && *fit >> q.up & 1 && (q.up < 24 || q.up > 27) && (q.up < 32 || q.up > 36))
                     signs.push_back(LoadSign(q.up));
-        if (const u32* own_ = own >= 0 ? LoadPlus(p, type) : 0)
+        if (const u32* own_ = PlusGun(type) >= 0 ? LoadPlus(p, type) : 0)
             for (int k = 0; k < PLUSES; k++)
                 if (PlusStep(*own_, k)) signs.push_back(PLUS[k].sign);
         LoadPicture(a, LoadGun(type), m, y + 26, wide * 0.42f, 23, 0xFFFFFFFF);
@@ -741,7 +747,7 @@ static void LoadField(const Pane& a, int i, int f, float x0, float x1, bool chos
         LoadSmall(a, signs[k], m + (k - row * each - (in - 1) / 2.0f) * step, at + row * 14.5f, size, 0xFFFFFFFF);
     }
     if (!n && f == 3) a.put(m, y + 33, "Nothing", 0.75f, LC_DIM, 1);
-    if (!n && type && LoadOwn(type) >= 0) a.put(m, y + 60, "No upgrades fitted", 0.5f, LC_DIM, 1);
+    if (!n && type && PlusGun(type) >= 0) a.put(m, y + 60, "No upgrades fitted", 0.5f, LC_DIM, 1);
     if (!chosen || f == 3) return;
     LoadPicture(a, { 302, 128, 128, 35, 35, 97, 101 }, x0 + 10, y + 33, 5, 6, 0xFFFFFFFF);
     LoadPicture(a, { 301, 128, 128, 40, 35, 96, 100 }, x1 - 10, y + 33, 5, 6, 0xFFFFFFFF);
