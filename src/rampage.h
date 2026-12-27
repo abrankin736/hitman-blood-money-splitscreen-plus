@@ -1,5 +1,6 @@
 // Wacky upgrades, third part: people who shoot. Rampage rounds: whoever is hit gets a gun and fires at whoever is nearest, the
-// players too, until somebody kills him; guards who see him shoot back. Everybody armed: civilians who would run from a player
+// players too, until somebody kills him, or until he has found nobody for 10 seconds: then he passes out. Guards who see him
+// shoot back. Everybody armed: civilians who would run from a player
 // shoot at him instead, for a while.
 // All of it is the original's own: every person can hold, aim and fire a weapon (guide: ZHM3Actor::CreateItemFromItemTemplate,
 // SetWeapon, ActivateItem, ZLNKWHANDS::SetAimTarget, ZHM3Actor::FireWeapon). Only his script does not get its turn meanwhile, or
@@ -172,6 +173,13 @@ static void RageTurn() {  // once a frame
             if (at) r.seen = now;
             none = !at;
             if (at && r.by) ShootBack(r.who);
+        }
+        if (none && r.by && now - r.seen > 10) {  // nobody left to shoot at
+            u8* const g = r.who;
+            RageEnd(r);
+            Log("rampage: %p finds nobody any more and passes out", g);
+            (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+            continue;
         }
         if (none) {
             r.next = now + 0.8f;

@@ -76,7 +76,7 @@ static const struct {
     { "wackypockets", "Large weapons can be put away like a pistol" },
     { "wackyhide", "No search and no metal detector finds what is in your pockets" },
     { "wackyclothes", "Changing clothes takes a quarter of the time" },
-    { "wackyrampage", "Whoever you hit gets a gun and shoots at everybody near, you too, until somebody kills them" },
+    { "wackyrampage", "Whoever you hit gets a gun and shoots at everybody near, you too, until killed or nobody is left" },
     { "wackyarmed", "Civilians who see you do something bad shoot at you instead of running away" },
     { "wackygravity", "Dead bodies and thrown things float down slowly" },
     { "wackyrubber", "Shots do a fifth of the harm and push the shooter away" },
