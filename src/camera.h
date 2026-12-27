@@ -227,11 +227,13 @@ static void Digits(u8* m, bool on) {  // distance and zoom numbers: drawn withou
     }
 }
 
+extern bool g_liveView;  // livemap.h
+
 static bool MaskView(int side) {  // side 0: after the view
     u8* m = MaskCam();
     if (!m || !oMaskUpdate) return false;
     u32& f = *(u32*)(m + 0x2C);
-    bool on = side && *(u32*)(m + 0x190);
+    bool on = side && *(u32*)(m + 0x190) && !g_liveView;  // not over the live map in the fourth view
     if (g_maskLast != m) {
         g_maskLast = m;
         g_digits[0] = g_digits[1] = 0;

@@ -131,7 +131,8 @@ static bool TooQuiet(const Heard* h) {
     static const int all = Ini("hearsay", 0);  // test: every shot somebody hears
     static int heard;
     if (all && i && heard++ < 200)
-        Log("hearing: somebody hears shot %d of player %d from %.1f of %.1f m", h->what, i, far_, range);
+        Log("hearing: somebody hears shot %d of player %d%s from %.1f of %.1f m", h->what, i,
+            h->whose && ByRef(h->whose) == i ? "" : " (by the time)", far_, range);
     if (!step) return false;
     const bool is = far_ > range * (1 - PLUS[PLUS_QUIET].pct[step - 1] / 100.0f);
     static int said;
