@@ -1430,3 +1430,16 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   `VestRule` (`src/felt.h`) makes the jump at 0x60044B unconditional. Test step: `blast 30 2`.
 - Equipment left at home: a hit only asks whether the profile holds a vest at all (0x6AF8F0), and without marks it counts as the plain one.
   So the answer has to be "no" when nothing of the kind came along (`GearHide`); seen in run load9.
+
+## Upgrades that change what a weapon does (27 December 2026)
+
+- Bullets: `ZProjectile::FrameUpdate` = 0x540170 asks each time whether it goes on ("CanPenetrate"); `hPierce` at 0x540329. Magnum goes
+  through one, armour-piercing through two.
+- Damage by body part: 0x633F4C -> 0x51CB40. Damage type 1 (tranquillising) is asked at 0x63D0B5; the script sets the damage to 1 and starts
+  a countdown to dizziness, which a fighting guard does not listen to. So 0x92D (unconscious) is sent after 2 s.
+- Size of a weapon: slot 0x284 of its record (+0x50), asked by everybody. For guards it stays as it was (`OthersTurn`, `src/scripts.h`).
+- Weapons found in missions (0x79993C) share one record with guards. `ArmPlain` (`src/arms.h`) keeps the original's values as set 0, which
+  lies there during every guard's script and for every hit that is no player's; a player's set only in that player's turn. 0x5FEEB9 is where the
+  original looks at every weapon it hands out.
+- Whether a player looks through a scope: the camera class (+0xB50), number +0xD0 = 3 (`Looking`, `src/maps.h`).
+- People far away have a reduced skeleton: no head, hands or feet (x-ray scope).

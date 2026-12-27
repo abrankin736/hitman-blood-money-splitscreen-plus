@@ -3,7 +3,11 @@
 // Animation::EBoneID), so nobody behind a wall has to be drawn himself. Armed people are orange, the others pale blue.
 static bool ThroughScope(int v) {
     u8* const g = (u8*)P[v].geom;
-    return g && Looking(g) == 3;  // maps.h
+    if (!g || Looking(g) != 3) return false;  // maps.h
+    // while he raises it and puts it away he still sees with his own eyes
+    u8* const c = ScopeCam();
+    if (c && (v == g_camOf ? *(u32*)(c + 0x2C) & 0x20 : P[v].scopeOn)) return true;
+    return P[v].lens[0] > 0.001f && P[v].lens[0] < 0.8f;
 }
 
 static bool BoneAt(u8* g, int id, float* p) {
@@ -23,6 +27,10 @@ static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s) {
     WorldPos(g, at);
     for (int k = 1; k < 24; k++) has[k] = BoneAt(g, k, p[k]);
     if (!has[1]) return;
+    for (int k = 2; k < 24; k++) {  // a 47 who is not drawn himself has bones in all sorts of places
+        const float x = p[k][0] - p[1][0], y = p[k][1] - p[1][1], z = p[k][2] - p[1][2];
+        if (!(x * x + y * y + z * z < 140 * 140.0f)) has[k] = false;
+    }
     // people far away have fewer bones: no head, no hands, no feet. Those are put where they would be.
     auto on = [&](int to, int from, int before, float times) {
         if (has[to] || !has[from] || !has[before]) return;

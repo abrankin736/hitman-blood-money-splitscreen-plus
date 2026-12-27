@@ -876,6 +876,19 @@ static void Play() {
             next = now + 300;
             return;
         }
+        if (!strcmp(v, "steps")) {  // steps HEX: every weapon from missions this player carries gets them, as from the loadout
+            u32 steps = 0;
+            sscanf_s(c > 1 ? a[1] : "ffff", "%x", &steps);
+            g_armsOn = true;
+            Pack& p = g_pack[who];
+            for (int type = 10; type < 37; type++) {
+                u8* w = PlusGun(type) >= 0 ? (u8*)Carried(who, type) : 0;
+                if (!w || p.n >= 40) continue;
+                p.it[p.n++] = { type, true, 0, steps };
+                ArmPlain(w, who);
+            }
+            continue;
+        }
         if (!strcmp(v, "arms")) {
             ArmsSay();
             continue;
@@ -1008,6 +1021,12 @@ static void Play() {
             Log("play: p%d stands at the pipe: %.0f %.0f %.0f", who, to[0], to[1], to[2]);
             next = now + 600;
             return;
+        }
+        if (!strcmp(v, "rage") && c > 1 && !strcmp(a[1], "near")) {  // the nearest person, no rat
+            u8* near_[1];
+            const bool any = PeopleNear((u8*)P[who].geom, 6000, near_, 1) > 0;
+            Log("play: %p %s", any ? near_[0] : 0, any && Rage(near_[0], who, 0, 1e9f) ? "goes on a rampage" : "does not");
+            continue;
         }
         float w[3];
         const char* name = c > 1 ? a[1] : "";

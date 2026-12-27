@@ -399,3 +399,14 @@ game's, or only the own. Look at how the game does it before building.
 - Owner: "it takes forever. Maybe we can add a button to skip them in our mod". The button of the other scenes (A, Start, Esc) now works for
   the talk, the injection, the call and waking him up. No option of its own: nothing changes for whoever does not press it. "Skip cutscenes"
   does it by itself.
+
+## Upgrades that change what a weapon does, and weapons found in missions (27 December 2026)
+- Owner: the eight kinds as proposed, "more/better ammo types (e.g. more penetration)", "a cheat x-ray vision scope", "upgrade non agency
+  weapons e.g. the TMP".
+- Chosen without asking: all values. Piercing rounds stop at walls (the wacky drill rounds go through them). Tranquilliser rounds take two
+  seconds, the time the original's own script names. The folding stock is not for sniper rifles: they have their case. The original's
+  submachine gun needs none.
+- Night vision brightens by how dark the picture in the scope is, up to six times, so it can be used by day as well.
+- Weapons found in missions get our upgrades only: the original has no parts for them. What is bought belongs to the kind of weapon.
+  Night vision for them only on sniper rifles, the others have no scope.
+- Not for the rifle with tranquilliser darts and the prop pistol of the opera.
