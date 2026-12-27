@@ -101,18 +101,32 @@ static void __fastcall hPoolGive(Pool* p, void* e, u8* at) {
     oPoolGive(p, e, at);
 }
 
-static void __cdecl hPoolReset() {
+static bool PoolGrow() {
     static bool done;
-    if (!done && Ini("stores", 1)) {
-        done = true;
-        for (int k = 0; k < PoolCount(); k++)
-            if (Pool* p = PoolAt(k)) {
-                u8* m = (u8*)VirtualAlloc(0, p->size * 3, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-                if (m) p->mem = m, p->size *= 3;
-            }
-        Log("stores: three times the room");
-    }
+    if (done || !Ini("stores", 1)) return false;
+    done = true;
+    for (int k = 0; k < PoolCount(); k++)
+        if (Pool* p = PoolAt(k)) {
+            u8* m = (u8*)VirtualAlloc(0, p->size * 3, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+            if (m) p->mem = m, p->size *= 3;
+        }
+    Log("stores: three times the room");
+    return true;
+}
+
+static void __cdecl hPoolReset() {
+    PoolGrow();
     ((void(__cdecl*)())0x44C600)();
+}
+
+// The very first level, when the game is started straight into one (tests, a shortcut with a mission): nothing is in the stores
+// yet. A Dance with the Devil with four rifle cases filled the small one and crashed (run list_M11).
+static void PoolFirst() {
+    if (!PoolCount()) return;
+    for (int k = 0; k < PoolCount(); k++)
+        if (Pool* p = PoolAt(k))
+            if (p->used || !p->size) return;
+    if (PoolGrow()) ((void(__cdecl*)())0x44C600)();
 }
 
 static void PoolHook() {

@@ -22,12 +22,14 @@ static void UiSwap(int who);
 static void RecKeep();
 static void ForgetAll();
 static void PoolLine(const char* when);
+static void PoolFirst();
 static void LeftBefore(), LeftCopy(), LeftAfter();
 
 static void LetGo(const char* why) {
     FilmEnd();
     LeftBefore();
     PoolLine("when the level is left");
+    PoolFirst();
     Log("%s: letting go of %d players", why, g_n);
     if (g_n) CountFor(0, 0);
     RecKeep();
