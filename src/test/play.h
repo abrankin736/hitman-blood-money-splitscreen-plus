@@ -9,6 +9,7 @@
 //      stand by
 //  box NAME       size and sides of a box, and which people stand near it: where, seen along its sides, and which way they look
 //  where NAME     where a person is now
+//  deal NAME      this person deals with him from now on, as if he had seen or spoken to him last
 //  judge          what every search gate of the level thinks of this player's clothes
 //  to 2 70 0      beside player 2
 //  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
@@ -19,6 +20,7 @@
 //  press rt 3 0 on  the same, but the next step comes at once      hands           what he holds, and how
 //  press a 0.1    a b x y up down left right start back lt rt ls rs         walk 2 0 1       seconds, stick right, stick forward
 //      (then the other stick: right, up; and "all": everybody)
+//  scenecheck TEXT   for every player: controls locked, menus and inventory off, what he is offered
 //  say TEXT       notes where everybody is and what he is offered            list NAME      which objects have such a name
 //  die NAME       everybody in a group of that name dies, by this player's hand       bring NAME dx dy dz    a person is put
 //      beside this player
@@ -597,6 +599,25 @@ static void Play() {
             PlaySay(c > 1 ? a[1] : "-");
             continue;
         }
+        if (!strcmp(v, "scenecheck")) {
+            for (int i = 1; i <= g_n; i++) {
+                int off = -1, inv = -1;
+                AsPlayer(i, [&] {
+                    u8* t = *(u8**)(GameData() + 0xA50);
+                    if (t) off = t[0x4D], inv = t[0x4E];
+                });
+                u8* p = P[i].geom;
+                float w[3];
+                WorldPos(p, w);
+                char o[120];
+                bool pk;
+                if (!OffersHere(i, o, pk)) strcpy_s(o, "nothing");
+                Log("scenecheck %s: p%d locked %d times, may move %d, menus off %d, inventory off %d%s, at %.0f %.0f %.0f, offered %s",
+                    c > 1 ? a[1] : "-", i, *(int*)(p + 0x5A0), p[0x779], off, inv, InvBusy(i) ? ", BUSY" : "", w[0], w[1], w[2],
+                    o);
+            }
+            continue;
+        }
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked
             u8* h = (u8*)InHand(who);
             u32* f = (u32*)(P[who].geom + 0x7CC);
@@ -916,7 +937,7 @@ static void Play() {
         float w[3];
         const char* name = c > 1 ? a[1] : "";
         bool person = !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") || !strcmp(v, "mishap") ||
-                      !strcmp(v, "bring") || !strcmp(v, "where");
+                      !strcmp(v, "bring") || !strcmp(v, "where") || !strcmp(v, "deal");
         u8* g = Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
@@ -941,6 +962,12 @@ static void Play() {
             Log("play: %d called '%s' die, by p%d", n2, name, who);
             next = now + 500;
             return;
+        }
+        if (!strcmp(v, "deal")) {
+            Guard* d = GuardOf(g);
+            if (d && d->who != who) Turn2(d, who, 0);
+            Log("play: '%s' deals with player %d now", GeomName(g), d ? d->who : 0);
+            continue;
         }
         if (!strcmp(v, "where")) {
             u8* room = *(u8**)(g + 0x12D0);

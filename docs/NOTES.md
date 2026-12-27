@@ -448,7 +448,7 @@ Not proven: a point for a **pushed** target. In acc3 the armed target was disarm
 | rec4, rec5 | table in the main menu | opens, closes, readable |
 | bare2 | final build, mission 4 without any setting | four players, about 60 frames per second |
 
-**Not proven:** that the wrong way really costs a point (`racefine`). In rec1 the bot's artificial kill belonged to nobody, in pen2 nobody shot, in cway2 only one round was finished. A menu-only run always ends with "the extra players never appeared"; that is no fault.
+**Not proven:** that the wrong way really costs a point (`racefine`, since 27 December `raceother=0`). In rec1 the bot's artificial kill belonged to nobody, in pen2 nobody shot, in cway2 only one round was finished. A menu-only run always ends with "the extra players never appeared"; that is no fault.
 
 ## 23 December, evening: kill and escape, all resolutions, rank, shorter words
 
@@ -1108,3 +1108,21 @@ Test plan, each short: (1) three players, live map comes while each of them does
 
 - Bribes exist from the second difficulty on only. Prices written into memory before the end of the level are gone on the results pages. `tickbribe=1` (test) chooses the new identity when "Continue" is pressed.
 - New test settings: `fps=30` holds the game at that rate at most; steps `faults`, `money N`, `prices N`.
+
+## 27 December, night: whatever asks for "the" 47 (reports 88 to 90)
+
+Owner's rule: anything that asks for one 47 has to work for whichever player it is about. Mission numbers and names (the game's own list): M00 Death of a Showman, M01 A Vintage Year, M02 You Better Watch Out, M03 Curtains Down, M04 Flatline, M05 A New Life, M06 The Murder of Crows, M08 Death on the Mississippi, M09 Till Death Do Us Part, M10 A House of Cards, M11 A Dance with the Devil, M12 Amendment XXV, M13 Requiem.
+
+| Where | Fault | Now | Runs |
+|---|---|---|---|
+| M12 Oval Office (`src/scripts.h`, `PassedOn`) | the level script tells the assassin "begin" without a name; he takes the player he last dealt with | the order carries on with whoever opened the door (`passon=0`: old) | ov_old2 shows the fault; ov_new p1, ov_n2 p2, ov_n5 p4 |
+| Lock of controls and menus (`src/locks.h`) | 47 number i is locked, but "menus off" goes to whoever's menus are loaded, and stays | the lock runs as that player (`lockown=0`); menus left off with free controls are freed after 3 s (`lockcheck=0`) | the same runs, step `scenecheck` |
+| M12 metal detector (`src/scripts.h` `CheckOwn`, `src/guards.h` `ScanTurn`) | the checkpoint's marks "just came in" and "inside" exist once; the first player uses them up | marks per player (`gatemarks=0`), one search after the other (`scan=0`); an alarm that comes a frame before the mark waits for it | met_two fault; met_1b one player as measure; met_w2 the second one's turn; met_w3; met_past player 1 past it, 2 and 3 through it |
+| Rain (`src/rain.h`) | four lists of drops per picture, used up by the first view | counted anew per view (`rainall=0`) | rain_o, rain_n |
+| Places for bombs, M00 M03 M04 M06 M09 (`src/any47.h`) | the bomb is noted once per place: the other player's bomb, or none at all (would be a crash) | whoever places it is asked again first | plb_n in M03: players 4 and 3 each their own. The old fault was read, not run |
+| M12 bomb in the west wing (`src/any47.h`) | throws player 1, wherever he is | the nearest player | bomb_t: player 3 |
+| Person used as a shield (`src/any47.h`) | bent to the back of "the" 47 | of whoever holds him | see below |
+| Guard waits where a climber comes out; people who break off when 47 comes near; people silent once "Hitman" is dead; a body is bagged while somebody drags it (all `src/any47.h`); M04 cup of coffee (`src/film.h`) | player 1 or whoever is loaded | the player it is about | read and built only, not proven by a run |
+
+- `any47=0` switches everything in `src/any47.h` off.
+- Test: `scenecheck TEXT` and `deal NAME` (steps), `msglog=1 msgto=ray` (messages and states of scripts whose name contains that). Teleporting straight into a zone makes the zones answer in another order than walking does: walk in (`turn`, `walk`).

@@ -38,6 +38,11 @@ static float Gap(const float* a, const float* b) {
 static int TalkerOf(u8* t, u8* one, u8* two) {
     int now = IndexOf(Current().ptr), a = IndexOf(one), b = IndexOf(two);
     if (now > 1) return now;
+    // he was told with whom just now (scripts.h)
+    if (u8* man = a ? two : b ? one : 0)
+        if (Readable(man, 4) && *(u32*)man == 0x795334)
+            if (Guard* g = GuardOf(man))
+                if (g->talks && g->talks <= g_n && g->talks == g->who && GetTickCount() - g->hush < 10000) return g->talks;
     if (a > 1 || b > 1) return max(a, b);
     if (!a && !b) return 1;
     float at[3], p[3];

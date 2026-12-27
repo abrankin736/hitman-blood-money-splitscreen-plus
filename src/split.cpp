@@ -54,6 +54,7 @@
 #include "slowed.h"           // the sound while somebody is dying
 #include "zones.h"            // places that watch "Hitman"
 #include "talk.h"             // things "Hitman" starts and the game finishes later
+#include "locks.h"            // controls and menus are locked for the right player
 #include "lights.h"           // lights on walls and furniture
 #include "suits.h"            // a colour for each player's suit and tie
 #include "colour.h"           // the colour correction of areas, per view
@@ -84,7 +85,9 @@
 #include "dance.h"            // 47 dances
 #include "backup.h"           // guards call for help, per player
 #include "blood.h"            // blood marks
+#include "rain.h"             // rain in every view
 #include "bombs.h"            // remote bombs
+#include "any47.h"            // more places that know of only one 47
 #include "exits.h"            // the way out
 #include "inv.h"              // a player's own inventory
 #include "felt.h"             // when a controller shakes

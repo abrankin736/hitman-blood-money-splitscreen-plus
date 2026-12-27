@@ -12,7 +12,7 @@ What is still open is in `../HANDOVER.md`. The older idea, contracts made by pla
 
 1. Friendly fire is off, whatever the option on the Split screen page says. Target, method and tools as below, points 1 to 3.
 2. Right method: the killer is marked and friendly fire is on for everybody. He sees a green mark at the nearest exit, the others a red one over him.
-3. He is within 2.5 m of the exit, or uses the exit's own action: 1 point, or 2 if his own rank is Silent Assassin or Professional. Then the map restarts, or he has won.
+3. He is within 2.5 m of the exit, or uses the exit's own action: the points of the kill (point 4 of "First to kill"), and 1 more if his own rank is Silent Assassin or Professional. Then the map restarts, or he has won.
 4. He goes down first: nobody scores, the map restarts.
 5. Anybody else who goes down is back at his start after five seconds with full health, during the hunt and during the chase.
 6. Wrong method, or nobody's doing: no point, the map restarts.
@@ -32,11 +32,11 @@ What is still open is in `../HANDOVER.md`. The older idea, contracts made by pla
 1. Switch it on in Options > Contracts: "Contracts mode". It starts in the mission you are in. At least two players.
 2. Three seconds after the start a target and a way are drawn. Everybody sees the name, the clothes, the way, the points and a red mark over the target with the distance; beside or behind the player the mark is an arrow at the edge of the view.
 3. Everybody gets what the way needs (fiber wire, poison syringe, knife, bomb with remote). If the mission does not know the thing, another way is drawn.
-4. Right way: one point. Wrong way, or nobody's doing: no point. Either way a new target follows.
+4. Since 27 December (page "Points"): the given way 2 points, any other way 1 (-1 to 3 can be chosen), nobody's doing none. Either way a new target follows.
 5. After every target the map starts again. Option "Keep the map" leaves it as it is.
 6. A player who goes down is back where he started after five seconds, with full health, and nobody can die for good (`hDie`): a deadly fall or an order to die only puts him down. If all are down at the same moment, the map starts again and nobody gets a point. In "Kill and escape" it also starts again when the marked player goes down.
 7. After five minutes (`contracttime`) any way counts.
-8. Points to win: slider in the options, 1 to 20, normally 5. The winner is shown for 15 seconds, then a new race begins.
+8. Points to win: slider in the options, 1 to 20, normally 10 (5 before the given way was worth 2). The winner is shown for 15 seconds, then a new race begins.
 
 Nobody can leave and the mission cannot be won or lost while it runs, so **no money and no progress is written into the profile**. The training, the funeral and the hideout are left out, as in the guide.
 

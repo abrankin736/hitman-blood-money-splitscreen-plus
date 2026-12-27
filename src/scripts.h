@@ -78,7 +78,7 @@ static void FirePlace();
 
 static int SetOffBy(void* script) {
     for (auto& x : g_setOff)
-        if (x.script == script && GetTickCount() - x.at < 8000) return x.who;
+        if (x.script == script && GetTickCount() - x.at < x.lasts) return x.who;
     return 0;
 }
 
@@ -131,8 +131,142 @@ struct NoAsk {
     ~NoAsk() { g_asking = was; }
 };
 
+static const char* ScriptName(void* ev, u32** var);  // level.h
+
+// A thing's script that a player has set off tells a person what to do, and says "Hitman" without a name: the person took the
+// player he had dealt with last. In Amendment XXV somebody else was put before the assassin in the Oval Office than the one who
+// had opened the door, and the guards at the metal detector and the x-ray machine went for the wrong one (guide:
+// M12_M12_Levelcontrol, ShowdownState; M12_M12_Securitycheckpoint; M12_M12_Securityxray). Now he turns to the one who set it off.
+// The same between two people: the dancer in M06 calls the guard of the hotel, the dog handler in M05 sets his dog on "Hitman":
+// the one he deals with himself.
+// passon=0: as before. The log lists all such messages, also those that are left as they are.
+static struct {
+    void* script;
+    int who;
+} g_sender;
+
+struct Sends {
+    decltype(g_sender) was = g_sender;
+
+    Sends(void* script, int who) { g_sender = { script, who }; }
+
+    ~Sends() { g_sender = was; }
+};
+
+static bool Ends(const char* n, const char* with) {
+    size_t a = n ? strlen(n) : 0, b = strlen(with);
+    return a >= b && !_stricmp(n + a - b, with);
+}
+
+static int DealsWith(void* man) {
+    Guard* g = man ? GuardOf((u8*)man) : 0;
+    return g ? g->who : 0;
+}
+
+static int PassedOn(u8* man, void* script, u32 msg) {
+    static const struct {
+        const char *from, *to;
+        bool talk;
+    } PASS[] = { { "M12_Levelcontrol", "Albinoassassin", true },
+                 { "Securitycheckpoint", "", false },
+                 { "Securityxray", "", false },
+                 { "Hotelroomgirldance", "", false },
+                 { "Dogguard", "", false } };
+
+    static int on = Ini("passon", 1);
+    int i = g_sender.who;
+    if (!i || i > g_n || g_sender.script == script) return 0;
+    Guard* g = GuardOf(man);
+    if (!g) return 0;
+    u32* v;
+    const char *from = ScriptName(g_sender.script, &v), *to = ScriptName(script, &v);
+    if (!from || !to) return 0;
+    bool pass = false, talk = false;
+    for (auto& p : PASS)
+        if (Ends(from, p.from) && (!*p.to || Ends(to, p.to))) pass = true, talk = p.talk;
+    static int said;
+    if (said++ < 300)
+        Log("script '%s' tells '%s' (%s) %lx, set off by player %d; he deals with player %d%s", from, to, GeomName(man), msg, i,
+            g->who, pass && on ? ": passed on" : "");
+    if (!pass || !on) return 0;
+    if (g->who != i) Turn2(g, i, 0);
+    if (talk) g->talks = i, g->hush = GetTickCount();
+    return i;
+}
+
+// The checkpoint of M12 notes in one place "somebody is inside" and "he has only just come in" (guide:
+// M12_M12_Securitycheckpoint,
+// bits 0 and 1 of its first value), and the guard searches only whoever has just come in (M12_M12_Marinexray,
+// QueryCheckpointFirstFlag): with one player inside the detector's alarm did nothing for all the others. Now each player has his
+// own two marks: they are put there when the checkpoint hears of him and when the guard deals with him. gatemarks=0: as before.
+static struct {
+    u32* var;
+    LONG of;
+    u32 is[MAXP + 1];
+} g_check;
+
+static void CheckPut(int i) {
+    if (g_check.var && g_check.of == g_changes && i > 0 && i <= g_n && Readable(g_check.var, 4))
+        *g_check.var = (*g_check.var & ~3u) | g_check.is[i];
+}
+
+static bool CheckOwn(void* script) {  // is it the checkpoint?
+    static int on = Ini("gatemarks", 1);
+    if (!on || !strstr(g_scene, "\\M12_")) return false;
+    u32* v;
+    if (!Ends(ScriptName(script, &v), "Securitycheckpoint")) return false;
+    if (g_check.var != v || g_check.of != g_changes) {
+        g_check = { v, g_changes };
+        for (auto& m : g_check.is) m = *v & 3;
+    }
+    return true;
+}
+
+// The detector may give its alarm a frame before the checkpoint hears that the player is inside; the guard would then let him go.
+static bool CheckLate(int i) {
+    static int on = Ini("gatemarks", 1);
+    if (!on || !strstr(g_scene, "\\M12_")) return false;
+    return g_check.of != g_changes || !g_check.var || !(g_check.is[i] & 1);
+}
+
+// test: msglog=1 lists every message to people whose script's name contains msgto=, and every state their script goes into
+// (guide:
+// ScriptState::m_pStateController, +0x14)
+static bool MsgLog(void* script) {
+    static int on = Ini("msglog", 0);
+    if (!on) return false;
+    static char to[40];
+    if (!to[0]) {
+        char f[MAX_PATH];
+        sprintf_s(f, "%s\\splitscreen.ini", g_dir);
+        GetPrivateProfileStringA("test", "msgto", "Albino", to, sizeof to, f);
+    }
+    u32* v;
+    const char* n = ScriptName(script, &v);
+    return n && strstr(n, to);
+}
+
+static void StateLog(void* script, void* man) {
+    static struct {
+        void* script;
+        u32 state;
+    } was[8];
+
+    if (!MsgLog(script)) return;
+    u32* st = **(u32***)(*(u8**)((u8*)script + 0x28) + 0x10);
+    for (auto& w : was)
+        if (!w.script || w.script == script) {
+            if (w.state != st[5]) Log("script of %p goes from state %lx to %lx", man, w.state, st[5]);
+            w = { script, st[5] };
+            return;
+        }
+}
+
 static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
-    if (g_n < 2 || !g_guardFix) return oScriptMsg(t, e, msg, data);
+    if (g_n < 2 || !g_guardFix) {
+        if (MsgLog(t)) Log("message %lx (%p), one player", msg, data);
+        return oScriptMsg(t, e, msg, data);
+    }
     NoAsk quiet;
     void* was = g_scriptOf;
     g_scriptOf = 0;
@@ -140,6 +274,8 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
     u8* man = (u8*)g_scriptOf;
     bool person = man != 0;
     g_scriptOf = was;
+    if (person && MsgLog(t))
+        Log("message %lx (%p) to %p, turn of %d, he deals with %d", msg, data, man, IndexOf(Current().ptr), DealsWith(man));
     if (person && g_actBy && data == (void*)P[g_actBy].ref) {
         int i = g_actBy;
         SpokenTo(man, i, msg);
@@ -148,7 +284,13 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
         return oScriptMsg(t, e, msg, data);
     }
     if (!person) {
-        int i = g_zoneOf ? g_zoneOf : g_inTurn ? g_player : 0, size = !i && data ? ((int(__cdecl*)(u32))0x43C2C0)(msg) : 0;
+        // whoever uses something: known by name also when it is player 1, in whose turn everything else runs as well
+        static int act = Ini("passon", 1);
+        int i = g_zoneOf   ? g_zoneOf
+                : g_inTurn ? g_player
+                : act      ? g_actBy
+                           : 0,
+            size = !i && data ? ((int(__cdecl*)(u32))0x43C2C0)(msg) : 0;
         if (size >= 4 && Readable(data, size))
             for (int k = 0; k < min(size / 4, 4) && !i; k++) i = ByRef(((u32*)data)[k]);
         if (i) {
@@ -161,9 +303,18 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
                 u8* o = *(u8**)((u8*)t + 0x24);
                 Log("script of '%s': set off by player %d (message %lx)", o && Readable(o, 8) ? GeomName(o) : "-", i, msg);
             }
-            *s = { t, i, GetTickCount() };
+            u32* v;
+            // the belt of the x-ray machine takes its time
+            *s = { t, i, GetTickCount(), Ends(ScriptName(t, &v), "Securityxray") ? 60000ul : 8000ul };
         }
     }
+    if (person)
+        if (int i = PassedOn(man, t, msg)) {
+            About a(i);
+            LevelIn(t, true, i, true);
+            return oScriptMsg(t, e, msg, data);
+        }
+    Sends by(t, person ? DealsWith(man) : SetOffBy(t));
     // he watches his keycard (guide: M04_M04_Metaldoorguard): did he see the one who took it? He only knew about the player he
     // deals with
     if (person && (msg & 0xFFFF) == CardMsg()) {
@@ -204,6 +355,17 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
             }
         }
     }
+    if (int i = person ? 0 : IndexOf(Current().ptr))
+        if (CheckOwn(t)) {
+            if (g_zoneOf) i = g_zoneOf;
+            CheckPut(i);
+            int r = oScriptMsg(t, e, msg, data);
+            u32 is = *g_check.var & 3;
+            if (is != g_check.is[i])
+                Log("checkpoint: player %d is %s%s", i, is & 2 ? "inside" : "out", is & 1 ? ", just came in" : "");
+            g_check.is[i] = is;
+            return r;
+        }
     const bool dress = (msg & 0xFFFF) == ClothesMsg();
     ZoneTold(t);
     LevelIn(t, person, IndexOf(Current().ptr), dress);
@@ -220,18 +382,24 @@ static void ValsLine();
 static int __fastcall hSched(void* t, void* e) {
     static bool stage = Ini("bot", 0) == 13;
     if (stage && g_n == 1) WhoseScript(t);
-    if (g_n < 2 || !g_guardFix) return oSched(t, e);
+    if (g_n < 2 || !g_guardFix) {
+        int r = oSched(t, e);
+        StateLog(t, 0);
+        return r;
+    }
     g_scriptOf = 0;
     int i = WhoseScript(t), r;
     void* g = g_scriptOf;
     CountFor(0, 0);
     int by = g ? 0 : SetOffBy(t), zone = g_zoneOf;
+    Sends as(t, g ? DealsWith(g) : by);
     if (by) i = g_zoneOf = by;
     {
         About a(i);
         LevelIn(t, g != 0, i, false);
         Guard* before = g_asking;
         g_asking = g ? GuardOf((u8*)g) : 0;
+        if (g_check.var && g) CheckPut(DealsWith(g));
         g_askScript = t;
         g_askTo = 0;
         // test: the order the arranger gives when the fire goes wrong, always for player 1 (zones.h)
@@ -244,6 +412,7 @@ static int __fastcall hSched(void* t, void* e) {
             ((bool(__fastcall*)(void*, void*, u32, u32))(*(u32**)P[1].geom)[0x638 / 4])(P[1].geom, 0, 1, 0);
         }
         r = oSched(t, e);
+        StateLog(t, g);
         delete g_askMid;
         g_askMid = 0;
         if (g_askTo && g_asking && g_asking->who != g_askTo) Turn2(g_asking, g_askTo, 0);

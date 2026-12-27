@@ -147,8 +147,29 @@ static void KeyLabels(u8* o, int i) {
 static float g_zoom, g_edgeX = 1, g_edgeY = 1;
 static float* g_edge;
 
+static bool g_rain;  // rain.h
+
+static u8* RainCopy(u8* list) {  // stays until the picture is drawn
+
+    static struct {
+        u8 list[0xA4], planes[0x64];
+    } ring[512];
+
+    static u32 n;
+    auto& c = ring[n++ % 512];
+    memcpy(c.list, list, 0xA4);
+    for (int j = 0; j < 3; j++) {
+        u8*& in = *(u8**)(c.list + j * 4);
+        if (in >= list && in < list + 0xA4) in += c.list - list;
+    }
+    u8*& planes = *(u8**)(c.list + 0x14);
+    if (planes && Readable(planes, 0x64)) planes = (u8*)memcpy(c.planes, planes, 0x64);
+    return c.list;
+}
+
 static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local,
                                  u32 mask) {
+    if (g_rain) arr = RainCopy((u8*)arr);
     // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still
     // points at what it stands on
     if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {

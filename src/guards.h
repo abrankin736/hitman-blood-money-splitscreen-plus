@@ -3,10 +3,27 @@
 static u8* g_danceWith;
 static int g_danceFor;  // dance.h: she walks to this player and dances with him
 
+// The metal detector (guide: CMetalDetector::DoAlarm, message 0x81A without a name; M12_M12_Marinexray: he then searches "Hitman"
+// and goes for him if he does not stand still for it). With two armed players the alarm of the second broke off the search of the
+// first, and as the guard turned back to the first at once, nobody was searched or chased at all (run met_two). Now he finishes
+// with the one and then takes the next, up to a minute later. scan=0: as before.
+static const u32 METAL = 0x81A;
+static bool Searching(void* t);
+static bool Angry(Guard* g);
+
+static bool CheckLate(int i);  // scripts.h
+static bool g_scanNow;  // an alarm that was kept back is being given
+
+static bool ScanBusy(Guard* g, DWORD now) {
+    return g->scan && g->scan <= g_n && !Gone(g->scan) && now - g->scanAt < 40000 &&
+           !((g->scanned || now - g->scanAt > 5000) && !Searching(g->geom)) && !Angry(g);
+}
+
 static bool Rather(Guard* g, int i, DWORD now) {  // does he leave the player he deals with for player i, whom he sees?
     if (g_danceFor && g_danceFor == g->who && g->geom == g_danceWith) return Bad(i, g) >= 4;
     // in the middle of a conversation (talk.h; between two sentences too) only for somebody dangerous
     if (g->talks && g->talks == g->who && Bad(i, g) < 4 && (!g->hush || now - g->hush < 4000)) return false;
+    if (g->scan && g->scan == g->who && Bad(i, g) < 4 && ScanBusy(g, now)) return false;
     // his man is dead: he does not blame somebody innocent for the alarm
     if (g_memory && Gone(g->who)) return !Gone(i) && (Bad(i, g) || !g->mad);
     DWORD gone = g->sees >> g->who & 1 ? 0 : g->last[g->who] ? now - g->last[g->who] : ~0u;
@@ -27,7 +44,7 @@ static bool Angry(Guard* g) { return g->mad && g->mad == g->who; }  // still aft
 static struct SetOff {
     void* script;
     int who;
-    DWORD at;
+    DWORD at, lasts;
 } g_setOff[64];
 
 static int g_setOffs;  // hScriptMsg
@@ -265,6 +282,19 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
     }
     // somebody busy with an offender hears it too, but stays with his man
     if (g_zoneOf) {
+        static int scan = Ini("scan", 1);
+        if (msg == METAL && scan && g_zoneOf <= g_n) {
+            if ((ScanBusy(g, now) && g->scan != g_zoneOf) || Angry(g) || (!g_scanNow && CheckLate(g_zoneOf))) {
+                g->scanNext |= 1 << g_zoneOf;
+                g->scanOf[g_zoneOf] = now;
+                Log("metal detector: guard %p deals with player %d, the alarm for player %d waits", t, g->who, g_zoneOf);
+                return 0;
+            }
+            g->scan = g_zoneOf;
+            g->scanAt = now;
+            g->scanned = false;
+            g->scanNext &= ~(1 << g_zoneOf);
+        }
         if (g->who != g_zoneOf && !(g->grudge && (g->sees >> g->who & 1)) && !Angry(g)) Turn2(g, g_zoneOf, sender);
         About a(g->who);
         return oSend(t, e, msg, data, sender);
@@ -290,6 +320,30 @@ static bool Blameless(Guard* g) {
     return false;
 }
 
+static void ScanTurn(Guard* g, DWORD now) {
+    if (g->scan) {
+        if (Searching(g->geom)) g->scanned = true;
+        if (!ScanBusy(g, now)) g->scan = 0, g->scanAt = now;  // from now on: when he was done
+    }
+    // whoever did not stand still for it is an offender now, and comes first
+    if (!g->scan && (now - g->scanAt < 3000 || (g->grudge && (g->sees >> g->who & 1)))) return;
+    if (g->scan || !g->scanNext || Angry(g) || (g_fights && Readable(g_fights + 0x4E8, 4) && *(int*)(g_fights + 0x4E8))) return;
+    for (int i = 1; i <= g_n; i++) {
+        if (!(g->scanNext >> i & 1)) continue;
+        if (now - g->scanOf[i] < 1000 && CheckLate(i)) continue;  // the checkpoint has not heard of him yet
+        g->scanNext &= ~(1 << i);
+        if (Gone(i) || now - g->scanOf[i] > 60000) continue;
+        Log("metal detector: guard %p takes player %d now", g->geom, i);
+        int was = g_zoneOf;
+        g_zoneOf = i;
+        g_scanNow = true;
+        hSend(g->geom, 0, METAL, 0, 0);
+        g_scanNow = false;
+        g_zoneOf = was;
+        return;
+    }
+}
+
 static Update_t oGuardUpdate;
 
 static int __fastcall hGuardUpdate(void* t, void* e) {
@@ -299,6 +353,7 @@ static int __fastcall hGuardUpdate(void* t, void* e) {
     // drawn gun.)
     DWORD now = GetTickCount();
     g->lives = now;
+    if (g->scan || g->scanNext) ScanTurn(g, now);
     if ((g->sees & ~(1 << g->who)) && now - g->look > 250) {
         g->look = now;
         int i = 0, most = -1;

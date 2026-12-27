@@ -101,13 +101,21 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 |---|---|---|
 | Contracts mode | off | switches it on, also in the middle of a mission |
 | Type | Kill and escape | or First to kill, or Elusive target |
-| Points to win | 5 | 1 to 20 |
 | Keep the map | off | the map does not start again between two targets, whatever the type |
 | Any method counts | off | no method is given, every kill of the target counts |
-| Wrong method costs a point | off | otherwise it only gives no point |
 | Show last seen (Elusive target) | off | tells in which part of the map the target was last seen, renewed once a minute |
 | Own target for each player | off | everybody hunts somebody else, with a method of their own |
 | Random starting places | off | everybody starts somewhere else, outside the guarded areas |
+
+**Points**
+
+| Option | At first | What it does |
+|---|---|---|
+| Points to win | 10 | 1 to 20 |
+| Given method | 2 points | 1 to 5 |
+| Any other method | 1 point | -1 to 3 |
+| Escape with the top rank | +1 point | up to 3 more |
+| Stop the marked player | 1 point | up to 3 |
 
 **Allowed methods**
 
@@ -178,13 +186,13 @@ Vibration for each player and giving out the controllers anew, with two pages be
 
 ![Two players side by side get a new target and the method](docs/pictures/contracts-two-players.jpg)
 
-For 2 to 4 players, in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond. The target has to die in the way shown on the screen, and everybody gets the tool for it.
+For 2 to 4 players, in any mission except the training, the funeral and the hideout. Somebody on the map is the target and carries a red diamond. The way it should die is shown on the screen, and everybody gets the tool for it. That way gives 2 points, any other way 1 (you can change both).
 
 1. **The hunt.** Friendly fire is off. Whoever goes down is back at the start after five seconds.
-2. **The escape.** Whoever made the kill is marked, friendly fire is on, and he has to reach the exit: 1 point, or 2 with the rank Silent Assassin or Professional. A player who stops him gets the point instead; if a guard does, nobody scores.
-3. The map restarts with a new target, until somebody has enough points. It also restarts if all are down at once.
+2. **The escape.** Whoever made the kill is marked, friendly fire is on, and has to reach the exit to get the points, with 1 more for the rank Silent Assassin or Professional. A player who stops the marked one gets 1 point instead; if a guard does, nobody scores.
+3. The map restarts with a new target, until somebody has enough points (option "Keep the map": it does not restart between targets). It also restarts if all are down at once.
 
-**First to kill:** the kill itself gives the point, nobody has to escape. **Elusive target:** no diamond, no distance and nothing on the map, only a name and the method.
+**First to kill:** the kill itself gives the points, nobody has to escape. **Elusive target:** no diamond, no distance and nothing on the map, only a name and the method.
 Nothing is written into your profile.
 
 | Method | How |

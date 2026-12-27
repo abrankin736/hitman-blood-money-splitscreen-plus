@@ -1,12 +1,13 @@
 #!/bin/bash
-# key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about six minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
+# key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about seven minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
 #   save      four players, player 2 carries three things of the mission: saved, loaded, the very same things are back
 #   restart   three die one after the other, the mission goes on; the last one dies, it fails, starts again (players' reports 61 and 63)
 #   contracts switched on, a target is drawn; switched off, the map starts again without one, with the free memory in small pieces (bigblock.h)
 #   cards     a door opens for player 1 with player 2's keycard, and does not before
 #   extras    our own extras fail on purpose, the game goes on without a crash report
 #   buttons   four players with random buttons in Flatline
-cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Productivity/Games Etc/Mods/Hitman Blood Money Splitscreen"; ALL="save restart contracts cards extras buttons"; export NOBUILD=1 LINES_MAX=1; bad=0
+#   oval      player 3 opens the Oval Office: he and nobody else is in that scene, and everybody is free afterwards (report 88)
+cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Productivity/Games Etc/Mods/Hitman Blood Money Splitscreen"; ALL="save restart contracts cards extras buttons oval"; export NOBUILD=1 LINES_MAX=1; bad=0
 tasklist | grep -qi hitmanbloodmoney && { echo "a game is running already, nothing done"; exit 1; }
 cmp -s "$D/out/build/dinput8.dll" "$D/game/dinput8.dll" || { echo "the test copy has another build: tools/make.sh first"; exit 1; }
 SUM=$(sha256sum < "$D/game/dinput8.dll" | cut -c1-64); [ $# -eq 0 ] && rm -f "$D/out/key_ok.txt"
@@ -28,5 +29,7 @@ extras) K=$(ls "$D/game/crash reports" 2>/dev/null | wc -l); bash tools/play.sh 
   see extras 'exception ' "live map: open" "extra 'rank' is switched off" "extra 'names' is switched off" "extra 'livemap' is switched off" 'live map: put away' "extra 'vibration' is switched off" "extra 'point' is switched off" "extra 'letters' is switched off" 'play end: p3 .*state 3' '!report written' '!==== (CRASH|FROZEN)'; [ "$(grep -ac "exception c0000005" "$D/out/runs/key_extras/splitscreen.log")" -le 6 ] && [ "$(ls "$D/game/crash reports" 2>/dev/null | wc -l)" = "$K" ] || { echo "FAILED extras: more faults than were asked for"; bad=1; };;
 buttons) bash tools/t.sh key_buttons 4 85 'scene=M04\M04_main.gms' bot=3 shotMs=8000 shots=12 > /dev/null 2>&1
   see buttons - '4 of 4 players in the level' "$(printf '\\[ *[0-9]+ f[0-9]{4}\\]')" '!==== ' "!extra '";;
+oval) bash tools/play.sh key_oval M12 4 58 'p 3; at posHitmanNearingOutside; wait 2; p 1; deal AssassinAlbino_01; p 3; mid HMEnterOvalOffice; wait 4; scenecheck during; wait 17; scenecheck end; done' > /dev/null 2>&1
+  see oval - 'level: player 3 is locked for the showdown' 'scenecheck during: p1 locked 0 times, may move 1, menus off 0' 'scenecheck during: p3 locked [1-9]' 'level: player 3 is free again' 'scenecheck end: p1 locked 0 times, may move 1, menus off 0' 'scenecheck end: p3 locked 0 times, may move 1, menus off 0';;
 *) echo "there is no check '$n' (there are: $ALL)"; exit 1;; esac; echo "       $((SECONDS - T)) s"; done
 if [ $bad = 0 ]; then echo "KEY CHECKS OK"; [ $# -eq 0 ] && echo "$SUM" > "$D/out/key_ok.txt"; else echo "KEY CHECKS FAILED (logs: out/runs/key_*)"; fi; exit $bad

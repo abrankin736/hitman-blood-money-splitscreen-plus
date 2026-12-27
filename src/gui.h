@@ -19,6 +19,7 @@ static void DeadHook() {
 }
 
 static void FailTick();  // contracts.h
+static void LockNote(int i, u8* gui);  // locks.h
 
 static void __fastcall hGui(u8* t, void* e) {
     {
@@ -67,6 +68,7 @@ static void __fastcall hGui(u8* t, void* e) {
                 UiSwap(i);
                 MarksFor(i);
                 g_inTurn = true;
+                LockNote(i, t);
                 for (int k = 2; k < 5; k++) (*(Frame_t**)o[k])[0x6C / 4](o[k], 0);
                 oGui(t, e);
                 Lists(i);
@@ -81,7 +83,7 @@ static void __fastcall hGui(u8* t, void* e) {
                 SwitchTo(was);
                 MarksFor(was);
             }
-    if (!busy) MarksFor(1);
+    if (!busy) MarksFor(1), LockNote(1, t);
     oGui(t, e);
     g_invOpen = *(unsigned short*)(t + 0x50) & 1;
     Lists(1);

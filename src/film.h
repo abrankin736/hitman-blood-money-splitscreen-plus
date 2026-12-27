@@ -381,6 +381,10 @@ static u32 __cdecl hOwner(u32 item) {
         if (ByRef(r) > 1) return P[1].ref;
     }
     if (g_n < 2 || !g_nNames47 || !r) return r;
+    // M04, a cup of coffee (guide: M04_Useable_Drinkcoffeeandrefill): its owner goes after it unless "Hitman" has it
+    static int cup = Ini("any47", 1);
+    u32* v;
+    if (cup && ByRef(r) && g_askScript && Ends(ScriptName(g_askScript, &v), "Drinkcoffeeandrefill")) return Current().ref;
     if (r != P[1].ref) {
         AskWho(ByRef(r));
         return r;

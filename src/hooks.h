@@ -90,6 +90,7 @@ static bool HookInput() {
         LaserHook();
         MapHook();
         LiveHook();
+        LocksHook();
         SaveHooks();
         StatsHooks();
         ResHook();
@@ -109,6 +110,8 @@ static bool HookInput() {
         DanceHook();
         BackupHook();
         BloodHook();
+        RainHook();
+        Any47Hook();
         oCommand = (Command_t)PatchSlot(cmd, hCommand);
         oHud = (Hud_t)PatchSlot(hud, hHud);
     } else

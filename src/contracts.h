@@ -38,7 +38,7 @@ static struct {
     DWORD at;
     u8* target;
     u32 ref;
-    int way, round, winner, loud;
+    int way, round, winner, loud, worth;
     bool changed;
     char name[80], clothes[80], place[64], news[240];
     DWORD placeAt;
@@ -1116,6 +1116,12 @@ static void RandomPlaces() {
     }
 }
 
+static const char* Points(int n) {
+    static char t[24];
+    sprintf_s(t, n == 1 || n == -1 ? "%d point" : "%d points", n);
+    return t;
+}
+
 // The target is dead: whose work, and what does it bring? mine: the player whose own target it was (0: one target for all).
 static void Settle(u8* t, int mine, DWORD now) {
     // a shot gas can names nobody: whoever hurt him last (hits.h, hBlast)
@@ -1123,16 +1129,19 @@ static void Settle(u8* t, int mine, DWORD now) {
     int by = accident ? WhoseAccident(t) : g_cHit.by && now - g_cHit.at < 20000 ? g_cHit.by : 0;
     // a guard's shot that killed him is nobody's, even if a player had hurt him before
     if (!by && !(g_cHit.other && now - g_cHit.at < 3000)) by = HurtBy(t);
-    bool ok = by && (!mine || by == mine) && WayMet(g_c.way, accident);
+    bool given = WayMet(g_c.way, accident);
+    int worth = given ? OptNum(O_GIVEN) : OptNum(O_OTHER) - 1;
+    bool ok = by && (!mine || by == mine) && worth > 0;
     const char* how = HowItWas(accident);
     // his target is gone: he gets another one, the rest go on
     Log("contract: the target is dead, by player %d, %s ('%s', kind %d, bone %d, accident %d), wanted %s: %s", by, how,
-        g_cHit.weapon, g_cHit.kind, g_cHit.bone, accident, CWAY[g_c.way].text, ok ? "point" : "no point");
+        g_cHit.weapon, g_cHit.kind, g_cHit.bone, accident, CWAY[g_c.way].text, ok ? Points(worth) : "no point");
     // "Keep the map" (all types since 27 December, wish of the owner): the next target is drawn on the same map
     g_c.loud = Opt(O_SAMEMAP) ? 0 : 1;
     if (ok && Escape() && NearestExit(by, 0) >= 0) {
         if (mine) g_c.target = 0;  // done with, or it would count again on the same map
         g_c.marked = by;
+        g_c.worth = worth;
         g_c.gone = false;
         g_c.state = C_FLEE;
         g_c.at = now;
@@ -1140,7 +1149,7 @@ static void Settle(u8* t, int mine, DWORD now) {
         return;
     }
     if (mine && !ok) {
-        if (by == mine && Opt(O_FINE) && g_c.points[by] > 0) {
+        if (by == mine && worth < 0 && g_c.points[by] > 0) {
             g_c.points[by]--;
             Log("contract: player %d loses a point", by);
             sprintf_s(g_goalNote, "Wrong method: %s\n-1 point", how);
@@ -1157,13 +1166,13 @@ static void Settle(u8* t, int mine, DWORD now) {
         return;
     }
     if (ok) {
-        g_c.points[by]++;
-        RecAdd(by, R_POINTS, 1);
-        sprintf_s(g_c.news, "%s scores", Who(by));
+        g_c.points[by] += worth;
+        RecAdd(by, R_POINTS, worth);
+        sprintf_s(g_c.news, "%s scores\n%s%s", Who(by), Points(worth), given ? "" : ", other method");
         if (mine) g_c.target = 0;  // done with; the others' targets stay
     } else if (!by)
         strcpy_s(g_c.news, "Target lost. No points.");
-    else if (Opt(O_FINE) && g_c.points[by] > 0) {
+    else if (worth < 0 && g_c.points[by] > 0) {
         g_c.points[by]--;
         Log("contract: player %d loses a point", by);
         sprintf_s(g_c.news, "%s: wrong method\n%s, -1 point", Who(by), how);
@@ -1345,9 +1354,10 @@ static void ContractFrame() {  // once a frame
                 g_c.marked = 0;
                 // cannot happen any more (hDie); he would sit out this round
                 if (by) {
-                    g_c.points[by]++;
-                    RecAdd(by, R_POINTS, 1);
-                    sprintf_s(g_c.news, "%s stopped %s\n1 point", Who(by), Who(i));
+                    int won = OptNum(O_STOP);
+                    g_c.points[by] += won;
+                    RecAdd(by, R_POINTS, won);
+                    sprintf_s(g_c.news, "%s stopped %s\n%s", Who(by), Who(i), won ? Points(won) : "No points");
                     if (g_c.points[by] >= PointsToWin()) {
                         g_c.state = C_OVER;
                         g_c.winner = by;
@@ -1474,11 +1484,11 @@ static void ContractFrame() {  // once a frame
         if (!g_c.gone && NearestExit(by, 0) > EXIT_THERE) return;
         bool top;
         const char* rank = RankOf(by, &top, true);
-        int won = top ? 2 : 1;
+        int won = g_c.worth + (top ? OptNum(O_TOP) : 0);
         g_c.points[by] += won;
         RecAdd(by, R_POINTS, won);
         Log("contract: player %d has escaped, %d point%s", by, won, won > 1 ? "s" : "");
-        sprintf_s(g_c.news, "%s escaped\n%s%s%s", Who(by), rank, *rank ? ": " : "", won > 1 ? "2 points" : "1 point");
+        sprintf_s(g_c.news, "%s escaped\n%s%s%s", Who(by), rank, *rank ? ": " : "", Points(won));
         g_c.marked = 0;
         g_c.loud = Opt(O_SAMEMAP) ? 0 : 1;
         g_c.state = C_SHOW;

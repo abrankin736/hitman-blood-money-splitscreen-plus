@@ -6,25 +6,25 @@
 // place in the list.
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
-    PG_BUTTONS, PG_LOOK, PG_N
+    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_N
 };
 
-static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",    "Enhancements",    "Names and colours",
-                                        "Team rules",         "Views",        "Allowed methods", "Picture",
-                                        "Menus and display",  "Gameplay",     "Bug fixes",       "Controllers",
-                                        "Controller buttons", "Look settings" };
+static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",     "Enhancements",    "Names and colours",
+                                        "Team rules",         "Views",         "Allowed methods", "Picture",
+                                        "Menus and display",  "Gameplay",      "Bug fixes",       "Controllers",
+                                        "Controller buttons", "Look settings", "Points" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
 // page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
-static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,
-                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS };
+static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE, PG_EXTRA,
+                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
-    O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_ANYWAY, O_FINE, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST = O_WAY + 7, O_INV, O_FILMS,
-    O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST = O_SHAKE + 3, O_SWAP,
-    O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR,
-    O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3,
-    O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
+    O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_ANYWAY, O_GIVEN, O_OTHER, O_TOP, O_STOP, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST =
+    O_WAY + 7, O_INV, O_FILMS, O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE, O_SHAKELAST =
+    O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_UISCALE, O_HUDSCALE, O_RED, O_FOV, O_BODIES,
+    O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT,
+    O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -49,11 +49,14 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SCREEN, "livemap", "Empty view with 3 players", 1, "Black|Live map" },      // livemap.h
     { PG_RACE, "contracts", "Contracts mode", 0, "" },
     { PG_RACE, "racerules", "Type", 0, "Kill and escape|First to kill|Elusive target" },
-    { PG_RACE, "racepoints", "Points to win", 5, "1|2|3|5|7|10|15|20" },
+    { PG_POINTS, "racepoints", "Points to win", 10, "1|2|3|5|7|10|15|20" },
     { PG_RACE, "samemap", "Keep the map", 0, "" },
     { PG_WAYS, "racetime", "Any method after", 5, "1 minute|2 minutes|3 minutes|5 minutes|10 minutes|20 minutes" },
     { PG_RACE, "raceany", "Any method counts", 0, "" },      // wish of the owner, 27 December
-    { PG_RACE, "racefine", "Wrong method costs a point", 0, "" },
+    { PG_POINTS, "racegiven", "Given method", 2, "1 point|2 points|3 points|5 points" },      // wish of the owner, 27 December: two for the given method, one for any other
+    { PG_POINTS, "raceother", "Any other method", 2, "-1 point|No points|1 point|2 points|3 points" },      // the place in the list; points: one less (Worth, contracts.h)
+    { PG_POINTS, "racetop", "Escape with the top rank", 1, "No extra|+1 point|+2 points|+3 points" },
+    { PG_POINTS, "racestop", "Stop the marked player", 1, "No points|1 point|2 points|3 points" },
     { PG_RACE, "raceseen", "Show last seen (Elusive target)", 0, "" },      // off: only who and how (wish of the owner, 24 December)
     { PG_RACE, "owntarget", "Own target for each player", 0, "" },
     { PG_RACE, "places", "Random starting places", 0, "" },

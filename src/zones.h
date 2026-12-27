@@ -208,7 +208,7 @@ static void ZoneTold(void* script) {
     const char* n = ScriptName(script, &v);
     if (!n) return;
     for (const char* s : { "Stagecontroller", "Assassinleader", "Costumeguarddoor", "Vipwaiteratdoor", "M09_Levelcontrol",
-                           "Partyarranger", "Marineentrance", "Wardrobeguard" })
+                           "Partyarranger", "Marineentrance", "Wardrobeguard", "Securitycheckpoint" })
         if (strlen(n) > strlen(s) && !_stricmp(n + strlen(n) - strlen(s), s)) {
             z->again = 1;
             for (int i = 1; i <= g_n; i++) z->is[i] = ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(g_trigNow, 0, P[i].geom);

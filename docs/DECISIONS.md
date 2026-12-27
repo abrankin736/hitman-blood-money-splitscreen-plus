@@ -130,6 +130,21 @@ Built since then: A1, A2, M3, M5.
 - No package without a passed `tools/key.sh` of exactly that build, made from a commit.
 - All test runs up to 25 December were deleted (owner: "clean all the tests"), 44 GB. The run names in the notes stay as a record of what was tried; their logs and pictures are gone. The log of the owner's own session of 23 December is in `local`.
 
+## Rule of the owner, 27 December
+
+"Make sure anything that asks for a singular 47 can affect/work for any number selected one." So wherever the game, a mission script or our own code asks for "the" 47, the player it is really about must be the one who is meant, whichever number he has and however many play. It counts for steps 2 and 3 of the plan of 27 December and for everything built later.
+
+## Chosen during the night of 27 December, for the owner to look over
+
+The owner went to bed during step 2 of the plan and asked for the recommended choice each time.
+
+| # | About | Question | Chosen | Why | Undo |
+|---|---|---|---|---|---|
+| 1 | Orders between people | Which orders without a name are passed on with the player they are about? | Only those that are plainly about "Hitman": the Oval Office, metal detector and x-ray machine (M12), the dancer who calls the guard (M06), the dog handler (M05) | Any other order would turn guards around who are busy with somebody else | `passon=0` |
+| 2 | Metal detector (Amendment XXV) | Two armed players go through it one after the other: what does the guard do? | He finishes with the first, then takes the next, up to a minute later. A fight comes first | In the original there is one 47 and one search at a time; before this nobody was searched at all | `scan=0`, `gatemarks=0` |
+| 3 | Bomb in the west wing (Amendment XXV) | Whom does it throw to the floor? | The player who is nearest to it | The original throws "Hitman", who is always the one beside it | `any47=0` |
+| 4 | People talking about a dead 47 | They fall silent when "Hitman" is dead | Only when all players are | The mission goes on for the others | `any47=0` |
+
 ## Ideas, not built
 
 "Not now" and "maybe" are the owner's words. What the owner turned down is in the tables above.

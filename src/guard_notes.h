@@ -44,6 +44,9 @@ struct Guard {
     DWORD varAt;
     u32 fights;
     int wants;
+    int scan, scanNext;  // metal detector (guards.h, ScanTurn)
+    bool scanned;
+    DWORD scanAt, scanOf[MAXP + 1];
 };
 
 // How long a guard stays after one player is the game's own rule (guide: Alllevels_Human, HuntTargetState and StandDownState;
