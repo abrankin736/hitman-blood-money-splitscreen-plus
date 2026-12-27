@@ -13,6 +13,9 @@ __pycache__/
 !docs/pictures/*.jpg
 # and our own drawing for the briefing, which goes into the dll
 !art/brief/*.jpg
+!art/load/*.jpg
+!art/letters/*.png
+!art/signs/*.png
 # never upload game files, or anything unpacked or decompiled from them
 *.exe
 *.dll

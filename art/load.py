@@ -11,7 +11,6 @@ O = (PW / S - 640) / 2  # so much is new on each side
 T = min(O, 170)  # the weapon page itself does not get wider than this
 X, Y = np.meshgrid(((np.arange(PW) + .5) / S - O).astype(np.float32), ((np.arange(PH) + .5) / S).astype(np.float32))
 img = np.zeros((PH, PW, 3), np.float32)
-hole = np.zeros((PH, PW), np.float32)
 rng = np.random.default_rng(47)
 
 
@@ -135,7 +134,7 @@ if KIND == 'select':
     put(box(l, 57, r, 450.6), base)
     put(box(l, 57, r, 74), bar)
     put(box(l, 74, r, 78), (31, 35, 35))
-    tick(220 - T * .6, 62, 8, (255, 255, 255))
+    tick(220 - T * .375, 62, 8, (255, 255, 255))
     # the list: a light edge above and at its right side
     steps(box(l, 78, cut, 81), Y - 77)
     steps(box(cut - 4, 79, cut, 450.6), X - cut + 4)
@@ -203,15 +202,9 @@ else:
         tube(83, 106, 558, 240, 103)
         tube(45, 253, 596, 398, 166)
         put(box(60, 281, 581, 282), (129, 129, 129))
-        # the icons lie behind this page: it is open where they, their numbers and their stages are
-        hole = np.maximum(hole, cover(box(88, 135, 554, 200)))
-        for i in range(5):
-            hole = np.maximum(hole, cover(box(122 + 92 * i, 116.5, 148 + 92 * i, 131, 1)))
-            hole = np.maximum(hole, cover(box(110 + 92 * i, 204, 160 + 92 * i, 214, 1)))
+        # where the icons lie behind this page the game's own picture is open; the mod opens ours (src/brief.h, LoadoutHoles)
 
 img += rng.uniform(-.5, .5, img.shape[:2])[..., None]  # against steps in soft shades
 out = np.clip(img + .5, 0, 255).astype(np.uint8)[..., ::-1]
-if KIND == 'upgrade':
-    out = np.dstack([out, np.clip((1 - hole) * 255 + .5, 0, 255).astype(np.uint8)])
 cv2.imwrite(OUT, out)
 print(KIND, PW, PH)

@@ -3,20 +3,55 @@
 // (menu/briefing.xml, template HM3Briefing). Ours (art/page.py) goes from edge to edge. The first piece carries it, the second is
 // left out, so its place in the order, its fades and all that lies over it stay the game's own. While it is up, everything in the
 // menus is as large as makes these 480 lines fill the height of the screen, the mouse and the turning weapons too (UiScale).
+// The pages for weapons before a mission (menu/weaponselect.xml) are made the same way and have three such pictures
+// (art/load.py).
 // Menu pictures have no names and other numbers in every level, so they are known by what is in them. Not known: as before.
 // The pictures are in our dll (pics.rc), one for each shape of screen.
 // brieflog=1: the numbers of what is seen of it
-static const u32 BRIEF_SUM[2] = { 0x5A432391, 0x623BC4A7 };  // measured in the briefing of A Vintage Year
+enum { BK_BRIEF, BK_SELECT, BK_FRAME, BK_UPGRADE, BK_N };
+
+static const struct {
+    const char* name;
+    u32 sum[2];  // of the two pieces, measured in A Vintage Year
+    int pic;  // the first of its five pictures
+} BACK[BK_N] = {
+    { "briefing", { 0x5A432391, 0x623BC4A7 }, 201 },
+    { "weapons", { 0x6F3A80CD, 0xFACE0504 }, 211 },
+    { "custom weapons", { 0x3EE0262C, 0x605D6E30 }, 221 },  // and the turning weapon
+    { "upgrades", { 0xACD26F0B, 0xAC32BFEA }, 231 },
+};
+
+static const float BACK_SHAPE[5] = { 4 / 3.f, 1.6f, 16 / 9.f, 43 / 18.f, 32 / 9.f };
 
 static struct {
-    LONG level, look, seen, wide;  // the level the numbers are of; frame: a likely piece, a known piece, drawn wide
-    u32 prim[2];
-    void* tex[2];
-    IDirect3DTexture9* pic;
-    int w, h;
-    bool failed, on;  // on: the option when the level began, because the pages are laid out then
-    float need;  // how wide the pages are, in their own units
-} g_brief = { -1, -9, -9, -9 };
+    LONG look, now;  // frame: a likely piece was drawn; the frame the four lines below are of
+    int fresh[2];  // likely pieces nobody knows yet, and the last of them
+    u32 last[2];
+    u32 set[2], bound[2];  // backgrounds whose picture was set, and those drawn by a number we know
+
+    struct {
+        u32 prim;
+        int back, piece;
+    } known[16];
+
+    int n;
+
+    struct {
+        void* tex[2];
+        bool bound[2], failed;
+        LONG seen, wide;  // frame: a known piece, drawn wide
+        IDirect3DTexture9* pic;
+        int w, h;
+        float shape;
+    } back[BK_N];
+
+    LONG level;  // the level all this is of, counted from 1
+    bool on;  // the option when the level began, because the pages are laid out then
+    float need;  // how wide the briefing's pages are, in their own units
+    bool select;  // the words of the weapon page were moved to where our picture has room for them
+} g_brief = { -9 };
+
+static float BriefScale(), LoadoutScale();
 
 static bool BriefLog() {
     static bool on = Ini("brieflog", 0) != 0;
@@ -28,42 +63,77 @@ static void BriefScreen(int& w, int& h) {
     w = s[0], h = s[1];
 }
 
-// one of ours, in exactly the size of the screen
-static void BriefLoad(int w, int h) {
-    static const struct {
-        int id;
-        float shape;
-    } PIC[] = { { 201, 4 / 3.f }, { 202, 1.6f }, { 203, 16 / 9.f }, { 204, 43 / 18.f }, { 205, 32 / 9.f } };
-
-    typedef HRESULT(WINAPI * Load)(IDirect3DDevice9*, const void*, UINT, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, DWORD,
-                                   DWORD, D3DCOLOR, void*, PALETTEENTRY*, IDirect3DTexture9**);
-    auto& b = g_brief;
-    if (b.pic) b.pic->Release();
-    b.pic = 0;
-    b.w = w, b.h = h;
+static int BriefShape(int w, int h) {
     int best = 0;
     float shape = (float)w / h;
     for (int i = 1; i < 5; i++)
-        if (fabsf(logf(shape / PIC[i].shape)) < fabsf(logf(shape / PIC[best].shape))) best = i;
+        if (fabsf(logf(shape / BACK_SHAPE[i])) < fabsf(logf(shape / BACK_SHAPE[best]))) best = i;
+    return best;
+}
+
+// The icons of the upgrades, their numbers and stages lie behind their page, which is open there with a soft shadow at the edges
+// (measured: how much of the page is left, one number for each unit from the edge)
+static void LoadoutHoles(IDirect3DTexture9* t, int w, int h, float side) {
+    static const float NEAR_[] = { 143, 128, 112, 93, 74, 56, 41, 28, 18, 10, 5, 2, 0 }, FAR_[] = { 33, 23, 13, 7, 2, 0 };
+    auto at = [](const float* v, int n, float d) {
+        d = max(0.0f, d - 0.5f);
+        int i = (int)d;
+        return i >= n - 1 ? 0.0f : v[i] + (v[i + 1] - v[i]) * (d - i);
+    };
+    D3DLOCKED_RECT r;
+    if (FAILED(t->LockRect(0, &r, 0, 0))) return;
+    const float unit = 480.0f / h;
+    for (int i = 0; i < 11; i++) {
+        int row = (i - 1) / 5, k = (i - 1) % 5;
+        float x0 = 87, x1 = 554, y0 = 135, y1 = 200, least = 0, part = 1;
+        if (i && !row) x0 = 122.0f + 92 * k, x1 = x0 + 26, y0 = 117, y1 = 131;
+        if (i && row) x0 = 110.0f + 92 * k, x1 = x0 + 50, y0 = 204, y1 = 214, least = 37, part = 0.55f;
+        for (int py = max(0, (int)(y0 / unit)); py < h && (py + 0.5f) * unit < y1; py++)
+            for (int px = max(0, (int)((x0 + side) / unit)); px < w && (px + 0.5f) * unit - side < x1; px++) {
+                float x = (px + 0.5f) * unit - side, y = (py + 0.5f) * unit;
+                if (x < x0 || y < y0) continue;
+                float a = max(max(at(NEAR_, 13, x - x0), at(NEAR_, 13, y - y0)), max(at(FAR_, 6, x1 - x), at(FAR_, 6, y1 - y)));
+                ((u8*)r.pBits)[py * r.Pitch + px * 4 + 3] = (u8)max(least, a * part);
+            }
+    }
+    t->UnlockRect(0);
+}
+
+// one of ours: the briefing's in exactly the size of the screen, the others in their own shape at the screen's height
+static void BriefLoad(int k, int) {
+    typedef HRESULT(WINAPI * Load)(IDirect3DDevice9*, const void*, UINT, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, DWORD,
+                                   DWORD, D3DCOLOR, void*, PALETTEENTRY*, IDirect3DTexture9**);
+    auto& b = g_brief.back[k];
+    int w, h;
+    BriefScreen(w, h);
+    if (b.pic) b.pic->Release();
+    b.pic = 0;
+    b.w = w, b.h = h;
+    int best = BriefShape(w, h);
+    b.shape = BACK_SHAPE[best];
     HMODULE x = GetModuleHandleA("d3dx9_27.dll");
     Load load = x ? (Load)GetProcAddress(x, "D3DXCreateTextureFromFileInMemoryEx") : 0;
-    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(PIC[best].id), (LPCSTR)RT_RCDATA);
+    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(BACK[k].pic + best), (LPCSTR)RT_RCDATA);
     HGLOBAL g = r ? LoadResource(g_self, r) : 0;
     IDirect3DDevice9* dev = 0;
     if (b.tex[0]) ((IDirect3DTexture9*)b.tex[0])->GetDevice(&dev);
-    int high = min(h, (int)(480 * BriefScale() + 0.5f));  // narrower than 4:3: black above and below
+    int high = min(h, (int)(480 * (k ? LoadoutScale() : BriefScale()) + 0.5f)), wide = k ? (int)(high * b.shape + 0.5f) : w;
     HRESULT ok = E_FAIL;
     if (load && g && dev)
-        ok = load(dev, LockResource(g), SizeofResource(g_self, r), w, high, 1, 0, D3DFMT_X8R8G8B8, D3DPOOL_MANAGED, 3, 1, 0, 0, 0,
-                  &b.pic);
+        ok = load(dev, LockResource(g), SizeofResource(g_self, r), wide, high, 1, 0,
+                  k == BK_UPGRADE ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8, D3DPOOL_MANAGED, 3, 1, 0, 0, 0, &b.pic);
     if (dev) dev->Release();
     b.failed = FAILED(ok) || !b.pic;
     if (b.failed) b.pic = 0;
-    Log("briefing: picture %d for %dx%d %s (%08lX)", PIC[best].id, w, high, b.failed ? "NOT made, the game's own stays" : "ready",
-        ok);
+    if (b.pic && k == BK_UPGRADE) LoadoutHoles(b.pic, wide, high, (b.shape * 480 - 640) / 2);
+    Log("%s: picture %d, %dx%d for %dx%d %s (%08lX)", BACK[k].name, BACK[k].pic + best, wide, high, w, h,
+        b.failed ? "NOT made, the game's own stays" : "ready", ok);
 }
 
-static bool BriefOn() { return g_brief.on && g_brief.pic && g_frame - g_brief.seen <= 1; }
+static bool BriefOn() {
+    auto& b = g_brief.back[BK_BRIEF];
+    return g_brief.on && b.pic && g_frame - b.seen <= 1;
+}
 
 static float BriefScale() {
     int w, h;
@@ -71,9 +141,8 @@ static float BriefScale() {
     return min(w / max(640.0f, g_brief.need), h / 480.0f);  // less when the screen was made narrower in the middle of a level
 }
 
-// The pages for weapons before a mission (menu/weaponselect.xml) are 640x480 as well, on black. One size for all of them: the
-// turning weapon is given its place once, when its page opens (run bw2). Nothing else is shown in these levels
-// ("M01_premission").
+// One size for all the pages for weapons: the turning weapon is given its place once, when its page opens (run bw2). Nothing
+// else is shown in these levels ("M01_premission").
 static bool LoadoutOn() { return g_brief.on && !g_mission && strstr(g_scene, "premission"); }
 
 static float LoadoutScale() {
@@ -84,61 +153,143 @@ static float LoadoutScale() {
 
 static void BriefForget() {
     auto& b = g_brief;
-    if (b.pic) b.pic->Release();
-    b.pic = 0;
-    b.failed = false;
-    b.tex[0] = b.tex[1] = 0;
-    b.prim[0] = b.prim[1] = 0;
-    b.look = b.seen = b.wide = g_frame - 9;
+    for (auto& k : b.back) {
+        if (k.pic) k.pic->Release();
+        k = {};
+        k.seen = k.wide = g_frame - 9;
+    }
+    b.n = 0;
+    b.look = b.now = g_frame - 9;
+    memset(b.fresh, 0, sizeof b.fresh);
+    memset(b.set, 0, sizeof b.set);
+    memset(b.bound, 0, sizeof b.bound);
+}
+
+// What the last frame told: one piece without a name and one picture that belongs to nobody are the same. The pictures are only
+// set after the pieces were collected, so it cannot be known earlier; while one page fades into another it may take until later.
+static void BriefLearn() {
+    auto& b = g_brief;
+    for (int k = 0; k < 2; k++) {
+        u32 rest = b.set[k] & ~b.bound[k];
+        if (b.fresh[k] == 1 && rest && !(rest & (rest - 1)) && b.n < 16) {
+            int i = 0;
+            while (!(rest >> i & 1)) i++;
+            b.known[b.n++] = { b.last[k], i, k };
+            b.back[i].bound[k] = true;
+            Log("%s: piece %d of the background is known (number %X)", BACK[i].name, k + 1, b.last[k]);
+        }
+        b.fresh[k] = b.set[k] = b.bound[k] = 0;
+    }
+    b.now = g_frame;
+}
+
+static float g_loadoutBar[2];  // how much the bar of the weapons' page grows to the left and to the right (LoadoutMenu)
+
+// The bar above the list of weapons ("WSSeperator") and the line below it: three pieces, 256, 64 and 32 wide, as wide as the
+// list's
+// column. On a wide screen the column is wider: both ends go along; the small square and the words stay where they are
+static u8* LoadoutBar(const float* e, u32 mask) {
+    static struct {
+        u32 n, mask;
+        float* at;
+        float e[2][10];
+    } mine[3][2];
+
+    static const float WIDE[3] = { 256, 64, 32 }, FROM[3] = { 0, 256, 320 }, KEEP = 170;
+    const float left = g_loadoutBar[0], right = g_loadoutBar[1];
+    int k = 0;
+    while (k < 3 && (e[7] != WIDE[k] || e[0] != FROM[k] + WIDE[k] / 2)) k++;
+    if (k == 3 || left + right < 1 || (e[8] != 16 && e[8] != 1) || g_frame - g_brief.back[BK_SELECT].seen > 1) return 0;
+    auto& m = mine[k][e[8] == 1];
+    m = { 1, mask, m.e[0] };
+    for (auto& v : m.e) memcpy(v, e, 40);
+    if (k == 2) m.e[0][7] += right, m.e[0][0] += right / 2;
+    if (k == 0) {
+        const float cut = e[3] + (e[4] - e[3]) * KEEP / 256;
+        m.n = 2;
+        m.e[0][7] = KEEP + left, m.e[0][0] = (KEEP - left) / 2, m.e[0][4] = cut;
+        m.e[1][7] = 256 - KEEP, m.e[1][0] = (256 + KEEP) / 2, m.e[1][3] = cut;
+    }
+    return (u8*)&m;
 }
 
 // A piece of a window is about to be drawn (display.h): 0 as it is, otherwise what is drawn instead.
-// A list (guide: SSpriteArray): how many, a mask, where; each 40 bytes: middle, left, right, bottom and top in the picture,
-// width,
-// height, order
+// A list (guide: SSpriteArray): how many, a mask, where; each 40 bytes (SSpriteArrayElementUV): middle, left, right, bottom and
+// top in the picture, width, height, colour
 static u8* BriefPiece(u32 prim, u8* arr) {
     static const float LIKE[2][9] = { { 256, -240, 0, 0, 1, .9375f, 0, 512, 480 }, { 576, -240, 0, 0, 1, .9375f, 0, 128, 480 } };
 
     static struct {
         u32 n, mask;
         float* at;
-        float e[10];
-    } mine[2];
+        float e[3][10];
+    } mine[BK_N][2];
 
     auto& b = g_brief;
-    if (b.level != g_changes) {
+    if (b.level != g_changes + 1) {
         BriefForget();
-        b.level = g_changes;
+        b.level = g_changes + 1;
     }
     if (!Readable(arr, 12) || *(u32*)arr != 1) return 0;
     float* e = *(float**)(arr + 8);
     if (!Readable(e, 40)) return 0;
     int k = 0;
     while (k < 2 && memcmp(e, LIKE[k], sizeof LIKE[k])) k++;
-    if (k == 2) return 0;
+    if (k == 2) {
+        static u32 said[40];
+        static int n;
+        if (BriefLog() && e[7] > 90 && n < 40 && std::find(said, said + n, prim) == said + n) {
+            said[n++] = prim;
+            Log("briefing: number %X is %.1f x %.1f in the middle of %.1f %.1f, picture %.3f-%.3f %.3f-%.3f", prim, e[7], e[8],
+                e[0], e[1], e[3], e[4], e[6], e[5]);
+        }
+        return LoadoutBar(e, ((u32*)arr)[1]);
+    }
     b.look = g_frame;
-    if (!b.tex[0] || !b.tex[1]) {  // its picture will tell (BriefTex)
-        b.prim[k] = prim;
+    if (b.now != g_frame) BriefLearn();
+    int at = 0;
+    while (at < b.n && (b.known[at].prim != prim || b.known[at].piece != k)) at++;
+    if (at == b.n) {
+        if (!b.fresh[k] || b.last[k] != prim) b.fresh[k]++;
+        b.last[k] = prim;
         return 0;
     }
-    if (b.prim[k] != prim) return 0;
-    b.seen = g_frame;
+    int i = b.known[at].back;
+    auto& q = b.back[i];
+    b.bound[k] |= 1u << i;
+    q.seen = g_frame;
+    if (!b.on || !q.bound[0] || !q.bound[1] || (i && !LoadoutOn()) || (i == BK_SELECT && !b.select)) return 0;
     int w, h;
     BriefScreen(w, h);
-    if (!b.failed && b.on && (!b.pic || w != b.w || h != b.h)) Extra(X_BRIEF, BriefLoad, w, h);
-    if (!BriefOn()) return 0;
-    auto& m = mine[k];
+    if (!q.failed && (!q.pic || w != q.w || h != q.h)) Extra(X_BRIEF, BriefLoad, i, 0);
+    if (!q.pic) return 0;
+    auto& m = mine[i][k];
     m.n = 1;
     m.mask = ((u32*)arr)[1];
-    m.at = m.e;
-    memcpy(m.e, e, 40);
+    m.at = m.e[0];
+    for (auto& v : m.e) memcpy(v, e, 40);
     if (k) {
-        m.e[7] = m.e[8] = 0;
-    } else {
-        m.e[0] = 320;
-        m.e[5] = 1;
-        m.e[7] = w / BriefScale();
-        b.wide = g_frame;
+        m.e[0][7] = m.e[0][8] = 0;
+        return (u8*)&m;
+    }
+    q.wide = g_frame;
+    const float all = w / (i ? LoadoutScale() : BriefScale()), side = (all - 640) / 2, own = q.shape * 480;
+    if (!i || side < 0.5f) {
+        m.e[0][0] = 320;
+        m.e[0][5] = 1;
+        m.e[0][7] = i ? own : all;
+        return (u8*)&m;
+    }
+    // the middle in exactly its size, because the icons and words lie on it; what is left of the screen's shape is taken by the
+    // sides
+    const float cut = (own - 640) / 2 / own;
+    m.n = 3;
+    for (int j = 0; j < 3; j++) {
+        m.e[j][0] = j == 1 ? 320 : j ? 640 + side / 2 : -side / 2;
+        m.e[j][3] = j == 1 ? cut : j ? 1 - cut : 0;
+        m.e[j][4] = j == 1 ? 1 - cut : j ? 1 : cut;
+        m.e[j][5] = 1;
+        m.e[j][7] = j == 1 ? 640 : side;
     }
     return (u8*)&m;
 }
@@ -163,32 +314,141 @@ static u32 BriefSum(IDirect3DBaseTexture9* tex, u32& wide) {
 static IDirect3DBaseTexture9* BriefTex(IDirect3DBaseTexture9* tex) {
     auto& b = g_brief;
     if (!tex || g_frame - b.look > 1) return tex;
-    if (tex == b.tex[0]) return b.pic && g_frame - b.wide <= 1 ? b.pic : tex;
-    if (b.tex[0] && b.tex[1]) return tex;
+    for (int i = 0; i < BK_N; i++)
+        for (int k = 0; k < 2; k++)
+            if (tex == b.back[i].tex[k]) {
+                b.set[k] |= 1u << i;
+                return !k && b.back[i].pic && g_frame - b.back[i].wide <= 1 ? b.back[i].pic : tex;
+            }
     static std::set<void*> other;
     static LONG level = -1;
     if (level != g_changes) {
         level = g_changes;
         other.clear();
     }
-    if (tex == b.tex[1] || !other.insert(tex).second) return tex;
+    if (!other.insert(tex).second) return tex;
     u32 wide = 0, sum = BriefSum(tex, wide);
     if (sum && BriefLog()) Log("briefing: a picture %u wide, sum %08X", wide, sum);
-    for (int k = 0; k < 2; k++)
-        if (sum == BRIEF_SUM[k]) {
-            b.tex[k] = tex;
-            Log("briefing: piece %d of its background is known (number %X)", k + 1, b.prim[k]);
-        }
+    for (int i = 0; i < BK_N; i++)
+        for (int k = 0; k < 2; k++)
+            if (sum == BACK[i].sum[k]) {
+                b.back[i].tex[k] = tex;
+                b.set[k] |= 1u << i;
+            }
     return tex;
+}
+
+// what is in a picture, as it lies in memory
+static u32 PictureSum(IDirect3DTexture9* t, D3DSURFACE_DESC& d) {
+    D3DLOCKED_RECT r;
+    if (FAILED(t->GetLevelDesc(0, &d)) || d.Width > 512 || d.Height > 128 || FAILED(t->LockRect(0, &r, 0, D3DLOCK_READONLY)))
+        return 0;
+    const bool dxt = d.Format == D3DFMT_DXT1 || d.Format == D3DFMT_DXT3 || d.Format == D3DFMT_DXT5;
+    const u32 row = d.Format == D3DFMT_DXT1 ? d.Width * 2 : dxt || d.Format == D3DFMT_A8R8G8B8 ? d.Width * 4 : 0;
+    u32 sum = 2166136261u;
+    for (u32 y = 0; y < (dxt ? d.Height / 4 : d.Height); y++)
+        for (u32 x = 0; x < row; x++) sum = (sum ^ ((u8*)r.pBits)[y * r.Pitch + x]) * 16777619u;
+    t->UnlockRect(0);
+    return row ? sum : 0;
+}
+
+// The small pictures of the pages for weapons, drawn new (art/signs.py, four dots for each of the game's): ours for the game's
+struct Sign {
+    u32 sum;
+    int pic, x, w, h;  // the resource, and which part of it: the game cuts a wide picture into pieces
+};
+
+static const Sign SIGNS[] = {
+#include "signs.inc"
+};
+static std::map<void*, IDirect3DTexture9*> g_signs;  // the game's picture: ours, or 0
+
+static IDirect3DTexture9* SignMake(const Sign& s, IDirect3DTexture9* like) {
+    typedef HRESULT(WINAPI * FromFile)(IDirect3DDevice9*, const void*, UINT, UINT, UINT, UINT, DWORD, D3DFORMAT, D3DPOOL, DWORD,
+                                       DWORD, D3DCOLOR, void*, PALETTEENTRY*, IDirect3DTexture9**);
+    typedef HRESULT(WINAPI * FromSurface)(IDirect3DSurface9*, const PALETTEENTRY*, const RECT*, IDirect3DSurface9*,
+                                          const PALETTEENTRY*, const RECT*, DWORD, D3DCOLOR);
+    HMODULE d = GetModuleHandleA("d3dx9_27.dll");
+    FromFile file = d ? (FromFile)GetProcAddress(d, "D3DXCreateTextureFromFileInMemoryEx") : 0;
+    FromSurface part = d ? (FromSurface)GetProcAddress(d, "D3DXLoadSurfaceFromSurface") : 0;
+    HRSRC r = FindResourceA(g_self, MAKEINTRESOURCEA(s.pic), (LPCSTR)RT_RCDATA);
+    HGLOBAL g = r ? LoadResource(g_self, r) : 0;
+    IDirect3DDevice9* dev = 0;
+    IDirect3DTexture9 *all = 0, *to = 0;
+    IDirect3DSurface9 *a = 0, *b = 0;
+    like->GetDevice(&dev);
+    const int up = max(1, min(4, (int)ceilf(LoadoutScale() - 0.05f)));
+    const RECT q = { s.x * 4, 0, (s.x + s.w) * 4, s.h * 4 };
+    // 1: as it is, 4: made smaller; 0x70000: at the edges the picture is mirrored, otherwise the other end shines through as a
+    // line
+    bool ok = file && part && g && dev &&
+              SUCCEEDED(file(dev, LockResource(g), SizeofResource(g_self, r), (UINT)-2, (UINT)-2, 1, 0, D3DFMT_A8R8G8B8,
+                             D3DPOOL_SYSTEMMEM, 1, 1, 0, 0, 0, &all)) &&
+              SUCCEEDED(dev->CreateTexture(s.w * up, s.h * up, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &to, 0)) &&
+              SUCCEEDED(all->GetSurfaceLevel(0, &a)) && SUCCEEDED(to->GetSurfaceLevel(0, &b)) &&
+              SUCCEEDED(part(b, 0, 0, a, 0, &q, up == 4 ? 1 : 0x70004, 0));
+    if (a) a->Release();
+    if (b) b->Release();
+    if (all) all->Release();
+    if (dev) dev->Release();
+    if (!ok && to) to->Release();
+    if (!ok) Log("signs: picture %d NOT made, the game's own stays", s.pic);
+    return ok ? to : 0;
+}
+
+static void SignsDrop() {
+    for (auto& s : g_signs)
+        if (s.second) s.second->Release();
+    g_signs.clear();
+}
+
+// A sign is cut into pieces that lie side by side: the card must not mix the edge of one with its other end. Only while ours are
+// set. The game sets everything through a helper of its own that remembers what is set (device at +4; slot 10: SetSamplerState)
+static void SignEdge(void* helper, DWORD stage, bool ours) {
+    static struct {
+        bool on;
+        DWORD v[2];
+    } was[4];
+
+    if (stage > 3 || ours == was[stage].on) return;
+    typedef HRESULT(__stdcall * Set)(void*, DWORD, D3DSAMPLERSTATETYPE, DWORD);
+    IDirect3DDevice9* dev = *(IDirect3DDevice9**)((u8*)helper + 4);
+    Set set = (*(Set**)helper)[10];
+    auto& w = was[stage];
+    for (int k = 0; k < 2; k++) {
+        const D3DSAMPLERSTATETYPE what = k ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU;
+        DWORD now = D3DTADDRESS_WRAP;
+        dev->GetSamplerState(stage, what, &now);
+        if (ours) w.v[k] = now;
+        if (ours || now == D3DTADDRESS_CLAMP) set(helper, stage, what, ours ? D3DTADDRESS_CLAMP : w.v[k]);
+    }
+    w.on = ours;
+}
+
+static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex) {
+    static LONG level = -1;
+    if (!tex || !LoadoutOn() || tex->GetType() != D3DRTYPE_TEXTURE) return tex;
+    if (level != g_changes) level = g_changes, SignsDrop();
+    auto was = g_signs.find(tex);
+    if (was != g_signs.end()) return was->second ? was->second : tex;
+    D3DSURFACE_DESC d;
+    const u32 sum = PictureSum((IDirect3DTexture9*)tex, d);
+    IDirect3DTexture9* ours = 0;
+    for (auto& s : SIGNS)
+        if (sum && s.sum == sum && d.Width == (UINT)s.w && d.Height == (UINT)s.h) ours = SignMake(s, (IDirect3DTexture9*)tex);
+    if (sum && BriefLog()) Log("signs: %ux%u format %u sum %08X %s", d.Width, d.Height, d.Format, sum, ours ? "ours" : "");
+    g_signs[tex] = ours;
+    return ours ? ours : tex;
 }
 
 // once a frame: ours is let go when the page has been gone for a while (33 MB on a 4K screen)
 static void BriefFrame() {
-    auto& b = g_brief;
-    if (b.pic && g_frame - b.seen > 300) {
-        b.pic->Release();
-        b.pic = 0;
-    }
+    if (!g_signs.empty() && !LoadoutOn()) SignsDrop();
+    for (auto& b : g_brief.back)
+        if (b.pic && g_frame - b.seen > 300) {
+            b.pic->Release();
+            b.pic = 0;
+        }
 }
 
 // The pages themselves, wider (wish of the owner, 27 December: "make the small center briefing part take more of the screen").
@@ -224,6 +484,30 @@ static bool BriefFar(int list, int text) {
     return true;
 }
 
+struct BriefPut {
+    const char *before, *after;  // the number stands between them
+    int is, by;
+};
+
+// all of them or none; how many places, 0: one was not found
+static int BriefPuts(std::string& s, const BriefPut* put, int n, const char* what) {
+    std::string to = s;
+    int all = 0;
+    for (int i = 0; i < n; i++) {
+        auto& p = put[i];
+        const std::string old = p.before + std::to_string(p.is) + p.after, now = p.before + std::to_string(p.is + p.by) + p.after;
+        int c = 0;
+        for (size_t at = 0; (at = to.find(old, at)) != to.npos; at += now.size(), c++) to.replace(at, old.size(), now);
+        if (!c) {
+            Log("%s: '%s' is not in the menu, its pages stay as they are", what, old.c_str());
+            return 0;
+        }
+        all += c;
+    }
+    s.swap(to);
+    return all;
+}
+
 // true: s was changed
 static bool BriefMenu(std::string& s) {
     if (s.find("<Window Name=\"BriefingStandalone\"") == s.npos) return false;
@@ -238,12 +522,7 @@ static bool BriefMenu(std::string& s) {
               text = g_brief.on ? (int)min((all - 640) / 2 + 24, 150.0f) : 0;
     if (!BriefFar(list, text) || !g_brief.on) return false;
 
-    struct Put {
-        const char *before, *after;  // the number stands between them
-        int is, by;
-    };
-
-    const Put PUT[] = {
+    const BriefPut PUT[] = {
         // the list of objectives
         { "X=\"", "\" Y=\"116\" W=\"343\"", 148, -list },
         { "Y=\"116\" W=\"", "\" H=\"287\"", 343, 2 * list },
@@ -277,22 +556,43 @@ static bool BriefMenu(std::string& s) {
         { "X=\"", "\" Y=\"265\"", 285, text },
         { "X=\"", "\" Y=\"245\"", 285, text },
     };
-    std::string n = s;
-    int all_ = 0;
     // the widths stand behind their places and are looked for with them, so places go first and in one pass each
-    for (auto& p : PUT) {
-        const std::string old = p.before + std::to_string(p.is) + p.after, to = p.before + std::to_string(p.is + p.by) + p.after;
-        int c = 0;
-        for (size_t at = 0; (at = n.find(old, at)) != n.npos; at += to.size(), c++) n.replace(at, old.size(), to);
-        if (!c) {
-            Log("briefing: '%s' is not in the menu, its pages stay as they are", old.c_str());
-            BriefFar(0, 0);
-            return false;
-        }
-        all_ += c;
+    int places = BriefPuts(s, PUT, sizeof PUT / sizeof *PUT, "briefing");
+    if (!places) {
+        BriefFar(0, 0);
+        return false;
     }
-    s.swap(n);
     g_brief.need = max(640.0f, max(343.0f + 2 * list, 540.0f + 2 * text) + 20);
-    Log("briefing: list %d and text %d wider on each side (%d places)", list, text, all_);
+    Log("briefing: list %d and text %d wider on each side (%d places)", list, text, places);
     return true;
+}
+
+// The page where weapons are chosen, wider like its picture (art/load.py): "t" is what it has more on each side. The list, its
+// heading and the word above it move together, what is chosen and the buttons follow the right side. The other pages for weapons
+// keep their places in the middle.
+static bool LoadoutMenu(std::string& s) {
+    if (s.find("<Window Name=\"WeaponSelectMenu\"") == s.npos) return false;
+    g_brief.on = Opt(O_WIDEBRIEF);
+    g_brief.select = false;
+    g_loadoutBar[0] = g_loadoutBar[1] = 0;
+    if (!g_brief.on) return false;
+    int w, h;
+    BriefScreen(w, h);
+    const float side = (w / LoadoutScale() - 640) / 2, own = (BACK_SHAPE[BriefShape(w, h)] * 480 - 640) / 2, t = min(own, 170.0f);
+    auto by = [&](int is, float more) {  // the sides of the picture are a little wider or narrower than it was drawn
+        float x = is + more, k = own > 0 ? side / own : 1;
+        x = x < 0 ? x * k : x > 640 ? 640 + (x - 640) * k : x;
+        return (int)floorf(x + 0.5f) - is;
+    };
+    const BriefPut PUT[] = {
+        { "X=\"", "\" Y=\"51\"", 144, by(144, -t) },         { "X=\"", "\" Y=\"71\"", 236, by(236, -t * 0.375f) },
+        { "X=\"", "\" Y=\"90\"", 41, by(41, -t * 0.375f) },  { "X=\"", "\" Y=\"97\"", 430, by(430, t * 0.25f) },
+        { "X=\"", "\" Y=\"127\"", 430, by(430, t * 0.25f) }, { "Name=\"WSL\" X=\"", "\"", 553, by(553, t) },
+    };
+    int places = BriefPuts(s, PUT, sizeof PUT / sizeof *PUT, "weapons");
+    g_brief.select = places != 0;
+    const int list = by(41, -t * 0.375f);
+    if (places) g_loadoutBar[0] = (float)(list - by(41, -t)), g_loadoutBar[1] = (float)(by(394, t * 0.25f) - list);
+    Log("weapons: the page is %.0f wider on each side (%d places)", t, places);
+    return places != 0;
 }

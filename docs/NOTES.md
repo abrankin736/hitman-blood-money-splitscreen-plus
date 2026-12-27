@@ -1227,6 +1227,36 @@ opening, and let go 300 pictures after the page is gone. The loadout ("Weapons s
 Runs: br5, bm1 to bm3 (four players, all pages), b43 (1280x1024: black above and below), b219 (1720x720), boff (off: as before). In the very first
 picture after opening the page still has its old size. `brieflog=1` tells the sums of unknown pictures.
 
+**The drawings compared with the originals** (27 December, wish of the owner "match them a bit closer"): drawn at 4:3, made as small as the
+original and subtracted. Mean difference of 255 steps: weapons 3.71 -> 1.00, custom weapons 4.04 -> 1.63, upgrades 9.18 -> 3.34, briefing
+10.36 -> 7.84 (most of what is left there are the letters). Measured and not judged by eye: pyramids 9.4 units apart with
+the sides' brightness 1.6, 0.39, 1.18, 0.74 of their middle; dots 4.17 x 4.22; the light along the metal frame every 6 and 16 units; the
+briefing's rays 1.7 degrees apart from above the middle, grid 9.2 x 9.58, dials 6.6 between two marks; the lower band is the upper one turned
+round 519, not 518.
+
+**Backgrounds of the pages for weapons** (`src/brief.h`, pictures `art/load`, drawn by `art/load.py`; runs lo1 to lo6): three more pictures of the
+same kind, sums in `BACK`. Two pages can fade into each other and a picture is only set after all pieces were collected, so a piece is matched to its
+picture after the frame, by what is left over (`BriefLearn`). The middle 640 units are drawn in exactly their size, only the sides take up what the
+screen's shape differs from the picture's. The page of the upgrades lies IN FRONT of its icons and is open there, with a soft shadow in the
+transparency; `LoadoutHoles` puts that into ours. Only the page where weapons are chosen gets wider itself (`LoadoutMenu`), at most 170 units a side.
+
+The green bar above the list ("WSSeperator", three pieces of 256, 64 and 32) grows with its column (`LoadoutBar`).
+
+**Letters drawn new** (`src/letters.h`, `art/letters.py`, pictures `art/letters`): the game writes everything with three fonts out of nine pictures of 128x128
+(502 to 510 in M01_premission, sums in `LETTERS`; the same in every level looked at). At first they were enlarged and their edges drawn tight automatically: lumpy
+letters and lines of the row above, because the rows stand without a gap (lo1); the owner: no redraw on the base of a sharpened texture, "that changes the initial look".
+Now every letter is given as corners and a program moves the corners until the letter, made as small as the original, is as close to it as possible (mean fault 0.04
+of 1, on the edges only). Drawn: 459 of 669 (all of A to Z, a to z, digits, accents, the usual signs); the rest and "&"-like letters that fit badly stay the game's own, only
+enlarged smoothly, never sharpened. Used in the game's menus and display (`SheetFrame`, `SheetTex`) and on our own pages (`SharpMake`). The boxes come from a run
+with `letterlog=1`. `sharpsheets=0`: the game's own.
+
+**Small pictures of the pages for weapons drawn new** (`SignTex` in `src/brief.h`, `art/signs.py`, `art/signtable.py`): 79 of the game's pictures recognised by the sum of
+their bytes (worked out from the level's file, 36 of 36 seen in a run agree), 55 of ours. A sign is cut into 64 + 32 there, so the card must not mix the edges of a piece
+(`SignEdge`), neither when a piece is made smaller (filter with 0x70000: mirrored at the edges; without it a faint line stood in every sign, lo7; gone in lp1, checked enlarged and brightened). What the game calls to set pictures is NOT the device but a helper of its own (0x76319C) with other slots:
+slot 8 SetTexture, slot 10 SetSamplerState, device at +4 (taking it for the device crashed at once, run lo6). `brieflog=1` lists every small picture and whether it is ours.
+Checked in the game: lp1 1920x1080, lp2 1280x1024, lp3 2560x1080, lp4 1920x540, lp5 with `widebrief=0` (the original pages), lp6 1024x768 in M10 (the same pictures there),
+lp7 briefing and display with four players, lp8 3840 dots wide, ownl1 all pages of our own with the new letters.
+
 **Wider pages of the briefing** (`BriefMenu`, `src/brief.h`): the places are numbers in the menu's text (briefing.xml), changed when it is read (`hParse`), by `list`
 (objectives, Diana's words) and `text` (three columns) to each side; both follow from the shape of the screen, 58 and 24 at 4:3, 135 and 130 at 16:9, at most 168
 and 150. In the program: 0x684CCA (points to 220: "Not completed" from its objective), 0x687201 (points to 218: details from the text) and 0x685143 (155: middle of

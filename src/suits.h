@@ -392,6 +392,8 @@ static IDirect3DTexture9* TieDull(IDirect3DTexture9* from, int kind) {
     return to;
 }
 
+static IDirect3DBaseTexture9* SheetTex(IDirect3DBaseTexture9* tex);
+
 static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* tex) {
     if (g_suit && g_suitLog && tex) {
         static struct {
@@ -427,7 +429,10 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
         const Look& l = LookOf(g_suit);
         if (l.dull && l.part[LK_TIE]) tex = SuitTex(tex, CUT_DULL + (g_suitKind == CUT_TIE ? CUT_OPEN : g_suitKind), l);
     }
-    tex = BriefTex(tex);  // in every stage: a second one takes the transparency from it
+    tex = SheetTex(tex);  // letters.h
+    IDirect3DBaseTexture9* own = tex;
+    tex = SignTex(BriefTex(tex));  // in every stage: a second one takes the transparency from it
+    SignEdge(t, stage, tex != own);
     return oSetTex(t, stage, tex);
 }
 

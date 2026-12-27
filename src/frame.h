@@ -17,7 +17,7 @@ struct SubsKeep {
 
 static void FindSaved(), SaveBack(), TestDiffer(), Finish(), Hunt(), Mob(), Stage(), Tour(), FarCheck(), PipTest(), Sweep(),
     Shield(), Play(), ExitsShow(), EarsLine(), StatsStart(int players);
-static void CheatFrame(), KitTools(), ZombieFrame(), BriefFrame();
+static void CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), SheetFrame(int, int);
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
 static void GuardLine();
 static void WarnLine();
@@ -60,6 +60,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     CheatFrame();
     ZombieFrame();
     BriefFrame();
+    Extra(X_SHEETS, SheetFrame);
     MemFrame();
     BundlesFrame();
     LeapFrame();

@@ -181,11 +181,13 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Explain rank changes | on | when the rank changes, the reason stands above it for a few seconds, such as "Caught on camera" or "Seen by a witness" |
 | Mission timer | off | how long you have been in the mission, by the game's own clock, so pauses do not count. Once for all, or in every view |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
-| Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. The briefing has a new background for wide screens, and its lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
+| Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. They have new backgrounds, icons and lettering, drawn after the originals for wide screens and high resolutions, and the briefing's lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
 
 ![The briefing over the whole screen, with the target in the middle and his details beside him](docs/pictures/briefing.jpg)
+
+![The page for upgrades with the new background, signs and lettering](docs/pictures/upgrades.jpg)
 
 **Gameplay**
 
@@ -299,4 +301,4 @@ The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file
 - The rule for the bar music is the one the game's makers used in their edition of 2024, as described in Open Blood Money.
 - The names of the themes belong to the owners of those games, films and series. The mod only uses colours, no pictures, logos or sounds, and has nothing to do with them.
 - [SDL 3](https://github.com/libsdl-org/SDL) (zlib licence) for controllers and [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) for speed. Both are in the package, not in this repository.
-- The map in the background of the briefing is made from [Natural Earth](https://www.naturalearthdata.com) (public domain). The background is our own drawing after the original (`art/`), made with PhotoCraft.
+- The backgrounds of the briefing and of the pages for weapons are our own drawings after the originals (`art/`), and so are the icons there and the letters of all menus, which are fitted to the shape of the game's own; letters and emblem of the briefing were made with PhotoCraft.
