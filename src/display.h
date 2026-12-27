@@ -177,7 +177,19 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
         float k = UiScale();
         if (k > 1) {
             float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9];
-            q[1] += MenuHangs() * (k - 1) * *(int*)(*(u8**)0x81F820 + 0x88) / 2.0f;  // the edge stays where it is
+            static int test = Ini("hangtest", 0);
+            float side = MenuHangs();
+            if (test && side) {
+                static int said;
+                side = ((int)(GetTickCount() / 1000 % 9) - 4) / 4.0f;
+                if (said++ < 400 && said % 5 == 1) {
+                    const float* f = *(float**)((u8*)arr + 8);
+                    if (Readable(f, 40))
+                        Log("hang: side %.2f k %.2f prim %x prio %x local %x, %d at %.0f %.0f %.0f, first %.0f x %.0f around %.0f %.0f",
+                            side, k, prim, prio, local, *(int*)arr, p[0], p[1], p[2], f[7], f[8], f[0], f[1]);
+                }
+            }
+            q[1] += side * (k - 1) * *(int*)(*(u8**)0x81F820 + 0x88) / 2.0f;  // the edge stays where it is
             for (int j = 0; j < 9; j++) b[j] = m[j] * k;
             return oSprites(t, e, prim, arr, b, q, prio, local, mask);
         }

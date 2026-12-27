@@ -1379,8 +1379,10 @@ step `mine KIND`. Runs: mine1 (clock 10 s: off after 10.0 s; eye: awake after 3 
 ### Pictures made ready ahead (`src/ahead.h`), the start of the sound (`src/soundstart.h`)
 
 - **Start of the game:** `ZSoundManager` in the PC program (0x4D3B60) makes hardware channels, then software channels (0x4D2C00, up to 64), until
-  Windows says no, and throws them away. 0x960E3C = how many; no other place reads it. Profile boot1: 60 % of the first 35 s in there. `hCountChannel`
-  makes one. `soundcount=1`: as before.
+  Windows says no, and throws them away. 0x960E3C = how many: +0xC4 of the sound device's record (0x960D78), from which 0x4D758C
+  takes the number of voices, less 4. Profile boot1: 60 % of the first 35 s in there. `hCountChannel` makes one and counts 64; the original's own count
+  is written elsewhere. (First try, never published: the count stayed 1, so "engine check failed at 44652a" and no sounds of the game.)
+  `soundcount=1`: as before.
 - **Thread "ahead":** `Soon(work)` puts work in a line, `Ready`, `WaitFor` (moves it to the front, normal priority). Pictures are unpacked by Windows
   itself (WIC). The game's thread only makes the texture (`DotsTex`).
 - Asked for: backgrounds and signs when a "premission" level begins to load (`PremissionAhead`), the briefing's when the pause menu opens; the letters
