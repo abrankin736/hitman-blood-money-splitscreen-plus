@@ -156,6 +156,9 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 14 | Colours: disguises | Original, tinted or full at first? | Original | A guard's uniform should be recognised at a glance | option |
 | 15 | Colours: team theme Turtles | All four are green. How to tell them apart? | Trousers and names in the colour of the mask | There is no mask to colour | - |
 | 16 | "The dead stay silent" | Build it although the fault never showed? | No | Two runs with shot people had no moan after death | - |
+| 17 | Our own menus: the option pages | What do B and Esc do? | The same as "Cancel": what was changed on that page is put back | As on the game's own pages | - |
+| 18 | Our own menus: help | The original has no help lines. Add them although the look should be the same? | Yes, one small line outside the page | Many of our options need a word of explanation; the page itself stays as in the original | `HelpOf` in `src/help.h` |
+| 19 | Sharp letters | Only on the new pages? | For everything the mod writes itself: names, rank, contracts, inventory | They are the same letters, only sharper | `sharpletters=0` |
 
 ## Ideas, not built
 

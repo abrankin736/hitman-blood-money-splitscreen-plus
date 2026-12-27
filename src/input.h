@@ -191,7 +191,7 @@ static bool PauseShown() {
     return g_pauseBy != 0;
 }
 
-static bool FilmButton(void* h, void* e, bool& down);
+static bool FilmButton(void* h, void* e, bool& down), OwnCloses(const char* w, bool& down);
 static int g_skipFilms;
 
 static bool __fastcall hButton(void* h, void* e) {
@@ -203,6 +203,10 @@ static bool __fastcall hButton(void* h, void* e) {
         if (FilmButton(h, e, his)) return his;
     }
     const char* w = *(const char**)h;
+    {
+        bool down;
+        if (Readable((void*)w, 8) && WindowName(w) && OwnCloses(w, down)) return down;
+    }
     if ((g_want > 1 || g_bot == 11) && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4)))
         return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
     if (Alone()) {

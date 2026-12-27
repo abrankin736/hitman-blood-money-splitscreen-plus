@@ -381,6 +381,7 @@ static std::vector<std::string> Words(std::string t) {  // "YardReception_01a" -
             while (k < n && isdigit((u8)w[k])) k++;
             bool number = k > i && (k == n || (!i && k + 1 == n && isalpha((u8)w[k])));
             while (n > 2 && isdigit((u8)w[n - 1]) && isalpha((u8)w[0])) w.resize(--n);
+            if (n > 2 && w[n - 1] == '#') w.resize(--n);  // "PoliceMale#01"
             static const char* PLAIN[][2] = { { "Civ", "Civilian" }, { "Slut", "Woman" },     { "Noobs", "Guests" },
                                               { "Noob", "Guest" },   { "Nude", "Undressed" }, { "Hm", "" } };
             if (!number) {
@@ -401,7 +402,7 @@ static std::vector<std::string> Words(std::string t) {  // "YardReception_01a" -
             done();
             continue;
         }
-        if (isupper(c) && (islower(was) || (isupper(was) && islower(next)))) done();
+        if (isupper(c) && (islower(was) || ((isupper(was) || isdigit(was)) && islower(next)))) done();
         w += (char)c;
     }
     done();

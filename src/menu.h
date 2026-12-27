@@ -46,6 +46,7 @@ static void NameShown(int i) {
 }
 
 static u8* g_suitRow[MAXP + 1];
+static bool g_ownPagesIn;  // the menu was built with empty pages for ours (ownmenu.h)
 
 static void BtnShown() {
     for (u8* r : g_suitRow)
@@ -64,6 +65,7 @@ static void RowsForget() {
 
 static const char* __fastcall hText(void* t, void* e, const char* where, const char* n) {
     if (!n || !strstr(n, "SplitScreen")) return oText(t, e, where, n);
+    if (g_ownPagesIn && (strstr(n, "SplitScreen_Open") || strstr(n, "SplitScreenMenu"))) return "";
     static char b[O_N * 24][64];
     int step = -1, k = OptOf(n, &step);
     if (k < 0) {
@@ -97,7 +99,16 @@ static const char* __fastcall hText(void* t, void* e, const char* where, const c
 
 static void OurPage();
 
+static bool OwnOpens(const char* n) {
+    const char* o = n ? strstr(n, "SplitScreen_Open") : 0;
+    if (!o) return false;
+    OurPage();
+    if (g_pageNow) OwnStart(o[16] - 'A');
+    return true;
+}
+
 static int __fastcall hOptGet(void* t, void* e, const char* n, int player) {
+    if (OwnOpens(n)) return 0;
     int k = OptOf(n);
     if (k >= 0) OurPage();
     return k < 0                               ? oOptGet(t, e, n, player)
@@ -107,6 +118,7 @@ static int __fastcall hOptGet(void* t, void* e, const char* n, int player) {
 }
 
 static void __fastcall hOptPut(void* t, void* e, const char* n, int value, int player) {
+    if (n && strstr(n, "SplitScreen_Open")) return;
     int k = OptOf(n);
     if (k < 0) return oOptPut(t, e, n, value, player);
     if (Picked(g_opt[k])) {
@@ -226,6 +238,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
             "\n<ButtonGraphicDefinition Name=\"SplitScreenSlide\" GraphicsOnly=\"False\" TextOffsetX=\"0\" TextOffsetY=\"0\" TextAlignment=\"") +
         (left ? "Left" : "Right") + "\" H=\"18\" />";
     std::string links, sub[PG_N];
+    g_ownPagesIn = OwnMenus();
     page +=
         "\n<ButtonGraphicDefinition Name=\"SplitScreenEmpty\" H=\"14\" GraphicsOnly=\"True\"></ButtonGraphicDefinition>\n<Template Name=\"SplitScreenRow\" Type=\"CheckBox\" BGChecked=\"SplitScreenEmpty\" BGUnchecked=\"SplitScreenEmpty\" Template=\"LeftPosX\" />";
     for (int g = PG_N - 1; g >= 0; g--) {
@@ -233,6 +246,14 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
         std::string one = std::string("\n<GuiElement Type=\"OpenWindow\" Text=\"Options/SplitScreen") + d +
                           "\" Window=\"SplitScreenMenu" + d + "\" Template=\"LeftPosX\" />";
         (UNDER[g] >= 0 ? sub[UNDER[g]] : links).insert(0, one);
+        if (g_ownPagesIn) {
+            if (UNDER[g] < 0)
+                page +=
+                    std::string("\n<Window Name=\"SplitScreenMenu") + d +
+                    "\" Template=\"Window\"><GuiElement Template=\"Header\" /><GuiElement Template=\"SplitScreenRow\" Option=\"SplitScreen_Open" +
+                    d + "\" Text=\"Options/SplitScreen_Open" + d + "\" /></Window>\n";
+            continue;
+        }
         if (g == PG_PADS) sub[PG_SPLIT].insert(0, one);  // looked for there as well, so it opens from both
         page += std::string("\n<Window Name=\"SplitScreenMenu") + d + "\" Template=\"Window\"><GuiElement Template=\"Header\" />";
         for (auto& o : g_opt)
@@ -301,7 +322,7 @@ static void MenuHooks() {
 }
 
 static void PauseText(int W, int H) {
-    if (!g_pauseBy || g_naming) return;
+    if (!g_pauseBy || (g_naming && g_naming != OWNMENU)) return;
     char t[100];
     sprintf_s(t, "Paused by %s", Who(g_pauseBy));
     float s = OvScale(H) * 1.1f;
@@ -315,7 +336,15 @@ static void OurPage() {
     if (g_pageNow) g_ourPage = g_pageNow;
 }
 
-static bool VersionShown() { return g_ourPage && !g_naming && g_ourPage == g_pageLast && PageUp(g_ourPage); }
+static bool VersionShown() {
+    return g_ourPage && (!g_naming || g_naming == OWNMENU) && g_ourPage == g_pageLast && PageUp(g_ourPage);
+}
+
+static float VersionWide(int H) {
+    char t[100];
+    sprintf_s(t, "Split Screen Plus   %s", Version());
+    return OvWidth(F_MENU, t, OvScale(H) * 0.95f) + 14 * OvScale(H) * 0.95f;
+}
 
 static void VersionText(int W, int H) {
     if (!VersionShown()) return;
@@ -333,8 +362,9 @@ static void ExtraGone(int k) {
     }
     if (k == X_PANEL) {
         if (g_naming == ASKPADS && !g_nameEnds) SwapEnd();
+        if (g_ownUp) g_ownClose = 6;
         g_naming = 0;
-        g_nameEnds = false;
+        g_nameEnds = g_ownUp = false;
     }
     if (k == X_POINT) memset(g_point, 0, sizeof g_point);
     if (k == X_INV)

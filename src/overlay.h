@@ -5,11 +5,18 @@
 enum { F_HEADER, F_MENU, F_TEXT };
 
 static const D3DCOLOR C_WHITE = 0xFFECECEC, C_BLUE = 0xFFBED4D4;
-static u8* g_letters;
+static u8 *g_letters, *g_windows;  // and the window system (guide: ZWINDOWS)
 
 static void __fastcall hGroups(void* t, void* e, void* win, void* fonts) {
     ((void(__fastcall*)(void*, void*, void*, void*))0x5647E0)(t, e, win, fonts);
     g_letters = (u8*)t;
+    // the window system (guide: ZWINDOWS, table 0x77C484) from the menu's root window (ZWINGROUP::m_pSystem)
+    g_windows = 0;
+    for (int k = 0x40; k < 0x64 && win && !g_windows; k += 4) {
+        u8* p = *(u8**)((u8*)win + k);
+        if (Readable(p, 0x200) && *(u32*)p == 0x77C484) g_windows = p;
+    }
+    if (!g_windows) Log("letters: the window system is not where it should be, our pages have no mouse");
 }
 
 static void LettersHook() {
@@ -44,7 +51,7 @@ struct Vert {
 };
 
 static std::vector<Vert> g_vert;
-static IDirect3DTexture9* g_vertTex;
+static IDirect3DTexture9 *g_vertTex, *g_sharp;  // g_sharp: letters.h
 static IDirect3DDevice9* g_ovDev;
 static IDirect3DStateBlock9* g_ovState;
 
@@ -70,6 +77,8 @@ static void OvFlush() {
 static void OvTex(IDirect3DTexture9* t) {
     if (t != g_vertTex) {
         OvFlush();
+        if ((t == g_sharp) != (g_vertTex == g_sharp) && g_sharp)
+            g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, t == g_sharp ? D3DTEXF_LINEAR : D3DTEXF_NONE);
         g_vertTex = t;
     }
 }
@@ -171,7 +180,29 @@ static float OvWidth(int font, const char* t, float s, const char* end = 0) {
     return x * s;
 }
 
+// Test dumpletters=1: the pictures the letters come from, each saved once, and where each letter is in them
+static int g_dumpLetters = -1;
+
+static void LetterDump(int font, u32 ch, const Glyph* g, IDirect3DTexture9* t) {
+    static std::set<u32> had, pics;
+    if (g_dumpLetters < 0) g_dumpLetters = Ini("dumpletters", 0);
+    if (!g_dumpLetters || !had.insert(font << 24 | ch).second) return;
+    typedef HRESULT(WINAPI * Save)(const char*, int, IDirect3DBaseTexture9*, const PALETTEENTRY*);
+    HMODULE x = GetModuleHandleA("d3dx9_27.dll");
+    Save save = x ? (Save)GetProcAddress(x, "D3DXSaveTextureToFileA") : 0;
+    D3DSURFACE_DESC d;
+    t->GetLevelDesc(0, &d);
+    char f[MAX_PATH];
+    sprintf_s(f, "%s\\letters_%08X.png", g_dir, g->tex);
+    if (save && pics.insert(g->tex).second) save(f, 3, t, 0);
+    Log("letter: font %d '%c' %u in %08X (%ux%u format %u pool %d): %d %d to %d %d, size %d %d, start %d %d, step %d %d, icon %d",
+        font, ch < 127 ? ch : '?', ch, g->tex, d.Width, d.Height, d.Format, d.Pool, g->a[0], g->a[1], g->b[0], g->b[1],
+        g->size[0], g->size[1], g->start[0], g->start[1], g->step[0], g->step[1], g->icon);
+}
+
 // top: of the capital letters; gives back where the line ends
+static bool SharpDraw(int font, u32 ch, const Glyph* g, float x, float y, float s, D3DCOLOR c);
+
 static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end = 0) {
     void* f = OvFont(font);
     u32 was = 0;
@@ -188,10 +219,15 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
         }
         x -= Kern(f, was, ch) * s;
         was = ch;
+        if (s > 1.05f && SharpDraw(font, ch, g, x, y, s, c)) {
+            x += g->step[0] * s;
+            continue;
+        }
         u8* tex = (*(u8 * (__fastcall***)(void*, void*, u32, u32)) texts)[1](texts, 0, g->tex, 0);
         IDirect3DTexture9* d3 = tex ? *(IDirect3DTexture9**)(tex + 0x2C) : 0;
         // half a dot less on every side, or the letters beside it in the picture show
         if (d3) {
+            if (g_dumpLetters) LetterDump(font, ch, g, d3);
             OvTex(d3);
             float gx = x + g->start[0] * s, gy = y + g->start[1] * s, w = g->size[0], h = g->size[1], u = g->a[0] / 128.0f,
                   v = g->a[1] / 128.0f, du = g->b[0] / 128.0f - u, dv = g->b[1] / 128.0f - v, ex = 0.5f / max(w, 1.0f),

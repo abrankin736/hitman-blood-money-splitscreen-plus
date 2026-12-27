@@ -64,6 +64,7 @@
 
 // Our own text and pages
 #include "overlay.h"          // text and windows of our own
+#include "letters.h"          // the game's letters, sharp at every size
 #include "names.h"            // the players' names and colours
 #include "buttons.h"          // buttons of one's own
 #include "swap.h"             // controllers change hands
@@ -102,6 +103,8 @@
 #include "fixes.h"            // faults of the original game put right
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "autosave.h"         // the profile after every mission
+#include "help.h"             // one line for every option
+#include "ownmenu.h"          // our option pages, drawn by us in the style of the game
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

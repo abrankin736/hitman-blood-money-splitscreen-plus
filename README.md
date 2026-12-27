@@ -55,7 +55,7 @@ Controllers can be plugged in, unplugged and swapped at any time. A mission asks
 
 ## Options
 
-The mod adds three pages to the game's own Options menu, each with smaller pages below it.
+The mod adds three pages to the game's own Options menu, each with smaller pages below it. They look like the game's own pages, stay sharp at every size, and a line at the bottom says what the chosen option does. Keyboard, mouse and every player's controller work in them. "Cancel", B or Esc puts back what was changed on a page.
 
 | The page "Split screen" | The look of a player |
 |---|---|

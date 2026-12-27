@@ -1,0 +1,351 @@
+// Our own option pages, drawn by us and made to look like the game's: the same letters, places, distances, sliders and boxes
+// (measured on the game's pages: menu/frontend.xml, menu/ingame.xml and pictures of them). The game opens an empty page for each
+// of
+// ours (menu.h), so its moving background, its fades and its way back stay; what is on the page is ours. Off: ownmenu=0, then the
+// pages are built from the game's own parts as before. Numbers are in the dots of the game's 1024x768 page, from its middle.
+static const int OWNMENU = -5;  // g_naming: one of our pages is open. The game gets no buttons meanwhile
+
+static bool g_ownUp;
+static int g_ownPages[6], g_ownDeep, g_ownRow, g_ownTop, g_ownKey, g_ownClose, g_ownRows[6], g_ownWas[6][O_N];
+static DWORD g_ownNext, g_ownAt;
+static float g_ownMouse[2] = { -1, -1 };
+
+enum { OW_OPT, OW_PAGE, OW_ACCEPT, OW_CANCEL };
+
+struct OwnItem {
+    int kind, k;
+};
+
+static bool OwnMenus() {
+    static int on = Ini("ownmenu", 1);
+    return on && !g_extra[X_PANEL].faults;
+}
+
+// the same order as on the game's page: the options, then the pages below, then "Accept" and "Cancel"
+static int OwnItems(int page, OwnItem* it) {
+    int n = 0;
+    for (int k = 0; k < O_N; k++)
+        if (g_opt[k].page == page) it[n++] = { OW_OPT, k };
+    for (int g = 0; g < PG_N; g++)
+        if (UNDER[g] == page || (g == PG_PADS && page == PG_SPLIT)) it[n++] = { OW_PAGE, g };
+    it[n++] = { OW_ACCEPT, 0 };
+    it[n++] = { OW_CANCEL, 0 };
+    return n;
+}
+
+static void MenuSound(int k) {  // guide: ZOSDSoundDef::PlaySound; 4 the next row, 5 chosen, 13 back
+    static int on = Ini("ownsound", 1);
+    if (on && GameData()) ((void(__fastcall*)(void*, void*, int))0x4C3130)(*(u8**)(GameData() + 0xA34), 0, k);
+}
+
+static void OwnEnter(int page) {
+    g_ownPages[g_ownDeep] = page;
+    for (int k = 0; k < O_N; k++) g_ownWas[g_ownDeep][k] = g_opt[k].on;
+    g_ownRows[g_ownDeep] = g_ownRow;
+    g_ownRow = g_ownTop = 0;
+    g_ownKey = 1;
+    g_ownAt = GetTickCount();
+}
+
+static void OwnStart(int page) {
+    if (g_naming || g_ownUp || g_ownClose) return;
+    const auto& x = g_extra[X_PANEL];
+    if (x.faults >= 3 || (x.faults && x.until == g_changes)) {  // switched off after a fault: the empty page is left at once
+        g_ownClose = 30;
+        return;
+    }
+    g_ownUp = true;
+    g_ownDeep = 0;
+    g_naming = OWNMENU;
+    g_nameEnds = false;
+    OwnEnter(page);
+    Log("own menu: %s", PAGE[page]);
+}
+
+static void OwnBack(bool keep) {
+    MenuSound(13);
+    if (!keep)
+        for (int k = 0; k < O_N; k++) {
+            const Option& o = g_opt[k];
+            if (o.page == g_ownPages[g_ownDeep] && !Row(o) && !Picked(o) && o.on != g_ownWas[g_ownDeep][k])
+                OptSet(k, g_ownWas[g_ownDeep][k]);
+        }
+    g_ownRow = g_ownRows[g_ownDeep];
+    g_ownTop = 0;
+    g_ownKey = 1;
+    if (g_ownDeep) {
+        g_ownDeep--;
+        return;
+    }
+    g_ownUp = false;
+    g_nameEnds = true;  // the game's own page is left when everything has been let go of
+}
+
+// what a slider shows and how far along it is
+static void OwnStep(int k, int by) {
+    const Option& o = g_opt[k];
+    if (Row(o) || Picked(o)) return;
+    if (!*o.steps) {
+        if (o.on != (by > 0)) OptSet(k, by > 0), MenuSound(4);
+        return;
+    }
+    int at = OptStep(o), to = max(0, min(OptSteps(o) - 1, at + by));
+    if (to != at) OptSet(k, OptWord(o, to)), MenuSound(4);
+}
+
+// a screen of its own is opened; when it is done, this page is back
+static void OwnOpen(int k) {
+    g_naming = 0;
+    g_ownKey = 1;
+    if (Picked(g_opt[k]))
+        SuitStart(k - O_SUIT + 1);
+    else if (*g_opt[k].steps == '*')
+        NameStart(k - O_NAME + 1);
+    else if (*g_opt[k].steps == '!')
+        k == O_SWAP ? SwapStart() : RecOpen();
+    else if (*g_opt[k].steps == '?')
+        BtnStart(k - O_BTN);
+    if (!g_naming) g_naming = OWNMENU;
+}
+
+// Once a frame while no screen is open: back to our page when one it had opened is done. And when our page itself is done, the
+// empty page of the game under it is left by its own way, "back"
+static bool OwnAgain() {
+    if (g_ownClose) g_ownClose--;
+    if (!g_ownUp) return false;
+    g_naming = OWNMENU;
+    g_nameEnds = false;
+    g_ownKey = 1;
+    return true;
+}
+
+static bool OwnCloses(const char* w, bool& down) {
+    if (!g_ownClose) return false;
+    Pad b = {};
+    b.on = true;
+    if (g_ownClose >= 2 && g_ownClose <= 4) b.now = b.tap = XINPUT_GAMEPAD_B;
+    down = PadButton(b, w);
+    return true;
+}
+
+struct OwnPlace {
+    bool left;  // pause menu: words on the left
+    float s, mx, my, x, head, top, step, slide, word, last, cancel;  // on the screen; last: the line of "Accept"
+    int rows;  // so many fit
+};
+
+static OwnPlace OwnWhere(int W, int H) {
+    OwnPlace p;
+    p.left = strstr(g_scene, "HitmanBloodMoney") == 0;
+    p.s = UiScale();
+    p.mx = W / 2.0f, p.my = H / 2.0f;
+    // measured on the game's own pages at 1280x720, where one of its dots is one of the screen's
+    if (p.left)
+        p.x = p.mx - 295 * p.s, p.head = p.my - 236 * p.s, p.slide = p.mx + 35 * p.s, p.last = p.my + 222 * p.s;
+    else
+        p.x = p.mx - 138 * p.s, p.head = p.my - 247 * p.s, p.slide = p.mx - 110 * p.s, p.last = p.my + 234 * p.s;
+    p.cancel = p.left ? p.mx + 293 * p.s : p.x + 16 * p.s;  // in the pause menu it ends there
+    p.top = p.my - (p.left ? 199 : 170) * p.s;
+    p.step = 29 * p.s;
+    p.word = p.slide + 80 * p.s;
+    // on a small screen with large menus the last line moves up
+    p.last = min(p.last, 2 * p.my - 46 * p.s);
+    p.rows = max(4, min(14, (int)((p.last - p.top - 8 * p.s) / p.step)));
+    return p;
+}
+
+static int g_ownW, g_ownH;
+static float VersionWide(int H);
+
+static int OwnUnder(const OwnPlace& p, const OwnItem* it, int n, float x, float y) {
+    const int rows = n - 2;
+    for (int r = g_ownTop; r < min(rows, g_ownTop + p.rows); r++) {
+        float t = p.top + (r - g_ownTop) * p.step;
+        if (y >= t - 6 * p.s && y < t + p.step - 6 * p.s && x > p.x - (p.left ? 10 : 330) * p.s && x < p.word + 260 * p.s)
+            return r;
+    }
+    if (y >= p.last - 6 * p.s && y < p.last + p.step) {
+        if (x > p.x - (p.left ? 10 : 70) * p.s && x < p.x + (p.left ? 70 : 6) * p.s) return n - 2;
+        if (x > p.cancel - (p.left ? 70 : 6) * p.s && x < p.cancel + (p.left ? 10 : 80) * p.s) return n - 1;
+    }
+    return -1;
+}
+
+static void OwnFrame() {
+    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK };
+
+    int key = 0;
+    const DWORD now = GetTickCount();
+    for (int i = 1; i <= max(g_want, 1) && !key; i++) {
+        Pad& q = PadOf(i);
+        if (!q.on) continue;
+        key = q.now & XINPUT_GAMEPAD_A                             ? KEEP
+              : q.now & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_BACK)   ? LEAVE
+              : (q.now & XINPUT_GAMEPAD_DPAD_UP) || q.ly > 0.6f    ? UP
+              : (q.now & XINPUT_GAMEPAD_DPAD_DOWN) || q.ly < -0.6f ? DOWN
+              : (q.now & XINPUT_GAMEPAD_DPAD_RIGHT) || q.lx > 0.6f ? RIGHT
+              : (q.now & XINPUT_GAMEPAD_DPAD_LEFT) || q.lx < -0.6f ? LEFT
+                                                                   : 0;
+    }
+    if (!key && KeysHere()) {
+        static const int K[][2] = { { VK_RETURN, KEEP }, { VK_SPACE, KEEP }, { VK_ESCAPE, LEAVE }, { VK_UP, UP },
+                                    { VK_DOWN, DOWN },   { VK_LEFT, LEFT },  { VK_RIGHT, RIGHT } };
+        for (auto& k : K)
+            if (!key && (GetAsyncKeyState(k[0]) & 0x8000)) key = k[1];
+    }
+    if (g_nameEnds) {
+        if (!key) g_naming = 0, g_nameEnds = false, g_ownClose = 6;
+        return;
+    }
+    static int fault = Ini("ownbreak", 0);  // test: our page fails after three seconds
+    if (fault && now - g_ownAt > 3000) fault = 0, g_break = X_PANEL;
+    static const int tour = Ini("owntour", 0);  // test: one page after the other
+    if (tour && now - g_ownAt > (DWORD)tour) {
+        g_ownPages[g_ownDeep] = (g_ownPages[g_ownDeep] + 1) % PG_N;
+        g_ownAt = now, g_ownRow = 1, g_ownTop = 0;
+    }
+    OwnItem it[O_N + PG_N];
+    const int page = g_ownPages[g_ownDeep], n = OwnItems(page, it), rows = n - 2;
+    const OwnPlace p = OwnWhere(g_ownW, g_ownH);
+    // the mouse chooses the row it is moved onto (guide: ZWINDOWS::GetMousePos)
+    static const int tx = Ini("ownmousex", 0), ty = Ini("ownmousey", 0), log = Ini("ownlog", 0);
+    int over = -1;
+    if ((KeysHere() || tx) && g_windows) {
+        void*** win = (void***)g_windows;
+        float at[2];
+        if (tx && now - g_ownAt > 1500 && now - g_ownAt < 4300) {  // test: moved there, clicks after four seconds
+            float to[2] = { (float)tx, (float)ty };
+            ((u32(__fastcall*)(void*, void*, float*))(*win)[0x298 / 4])(win, 0, to);
+            if (now - g_ownAt > 4000) key = CLICK;
+        }
+        ((void(__fastcall*)(void*, void*, float*))(*win)[0x29C / 4])(win, 0, at);
+        const bool moved = at[0] != g_ownMouse[0] || at[1] != g_ownMouse[1];
+        over = OwnUnder(p, it, n, at[0], at[1]);
+        if (log && moved) Log("own menu: mouse %.1f %.1f, row %d", at[0], at[1], over);
+        if (!key && g_windows[0x1DD]) key = CLICK;  // guide: m_bLeftMouseDown
+        if (moved && over >= 0 && over != g_ownRow && !key) g_ownRow = over, MenuSound(4);
+        g_ownMouse[0] = at[0], g_ownMouse[1] = at[1];
+    }
+    if (g_ownKey == 1) {  // what opened the page is still held down
+        if (!key) g_ownKey = 0;
+        return;
+    }
+    if (key == g_ownKey) {
+        if (key < UP || key > RIGHT || (int)(now - g_ownNext) < 0) return;
+        g_ownNext = now + 110;
+    } else
+        g_ownKey = key, g_ownNext = now + 400;
+    if (!key) return;
+    if (key == UP || key == DOWN) {
+        // "Accept" and "Cancel" stand side by side: one step up and down, left and right between them
+        int r = min(g_ownRow, n - 2);
+        g_ownRow = (r + (key == UP ? n - 2 : 1)) % (n - 1);
+        MenuSound(4);
+    } else if (g_ownRow >= n - 2 && (key == LEFT || key == RIGHT)) {
+        const int to = key == LEFT ? n - 2 : n - 1;
+        if (to != g_ownRow) g_ownRow = to, MenuSound(4);
+    } else if (key == LEAVE)
+        OwnBack(false);
+    else {
+        if (key == CLICK && over < 0) return;
+        if (key == CLICK) g_ownRow = over;
+        const OwnItem& w = it[g_ownRow];
+        if (w.kind == OW_OPT) {
+            const Option& o = g_opt[w.k];
+            if (key == LEFT || key == RIGHT)
+                OwnStep(w.k, key == LEFT ? -1 : 1);
+            else if (Row(o) || Picked(o))
+                MenuSound(5), OwnOpen(w.k);
+            else if (!*o.steps)
+                OptSet(w.k, !o.on), MenuSound(5);
+            else if (key == CLICK && OptSteps(o) > 1 && g_ownMouse[0] >= p.slide && g_ownMouse[0] <= p.slide + 74 * p.s) {
+                const int s = (int)((g_ownMouse[0] - p.slide) / (70 * p.s) * (OptSteps(o) - 1) + 0.5f);
+                OwnStep(w.k, min(s, OptSteps(o) - 1) - OptStep(o));
+            } else {  // on to the next word, from the last one to the first
+                const int s = (OptStep(o) + 1) % OptSteps(o);
+                OwnStep(w.k, s - OptStep(o));
+            }
+        } else if (w.kind == OW_PAGE && (key == KEEP || key == CLICK)) {
+            MenuSound(5);
+            if (g_ownDeep < 5) g_ownDeep++, OwnEnter(w.k);
+        } else if (key == KEEP || key == CLICK)
+            OwnBack(w.kind == OW_ACCEPT);
+    }
+    // the chosen row stays in sight
+    const int r = min(g_ownRow, rows - 1);
+    if (g_ownRow < rows) g_ownTop = max(r - p.rows + 1, min(g_ownTop, r));
+    if (g_ownRow >= rows) g_ownTop = max(0, rows - p.rows);
+}
+
+static void OwnText(int W, int H) {
+    g_ownW = W, g_ownH = H;
+    if (g_nameEnds) return;
+    OwnItem it[O_N + PG_N];
+    const int page = g_ownPages[g_ownDeep], n = OwnItems(page, it), rows = n - 2;
+    const OwnPlace p = OwnWhere(W, H);
+    const float s = p.s;
+    const DWORD now = GetTickCount();
+    const u32 in = min(255u, (now - g_ownAt) * 255 / 200);
+    auto see = [&](D3DCOLOR c, u32 a = 255) { return (c & 0xFFFFFF) | a * in / 255 << 24; };
+    // the chosen row breathes, as in the game: its words go from full to a third and back
+    const u32 beat = (u32)(170 + 85 * cosf((now - g_ownAt) * 0.0063f));
+    char t[100];
+    auto word = [&](int font, float x, float y, const char* w, bool right, D3DCOLOR c) {
+        strcpy_s(t, w);
+        _strupr(t);
+        const float at = right ? x - OvWidth(font, t, s) : x;
+        OvLine(font, at + s, y + s, s, t, c & 0xFF000000);
+        OvLine(font, at, y, s, t, c);
+    };
+    word(F_HEADER, p.x, p.head, PAGE[page], !p.left, see(C_WHITE));
+    for (int r = g_ownTop; r < min(rows, g_ownTop + p.rows); r++) {
+        const float y = p.top + (r - g_ownTop) * p.step;
+        const bool on = r == g_ownRow;
+        const D3DCOLOR c = see(C_WHITE, on ? beat : 255);
+        if (it[r].kind == OW_PAGE) {
+            word(F_MENU, p.x, y, PAGE[it[r].k], !p.left, c);
+            continue;
+        }
+        const int k = it[r].k;
+        const Option& o = g_opt[k];
+        char w[100];
+        if (Picked(o))
+            sprintf_s(w, "%s: %s", o.text, LookWord(k - O_SUIT + 1));
+        else if (*o.steps == '*')
+            sprintf_s(w, "%s: %s", o.text, *g_name[k - O_NAME + 1] ? g_name[k - O_NAME + 1] : "...");
+        else if (*o.steps == '?' && k < O_BTNLAST)
+            sprintf_s(w, "%s: %s", o.text, BtnText(k - O_BTN));
+        else
+            strcpy_s(w, o.text);
+        word(F_MENU, p.x, y, w, !p.left, c);
+        if (Row(o) || Picked(o)) continue;
+        if (!*o.steps) {
+            OwnBox(p.slide, y - s, 17 * s, s, o.on != 0, c);
+            continue;
+        }
+        const int all = OptSteps(o), at = OptStep(o);
+        const float kx = p.slide + (all > 1 ? (70 - 8) * s * at / (all - 1) : 0);
+        OvBox(p.slide, y + 4 * s, 70 * s, 8 * s, see(0xDC3232));
+        OvBox(kx, y + 4 * s, 8 * s, 8 * s, see(0xFFFFFF));
+        OptWord(o, at, w, 40);
+        word(F_MENU, p.word, y, w, false, c);
+    }
+    // more rows above or below
+    auto arrow = [&](float y0, float y1) {
+        OvTex(0);
+        const float x = p.slide - 14 * s;
+        for (auto& a : { std::pair<float, float>{ x - 5 * s, y0 }, { x + 5 * s, y0 }, { x, y1 } })
+            g_vert.push_back({ a.first, a.second, 0, 1, see(C_WHITE), 0, 0 });
+    };
+    if (g_ownTop) arrow(p.top - 5 * s, p.top - 12 * s);
+    if (rows > g_ownTop + p.rows) arrow(p.last - 14 * s, p.last - 7 * s);
+    word(F_MENU, p.x, p.last, "Accept", !p.left, see(C_WHITE, g_ownRow == n - 2 ? beat : 255));
+    word(F_MENU, p.cancel, p.last, "Cancel", p.left, see(C_WHITE, g_ownRow == n - 1 ? beat : 255));
+    if (it[g_ownRow].kind == OW_OPT)
+        if (const char* h = HelpOf(it[g_ownRow].k)) {
+            // in the main menu it keeps clear of the version in the corner
+            const float z = s * 0.9f, w = OvWidth(F_MENU, h, z), y = min(p.my + (p.left ? 252 : 300) * s, H - 24 * s);
+            OvLine(F_MENU, p.left ? p.x : max(14 * s, min(p.mx - w / 2, W - VersionWide(H) - w - 24 * s)), y, z, h,
+                   see(C_BLUE, 220));
+        }
+}

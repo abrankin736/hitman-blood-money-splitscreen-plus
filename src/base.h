@@ -13,6 +13,7 @@
 #include <initializer_list>
 #include <string>
 #include <vector>
+#include <set>
 #include <type_traits>
 typedef unsigned char u8;
 typedef DWORD u32;

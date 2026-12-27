@@ -1174,3 +1174,12 @@ Films are set off by the step `film N` for player 2, 3 and 4 (`skip=0`: full len
 - Two names closer than 60 apart in colour: the second takes the next colour of its theme.
 - Tests: `theme2=Shrek`, `teamtheme=4`, `skin=0`, `wear=0/1/2`, step `wear Cloth N` (N-th clothes of the level), `suitlog=1` saves the pictures.
 - Memory and speed as before (about 700 MB of address space left, 55 to 60 pictures a second with four views).
+
+## 27 December, morning: our own option pages (report 99)
+
+- **`src/ownmenu.h`** draws the pages from the table of options (`g_opt`, `PAGE`, `UNDER`). The game opens an empty page for each of the three entries (`menu.h`, `SplitScreen_Open<A..>`), so background, fades and frame stay its own. When ours is done, the empty page is left with a "B" of our own (`g_ownClose`). While it is open `g_naming` is -5; names, colours, buttons and statistics open over it and come back to it (`OwnAgain`). Off: `ownmenu=0`, then the pages are built from the game's parts as before.
+- **Places**, in dots of the game's page from the middle of the screen (measured at 1280x720): main menu: words end at -138, title -247, first row -170, step 29, slider -110 (70 x 8), its word 80 further, last line 234. Pause menu: words begin at -295, title -236, first row -199, slider 35, last line 222, "Cancel" ends at 293.
+- **Window system** (guide `ZWINDOWS`): table 0x77C484, fields 4 further than on the PS2: mouse +0x60, left button down +0x1DD. SetMousePos slot 0x298, GetMousePos 0x29C. Taken from the menu's root window in `hGroups`.
+- **Menu sounds:** 0x4C3130 on `*0x81F83C + 0xA34`; 4 next row, 5 chosen, 13 back.
+- **Sharp letters (`src/letters.h`):** the game's letters (three fonts, 128x128) are enlarged four times with a cubic curve and their edges drawn tight again, once per device, 1024x2048 with smaller copies. Used by `OvLine` from 1.05 times the size on. Off: `sharpletters=0`.
+- Tests: `ownlog=1`, `owntour=2000` (one page after the other), `ownmousex= ownmousey=` (moves the pointer, clicks after 4 s), `ownbreak=1` (the page fails after 3 s: it closes, and closes at once until the next level), `dumpletters=1`.
