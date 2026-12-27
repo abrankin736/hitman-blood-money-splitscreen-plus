@@ -30,19 +30,21 @@ def half(points):  # the left half from the top to the bottom -> both
 
 
 def main():
-    head = half([(C, 11.5), (51, 13), (41, 18.5), (35, 28), (33.2, 39), (34.8, 49), (35.8, 55), (33.6, 59.5), (31.5, 66), (32, 72.5),
-                 (36, 78), (42, 80.5), (46, 83), (47.3, 88), (49, 93), (C, 95)])
-    jaw = half([(C, 98), (52, 97), (47.5, 94), (44, 88), (41.8, 81), (38, 77), (35.4, 79), (36.2, 90), (39.5, 101), (46, 109.5),
-                (52, 115), (58, 117), (C, 116.4)])
-    eyes = shape([(39.6, 62), (43, 58.2), (50, 57.4), (56.5, 60.2), (58.6, 65), (56.5, 70.8), (50.5, 73.6), (43.6, 72), (40, 67.5)], True)
-    nose = shape([(63.2, 69.5), (60.6, 74), (58.8, 79.2), (60, 82), (62.4, 81.6), (63.4, 79)], True)
+    # places read off the original, one of its dots is 5.82 here: a flat top, sides that widen all the way down to low cheeks, a short
+    # upper jaw, and below it a jaw of its own that does not reach the cheeks
+    head = half([(C, 14), (54, 14.8), (46, 17.2), (41, 22), (38.2, 29), (36.6, 38), (35.6, 47), (33.8, 56), (31, 63.5), (29.2, 70), (30.4, 76.2),
+                 (36, 80), (43.5, 80.2), (48, 82.5), (49.6, 87), (C, 88)])
+    jaw = half([(C, 101), (54, 99), (49, 94.5), (47.3, 89), (44.8, 87.2), (42.6, 89.5), (43, 97), (46.5, 104.5), (53, 111), (C, 114)])
+    eyes = shape([(40.2, 64), (43, 58.6), (49.5, 56.2), (56, 57.6), (58.6, 62.6), (56.6, 68), (50, 70.8), (43, 69.4)], True)
+    nose = shape([(63.2, 68), (61, 72), (59.4, 76.2), (60.4, 78.8), (62.6, 78.2), (63.4, 76)], True)
 
     up, low = [], []
-    for row, widths, high, top, bend in ((up, (5.3, 4.5, 4.3, 3.6), (9.4, 8.8, 8.8, 7.6), 87.6, 3.2), (low, (3.9, 4.1, 4.2, 3.6), (8.2, 8.0, 7.6, 6.6), 97.6, 3.6)):
+    for row, widths, high, top, bend in ((up, (4.6, 3.9, 3.5, 2.9), (8.6, 8.0, 7.8, 6.6), 84.2, 2.6),
+                                         (low, (3.5, 3.6, 3.6, 2.9), (7.2, 7.0, 6.6, 5.6), 93.4, 3.4)):
         x = 0.0
         for k, (w, h) in enumerate(zip(widths, high)):
             c, r = C - x - w / 2, w / 2 - 0.42
-            t = top - ((x + w / 2) / 17) ** 2 * bend
+            t = top - ((x + w / 2) / 14.5) ** 2 * bend
             edge, neck = (t + h, t) if row is up else (t, t + h)
             s = 1 if row is up else -1
             row.append(shape([(c - r * 0.72, neck), (c + r * 0.72, neck), (c + r, edge - s * h * 0.45), (c + r * 0.9, edge - s * 0.7),
@@ -50,20 +52,20 @@ def main():
             x += w
     teeth = np.any(up + low, axis=0)
     # the dark of the mouth: between the rows and towards the cheeks
-    mouth = half([(C, 92), (54, 91), (47.5, 86), (43.8, 83.5), (44.2, 90), (47.5, 97.5), (54, 101.5), (C, 103)])
+    mouth = half([(C, 88), (54, 87), (49.2, 82.5), (46.8, 82), (46.8, 88), (49.5, 95), (55, 99), (C, 100.5)])
 
     bones = np.zeros_like(X)
     ends = np.zeros_like(head)
-    for end, a, b in (((38, 45), (11.5, 35.5), (24.5, 22.5)), ((40, 93), (13.5, 106.5), (27.5, 120.5))):
+    for end, a, b in (((43, 50), (10.8, 34.5), (22.5, 22.5)), ((36.5, 95.5), (13, 106.5), (27.5, 119.8))):
         end, a, b = np.array(end), np.array(a), np.array(b)
         mid = (a + b) / 2
         way = (end - mid) / np.hypot(*(end - mid))
         side = np.array((-way[1], way[0]))
         far = np.hypot(*(end - mid))
         out = []
-        for along, wide in ((-3.6, 3.2), (-5.6, 9.0), (0.5, 13.2), (6.2, 9.8), (9.5, 5.4), (far * 0.62, 4.0), (far + 6, 4.6)):
+        for along, wide in ((-3.6, 3.2), (-5.6, 9.0), (0.5, 13.2), (6.2, 9.8), (9.5, 5.4), (far * 0.62, 4.0), (far + 1.5, 4.8)):
             out.append(mid + way * along + side * wide)
-        for along, wide in ((far + 6, 4.6), (far * 0.62, 4.0), (9.5, 5.4), (6.2, 9.8), (0.5, 13.2), (-5.6, 9.0), (-3.6, 3.2)):
+        for along, wide in ((far + 1.5, 4.8), (far * 0.62, 4.0), (9.5, 5.4), (6.2, 9.8), (0.5, 13.2), (-5.6, 9.0), (-3.6, 3.2)):
             out.append(mid + way * along - side * wide)
         ends |= shape(out, True)
     solid = head | jaw | mouth
@@ -96,6 +98,14 @@ def main():
             d.rectangle([x + e, y + e, x + s - e, y + s - e], fill=(10, 12, 14))
             q = im.resize((s - 2 * e, s - 2 * e), Image.LANCZOS)
             o.paste(q, (x + e, y + e), q)
+        # and both with as few dots as the original has
+        small = Image.new("RGBA", (N, N), (0, 0, 0, 255))
+        small.alpha_composite(im)
+        small = small.convert("RGB").transform((N, N), Image.AFFINE, (1, 0, 2, 0, 1, 0), Image.BICUBIC).resize((22, 22), Image.BOX)
+        o.paste(small.resize((160, 160), Image.LANCZOS), (1110, 340))
+        if len(sys.argv) > 2:
+            was = np.asarray(Image.open(sys.argv[2]).convert("L").crop((0, 0, 22, 22)), float)
+            print("mean difference of a dot:", round(np.abs(was - np.asarray(small.convert("L"), float)).mean(), 1))
         o.save(sys.argv[1])
 
 

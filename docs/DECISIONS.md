@@ -332,3 +332,7 @@ game's, or only the own. Look at how the game does it before building.
 - Option "Music": Game only (at first) / Mixed / Mine only. Same for the alarm, the menu and the events, for each folder that has files.
 - The game's piece always runs on, silent while an own one plays, because missions wait for its end (NOTES, "How the game chooses its music").
 - Music that comes from an object in the level, and the opera in Curtains Down, stay the game's.
+- Soundtracks as trial tracks (searched and measured, 27 December): the album of Codename 47 joins the game's own 27 short pieces into
+  suites, calm and fight music in one file. So a text file beside the tracks should be able to name parts of a file by time and folder.
+- The loudness of the owner's tracks lies up to 8 dB apart: balance it automatically, besides the slider.
+- No page found says for each track in which mission it plays; only Harbor Themes is stated (Rotterdam missions).
