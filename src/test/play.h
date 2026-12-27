@@ -52,6 +52,7 @@
 //  give TYPE 36   an item, 36 bullets in it                          home                 back to where he stood at first
 //  faults         tries the faults of the original (fixes.h: floor, lock pick) with the options on and off      money 500
 //      the account of the profile      prices 900000      what bribes cost
+//      event 5: this piece of music is played as that of an event
 //      done
 static struct {
     u32 btn;
@@ -727,7 +728,8 @@ static void Play() {
         }
         // a message of the game by its name
         if (!strcmp(v, "tell")) {
-            u8* g = Named(c > 1 ? a[1] : "", false, 0);
+            u8* g = Named(c > 1 ? a[1] : "", true, 0);
+            if (!g) g = Named(c > 1 ? a[1] : "", false, 0);
             void* sys = *(void**)(*(u8**)0x81F820 + 0xB8);
             if (g && c > 2) {
                 u32 m = (*(u32(__fastcall***)(void*, void*, const char*, int, const char*, int))sys)[0x78 / 4](
@@ -739,6 +741,12 @@ static void Play() {
                 Log("play: tell: nothing called that");
             next = now + 300;
             return;
+        }
+        if (!strcmp(v, "event")) {
+            bool ok = g_music && ((u8 * (__fastcall*)(u8*, void*, int, int, int, float, float, float))0x6CC400)(
+                                     g_music, 0, 2, (int)num(1, 1), 0, 0, 1, 0);
+            Log("play: music %d as an event: %d", (int)num(1, 1), ok);
+            continue;
         }
         if (!strcmp(v, "stain")) {
             u8* g = Named(c > 1 ? a[1] : "", true, 0);

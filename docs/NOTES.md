@@ -1046,7 +1046,9 @@ Left: View and Menu pressed a moment apart may open the pause menu first (needs 
 | A replay with less notoriety but a worse rating replaces the record; expenses above income count as four billion | 0x6AF099, 0x6788A4 | see below |
 | Bribes can be bought without the money | 0x6786F0 | see below |
 | **Timing by frames instead of time:** disguises are seen through half as fast at 60 pictures a second as at 30 (0x5BD19C), locks open faster (0x60EEB4), guards calm down faster (0x63DF7C), aim follows a moving 47 closer (0x5EB80B), thrown things fly farther (0x60E510), falling things hurt less (0x5BAAC0) | | see below |
-| Event music lost after walking through a bar in M06; dead people moan; blood stays on changed clothes | guide only | not checked in the PC program |
+| Bars of M06: no music of their own while a piece of the mission plays, no alarm music in the rock bar | seen in run mus0; the piece itself is NOT lost on the PC, as the guide says it is | option "Bars keep their music" (`hPlace06`), run mus1; alarm music in the rock bar from the code only |
+| Dead people moan | the moan comes only from the script's StunnedState; not seen in runs moan0 and moan1, where the guard never became unconscious | not proven, no option |
+| Blood stays on changed clothes | the marker `m_bBloodyDress` is asked for but never set in the guide's code | not a fault that can be seen |
 
 **Then built as options (owner: "add options to fix it"; written and compiled on 26 December, NOT run yet):**
 

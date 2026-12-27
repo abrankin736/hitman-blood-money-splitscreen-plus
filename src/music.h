@@ -92,7 +92,10 @@ static u8* MusicFollows(u8* c) {  // whose room counts; 0: leave it
     return g_musicOf > 1 ? P[g_musicOf].geom : 0;
 }
 
+static u8* g_music;  // for the tests
+
 static void __fastcall hMusic(u8* c, void* e) {
+    g_music = c;
     u8 *own = *(u8**)(c + 0x184), *who = MusicFollows(c);
     if (who) {
         *(u8**)(c + 0x184) = who;
@@ -122,7 +125,48 @@ static void __fastcall hMusic(u8* c, void* e) {
         n.state == 1 && MusicSound(c) ? *(float*)(MusicSound(c) + 0xD8) : 0);
 }
 
+// The Murder of Crows: while a piece of the mission plays (the targets' own, for example), the three bars have no music of their
+// own, and in the rock bar no alarm music is allowed. The makers changed both in the new edition of 2024 (guide:
+// docs/development/
+// reprisal-differences/gameplay-rules.md, FixM06BarMusicPriority; here the same way, only the piece starts from its beginning
+// again). The guide says the piece is lost in the bar: not so on the PC, it plays on (run mus0). Callback for the places of the
+// mission: 0x6BFBF0. Option "Bars keep their music".
+typedef int(__cdecl* Place06_t)(u8*, u32);
+static Place06_t oPlace06;
+
+static int __cdecl hPlace06(u8* c, u32 place) {
+    static u8 kept[0x3C];
+    static LONG of = -1;  // the level it was kept in
+    if (!Opt(O_FIXMUSIC)) return oPlace06(c, place);
+    u8* now = c + 0x1A88;  // the entry that plays: +4 fade in, +8 fade out, +0xC flags, +0x20 delay, +0x34 piece
+    u32 flags = *(u32*)(now + 0xC);
+    bool bar = place >= 1 && place <= 3, have = of == g_changes;
+    if (bar && !have && c[0x18A] && (flags & 0x20000000)) {
+        memcpy(kept, now, sizeof kept);
+        of = g_changes;
+        Log("fix: bar %lu, the piece %d of the mission waits", place, *(int*)(kept + 0x34));
+        ((void(__fastcall*)(u8*, void*, float, float, float, float))0x6CA030)(c, 0, 0, 0, 0.8f, *(float*)now);
+        c[0x1A6] = 1;
+    } else if (!bar && have && (flags & 0x40000000)) {
+        ((void(__fastcall*)(u8*, void*, int))0x6C9F40)(c, 0, 0);
+        u8* e = ((u8 * (__fastcall*)(u8*, void*, int, int, int, float, float, float))0x6CC400)(
+            c, 0, 2, *(int*)(kept + 0x34), 0, *(float*)(kept + 4), *(float*)(kept + 8), *(float*)(kept + 0x20));
+        of = -1;
+        Log("fix: out of the bar, the piece %d of the mission comes back: %d", *(int*)(kept + 0x34), e != 0);
+        if (e) {
+            *(u32*)(e + 0xC) |= 0x1001;
+            ((void(__fastcall*)(u8*, void*, float))0x6CA4B0)(c, 0, 0.5f);
+            return 0;
+        }
+    }
+    int r = oPlace06(c, place);
+    if (place == 2) ((void(__fastcall*)(u8*, void*, int))0x6C9F40)(c, 0, 0);
+    return r;
+}
+
 static void MusicHook() {
+    static const u8 b[] = { 0x56, 0x8B, 0x74, 0x24, 0x0C };
+    if (!Detour(0x6BFBF0, b, 5, (void*)hPlace06, (void**)&oPlace06)) Log("music: the bars of M06 differ");
     if (!PatchCall(0x6AF34F, 0x6CD6A0, hMusic)) Log("music: code differs");
 }
 

@@ -167,6 +167,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 |---|---|---|
 | No falling through floors | on | a climb through a window that is broken off could leave 47 without collision for the rest of the mission |
 | Best lock pick works | on | the best lock pick did nothing for whoever had bought the cheaper one before |
+| Bars keep their music | on | The Murder of Crows: the three bars had no music of their own while a piece of the mission played, and the rock bar allowed no alarm music. The piece comes back when you leave, from its beginning |
 | Bribes need enough money | on | bribes and a new identity worked in full with an empty account |
 | Keep the best mission result | on | a worse replay could replace the better result of a mission. The higher earnings count, with the lower notoriety of the two |
 | Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects. The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
@@ -257,4 +258,5 @@ The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file
 
 - [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT), a decompilation of the PS2 version: structure and names come from there. Addresses for the PC version were checked separately.
 - The makers of the mod Requiem found that 47 can fall through floors after a broken off climb. The cause was read in Open Blood Money.
+- The rule for the bar music is the one the game's makers used in their edition of 2024, as described in Open Blood Money.
 - [SDL 3](https://github.com/libsdl-org/SDL) (zlib licence) for controllers and [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) for speed. Both are in the package, not in this repository.
