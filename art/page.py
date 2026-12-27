@@ -66,9 +66,9 @@ near = np.exp(-((gx - CX) / (UW * .33)) ** 2)
 page[a:b] = hexa('0b171c') + (hexa('16343a') - hexa('0b171c')) * (.18 + .5 * near + .22 * rays * (.4 + near))[..., None]
 m = land((h0, h1), 12, 39.5, max(2.55, UW / 345), 44)
 hatch = .72 + .28 * (((gx * 1.3 + gy * 1.3) % 1.6) < .8)
-m.lay('2f5a58', .5, by=hatch)
+m.lay('2f5a58', .22, by=hatch)
 e = np.clip(m.get(.25) - m.get(1.1), 0, 1)[..., None]
-page[a:b] += e * hexa('4d8480') * .42
+page[a:b] += e * hexa('4d8480') * .2
 def dial(cx, cy, r, side, strip, first, last, step=1.62, numbers=True):
     """a dial's rim with its marks pointing outwards; side 1 = right, -1 = left"""
     thin, thick, rim = Mask(*strip), Mask(*strip), Mask(*strip)
@@ -159,7 +159,7 @@ a, b = round(f0 * S), round(f1 * S)
 gx, gy = np.meshgrid(xx, yy[a:b])
 page[a:b] = hexa('0a1419') + (hexa('0f2027') - hexa('0a1419')) * np.exp(-((gx - CX) / (UW * .4)) ** 2)[..., None]
 m = land((f0, f1), 12, -16, max(2.55, UW / 345), 457)
-m.lay('3a4a4a', .5, by=.75 + .25 * (((gx * 1.3 + gy * 1.3) % 1.6) < .8))
+m.lay('3a4a4a', .36, by=.75 + .25 * (((gx * 1.3 + gy * 1.3) % 1.6) < .8))
 m = Mask(f0, f1)
 for r, cy in ((150, 309), (330, 215)):
     m.line([(CX + r * math.cos(math.radians(w / 2)), cy + r * math.sin(math.radians(w / 2))) for w in range(0, 361)], .55)
