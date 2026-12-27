@@ -1125,20 +1125,22 @@ static void Play() {
             next = now + (DWORD)(num(3, 0.3f) * 1000);
             return;
         }
-        if (!strcmp(v, "reach")) {  // the original's box (0x6047F4) and the one of the longer wire, from 100 to 260 behind him
-            float m[9], x[3], h;
+        if (!strcmp(v, "reach")) {  // reach NAME CM: from where he stands now, the original's box (0x6047F4) and the longer wire's;
+                                    // then CM behind that person, for the next one
+            float m[9], x[3], h, mid[3] = { 0, 0, -70 }, box[3] = { 30, 60, 80 };
             ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x);
-            char t[400] = "";
-            FaceLike(who, m);
-            for (int d = 100; d <= 260; d += 10) {
-                float to[3] = { w[0] + m[0] * d, w[1] + 2, w[2] + m[2] * d }, mid[3] = { 0, 0, -70 }, box[3] = { 30, 60, 80 };
+            WorldPos(P[who].geom, x);
+            const u32 first = ((u32(__fastcall*)(void*, void*, float*, float*))0x5287D0)(P[who].geom, 0, mid, box),
+                      ours = hNearest(P[who].geom, 0, mid, box);
+            Log("play: p%d stands %.0f from '%s': the original reaches somebody: %s, now: %s", who,
+                sqrtf((x[0] - w[0]) * (x[0] - w[0]) + (x[2] - w[2]) * (x[2] - w[2])), GeomName(g), first ? "yes" : "no",
+                ours ? "yes" : "no");
+            if (const float d = num(2, 0)) {
+                float to[3] = { w[0] + m[0] * d, w[1] + 2, w[2] + m[2] * d };
                 if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2;
+                FaceLike(who, m);
                 MovePlayer(who, to);
-                u32 first = ((u32(__fastcall*)(void*, void*, float*, float*))0x5287D0)(P[who].geom, 0, mid, box),
-                    ours = hNearest(P[who].geom, 0, mid, box);
-                sprintf_s(t + strlen(t), 20, " %d:%d%d", d, first != 0, ours != 0);
             }
-            Log("play: p%d reaches '%s' (distance: original, now):%s", who, GeomName(g), t);
             next = now + 300;
             return;
         }
