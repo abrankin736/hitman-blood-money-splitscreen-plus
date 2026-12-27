@@ -1091,3 +1091,20 @@ Test plan, each short: (1) three players, live map comes while each of them does
 | sub4, sub5, sub6 | M03 scene, 4 players new and released, 2 players released | subtitles only for whoever is in it |
 | talk3, talk6 | M04 talk, long line, released and new | last word cut off; whole |
 | fp2, fp3, fp3c, fp4 | player 2 dies: 2 players; 3 before; 3 after; 4, player 3 at the map | right; empty; right; right |
+
+## 27 December: the options of 26 December, run
+
+| Run | What | Result |
+|---|---|---|
+| opt1 | step `faults`: floor | fix off: after the next climb not solid, count -1 (the fault itself, shown for the first time here); fix on: solid, count 0. The game's functions were called directly, no real climb broken off |
+| opt1 | step `faults`: lock pick, 200 locks each | none 141 tries, cheap one 106, best one 70, both: 106 without the fix, 70 with it |
+| opt1 | field of view 100, 110, original, four views | wider, display stays in place, back to normal |
+| opt2 | names of three players in a row, 110 degrees, first person | stacked, readable |
+| opt1, bod1 | bodies 12; 32, 40 people within a second | never more than 12; 32 at once, no fault; back to 12 fine |
+| bri2 | bribe page: new identity for 200,000 with 150,000 | "Not enough money: $50000 missing", box unticked, notoriety stays 80 |
+| rat4 | best result: mission 3 before 470,000, now 150,000 | the old one is kept |
+| t60o, t60t, t30o, t30s | three coins each, how far | original at 60 pictures a second 328, "Like 30 fps" 292; at about 27 a second original 331, "Like 60 fps" 344. The setting acts in the right direction; single throws differ by 30, so that it is exact is only known from the code. Clothes, alarm, aim, falling things: by the code only |
+| men1 to men3 | all pages of our options from the main menu | right content, back lands on the right row |
+
+- Bribes exist from the second difficulty on only. Prices written into memory before the end of the level are gone on the results pages. `tickbribe=1` (test) chooses the new identity when "Continue" is pressed.
+- New test settings: `fps=30` holds the game at that rate at most; steps `faults`, `money N`, `prices N`.

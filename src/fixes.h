@@ -52,6 +52,8 @@ static void __fastcall hBribes(u8* t, void* e, int event, int sub, void* gui) {
             u8* box = ((u8 * (__fastcall*)(void*, void*, const char*))0x563CE0)(*(u8**)(g + 0xA1C), 0, b.name);
             if (!box) continue;
             u32* v = *(u32**)box;
+            static int tick = Ini("tickbribe", 0);  // test: the first time, the new identity is chosen
+            if (tick && b.price == 0x1A0) ((void(__fastcall*)(void*, void*, int))v[0x3C / 4])(box, 0, 1), tick = 0;
             // the game itself does not look whether the last one can be chosen at all
             if ((b.price != 0x1A0 && !box[0xA0]) || !((int(__fastcall*)(void*, void*))v[0x38 / 4])(box, 0)) continue;
             int cost = *(int*)(prices + b.price);

@@ -62,7 +62,24 @@ static void SiteTo(Site& s, bool on) {
     s.on = on;
 }
 
+// test (fps=30): no more pictures a second than that
+static void TestFps() {
+    static const int fps = Ini("fps", 0);
+    static LARGE_INTEGER last, f;
+    if (fps < 1) return;
+    if (!f.QuadPart) QueryPerformanceFrequency(&f);
+    LARGE_INTEGER now;
+    for (;;) {
+        QueryPerformanceCounter(&now);
+        const double left = 1000.0 / fps - (now.QuadPart - last.QuadPart) * 1000.0 / f.QuadPart;
+        if (left <= 0) break;
+        Sleep(left > 3 ? 1 : 0);
+    }
+    last = now;
+}
+
 static void TimingFrame() {  // once a frame
+    TestFps();
     static const int RATE[] = { 0, 30, 60 };
     g_rate = RATE[max(0, min(2, OptNum(O_FIXTIME)))];
     for (auto& s : g_site) SiteTo(s, s.kind == 2 ? Opt(O_FIXBEST) : g_rate != 0);

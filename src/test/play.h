@@ -48,6 +48,8 @@
 //  take NAME      an item of the level goes into his pockets, wherever it is
 //  wear NAME      he puts on these clothes
 //  give TYPE 36   an item, 36 bullets in it                          home                 back to where he stood at first
+//  faults         tries the faults of the original (fixes.h: floor, lock pick) with the options on and off      money 500
+//      the account of the profile      prices 900000      what bribes cost
 //      done
 static struct {
     u32 btn;
@@ -56,6 +58,60 @@ static struct {
     int who, steps, type;
     DWORD from;
 } g_play;
+
+static void PlayFaults(int who) {
+    // The floor: a climb switches his collision off and on again; one that breaks off switches it on without having switched it
+    // off
+    u8* p = P[who].geom;
+    auto off = (void(__fastcall*)(u8*, void*))0x526F90, on = (void(__fastcall*)(u8*, void*))0x526FA0;
+    const int floor = g_opt[O_FIXFLOOR].on, pick = g_opt[O_FIXPICK].on, count = *(int*)(p + 0x748);
+    const u8 solid = p[0x745];
+    for (int k = 0; k < 2; k++) {
+        g_opt[O_FIXFLOOR].on = k;
+        on(p, 0);
+        off(p, 0);
+        const int in = p[0x745];
+        on(p, 0);
+        Log("play faults: floor, fix %d: during the next climb solid %d, after it solid %d, count %d", k, in, p[0x745],
+            *(int*)(p + 0x748));
+        *(int*)(p + 0x748) = count;
+        p[0x745] = solid;
+    }
+    g_opt[O_FIXFLOOR].on = floor;
+    // The lock pick: tries until a lock opens, on average, for whoever has bought the cheaper one, the best one, both, none. The
+    // door is a made-up one: +0xDC how hard, +0x28 how far (0x5B5860). Suitcase: number at +0x78, things from +0xE28, 0x20 each
+    // (type, ?, upgrades; +0x18 there is one).
+    u8 *link = GameData() + 0xA58, *of = link + *(u32*)(link + 0x5C0C) * 0x16F0, was[0x20];
+    int& have = *(int*)(of + 0x78);
+    const int had = have;
+    memcpy(was, of + 0xE28, sizeof was);
+    static u32 door[0x100 / 4];
+    for (int k = 0; k < 2; k++) {
+        g_opt[O_FIXPICK].on = k;
+        for (u32 bits : { 0u, 4u, 0x100u, 0x104u }) {
+            u32* it = (u32*)(of + 0xE28);
+            memset(it, 0, 0x20);
+            it[0] = 1, it[2] = bits, it[6] = 1;
+            have = 1;
+            float saved = *(float*)(p + 0xFC4);
+            *(float*)(p + 0xFC4) = 100;
+            int tries = 0;
+            for (int n = 0; n < 200; n++) {
+                memset(door, 0, sizeof door);
+                door[0xDC / 4] = 1;
+                for (int t = 0; t < 1000; t++) {
+                    tries++;
+                    if (((bool(__fastcall*)(void*, void*, void*))0x5B5860)(door, 0, p)) break;
+                }
+            }
+            *(float*)(p + 0xFC4) = saved;
+            Log("play faults: lock pick, fix %d, upgrades %x: %.1f tries", k, bits, tries / 200.0f);
+        }
+    }
+    g_opt[O_FIXPICK].on = pick;
+    memcpy(of + 0xE28, was, sizeof was);
+    have = had;
+}
 
 static u8* Named(const char* want, bool person, float* pos, int log = 0) {
     if (!strncmp(want, "@target", 7)) {
@@ -479,6 +535,23 @@ static void Play() {
         if (!strcmp(v, "freeze")) {
             Log("play: freeze on purpose");
             Sleep((DWORD)(num(1, 5) * 1000));
+            continue;
+        }
+        if (!strcmp(v, "faults")) {
+            PlayFaults(who);
+            continue;
+        }
+        if (!strcmp(v, "prices")) {  // of the bribes and the new identity
+            int* q = (int*)(*(u8**)(GameData() + 0x6984) + 0x198);
+            Log("play: bribes cost %d %d %d, now %d", q[0], q[1], q[2], (int)num(1, 0));
+            q[0] = q[1] = q[2] = (int)num(1, 0);
+            continue;
+        }
+        if (!strcmp(v, "money")) {  // of the profile: what is on the account
+            u8* link = GameData() + 0xA58;
+            int& m = *(int*)(link + 0x7C + *(u32*)(link + 0x5C0C) * 0x16F0);
+            Log("play: money %d, now %d", m, (int)num(1, 0));
+            m = (int)num(1, 0);
             continue;
         }
         if (!strcmp(v, "opt") && c > 2) {

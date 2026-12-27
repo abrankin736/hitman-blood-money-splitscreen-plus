@@ -147,10 +147,10 @@ Built since then: A1, A2, M3, M5.
 | Own suit colour in every mission | also where 47 starts in other clothes (M00, M12, M13) | not asked yet | medium |
 | Preparing the picture once for all views | the biggest gain in speed left | not asked yet | large |
 | Preparing models while loading | fewer hitches when something is seen for the first time | not asked yet | medium |
-| Timing as at 30 or 60 pictures a second, whatever the screen does (NOTES.md, 26 December, evening) | the same difficulty on every PC | yes; written, as an option, not run yet | medium |
-| Bribes only with enough money; the better result stays on record | two faults of the original less | yes; written, as two options, not run yet | small |
+| Timing as at 30 or 60 pictures a second, whatever the screen does (NOTES.md, 26 December, evening) | the same difficulty on every PC | yes; built as an option, tested 27 December | medium |
+| Bribes only with enough money; the better result stays on record | two faults of the original less | yes; built as two options, tested 27 December | small |
 | Controller, look speed and inventory without pausing for one player too | the enhancements count alone as well | not answered, so not built | medium |
-| Field of view as an option | more to see, above all in half a screen | yes; written, not run yet | medium |
-| More bodies that fall loosely (the PC version has 12 at a time; 4 was the console) | big fights look right | yes; written, as an option, not run yet | medium |
-| Names over the heads stacked like on the map | no names on top of each other | yes; written, as an option, not run yet | small |
+| Field of view as an option | more to see, above all in half a screen | yes; built, tested 27 December | medium |
+| More bodies that fall loosely (the PC version has 12 at a time; 4 was the console) | big fights look right | yes; built as an option, tested 27 December | medium |
+| Names over the heads stacked like on the map | no names on top of each other | yes; built as an option, tested 27 December | small |
 | Five to eight players | the game has four player slots; a trial with a fifth would come first | only a question | large |
