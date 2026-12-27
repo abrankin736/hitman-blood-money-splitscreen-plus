@@ -269,7 +269,7 @@ Gone through by system on 27 December (owner's wish; files and guide only, nothi
 | Texts | words no program or level names | mostly console and online; hints and help pages, not checked whether they are shown |
 | Levels | folders | no level besides the known ones; mission 7 left only names and texts |
 
-To do, after the menus and the map; each an option in the Enhancements menu, off at first: 1. Requiem (what do the limo and the driver still do?), 2. the unused speech, 3. the hats, 4. the hostage scene in Amendment XXV. Proposed on top, not decided: leaning out as the first of all, since it helps in every mission.
+**Decided by the owner (27 December):** all of it stays after the menus and the map, leaning out too; the rest "sounds good to reimplement", gone through bit by bit with the owner when it is due. Each an option in the Enhancements menu, off at first. Order proposed: 1. leaning out (first a small test whether 47 can do it at all), 2. "Remote bomb disarmed", 3. the sweetheart's warning in You Better Watch Out, 4. Requiem's old ending, 5. guards calling as many as are needed, 6. the hats, 7. the hostage scene in Amendment XXV. Other unused speech: each line has to be checked first.
 
 Earliest builds people have found (list of the project HHCHunter/Hitman-BloodMoney on GitHub, not checked by us; the game came out in May 2006):
 
