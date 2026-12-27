@@ -218,7 +218,7 @@ static void Seen() {
         return;
     }
     // his view shows the map; he falls (test bots are sometimes put down below the floor)
-    if (HasMap(i) || State(P[i].geom) == 7) return;
+    if (HasMap(i) || State(P[i].geom) == 7 || (g_filmAt && GetTickCount() - g_filmAt < 500)) return;
     g_gone[i]++;
     static int said;
     if (++gap[i] > 30 && said++ < 12) {

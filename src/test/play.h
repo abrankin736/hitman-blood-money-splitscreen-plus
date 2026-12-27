@@ -33,6 +33,7 @@
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
 //  do SedateCIA    he gives the order of an action of the level whose name contains that, offered or not
 //  find 7th / use Keycard   the ten nearest actions with such a text / he gives the order of the nearest one, offered or not
+//  tape           a security camera has filmed him: ranks of everybody before and after
 //  leave          he takes the level's way out at once, open or not       acts 300        every action within 300 of each player,
 //      offered or not
 //  film 2         he sets off the second cut scene of this level (the log lists them: "scene 2 of this level"); film 2 all: for
@@ -620,6 +621,13 @@ static void Play() {
                     c > 1 ? a[1] : "-", i, *(int*)(p + 0x5A0), p[0x779], off, inv, InvBusy(i) ? ", BUSY" : "", w[0], w[1], w[2],
                     o);
             }
+            continue;
+        }
+        if (!strcmp(v, "tape")) {  // a camera has him on its tape; whose rank does that lower?
+            for (int i = 0; i <= g_n; i++) RankOf(i, 0, true);
+            ((int*)0x9B2538)[0xEC / 4] = 1;
+            Taped(who);
+            for (int i = 0; i <= g_n; i++) RankOf(i, 0, true);
             continue;
         }
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked

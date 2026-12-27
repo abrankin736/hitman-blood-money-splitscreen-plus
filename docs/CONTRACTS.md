@@ -26,6 +26,7 @@ What is still open is in `../HANDOVER.md`. The older idea, contracts made by pla
 2. Everybody sees who it is and the method. Option "Show last seen" (`raceseen=1`, normally off, wish of the owner): also the place where the target was last seen, for example "Wine Cellar, Main Room".
 3. The place is the name of the room in the game's own data (`Place`; the room of a person: 0x432900, guide `ZBaseGeom::GetOwnerRoom`). It is renewed every 60 seconds; that number is ours.
 4. From the kill on, everything is as in Kill and escape: marked, exit, points, deaths.
+5. He has the role "target" in the game, only without the sign on the map (`AsTarget`). Without the role his death counted as a killed bystander, 12 points of the rating (until 27 December).
 
 ## First to kill
 

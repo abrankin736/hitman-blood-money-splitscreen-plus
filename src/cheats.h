@@ -59,7 +59,7 @@ static bool CheatOn(int k) { return OptNum(k) != 0; }
 
 static bool CheatAny() {
     return CheatOn(O_CMONEY) || CheatOn(O_CGUNS) || CheatOn(O_CUPGRADES) || CheatOn(O_CAMMO) || CheatOn(O_CGOD) ||
-           CheatOn(O_CQUIET);
+           CheatOn(O_CQUIET) || CheatOn(O_ZOMBIES);
 }
 
 static void CheatProfile() {
@@ -146,7 +146,7 @@ static void CheatFrame() {
     if (g_n < 1) return;
     if (!g_cheated && CheatAny()) {
         g_cheated = true;
-        Log("cheats: this mission does not count for statistics and best results");
+        Log("cheats: this mission does not replace a best result");
     }
     CheatAmmo();
 }

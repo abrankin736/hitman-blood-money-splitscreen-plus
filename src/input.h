@@ -195,7 +195,7 @@ static int g_skipFilms;
 
 static bool __fastcall hButton(void* h, void* e) {
     static int films = Ini("films", 0);
-    g_skipFilms = OptNum(O_FILMS) && !(films && g_mission);
+    g_skipFilms = OptNum(O_FILMS) && !(films && g_mission && g_n >= g_want);  // films=1 (test): only until all players are there
     if (g_naming || g_mapQuiet) return false;
     {
         bool his;

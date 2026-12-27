@@ -78,6 +78,7 @@ static bool HookInput() {
         RestHook();
         FilmHook();
         CutHook();
+        MovieHook();
         LevelHook();
         CardHook();
         Audit26Hook();

@@ -30,6 +30,8 @@ static void __fastcall hFound(void* lc, void* e, void* actor) {
     if (s[0xD0 / 4] != a || s[0xD4 / 4] != b) Log("body found: left by player %d", by);
 }
 
+static bool OnTape(int i);  // left.h
+
 static int SeenBy(int i) {
     int seen = 0;
     if (g_seenOf == g_changes)
@@ -53,8 +55,12 @@ static int Deeds(int i, int* st) {
     st[0xD0 / 4] = now ? g_found[i].other : 0;
     st[0xD4 / 4] = now ? g_found[i].target : 0;
     st[0xD8 / 4] = min(st[0xD8 / 4], Drugged(i));
+    // one player on the camera's tape lowered the rank everybody was shown (report 102)
+    if (!OnTape(i)) st[0xEC / 4] = 0;
     return others;
 }
+
+static int g_rankOf[MAXP + 1][0x120 / 4];  // what the rank was worked out from (contracttext.h, RankWhy)
 
 static const char* RankOf(int i, bool* top = 0, bool log = false) {  // i = 0: the team's, as the results page will show it
     CountFor(0, 0);
@@ -63,6 +69,7 @@ static const char* RankOf(int i, bool* top = 0, bool log = false) {  // i = 0: t
     int others = i ? Deeds(i, st) : 0, seen = i ? st[0x3C / 4] : SeenBy(0);
     st[0x3C / 4] = seen;
     ((void(__fastcall*)(void*, void*, int*))0x6CFE80)(0, 0, st);
+    memcpy(g_rankOf[i], st, 0x10C);
     int v = max(0, min(6, st[2])), q = max(0, min(6, st[1]));
     const char* name = RANK[v][q];
     if (top) *top = !v && q <= 1;

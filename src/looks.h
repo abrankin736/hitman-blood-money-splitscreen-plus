@@ -176,6 +176,7 @@ static D3DCOLOR ColourOf(int i);
 static Look LookFresh(int i) {
     static int ties = Ini("ties", 1);
     Look l = {};
+    if (Special(SR_SAME)) return l;  // "Identical"
     int team = TeamTheme(i), t = team ? team : g_lookOwn[i].theme, c = SuitColour(i);
     if (t) {
         for (int k = 0; k < LK_N; k++) l.part[k] = THEMES[t].part[k] ? THEMES[t].part[k] | LOOK_SET : 0;
@@ -210,6 +211,7 @@ static const Look& LookOf(int i) {
     i = max(1, min(MAXP, i));
     u32 now = g_lookNo * 7919u + SuitColour(1) + SuitColour(2) * 40u + SuitColour(3) * 1600u + SuitColour(4) * 64000u;
     now = now * 31 + OptNum(O_TEAMTHEME) * 8 + (g_n > 1) * 4 + Opt(O_GLOVES) * 2 + Opt(O_SKIN) + 1;
+    now = now * 2 + Special(SR_SAME);
     if (of[i] != now) l[i] = LookFresh(i), of[i] = now;
     return l[i];
 }

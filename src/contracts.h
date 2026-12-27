@@ -143,9 +143,12 @@ static bool SomebodysGoal(u32 ref) {
 
 static bool Escape() { return OptNum(O_RULES) != 1; }
 
-static bool Elusive() { return OptNum(O_RULES) == 2; }
+static bool Elusive() { return OptNum(O_RULES) == 2 || Special(SR_BLACKOUT); }
 
-static bool PlayersHurt() { return ContractOn() && Escape() ? g_c.state == C_FLEE : Opt(O_HURT); }
+static bool PlayersHurt() {
+    if (ContractOn() && Special(SR_OPEN)) return true;
+    return ContractOn() && Escape() ? g_c.state == C_FLEE : Opt(O_HURT);
+}
 
 // The ways out: every "Escape" action of the mission (exits.h) at the place of what it hangs on, a box counts with its size. The
 // story may still keep it closed, so being there is enough. M10 hangs it on 47 himself once he has the case; its place was seen
@@ -214,12 +217,13 @@ static const float EXIT_THERE = 250;  // ours: that close to it (and at most 3 m
 // all (0x9B2538), so a copy gets his own deeds: killed and wounded people, failed searches, covers blown (stats.h). Witnesses are
 // only counted
 // at the end of a mission (guide: MissionCompleted2): here those of them who are alive. Bodies that were found count for him as
-// far as he has killed others than the target. A camera's tape counts for whoever is marked.
+// far as he has killed others than the target. A camera's tape counts for the one who is on it (left.h).
 // The original's witnesses (0x6AC280, guide: ZHM3LevelControl::AddWitness): whoever sees a 47 attack, drag a body, pick a lock,
 // hold somebody or carry a visible weapon, and whoever sees through his clothes. Noted for the player who is the current one at
 // that moment.
 static struct {
     u32 ref, of;
+    DWORD at[MAXP + 1];  // when he last saw which player (special.h)
 } g_seen[512];
 
 static int g_seenN;
@@ -234,6 +238,7 @@ static void __fastcall hWitness(void* t, void* e, u32 ref) {
         while (k < g_seenN && g_seen[k].ref != ref) k++;
         if (k < 512) {
             if (k == g_seenN) g_seen[g_seenN++] = { ref, 0 };
+            g_seen[k].at[i] = GetTickCount();
             if (!(g_seen[k].of >> i & 1)) {
                 g_seen[k].of |= 1u << i;
                 static int told;

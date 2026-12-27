@@ -98,6 +98,10 @@ static void ContractText(int W, int H) {
             }
             y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
         }
+        if (map && Special(SR_BLACKOUT)) {  // he can open it, there is nothing on it
+            OvBox((float)r.left, (float)r.top, w, h, 0xFF000000);
+            OvNotice(r, s * 1.2f, "Blackout\nNo map in this round", C_WHITE);
+        }
         char k[200] = "";
         for (int i = 1; i <= g_n; i++)
             if (i != v && !*g_name[i])
@@ -105,6 +109,7 @@ static void ContractText(int W, int H) {
             else
                 sprintf_s(k + strlen(k), sizeof k - strlen(k), "%s %d   ", i == v ? "You" : Who(i), g_c.points[i]);
         sprintf_s(k + strlen(k), sizeof k - strlen(k), "First to %d", PointsToWin());
+        if (int kind = SpecialNow()) sprintf_s(k + strlen(k), sizeof k - strlen(k), "   %s", SPECIAL[kind].name);
         if (!map) OvLine(F_MENU, x + (w - OvWidth(F_MENU, k, s * 0.85f)) / 2, y, s * 0.85f, k, C_BLUE);
         RECT m = r;
         m.top += (LONG)(h * 0.3f);
@@ -113,6 +118,11 @@ static void ContractText(int W, int H) {
             OvNotice(m, s * 1.2f, t, 0xFFFF6050);
         } else if (g_c.state == C_SHOW || g_c.state == C_OVER)
             OvNotice(m, s * (g_c.state == C_OVER ? 1.8f : 1.4f), g_c.news, 0xFFFFD060);
+        else if (g_c.state == C_WAIT && SpecialNow() && !map) {
+            sprintf_s(t, "Special round: %s\n%s", SPECIAL[SpecialNow()].name, SPECIAL[SpecialNow()].rule);
+            OvNotice(m, s * 1.4f, t, 0xFFFFD060);
+        } else if (g_sp.noteFor == v && g_sp.noteAt && now - g_sp.noteAt < 4000)
+            OvNotice(m, s * 1.4f, g_sp.note, 0xFFFFD060);
         else if (flee && now - g_c.at < 6000 && !InvOpen(v)) {
             if (me)
                 strcpy_s(t, "You are marked\nReach the exit");
@@ -170,6 +180,40 @@ static bool RankSpot(int v, int W, int H, float* x, float* y) {
     return !Watching(v) && HudLow(v) && !HasMap(v) && !InvOpen(v);
 }
 
+// Why the rank has changed (option, wish of the owner, 27 December): what went up in the table the game rates by (guide:
+// ZRatingSystem::CalculateRating), the heaviest first, at most two. Only a witness can also go away: he is dead.
+static void RankWhy(const int* was, const int* now, char* out, size_t n) {
+    static const struct {
+        short at;
+        const char *one, *more;
+    } WHY[] = { { 0x58, "Killed a bystander", "Killed bystanders" },
+                { 0xEC, "Caught on camera", "Caught on camera" },
+                { 0x50, "Killed a police officer", "Killed police officers" },
+                { 0x3C, "Seen by a witness", "Seen by witnesses" },
+                { 0x40, "Killed a guard", "Killed guards" },
+                { 0x5C, "Wounded a bystander", "Wounded bystanders" },
+                { 0xDC, "Cover blown", "Cover blown" },
+                { 0xC8, "Failed a search", "Failed a search" },
+                { 0xD0, "Body found", "Bodies found" },
+                { 0xD4, "Target's body found", "Targets' bodies found" },
+                { 0xD8, "Sedated person found", "Sedated people found" },
+                { 0x54, "Wounded a police officer", "Wounded police officers" },
+                { 0xF4, "Weapon left behind", "Weapons left behind" },
+                { 0xA4, "Suit left behind", "Suit left behind" },
+                { 0x48, "Wounded a guard", "Wounded guards" } };
+
+    *out = 0;
+    int k = 0;
+    for (auto& w : WHY) {
+        int d = now[w.at / 4] - was[w.at / 4];
+        if (d <= 0) continue;
+        if (k) strcat_s(out, n, ", ");
+        strcat_s(out, n, d > 1 ? w.more : w.one);
+        if (++k == 2) break;
+    }
+    if (!k && now[0x3C / 4] < was[0x3C / 4]) strcpy_s(out, n, "Witness gone");
+}
+
 static float g_rankWide[MAXP + 1];  // how wide the plate of this view is just now, 0: none (clock.h stands beside it)
 
 static void RankText(int W, int H) {
@@ -179,8 +223,10 @@ static void RankText(int W, int H) {
     static bool top[MAXP + 1];
     static DWORD at, when[MAXP + 1];
     static LONG of;
+    static int from[MAXP + 1][0x120 / 4];
+    static char why[MAXP + 1][80];
     DWORD now = GetTickCount();
-    if (of != g_changes) of = g_changes, memset(mine, 0, sizeof mine);
+    if (of != g_changes) of = g_changes, memset(mine, 0, sizeof mine), memset(why, 0, sizeof why);
     if (now - at > 500 || !mine[0] || !mine[g_n]) {
         at = now;
         for (int i = 0; i <= g_n; i++) {
@@ -188,21 +234,34 @@ static void RankText(int W, int H) {
             bool t = false;
             mine[i] = RankOf(i, &t);
             top[i] = t;
-            if (was && strcmp(was, mine[i]))
+            if (was && strcmp(was, mine[i])) {
                 RankOf(i, 0, true), when[i] = now;
-            else if (!was)
+                RankWhy(from[i], g_rankOf[i], why[i], sizeof why[i]);
+                Log("rank of player %d: %s to %s, because: %s", i, was, mine[i], why[i]);
+            } else if (!was)
                 when[i] = now;
+            memcpy(from[i], g_rankOf[i], sizeof from[i]);
         }
     }
+    auto because = [&](int i, float x, float y, float s) {
+        if (!Opt(O_RANKWHY) || !*why[i] || now - when[i] > 6000) return;
+        char t[80];
+        strcpy_s(t, why[i]);
+        _strupr_s(t);
+        OvLine(F_MENU, x, y, s * 0.8f, t, C_WHITE);
+    };
     float s = OvScale(H) * 0.85f, x, y;
     if (g_n < 2) {
-        if (RankSpot(0, W, H, &x, &y)) g_rankWide[0] = RankPlate(x, y, s * 0.8f, mine[0], top[0], 0xFFBED4D4, now - when[0]);
+        if (RankSpot(0, W, H, &x, &y))
+            because(0, x, y - 17 * s, s), g_rankWide[0] = RankPlate(x, y, s * 0.8f, mine[0], top[0], 0xFFBED4D4, now - when[0]);
         return;
     }
     for (int v = 1; v <= g_n; v++) {
         if (!mine[v] || !RankSpot(v, W, H, &x, &y)) continue;
         g_rankWide[v] = RankPlate(x, y, s * 0.92f, mine[v], top[v], ColourOf(v), now - when[v]);
-        if (!ContractOn() && strcmp(mine[0], mine[v])) {
+        bool team = !ContractOn() && strcmp(mine[0], mine[v]);
+        because(v, x, y - (team ? 36 : 19) * s, s);
+        if (team) {
             char t[80];
             sprintf_s(t, "TEAM RANK: %s", mine[0]);
             _strupr_s(t);

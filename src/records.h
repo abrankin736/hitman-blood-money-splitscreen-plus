@@ -20,7 +20,7 @@ static int g_recs;
 static void RecFile(char* p) { sprintf_s(p, MAX_PATH, "%s\\%s", g_dir, Ini("bot", 0) ? "records_test.ini" : "records.ini"); }
 
 static void RecAdd(int i, int what, int n) {
-    if (i < 1 || i > MAXP || n <= 0 || g_cheated) return;
+    if (i < 1 || i > MAXP || n <= 0) return;
     char p[MAX_PATH], t[16];
     RecFile(p);
     const char* who = Who(i);

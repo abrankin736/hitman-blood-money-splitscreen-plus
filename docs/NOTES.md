@@ -1193,3 +1193,20 @@ Films are set off by the step `film N` for player 2, 3 and 4 (`skip=0`: full len
 - **Speed, four players, 1280x720** (spd6, spd7, spd3, `prof=1`). In M06 one zone's box gets about 900 script messages a frame, and `WhoseScript` asked Windows each time whether it belongs to a person: 83 % of all such questions, 10 % of the time. A "no" is now remembered for 16 ms like a "yes": 2 %. Within one run (ab64, `ab=64`) both ways reach the limit of 60 pictures a second on this PC, so nothing is seen of it here; it only helps where the processor is the limit. Runs one after the other say nothing while other programs build (36 to 60 with the same build).
 - What is left of the time in M06 and M03 is waiting for the picture (`hScPresent`) and the drawing itself. The name of the innermost function in `prof.py` can be a leftover on the stack (0x5EB250 in M03 was).
 - Human shield again (shield9, M01): player 3 was offered it three times, but the guest walked on each time before the bot had him. Player 1 in shield7 missed twice as well and then held one. No proof either way for the present build; shield2 and shield5 showed all four with an older one.
+
+## 27 December, late morning: ending films, autosave, special rounds (reports 82, 102 to 108)
+
+- **Frozen ending film (`src/movie.h`).** Film table 0x7847AC, slot 7 (0x599F80) shows the next picture and does nothing while byte 0x909F04 ("device lost") is set. Only the window's present function sets and clears it (0x48BC70, slot 0x50 of 0x7628EC): it is set as soon as Present says "lost" (0x88760868) or byte 0x909F05 asks for a reset, and cleared only after a reset (0x48BDA5). While a film plays only the film calls that function, and with the mark set it does not get there. A device that is fine again without a reset keeps the mark for good.
+  - The fix asks the device (0x48F560, TestCooperativeLevel). "Fine": the mark goes. Anything else: the present function is called every 100 ms until the device is back.
+  - Tests: `movielose=1` sets the mark after 30 pictures, `movielose=2` asks for a real reset as well, `moviefix=0` = before. `films=1 skip=1` skips films only until all players are there. With `shotMs=` every 45th picture of a film is saved as `shot_NN_film`; the usual pictures do not contain films.
+  - What sets the mark in the players' game is not known. The live map was on in all these runs and did not do it.
+- **Autosave:** goes to `hitmanbloodmoney` with the mark `bOpenLevelList` (0x7A3DFC) set; `savenext=1` = the hideout as before; after Requiem always as before.
+- `S/film.sh`-style runs: about 48 s are needed for a mission with its ending film; a run's seconds count from the start of the program.
+
+**Checks without the game** (`tools/dry.sh`, `src/test/dry.cpp`; 10 s with building, under 1 s without): the whole mod as an ordinary
+program, with the game's own program laid into the memory at 0x400000 without being started (the program starts itself a second time,
+suspended, to get that address). Our rules are called directly, and of the game what only calculates: the rating 0x6CFE80, which needs
+nothing but the difficulty (`GameData()+0x6664`) and `ceil`. It checks the names of people (all who ever were a target in a run), every
+option (key, help, page), 3000 rounds of special rounds in each setting, the loadouts, and that everything that costs points at any
+difficulty has a reason to show, the dearer one first. Observed there: a body of the target counts only from Expert on, a weapon or the
+suit left behind only on Professional. **It shows nothing about** films, scenes, guards, pictures, controllers or crashes in play.

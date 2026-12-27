@@ -77,6 +77,8 @@ static void Taped(int i) {
     }
 }
 
+static bool OnTape(int i) { return g_tapedOf == g_changes && (g_taped >> i & 1); }
+
 static float Lost(int* st) { return max(0.0f, 100 - (int)((u32(__fastcall*)(void*, void*, int*))0x6CFE80)(0, 0, st) / 100.0f); }
 
 typedef u32(__fastcall* Rate_t)(void*, void*, int*);
@@ -92,7 +94,7 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
         held[i] = Dead_(P[i].geom) ? 0 : GunCount(i);
         if (i > 1) left += g_gunsStart[i];
         left -= held[i];
-        suit[i] = SuitLeft(i);
+        suit[i] = SuitLeft(i) && !(g_dressedOf == g_changes && (g_dressed >> i & 1));  // started in a disguise: nothing left
         any |= suit[i];
         sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d weapons %d of %d%s", i, held[i], g_gunsStart[i],
                   suit[i] ? ", suit left" : "");
@@ -118,7 +120,6 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
         own[0xF4 / 4] = on && left > 0 && held[i] < g_gunsStart[i];
         owned |= own[0xF4 / 4] != 0;
         own[0xA4 / 4] = suit[i];
-        own[0xEC / 4] = st[0xEC / 4] && g_tapedOf == g_changes && (g_taped >> i & 1) ? st[0xEC / 4] : 0;
         for (int k = 0; k < COUNTERS; k++) {
             int& v = rest[COUNTER[k].at / 4];
             v = max(0, v - g_did[i][k]);

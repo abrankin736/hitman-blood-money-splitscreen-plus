@@ -177,20 +177,103 @@ static int g_downBy[MAXP + 1];
 static DWORD g_downAt[MAXP + 1];  // which player hurt him last (fell.h, HurtNote)
 
 // Option "Random starting places": each player somewhere else, beside somebody who stands or walks there (so it is a place people
-// get to), with a floor, outside every security zone, away from the others and from the usual start.
-static bool InZone(const float* w) {
+// get to), with a floor, away from the others and from the usual start. "Public areas": only where he may be in what he wears.
+// "In disguise" (owner, 27 December): in a restricted area, in clothes of this mission that are allowed there.
+// The game's own rule for that (guide: ZHitman3::UpdateClearance, OnRoomChange, PC 0x5F4440, 0x5F0EA0): a marked box he stands in
+// decides, otherwise the room, and his clothes know which zones they are good for (table slot +0x250). Only the boxes were asked
+// before, and a restricted room is no box: players started in the middle of one (report 103).
+static u32 BoxZone(const float* w) {
+    u32 zone = 0;
     for (auto& z : g_zone) {
-        if (!z.t || !Readable(z.t, 0x28) || *(u32*)z.t != 0x78844C) continue;
+        if (!z.t || !Readable(z.t, 0x44) || *(u32*)z.t != 0x78844C) continue;
         u8* g = *(u8**)(z.t + 0x24);
         float p[3] = { w[0], w[1], w[2] };
         if (!g || !Readable(g, 8)) continue;
+        u32 kind = ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x34 / 4])(g, 0);
+        if ((kind & *(u32*)0x979ED8) == *(u32*)0x979ED4) continue;  // a room
         ((void(__fastcall*)(void*, void*, float*))0x4E5E00)(g, 0, p);
-        if (((bool(__fastcall*)(void*, void*, float*, float))(*(u32**)g)[0x170 / 4])(g, 0, p, -10.0f)) return true;
+        bool in = (kind & *(u32*)0x971214) == *(u32*)0x971210  // a grid of cubes has a test of its own
+                      ? ((bool(__fastcall*)(void*, void*, float*))0x4E4880)(g, 0, p)
+                      : ((bool(__fastcall*)(void*, void*, float*, float))(*(u32**)g)[0x170 / 4])(g, 0, p, -10.0f);
+        if (in) zone = *(u32*)(z.t + 0x3C);
     }
-    return false;
+    return zone;
+}
+
+static u32 RoomZone(int i, u8* room) {  // what the game would note for him in that room
+    u8* p = P[i].geom;
+    u32 was = *(u32*)(p + 0x12D4), zone = 0;
+    u8 out = p[0x12B4];
+    AsPlayer(i, [&] { ((void(__fastcall*)(void*, void*, void*))0x5F0EA0)(p, 0, room); });
+    zone = *(u32*)(p + 0x12D4);
+    *(u32*)(p + 0x12D4) = was;
+    p[0x12B4] = out;
+    return zone;
+}
+
+static bool GoodFor(u8* suit, u32 zone) {
+    return !zone || (suit && ((bool(__fastcall*)(void*, void*, u32))(*(void***)suit)[0x250 / 4])(suit, 0, zone));
+}
+
+// all clothes of the mission (guide: ZHM3HmAs) that nobody of us has on; one for that zone, drawn by lot, or none
+static u8* ClothesFor(u32 zone) {
+    static std::vector<u8*> all;
+    static LONG of = -1;
+    u8* own = *(u8**)(P[1].geom + 0xFD4);
+    if (!own) return 0;
+    if (of != g_changes) {
+        of = g_changes;
+        all.clear();
+        u8* mgr = *(u8**)0x8B90C0;
+        u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+        for (u32 k = 0; k < top; k++) {
+            u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+            u8* o = Readable(b, 0x70) ? *(u8**)(b + 0x60) : 0;
+            if (!o || ((u32)o & 3) || !Readable(o, 8) || *(u8**)(o + 4) != b || *(u32*)o != *(u32*)own || o == own) continue;
+            // the change of clothes needs the figure in them and does not ask whether there is one (0x5F62C5)
+            if (((void*(__fastcall*)(void*, void*, const char*, int))(*(void***)o)[0x1EC / 4])(o, 0, (const char*)0x78FABC, 0))
+                all.push_back(o);
+        }
+        Log("contract: %d kinds of clothes in this mission", (int)all.size());
+    }
+    std::vector<u8*> good;
+    for (u8* o : all) {
+        bool worn = false;
+        for (int i = 1; i <= g_n; i++) worn |= *(u8**)(P[i].geom + 0xFD0) == o || *(u8**)(P[i].geom + 0xFD4) == o;
+        if (!worn && GoodFor(o, zone)) good.push_back(o);
+    }
+    return good.empty() ? 0 : good[rand() % good.size()];
+}
+
+// the mission in which players were put into other clothes: their suit is not left behind (left.h)
+static bool ZoneAt(int i, u8* beside, const float* to, u32& zone) {
+    u8* b = *(u8**)(beside + 4);
+    u8* room = b ? ((u8 * (__fastcall*)(void*, void*))0x432900)(b, 0) : 0;
+    if (!room) return false;
+    zone = BoxZone(to);
+    if (!zone) zone = RoomZone(i, room);
+    return true;
+}
+
+// a moment later the game has judged for itself
+static DWORD g_placesAt;
+static LONG g_placesIn;  // the frame in which they are drawn: a few after the start, then the marked boxes are known
+
+static void PlacesCheck() {
+    if (!g_placesAt || GetTickCount() - g_placesAt < 1000) return;
+    g_placesAt = 0;
+    for (int i = 1; i <= g_n; i++) {
+        u8* p = P[i].geom;
+        Log("contract: player %d at the start: %s (room zone %lx, box zone %lx), wears '%s'", i,
+            p[0x12DC] ? "allowed here" : "RESTRICTED", *(u32*)(p + 0x12D4), *(u32*)(p + 0x12D8), Suit(i));
+    }
 }
 
 static void RandomPlaces() {
+    enum { PUBLIC = 1, DISGUISE, ANYWHERE };
+
+    int how = OptNum(O_PLACES);
+    g_placesAt = GetTickCount();
     static u8* all[900];
     int n = Everybody(all, 900);
     float at[MAXP + 1][3];
@@ -205,7 +288,10 @@ static void RandomPlaces() {
     int from = 0;
     for (int i = 1; i <= g_n; i++) {
         bool ok = false;
-        for (float apart : { 2500.0f, 1200.0f, 500.0f }) {
+        // in disguise: a restricted place first; where there is none (or no clothes for it) a public one
+        for (int pass = how == DISGUISE ? 0 : 3; pass < 6 && !ok; pass++) {
+            float apart = pass % 3 == 0 ? 2500.0f : pass % 3 == 1 ? 1200.0f : 500.0f;
+            u8* suit = *(u8**)(P[i].geom + 0xFD0);
             for (int k = 0; k < n && !ok; k++) {
                 u8* g = all[(from + k) % n];
                 if (Dead_(g) || *(int*)(g + 0x900) == 4 || NotHere(g) || !MapIcon(RefOf(g))) continue;
@@ -221,15 +307,28 @@ static void RandomPlaces() {
                     if (Blocked(up, x * 125, 0, z * 125, 0x40, 0) || !FloorAt(to[0], to[1], to[2], &h) || fabsf(h - w[1]) > 40)
                         continue;
                     to[1] = h + 2;
-                    if (InZone(to)) continue;
+                    u32 zone = 0;
+                    u8* clothes = 0;
+                    if (how != ANYWHERE) {
+                        if (!ZoneAt(i, g, to, zone)) continue;
+                        bool may = GoodFor(suit, zone);
+                        if (pass < 3 ? may || !(clothes = ClothesFor(zone)) : !may) continue;
+                    }
                     ok = true;
                     from += k + 1;
                     memcpy(at[i], to, 12);
                     MovePlayer(i, to);
                     Log("contract: player %d starts at %.0f %.0f %.0f (%s), beside '%s'", i, to[0], to[1], to[2], room, WhoIs(g));
+                    if (clothes) {
+                        if (g_dressedOf != g_changes) g_dressedOf = g_changes, g_dressed = 0;
+                        g_dressed |= 1u << i;
+                        int was = SwitchTo(i);
+                        Dress(i, IdOf(*(u8**)(clothes + 4)), false, 0, 0);
+                        SwitchTo(was);
+                        Log("contract: player %d starts in disguise: '%s'", i, Suit(i));
+                    }
                 }
             }
-            if (ok) break;
         }
         if (!ok) {
             WorldPos(P[i].geom, at[i]);
@@ -274,9 +373,12 @@ static void Settle(u8* t, int mine, DWORD now) {
     // a guard's shot that killed him is nobody's, even if a player had hurt him before
     if (!by && !(g_cHit.other && now - g_cHit.at < 3000)) by = HurtBy(t);
     bool given = WayMet(g_c.way, accident);
-    int worth = given ? OptNum(O_GIVEN) : OptNum(O_OTHER) - 1;
+    // special rounds: "No guns", "Silent"
+    const char* no = SpecialNo(by, !accident && (WayMet(CM_GUN, false) || WayMet(CM_HEAD, false)), now);
+    int worth = no ? 0 : Twice(given ? OptNum(O_GIVEN) : OptNum(O_OTHER) - 1);
     bool ok = by && (!mine || by == mine) && worth > 0;
-    const char* how = HowItWas(accident);
+    const char *how = HowItWas(accident), *wrong = no ? no : "Wrong method";
+    if (no && by) Log("contract: this round it does not count: %s", no);
     // his target is gone: he gets another one, the rest go on
     Log("contract: the target is dead, by player %d, %s ('%s', kind %d, bone %d, accident %d), wanted %s: %s", by, how,
         g_cHit.weapon, g_cHit.kind, g_cHit.bone, accident, CWAY[g_c.way].text, ok ? Points(worth) : "no point");
@@ -296,7 +398,7 @@ static void Settle(u8* t, int mine, DWORD now) {
         if (by == mine && LosesPoint(by, worth))
             sprintf_s(g_goalNote, "Wrong method: %s\n-1 point", how);
         else if (by == mine)
-            sprintf_s(g_goalNote, "Wrong method: %s\nNo points", how);
+            sprintf_s(g_goalNote, "%s: %s\nNo points", wrong, how);
         else if (by)
             sprintf_s(g_goalNote, "%s killed your target", Who(by));
         else
@@ -316,7 +418,7 @@ static void Settle(u8* t, int mine, DWORD now) {
     else if (LosesPoint(by, worth))
         sprintf_s(g_c.news, "%s: wrong method\n%s, -1 point", Who(by), how);
     else
-        sprintf_s(g_c.news, "%s: wrong method\n%s, no points", Who(by), how);
+        sprintf_s(g_c.news, "%s: %s\n%s, no points", Who(by), no ? no : "wrong method", how);
     g_c.state = C_SHOW;
     g_c.at = now;
     if (ok) WinsNow(by, "");

@@ -4,8 +4,9 @@
 // Only
 // while it runs, the weapons in that list are other ones; the profile keeps what was chosen.
 //   main weapon   the same kind for all, so that it is fair: a machine pistol, or the sniper rifle in its case (47's own; the
-//                 other three have no case and end up in the weapon crate, run kit1). Long guns that he would carry openly are
-//                 left out: guards would shoot at the start.
+//                 other three have no case and end up in the weapon crate, run kit1)
+//   "All weapons in random loadout" (owner, 27 December): machine pistols, rifles, shotguns or sniper rifles, every pistol, and
+//                 the big things for close range too; whatever this mission has a model of. Many are carried openly.
 //   not in        the training mission and Requiem, where the original gives no loadout either (guide: GiveDefaultWeapons)
 struct Kit {
     int gun, small_, tool;
@@ -14,8 +15,23 @@ struct Kit {
 static Kit g_kit[MAXP + 1];
 static bool g_kitOn;
 
-static const int KIT_SMG[] = { 32, 33, 34, 35, 36 }, KIT_FAR[] = { 4 }, KIT_SMALL[] = { 11, 12, 13, 17, 18, 19 },
-                 KIT_CLOSE[] = { 40, 41, 42, 43, 44, 48 };
+typedef std::vector<int> Kinds;
+// hm3itemtype.h; not in: the empty Mauser of the opera (15), the tranquilizer rifle (22: it kills nobody)
+static const Kinds KIT_SMG = { 32, 33, 34, 35, 36 }, KIT_FAR = { 4 }, KIT_SMALL = { 11, 12, 13, 17, 18, 19 },
+                   KIT_CLOSE = { 40, 41, 42, 43, 44, 48 }, ALL_SMG = { 5, 32, 33, 34, 35, 36 }, ALL_RIFLE = { 6, 23, 24, 25, 27 },
+                   ALL_SHOTGUN = { 7, 26 }, ALL_SNIPER = { 4, 29, 30, 31 },
+                   ALL_SMALL = { 2, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20 },
+                   ALL_CLOSE = { 37, 39, 40, 41, 42, 43, 44, 46, 47, 48, 49, 50, 55, 56 };
+static bool HasModel(const char* tool, bool list);
+
+static Kinds KitHas(const Kinds& from) {  // those the mission has a model of
+    Kinds has;
+    for (int t : from) {
+        const char* n = ItemName(t);
+        if (n && HasModel(n, false)) has.push_back(t);
+    }
+    return has;
+}
 
 static u32 KitRand(u32 below) {
     static u32 s = Ini("seed", 0) ? Ini("seed", 0) : GetTickCount();
@@ -24,9 +40,8 @@ static u32 KitRand(u32 below) {
 }
 
 // one after the other from a shuffled list, so that they differ as long as there are enough
-static void KitDeal(const int* from, int n, int Kit::*what) {
-    int list[12];
-    for (int k = 0; k < n; k++) list[k] = from[k];
+static void KitDeal(Kinds list, int Kit::*what) {
+    int n = (int)list.size();
     for (int k = n - 1; k > 0; k--) {
         int o = KitRand(k + 1), t = list[k];
         list[k] = list[o], list[o] = t;
@@ -34,13 +49,16 @@ static void KitDeal(const int* from, int n, int Kit::*what) {
     for (int i = 1; i <= MAXP; i++) g_kit[i].*what = list[(i - 1) % n];
 }
 
-static bool KitWanted() {
+static bool KitAll() { return Opt(O_KITALL) || Special(SR_LUCKY); }
+
+static bool KitWanted() {  // asked once, when the mission loads
     char s[80];
     strcpy_s(s, g_scene);
     _strupr_s(s);
     int how = OptNum(O_KIT);
-    return (how == 2 || (how == 1 && Opt(O_CONTRACT))) && strstr(s, "_MAIN") && !strstr(s, "HIDEOUT") && !strstr(s, "\\M00_") &&
-           !strstr(s, "\\M13_");
+    bool here = strstr(s, "_MAIN") && !strstr(s, "HIDEOUT") && !strstr(s, "\\M00_") && !strstr(s, "\\M13_");
+    SpecialLoad(here);
+    return here && (how == 2 || (how == 1 && Opt(O_CONTRACT)) || Special(SR_LUCKY));
 }
 
 static bool KitGun(int type) { return type >= 2 && type <= 36 && type != 8 && type != 9; }
@@ -57,9 +75,22 @@ static void __fastcall hKitList(u8* gd, void* e) {
         g_kitOn = KitWanted();
         if (g_kitOn) {
             memset(g_kit, 0, sizeof g_kit);
-            bool far_ = KitRand(3) == 0;
-            KitDeal(far_ ? KIT_FAR : KIT_SMG, far_ ? 1 : 5, &Kit::gun);
-            KitDeal(KIT_SMALL, 6, &Kit::small_);
+            Kinds small_ = KIT_SMALL, gun = KitRand(3) ? KIT_SMG : KIT_FAR;
+            if (KitAll()) {
+                std::vector<Kinds> kinds;
+                for (const Kinds* k : { &ALL_SMG, &ALL_RIFLE, &ALL_SHOTGUN, &ALL_SNIPER }) {
+                    Kinds has = KitHas(*k);
+                    Log("random loadout: %d of %d main weapons like %s have a model here", (int)has.size(), (int)k->size(),
+                        ItemName(k->back()));
+                    if (!has.empty()) kinds.push_back(has);
+                }
+                if (!kinds.empty()) gun = kinds[KitRand((u32)kinds.size())];
+                Kinds has = KitHas(ALL_SMALL);
+                Log("random loadout: %d of %d pistols have a model here", (int)has.size(), (int)ALL_SMALL.size());
+                if (!has.empty()) small_ = has;
+            }
+            KitDeal(gun, &Kit::gun);
+            KitDeal(small_, &Kit::small_);
         }
     }
     u32 at = *(u32*)(gd + 0xA58 + 0x5C0C);
@@ -104,10 +135,9 @@ static void __fastcall hEquip(u8* t, void* e) {
 // Everybody is there (saves.h, SaveBack): the thing for close range, one the mission has a model of (HasModel, targets.h)
 static void KitTools() {
     if (!g_kitOn) return;
-    int can[8], n = 0;
-    for (int t : KIT_CLOSE)
-        if (HasModel(ItemName(t))) can[n++] = t;
-    if (n) KitDeal(can, n, &Kit::tool);
+    Kinds can = KitHas(KitAll() ? ALL_CLOSE : KIT_CLOSE);
+    int n = (int)can.size();
+    if (n) KitDeal(can, &Kit::tool);
     for (int i = 1; i <= g_n; i++) {
         int was = SwitchTo(i);
         void* inv = InventoryOf(i);

@@ -6,17 +6,18 @@
 // place in the list.
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
-    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_N
+    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_N
 };
 
 static const char* const PAGE[PG_N] = { "Split screen",       "Contracts",     "Enhancements",    "Names and colours",
                                         "Team rules",         "Views",         "Allowed methods", "Picture",
                                         "Menus and display",  "Gameplay",      "Bug fixes",       "Controllers",
-                                        "Controller buttons", "Look settings", "Points",          "Cheats" };
+                                        "Controller buttons", "Look settings", "Points",          "Cheats",
+                                        "Special rounds" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
 // page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
-static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE, PG_EXTRA,
-                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE, PG_EXTRA };
+static const int UNDER[PG_N] = { -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA,
+                                 PG_EXTRA, PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
@@ -26,7 +27,7 @@ enum {
     O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST =
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
-    O_N
+    O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -61,7 +62,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_POINTS, "racestop", "Stop the marked player", 1, "No points|1 point|2 points|3 points" },
     { PG_RACE, "raceseen", "Show last seen (Elusive target)", 0, "" },      // off: only who and how (wish of the owner, 24 December)
     { PG_RACE, "owntarget", "Own target for each player", 0, "" },
-    { PG_RACE, "places", "Random starting places", 0, "" },
+    { PG_RACE, "places", "Random starting places", 0, "Off|Public areas|In disguise|Anywhere" },      // RandomPlaces, deeds.h; 1 was "on" when it was a box
     { PG_WAYS, "way1", "Gun", 1, "" }, { PG_WAYS, "way2", "Headshot", 1, "" }, { PG_WAYS, "way3", "Fiber wire", 1, "" }, { PG_WAYS, "way4", "Poison syringe", 1, "" },
     { PG_WAYS, "way5", "Melee weapon", 1, "" }, { PG_WAYS, "way6", "Thrown item", 1, "" }, { PG_WAYS, "way7", "Accident", 1, "" }, { PG_WAYS, "way8", "Bomb", 1, "" },
     { PG_PLAY, "owninv", "Inventory without pausing", 1, "" },
@@ -104,6 +105,13 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PLAY, "randomkit", "Random loadout", 0, "Off|Contracts only|Always" },      // kit.h
     { PG_FIXES, "fixmusic", "Bars keep their music", 1, "" },       // music.h, any47.h
     { PG_NAMES, "teamtheme", "Team theme", 0, "Off|Sonic|Mario|Shrek|Turtles|Ghosts|Neon|Noir" }, { PG_NAMES, "skin", "Skin colours", 1, "" }, { PG_NAMES, "wear", "Disguise colours", 0, "Original|Tinted|Full" },      // looks.h
+    { PG_PLAY, "randomkitall", "All weapons in random loadout", 0, "" },      // kit.h; wish of the owner, 27 December
+    { PG_CHEATS, "zombies", "Zombies", 0, "" },      // zombies.h
+    { PG_SIZES, "rankwhy", "Explain rank changes", 1, "" },      // RankWhy, contracttext.h; wish of the owner, 27 December
+    { PG_SPECIAL, "specials", "How often", 0, "Off|Random|Every round|Every 2nd round|Every 3rd round|Every 5th round" },      // special.h, in the order of SR_
+    { PG_SPECIAL, "sp1", "Zombies", 1, "" }, { PG_SPECIAL, "sp2", "Double points", 1, "" }, { PG_SPECIAL, "sp3", "Lucky dip", 1, "" },
+    { PG_SPECIAL, "sp4", "One hit", 1, "" }, { PG_SPECIAL, "sp5", "Silent", 1, "" }, { PG_SPECIAL, "sp6", "Blackout", 1, "" },
+    { PG_SPECIAL, "sp7", "Identical", 1, "" }, { PG_SPECIAL, "sp8", "No guns", 1, "" }, { PG_SPECIAL, "sp9", "Open season", 1, "" },
 };
 
 // clang-format on
@@ -210,3 +218,8 @@ static void OptSet(int k, int v) {
 // the last frame in which the one 47 moved with the camera on him: a mission is running, no film, no pause
 static LONG g_solo = -99;
 static bool Paused();
+
+// special rounds in contracts (special.h), asked for in many places
+enum { SR_NONE, SR_ZOMBIES, SR_DOUBLE, SR_LUCKY, SR_ONEHIT, SR_SILENT, SR_BLACKOUT, SR_SAME, SR_BLADES, SR_OPEN, SR_N };
+
+static bool Special(int kind);

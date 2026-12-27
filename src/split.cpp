@@ -75,6 +75,7 @@
 #include "dying.h"            // dying, reviving, watching the others
 #include "film.h"             // cut scenes belong to the player who sets them off
 #include "cut.h"              // one player in a scene while the others play on
+#include "movie.h"            // the films that end a mission: no frozen picture
 #include "level.h"            // what single missions note about "Hitman"
 #include "cards.h"            // one keycard for the whole team
 #include "audit26.h"          // small differences from the guide: first person, suspicion
@@ -82,6 +83,7 @@
 #include "asleep.h"           // people the level puts to sleep
 #include "contracts.h"        // contracts mode: rules, state, ways out, witnesses
 #include "ranks.h"            // the rank a player would get
+#include "special.h"            // special rounds in contracts
 #include "targets.h"          // names of people and places, who can be the target
 #include "deeds.h"            // who did it, points
 #include "rounds.h"           // how a round goes
@@ -108,6 +110,7 @@
 #include "ragdolls.h"         // more bodies that fall by themselves
 #include "fixes.h"            // faults of the original game put right
 #include "cheats.h"             // cheats, taken off before the profile is written
+#include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission
 #include "help.h"             // one line for every option
 #include "ownmenu.h"          // our option pages, drawn by us in the style of the game

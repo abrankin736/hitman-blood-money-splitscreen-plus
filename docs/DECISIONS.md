@@ -161,6 +161,21 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 19 | Sharp letters | Only on the new pages? | For everything the mod writes itself: names, rank, contracts, inventory | They are the same letters, only sharper | `sharpletters=0` |
 | 20 | Tidying up | Take out the switches back to the old behaviour? | Those for faults long settled, yes; not the ones named in this file, nor the ones that help to find a crash on another PC | Nobody used them, and they made the code harder to read | commit "Switches for faults long settled taken out" |
 
+### Answers of the owner, 27 December, morning
+
+- 5, after saving: **the list of missions, without the hideout** ("auto save and skip hideout"). After the training mission this leaves out the film the original plays before A Vintage Year; Requiem stays as it was because of the credits.
+- 8, cheats: **missions with cheats count for the player statistics as well.** They still do not replace an earlier result.
+- 10, random loadout: kept, with an option of its own for guns that are carried openly ("All weapons in random loadout", off: shotguns, rifles, sniper rifles, every pistol, large melee weapons).
+- Random starting places: not in restricted areas ("Public areas"), with a step for restricted areas in clothes that are allowed there ("In disguise") and one for everywhere ("Anywhere").
+- The mission ending that went wrong: Curtains Down, A Vintage Year and A Dance with the Devil, three players; the owner suspects the live map.
+- Subtitles are switched on in the game's options on the other PC.
+- The run with the 5 % was A New Life on Professional.
+- Wish: the zombies of Death on the Mississippi in any mission: a cheat, off at first. Everything they do is the original's; with several players each goes for the nearest one.
+- Our option pages: "they look good". All menus of the game may get ours, results, briefing and loadout included (to be planned).
+- Special rounds in contracts: every so many rounds or at random; all nine ideas.
+- Say why a rank has changed: yes, as an option (on at first).
+- Not commented on yet: the rest of the list above.
+
 ## Ideas, not built
 
 "Not now" and "maybe" are the owner's words. What the owner turned down is in the tables above.
@@ -185,3 +200,63 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | More bodies that fall loosely (the PC version has 12 at a time; 4 was the console) | big fights look right | yes; built as an option, tested 27 December | medium |
 | Names over the heads stacked like on the map | no names on top of each other | yes; built as an option, tested 27 December | small |
 | Five to eight players | the game has four player slots; a trial with a fifth would come first | only a question | large |
+
+## To do: the game's own menus (owner, 27 December)
+
+In this order, after this morning's changes are tested and published. Everything keeps the original's style; a page of ours that fails gives way to the game's own.
+
+1. **Sample:** the wide briefing background, redrawn with PhotoCraft, next to the original. The owner looks at it before anything else is redrawn.
+2. **Letters:** the game's letters sharp in all of its menus, not only on our pages (idea, to be tried).
+3. **Briefing over the whole screen:** objectives on the left, large picture in the middle, information and details on the right, Diana's text, money and "Select weapons" below; the hints during a mission. Text columns not too wide on 21:9.
+4. **Results:** full width, one column for each player.
+5. **Loadout and upgrades:** large weapon pictures, four players side by side. Open: does each player pick their own weapons, and is there one account for all? (Suggested: yes to both.)
+6. **In the mission:** inventory, pick-up and action lists, pause, fitted to each view.
+7. **Main menu, difficulty, mission list.**
+8. **Map of our own** (owner, 27 December; to be planned, nothing built). What is known:
+   - The floor plans are models, not pictures: sharp at every size, so they stay. Soft are the signs (one picture of 256x256 for all of them, `Legend_01_BIT_H3`), the grid (`Grid_01`) and the lettering.
+   - The frame is 4:3 in every view, so the sides are lost, and the live map can show mostly empty grid.
+   - Proposed: frame that fills the view; signs drawn anew and of the same size on the screen at every zoom; zoom that keeps all players in the picture; which floor the others are on; lists of signs and buttons that fit half a view.
+   - Small map in the corner while playing: yes, as an option, off at first. A mark one player sets and the others see on their maps: yes (owner, 27 December).
+
+**Lettering:** the game's own letters are fine (owner, 27 December), no other font.
+
+**Other pictures worth drawing anew**, if the sample is liked: signs of the map; weapon and hand signs of the display (128x64); health and suspicion box; frames of the loadout and upgrade pages; the "Kruger Schmidt" lettering in four metals; on-screen keyboard; plain boxes and lines of the menus. Not suited: painted and photographed pictures (47 in the main menu, curtain, Las Vegas, picture after a mission); those can only be enlarged.
+
+**Menu pictures (27 December, late morning: how it can be done; nothing built)**
+- The owner suggests redrawing the menu pictures. The Initial D mods used PhotoCraft (ArtCraft's drawing program, runs on this PC, no account or credits), driven by a script: every line, letter and colour placed by us at 8 times the size. It is not an image generator.
+- The briefing is one 640x480 picture cut into tiles (`M01_premission` numbers 533 and 534). Menu pictures have no names, and the same picture has another number in every level (533 there, 1216 in `M01_main`), so they have to be recognised by what is in them.
+- Replacing works in memory: the mod already swaps the pictures of the suits when the game sets them (`suits.h`). No file of the game is changed.
+- Lettering: the game's own files name it, "Square 721 Bold Condensed BT" (and "Square721_Dm" for small text). It is a font for sale, so it does not go into the package (the owner is fine with that); the game's own letters are drawn sharp (`letters.h`).
+- Only pictures drawn by us go into the repository, never the game's own.
+
+## Cut content (owner, 27 December: "sounds promising to add to the list"; looked up only, nothing built)
+
+Files: searched in the test copy's level files. Guide: Open Blood Money. Forum: hitmanforum.com, "Hitman Blood Money Unsolved Mysteries" (players' posts, partly without proof).
+
+| What | What is there | Can it come back? |
+|---|---|---|
+| Requiem: tape recorder and limousine | texts "Retrieve journalist tape recorder", "Escape in limo", "Enter Limo", "Gardener"; the limo driver has a script (`M13_Limodriver.c`) | most promising; look first at what the driver and the car still do |
+| Amendment XXV: Morris with the First Lady as hostage | 5 lines of his, 3 of hers with subtitles; no script or code of the guide names them | the voices yes, the scene would be ours |
+| Speech groups no script names | about 100 groups in 13 missions, for instance guards on a human shield (M00), the agent's arrival (M01), the bad cops in the alley (M06) | leads only: the notoriety lines are in this list too and do play, called by number. Each has to be checked |
+| Hats (angel, unicorn), DNA case, brothel pass, negotiator's suitcase, fishing pole | models in the hideout's files, in no mission file | in the hideout at once; in a mission the model has to be brought in |
+| Mission 7 "Crab Island" | rules for five targets (negotiator, crab boss, pilot, messenger, gambler) and a few names; no map, no people, no script | no. The five-target idea could be a contract |
+| Night vision goggles | a hint text (M00) and a mark that is only ever switched off | no model, no effect found; would be our own |
+| Light meter, standoff with the albino | demo and trailer only (forum) | not in the PC files; a meter could be made by us |
+
+To do, after the menus and the map; each an option in the Enhancements menu, off at first: 1. Requiem (what do the limo and the driver still do?), 2. the unused speech, 3. the hats, 4. the hostage scene in Amendment XXV.
+
+Earliest builds people have found (list of the project HHCHunter/Hitman-BloodMoney on GitHub, not checked by us; the game came out in May 2006):
+
+| Build | Platform | What is known |
+|---|---|---|
+| 12 January 2006 | Xbox, demo of a magazine | the earliest known; no differences described |
+| 18 January 2006 (Hidden Palace: 20 January) | PS2, version 0.50 | four missions: training, Curtains Down, Flatline, A House of Cards; no mission 7 |
+| 24 January and 2 February 2006 | PS2, two demos | players report the old light meter in the demo of 24 January |
+| 9 April 2006 | Xbox 360, two discs | one with six missions, one for the press with all |
+
+Files of the PS2 demo, betas or other versions do not go into the mod: they are game files. They could only serve to look something up, and only after asking the owner.
+
+## Two more ideas of the owner (27 December, noon)
+
+- **Checks without the game:** worth it for our own rules (points, draw of the special rounds, loadouts, reasons for the rank, places on the menu pages): a small program made from the same files, done in seconds. Not for what depends on the game's own state (films, scenes, guards): there it would only test our own assumptions. To do. **Built the same day** (`tools/dry.sh`, the owner found it worth it with the PC this busy); it is the first step of `tools/key.sh`.
+- **Weapon upgrades of our own:** possible. The game has 47 kinds (`EUpgradeType`), the profile keeps them as 64 marks, so 17 are free. First those that only change behaviour (reload, magazine, recoil); new visible parts need models. The kind "NightVision" (22) is already there, sorted under aiming, and does nothing: cut content that could be finished. Open: how the upgrade page lists a new one, and what an old version of the mod or the plain game does with such a profile.

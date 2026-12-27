@@ -12,6 +12,7 @@
 #include <math.h>
 #include <initializer_list>
 #include <string>
+#include <algorithm>
 #include <vector>
 #include <set>
 #include <type_traits>
@@ -25,6 +26,7 @@ static char g_dir[MAX_PATH];
 static FILE* g_log;
 static DWORD g_t0;
 static int g_mode, g_shotMs, g_logFrames;
+static DWORD g_filmAt;  // when a film of the game last showed a picture; nothing else is drawn then (movie.h)
 static volatile LONG g_frame;
 static DWORD g_lastShot;
 static int g_shotNo;

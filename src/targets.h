@@ -49,12 +49,23 @@ static void Role(u32 ref, int type) {
         if (type == 3 || IconRefused(i->kind)) i->seen = type == 3;
 }
 
+// The role "target". An elusive target has it without the sign on the map; without the role his death counted as a killed
+// bystander (12 points of the rating; guide: ZHM3LevelControl::CharacterKilled).
+static void AsTarget(u8* t, u32 ref) {
+    if (Elusive())
+        *(int*)(t + 0x900) = 3;
+    else
+        Role(ref, 3);
+}
+
 static u32 RefOf(u8* g) { return ((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0); }
 
 static std::vector<std::string> Words(std::string t) {  // "YardReception_01a" -> Yard, Reception (guide: names.lua, words)
     std::vector<std::string> out;
     std::string w;
     auto done = [&] {
+        size_t copy = w.rfind('#');  // the number of a copied person: "PoliceMale#01", "01#05"
+        if (copy != std::string::npos && w.find_first_not_of("0123456789", copy + 1) == std::string::npos) w.resize(copy);
         size_t n = w.size(), i = 0;
         if (n) {
             if (isalpha((u8)w[0]) || w[0] == '#') i = 1;
@@ -62,7 +73,6 @@ static std::vector<std::string> Words(std::string t) {  // "YardReception_01a" -
             while (k < n && isdigit((u8)w[k])) k++;
             bool number = k > i && (k == n || (!i && k + 1 == n && isalpha((u8)w[k])));
             while (n > 2 && isdigit((u8)w[n - 1]) && isalpha((u8)w[0])) w.resize(--n);
-            if (n > 2 && w[n - 1] == '#') w.resize(--n);  // "PoliceMale#01"
             static const char* PLAIN[][2] = { { "Civ", "Civilian" }, { "Slut", "Woman" },     { "Noobs", "Guests" },
                                               { "Noob", "Guest" },   { "Nude", "Undressed" }, { "Hm", "" } };
             if (!number) {
@@ -129,7 +139,7 @@ static void Person(const char* raw, char* out, int size) {
     bool place = w.size() > 1 && (w[1] == "In" || w[1] == "At" || w[1] == "On" || w[1] == "By");
     if (w.size() > 2 && !place && (w[0] == "Guard" || w[0] == "Civilian")) w.erase(w.begin());
     t = Joined(w);
-    if (t.size() > 28) t = t.substr(0, 27) + ".";
+    if (t.size() > 28) t.resize(t.rfind(' ', 28) == t.npos ? 28 : t.rfind(' ', 28));  // whole words only
     strcpy_s(out, size, t.empty() ? "Unknown" : t.c_str());
 }
 
@@ -525,7 +535,7 @@ static bool NextTarget() {
     Person(WhoIs(t), g_c.name, 80);
     Outfit(c ? GeomName(c) : "", g_c.clothes, 80);
     Sighting(true);
-    if (!Elusive()) Role(g_c.ref, 3);
+    AsTarget(t, g_c.ref);
     // way=367: one after the other
     static int ways = Ini("way", -1);
     int all_ = 0, tries = 0, want = ways;
@@ -534,7 +544,7 @@ static bool NextTarget() {
         sprintf_s(w, "%d", ways);
         want = w[g_c.round % strlen(w)] - '0';
     }
-    auto weight = [](int w) { return WayAllowed(w) && !Opt(O_ANYWAY) ? CWAY[w].weight : 0; };
+    auto weight = [](int w) { return WayAllowed(w) && !AnyWay() ? CWAY[w].weight : 0; };
     for (int w = 0; w < CM_N; w++) all_ += weight(w);
     do {
         int r = all_ ? rand() % all_ : 0;
@@ -545,8 +555,9 @@ static bool NextTarget() {
     } while (tries < 60 && !GiveAll(g_c.way) && ++tries < 60);
     if (tries >= 60) {
         g_c.way = CM_ANY;
-        if (!Opt(O_ANYWAY)) Log("contract: none of the allowed ways can be done here, any way counts");
+        if (!AnyWay()) Log("contract: none of the allowed ways can be done here, any way counts");
     }
+    if (Special(SR_BLADES)) GiveAll(CM_CLOSE);
     memset(&g_cHit, 0, sizeof g_cHit);
     if (!Own()) g_deeds = 0;
     g_c.round++;

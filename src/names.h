@@ -292,7 +292,7 @@ static void NameText(int W, int H) {
 // away.
 static bool InvOpen(int i);
 
-static bool TagsOn() { return g_n > 1 && Opt(O_TAGS) && g_frame - g_lastUpd <= 3; }
+static bool TagsOn() { return g_n > 1 && Opt(O_TAGS) && !Special(SR_BLACKOUT) && !Special(SR_SAME) && g_frame - g_lastUpd <= 3; }
 
 struct Tag {
     float x, y, w;

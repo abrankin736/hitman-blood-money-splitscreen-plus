@@ -1,5 +1,6 @@
 #!/bin/bash
 # key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about seven minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
+#   (first)   the rules that need no game (tools/dry.sh, seconds): names, option pages, special rounds, loadouts, ranks
 #   save      four players, player 2 carries three things of the mission: saved, loaded, the very same things are back
 #   restart   three die one after the other, the mission goes on; the last one dies, it fails, starts again (players' reports 61 and 63)
 #   contracts switched on, a target is drawn; switched off, the map starts again without one, with the free memory in small pieces (bigblock.h)
@@ -16,6 +17,7 @@ see() { # see <name> <what check.py may complain about, or -> <lines that must b
   why=$(python -I tools/check.py "key_$n" | grep '^FAIL' | grep -vE "$may" | cut -c1-150); grep -aq "^Split Screen Plus, version" "$log" || why="$why no version in the log;"
   for p in "$@"; do if [ "${p:0:1}" = "!" ]; then grep -aqE "${p:1}" "$log" && why="$why  there is: ${p:1};"; else hit=$(tail -n +$((at + 1)) "$log" | grep -anE -m1 "$p" | cut -d: -f1); [ -n "$hit" ] && at=$((at + hit)) || why="$why  missing: $p;"; fi; done
   if [ -n "$why" ]; then echo "FAILED $n: $why"; bad=1; else echo "ok     $n"; fi; }
+if [ $# -eq 0 ]; then O=$(bash tools/dry.sh); if [ $? = 0 ]; then echo "ok     rules without the game"; else echo "FAILED rules without the game"; grep -E "WRONG|FAILED" <<< "$O" | head -5; bad=1; fi; fi
 for n in ${@:-$ALL}; do rm -f "$D/out/runs/key_$n/splitscreen.log"; T=$SECONDS; case $n in
 save) SECS=112 bash tools/saveload.sh key_save playon=2 'play=p 2; take Hammer_Garage; take SMG_Hacienda; take Cello!Cello$ hand; wait 1; say before; wait 48; list Cello!; say after; done' > /dev/null 2>&1
   see save - '3 things of the mission stay in' '4 of 4 players in the level' "load: player 2 is back .*Cello!Cello', 21 of 21" 'load: player 4 is back .*18 of 18' "play after: p2 .*hand 'Items!Cello!Cello'";;

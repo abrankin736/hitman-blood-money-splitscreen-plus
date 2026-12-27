@@ -14,16 +14,17 @@ One after the other, with no game open:
 
 1. Commit. A package is only made from a commit, so that the version in a log names it.
 2. `tools/make.sh` builds and copies the DLL into the test copy. It ends with BUILD OK or BUILD FAILED.
-3. `tools/key.sh` plays the six standard checks (saving, restart after deaths, contracts, keycards, a failing extra, random buttons), about six minutes.
-4. `tools/package.sh` puts folder and zip into `out/package`, and keeps the DLL with its list of functions in `out/released` for reading crash reports. It refuses a build that has not passed step 3.
-5. `tools/release.sh "what is new"` puts the zip on GitHub, with a tag that holds the time of the build. **From then on everybody with an older version is told in the main menu**, so only release what is meant for the players.
+3. `tools/dry.sh` checks our own rules without starting the game, in seconds: names, option pages, special rounds, loadouts, and the rating as the game itself works it out.
+4. `tools/key.sh` does that too and then plays the seven standard checks (saving, restart after deaths, contracts, keycards, a failing extra, random buttons, the Oval Office), about eight minutes.
+5. `tools/package.sh` puts folder and zip into `out/package`, and keeps the DLL with its list of functions in `out/released` for reading crash reports. It refuses a build that has not passed step 3.
+6. `tools/release.sh "what is new"` puts the zip on GitHub, with a tag that holds the time of the build. **From then on everybody with an older version is told in the main menu**, so only release what is meant for the players.
 
 ## The tools
 
 | Tool | What it does |
 |---|---|
 | `make.sh`, `build.bat` | build |
-| `key.sh`, `package.sh`, `release.sh` | standard checks, package, new version on GitHub |
+| `dry.sh`, `key.sh`, `package.sh`, `release.sh` | rules without the game, standard checks, package, new version on GitHub |
 | `format.sh` | brings the source into one style; run it before a commit |
 | `same.sh base`, then `same.sh` | shows whether a change left the program the same, function by function |
 | `play.sh <run> <mission> <players> <seconds> '<script>'` | the bot plays a small script; the steps are at the top of `src/test/play.h` |

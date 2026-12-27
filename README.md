@@ -120,7 +120,23 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Any method counts | off | no method is given, every kill of the target counts |
 | Show last seen (Elusive target) | off | tells in which part of the map the target was last seen, renewed once a minute |
 | Own target for each player | off | everybody hunts somebody else, with a method of their own |
-| Random starting places | off | everybody starts somewhere else, outside the guarded areas |
+| Random starting places | Off | everybody starts somewhere else. Public areas: only where your suit is allowed. In disguise: in a restricted area, wearing clothes that are allowed there. Anywhere: restricted areas in your suit as well |
+
+**Special rounds** (page of its own, off at first): at random, every round, or every 2nd, 3rd or 5th round. Each kind can be switched off. The map starts again before and after one, even with "Keep the map".
+
+![Three players in the special round Open season: player 1 gets a point for taking down player 2](docs/pictures/special-round.jpg)
+
+| Special round | What is different |
+|---|---|
+| Zombies | everyone in the mission is a zombie, and any method counts |
+| Double points | everything counts twice |
+| Lucky dip | random weapons for everyone |
+| One hit | any hit takes a player down |
+| Silent | the kill only counts if no living witness saw it |
+| Blackout | no map, no names and no marker, only a description of the target |
+| Identical | all players wear the same clothes, without names |
+| No guns | any method counts, except guns |
+| Open season | players can always hurt each other, and taking one down brings a point |
 
 **Points**
 
@@ -162,6 +178,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Option | At first | What it does |
 |---|---|---|
 | Show current rank | on | the rank so far, by the game's own rule, above each player's health |
+| Explain rank changes | on | when the rank changes, the reason stands above it for a few seconds, such as "Caught on camera" or "Seen by a witness" |
 | Mission timer | off | how long you have been in the mission, by the game's own clock, so pauses do not count. Once for all, or in every view |
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
@@ -173,8 +190,9 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 |---|---|---|
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | |
-| Save after every mission | on | the game saves by itself instead of asking, and goes on to the next mission. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
+| Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
 | Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
+| All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
 
 **Bug fixes** (faults of the original game)
 
@@ -200,8 +218,9 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Cannot be hurt | for everyone or for one player. Not in contracts |
 | No notoriety | missions add none |
 | All missions | every mission can be chosen |
+| Zombies | the Easter egg of Death on the Mississippi in any mission: everyone drops what they hold and staggers after the nearest player. They get up again unless shot in the head. What the mission had planned for them no longer happens. To end it, switch it off and restart |
 
-Money and weapons from cheats are left out whenever the game saves your profile. Switch them off and you have what you had before, plus what you earned; upgrades you bought stay. A mission played with a cheat (All missions aside) does not count for the player statistics and does not replace an earlier result. The profile from before your first cheat is kept as `Profile.beforecheats`.
+Money and weapons from cheats are left out whenever the game saves your profile. Switch them off and you have what you had before, plus what you earned; upgrades you bought stay. A mission played with a cheat (All missions aside) counts for the player statistics, but does not replace an earlier result. The profile from before your first cheat is kept as `Profile.beforecheats`.
 
 **Controllers**
 

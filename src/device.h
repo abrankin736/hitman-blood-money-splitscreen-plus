@@ -61,10 +61,11 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
 static void OvDrop();
 
 static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) {
-    Log("device reset");
     DropViews();
     OvDrop();
-    return oReset(d, p);
+    HRESULT h = oReset(d, p);
+    Log("device reset: %lx", h);
+    return h;
 }
 
 // Test runs only (ini background=1): the game stops drawing when its window loses the focus, so it is not told.

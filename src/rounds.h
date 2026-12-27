@@ -22,7 +22,7 @@ static void OwnHunt(int k, DWORD now) {  // player k's target, already put into 
         return;
     }
     if (Dead_(t)) {
-        Settle(t, k, now);
+        if (!SilentWait(k, t, now)) Settle(t, k, now);
         return;
     }
     if (NotHere(t) && !PlayerNear(t)) {
@@ -41,7 +41,7 @@ static void OwnHunt(int k, DWORD now) {  // player k's target, already put into 
     static DWORD at[MAXP + 1];
     if (now - at[k] > 1000) {
         at[k] = now;
-        if (!Elusive() && *(int*)(t + 0x900) != 3) Role(g_c.ref, 3);
+        if (*(int*)(t + 0x900) != 3) AsTarget(t, g_c.ref);
         Sighting(false);
     }
     if (!g_c.changed && now - g_goalAt > (DWORD)Ini("contracttime", OptNum(O_TIME) * 60) * 1000) {
@@ -140,12 +140,20 @@ static void ContractFrame() {  // once a frame
             memset(g_c.last, 0, sizeof g_c.last);
             g_c.round = 0;
         }
-        if (Opt(O_PLACES)) RandomPlaces();
+        g_placesIn = Opt(O_PLACES) || Special(SR_SAME) ? g_frame + 10 : 0;
+        if (int k = SpecialNow()) Log("contract: this is a special round: %s", SPECIAL[k].name);
         for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, g_c.home[i]);
         Log("contract: %s, %d points to win", g_c.round ? "next round" : "a new race", PointsToWin());
     }
+    if (g_placesIn && g_frame >= g_placesIn) {
+        g_placesIn = 0;
+        if (Opt(O_PLACES)) RandomPlaces();
+        SpecialDress();
+        for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, g_c.home[i]);
+    }
+    PlacesCheck();
     RulesChanged(now);
-    if (Opt(O_ANYWAY) && g_c.state == C_HUNT)  // also when it is switched on in the middle of a hunt
+    if (AnyWay() && g_c.state == C_HUNT)  // also when it is switched on in the middle of a hunt
         for (int k = Own() ? 1 : 0; k <= (Own() ? g_n : 0); k++) {
             GoalOf o(k);
             g_c.way = CM_ANY;
@@ -164,7 +172,7 @@ static void ContractFrame() {  // once a frame
                 g_c.marked = 0;
                 // cannot happen any more (hDie); he would sit out this round
                 if (by) {
-                    int won = OptNum(O_STOP);
+                    int won = Twice(OptNum(O_STOP));
                     Score(by, won);
                     sprintf_s(g_c.news, "%s stopped %s\n%s", Who(by), Who(i), won ? Points(won) : "No points");
                     WinsNow(by, (std::string(Who(by)) + " stopped " + Who(i) + "\n").c_str());
@@ -182,6 +190,14 @@ static void ContractFrame() {  // once a frame
         if (!g_c.out[i]) {
             g_c.out[i] = now;
             Log("contract: player %d is out for five seconds", i);
+            int by = g_downBy[i] != i && now - g_downAt[i] < 3000 ? g_downBy[i] : 0;
+            if (by && Special(SR_OPEN) && g_c.state == C_HUNT) {
+                Score(by, Twice(1));
+                Log("contract: open season: player %d took down player %d", by, i);
+                sprintf_s(g_sp.note, "You took down %s\n%s", Who(i), Points(Twice(1)));
+                g_sp.noteFor = by, g_sp.noteAt = now;
+                WinsNow(by, (std::string(Who(by)) + " took down " + Who(i) + "\n").c_str());
+            }
         }
         if (now - g_c.out[i] < 5000) continue;
         g_c.out[i] = 0;
@@ -206,7 +222,7 @@ static void ContractFrame() {  // once a frame
     }
     switch (g_c.state) {
     case C_WAIT:
-        if (now - g_c.at < 3000) return;
+        if (now - g_c.at < (SpecialNow() ? 6000u : 3000u)) return;  // time to read the rule
         if (Own()) {
             bool any = false;
             for (int k = 1; k <= g_n; k++) {
@@ -270,7 +286,7 @@ static void ContractFrame() {  // once a frame
         }
         if (now - roleAt > 1000) {
             roleAt = now;
-            if (!Dead_(t) && !Elusive() && *(int*)(t + 0x900) != 3) Role(g_c.ref, 3);
+            if (!Dead_(t) && *(int*)(t + 0x900) != 3) AsTarget(t, g_c.ref);
             if (!Dead_(t)) Sighting(false);
         }
         if (!g_c.changed && now - g_c.at > (DWORD)Ini("contracttime", OptNum(O_TIME) * 60) * 1000) {
@@ -278,7 +294,7 @@ static void ContractFrame() {  // once a frame
             g_c.way = CM_ANY;
             Log("contract: time is up, any way counts");
         }
-        if (!Dead_(t)) return;
+        if (!Dead_(t) || SilentWait(0, t, now)) return;
         Settle(t, 0, now);
         return;
     }
@@ -287,7 +303,7 @@ static void ContractFrame() {  // once a frame
         if (!g_c.gone && NearestExit(by, 0) > EXIT_THERE) return;
         bool top;
         const char* rank = RankOf(by, &top, true);
-        int won = g_c.worth + (top ? OptNum(O_TOP) : 0);
+        int won = g_c.worth + (top ? Twice(OptNum(O_TOP)) : 0);
         Score(by, won);
         Log("contract: player %d has escaped, %d point%s", by, won, won > 1 ? "s" : "");
         sprintf_s(g_c.news, "%s escaped\n%s%s%s", Who(by), rank, *rank ? ": " : "", Points(won));
@@ -300,6 +316,12 @@ static void ContractFrame() {  // once a frame
     }
     case C_SHOW:
         if (now - g_c.at < 6000) return;
+        {
+            int was = SpecialNow();
+            SpecialDraw();
+            if (was || g_sp.kind) g_c.loud = 1;
+            g_sp.ready = g_c.loud != 0;
+        }
         if (g_c.loud)
             MapAgain();
         else {
@@ -309,6 +331,8 @@ static void ContractFrame() {  // once a frame
         return;
     case C_OVER:
         if (now - g_c.at < 15000) return;
+        g_sp.count = g_sp.left = 0;
+        g_sp.ready = false;
         memset(g_c.points, 0, sizeof g_c.points);
         memset(g_c.last, 0, sizeof g_c.last);
         g_c.round = 0;

@@ -21,7 +21,7 @@ static bool LiveShut() {
     return is;
 }
 
-static bool LiveWanted() { return g_n == 3 && g_want == 3 && OptNum(O_LIVEMAP) == 1; }
+static bool LiveWanted() { return g_n == 3 && g_want == 3 && OptNum(O_LIVEMAP) == 1 && !Special(SR_BLACKOUT); }
 
 // before the window closes for good
 static void LiveEnd() {

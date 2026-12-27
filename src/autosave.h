@@ -1,11 +1,20 @@
 // Saves the profile after every mission instead of asking (wish of the owner, 27 December; option "Save after every mission").
 // After the results the game loads a scene of its own, "saveandcontinue", whose first window asks "save, continue or quit". That
 // window gets another name, and in its place comes the game's own window that saves (guide: gui/menu/elements/loadsave.cpp,
-// ZSaveProfile) and then goes on to the next mission (ZLoadSaveStateMachine::Complete, m_sScene). If saving fails, the game says
-// so
-// as before, and "Cancel" leads to the old question.
+// ZSaveProfile). If saving fails, the game says so as before, and "Cancel" leads to the old question.
+// Then the main menu opens at the list of missions, without the hideout (wish of the owner, 27 December). The game can do that
+// itself: a mission or the hideout chosen from that list leaves a mark, and the main menu opens the list when it finds it (guide:
+// levellist.cpp, ZHM3OpenMenu::ActivateMenu, PC 0x693B8B). After Requiem it stays as it was, the credits belong to it.
+// savenext=1: straight on to the next mission.
 // The previous profile is kept three times beside it (Profile.bak1 is the newest), because nobody can say "no" any more.
-static bool g_autoSaves;
+static bool g_autoSaves, g_autoList;
+
+// guide: g_pEngineData->GetGlobalCom()->SetVal("bOpenLevelList", true), PC 0x68AD34
+static void OpenMissionList() {
+    void* com = ((void*(__fastcall*)(void*, void*))0x45AE00)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+    ((void(__fastcall*)(void*, void*, const char*, u32, u32))(*(void***)com)[0x5C / 4])(com, 0, (const char*)0x7A3DFC, 1, 0);
+    Log("autosave: the main menu opens at the list of missions");
+}
 
 static bool AutoSaveMenu(std::string& s) {
     const std::string ask = "\"SaveOptionsMenu\"", other = "\"SaveAskMenu\"";
@@ -19,13 +28,18 @@ static bool AutoSaveMenu(std::string& s) {
     // "Cancel" went back to that window; now it has never been open, so it is opened (run as8: nothing happened)
     const std::string back = "Window=" + other + " RollBack=\"True\"";
     for (size_t p = 0; (p = s.find(back, p)) != s.npos;) s.replace(p, back.size(), "Window=" + other);
+    u8* link = GameData() + 0xA58;
+    int last = *(int*)(link + *(u32*)(link + 0x5C0C) * 0x16F0 + 0x68);  // the mission just finished; 12: Requiem
+    g_autoList = !Ini("savenext", 0) && last != 12;
+    const std::string to = g_autoList ? "hitmanbloodmoney" : "NextScene";
     s.insert(at, "<Window Name=" + ask +
-                     " Template=\"SaveLoadDialog\" PopOnBack=\"False\"><GuiElement Type=\"SaveProfile\" Scene=\"NextScene\" "
+                     " Template=\"SaveLoadDialog\" PopOnBack=\"False\"><GuiElement Type=\"SaveProfile\" Scene=\"" + to +
+                     "\" "
                      "ReplayScene=\"hitmanbloodmoney\" MSL_Scene=\"hitmanbloodmoney\" Template=\"SaveLoadDialogTopLeftPos\" "
                      "ActionMessage=\"SaveLoad/SavingProfile\" CompleteMessage=\"MemoryCard/14\" "
                      "SaveErrorMenu=\"SC_SaveErrorProfileMenu2\" /></Window>\n");
     g_autoSaves = true;
-    Log("autosave: the game saves by itself after this mission");
+    Log("autosave: the game saves by itself after this mission (%d), then %s", last, to.c_str());
     return true;
 }
 
@@ -96,6 +110,7 @@ static int SaveHonest(void* t, void* e, bool check) {
         if (!ok) Log("profile: attempt %d did not reach the file (free %d, %lu, answer %d)", tries, free_, why, r);
     }
     Log("profile: %s%s", ok ? "saved and compared" : "could not be written, the game says so", mine ? ", by itself" : "");
+    if (ok && mine && g_autoList) OpenMissionList();
     return ok ? r : 2;
 }
 

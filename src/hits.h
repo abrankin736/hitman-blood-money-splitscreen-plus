@@ -288,7 +288,13 @@ static int __fastcall hCommand(void* t, void* e, u32 msg, void* data) {
     }
     // a hit closes the map: his own, not somebody else's (guide: TakeDamage)
     if (g_mapOf) UiSwap(i);
+    // special round "One hit": whatever takes something off takes all
+    float &hp = *(float*)((u8*)t + 0xFA4), full = hp;
+    const float LAST = 0.01f;
+    bool one = Special(SR_ONEHIT) && ContractOn() && hp > LAST;
+    if (one) hp = LAST;
     int r = oCommand(t, e, msg, data);
+    if (one && hp == LAST) hp = full;
     if (g_mapOf || g_uiOf != ui) UiSwap(ui);
     SwitchTo(was);
     if (g_n && cur.ptr) {
