@@ -133,8 +133,12 @@ static bool WackyNew(int i) {  // the pellets of one shell count once
     return is;
 }
 
+static bool Rage(u8* g, int by, u32 target, float lasts);  // rampage.h
+static void RageTurn(), RageForget();
+
 static bool TrickRounds(int i) {
-    return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SWAP) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_MAGNET) || WackyHas(i, W_PARTY);
+    return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SWAP) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_MAGNET) ||
+           WackyHas(i, W_PARTY) || WackyHas(i, W_RAMPAGE);
 }
 
 static bool TricksOn(int i, u8* g) {
@@ -159,6 +163,7 @@ static bool TricksOn(int i, u8* g) {
     if (WackyHas(i, W_ZOMBIE)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
     if (WackyHas(i, W_SLEEPY)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
     if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
+    if (WackyHas(i, W_RAMPAGE)) Rage(g, i, 0, 20);
     return true;
 }
 
@@ -584,6 +589,7 @@ static void WackyHitsHook() {
 }
 
 static void WackyTurn() {  // once a frame
+    RageTurn();
     const float now = GameSeconds();
     if (g_slowUntil && GetTickCount() > g_slowUntil) SlowTime(false);
     for (auto& b : g_bang) {
@@ -606,6 +612,7 @@ static void WackyTurn() {  // once a frame
 }
 
 static void WackyHitsForget() {
+    RageForget();
     memset(g_bang, 0, sizeof g_bang);
     memset(g_landing, 0, sizeof g_landing);
     memset(g_iced, 0, sizeof g_iced);

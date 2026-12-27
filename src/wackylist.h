@@ -43,6 +43,8 @@ enum {
     W_HIDE,
     W_CLOTHES,
     W_GRAVITY,
+    W_RAMPAGE,
+    W_ARMED,
     W_N
 };
 
@@ -90,6 +92,8 @@ static const struct {
                  { "Bottomless pockets", "Large weapons fit in as well", 369 },
                  { "Hide anything", "No search finds your weapons", 369 },
                  { "Quick change", "New clothes in a moment", 364 },
-                 { "Low gravity", "Bodies and thrown things float", 335 } };
+                 { "Low gravity", "Bodies and thrown things float", 335 },
+                 { "Rampage rounds", "The one you hit shoots at everybody", 335 },
+                 { "Everybody armed", "Civilians shoot back", 335 } };
 
 static bool WackyHas(int i, int k);  // wacky.h

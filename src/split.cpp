@@ -123,6 +123,7 @@
 #include "minekinds.h"        // mines with a wire, a clock or an eye
 #include "wacky.h"            // wacky upgrades
 #include "wackyhits.h"        // wacky upgrades: rounds, coins, frozen people
+#include "rampage.h"          // wacky upgrades: people who shoot
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission

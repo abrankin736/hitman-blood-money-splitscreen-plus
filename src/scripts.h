@@ -387,7 +387,10 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
 
 static void ValsLine();
 
+static bool RageStops(void* script);  // rampage.h
+
 static int __fastcall hSched(void* t, void* e) {
+    if (RageStops(t)) return 0;
     static bool stage = Ini("bot", 0) == 13;
     if (stage && g_n == 1) WhoseScript(t);
     if (g_n < 2 || !g_guardFix) {

@@ -50,7 +50,7 @@ enum {
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
-    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 41, O_N
+    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 43, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -156,7 +156,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WSHOTS, "wackymagnet", "Magnet rounds", 0, "" },
     { PG_WSHOTS, "wackyricochet", "Ricochet rounds", 0, "" },
     { PG_WSHOTS, "wackyvampire", "Vampire rounds", 0, "" },
-    { PG_WGUNS, "wackyshared", "Shared pain", 0, "" },
+    { PG_WREST, "wackyshared", "Shared pain", 0, "" },
     { PG_WGUNS, "wackyparty", "Party rounds", 0, "" },
     { PG_WGUNS, "wackygolden", "Golden gun", 0, "" },
     { PG_WGUNS, "wackyendless", "Endless magazine", 0, "" },
@@ -185,6 +185,8 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WBODY, "wackyhide", "Hide anything", 0, "" },
     { PG_WTHINGS, "wackyclothes", "Quick change", 0, "" },
     { PG_WREST, "wackygravity", "Low gravity", 0, "" },
+    { PG_WGUNS, "wackyrampage", "Rampage rounds", 0, "" },
+    { PG_WREST, "wackyarmed", "Everybody armed", 0, "" },
 };
 
 // clang-format on

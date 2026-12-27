@@ -264,13 +264,13 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Vampire rounds | every hit gives you 10 health |
 | ***Guns*** | |
 | Lucky bullets | every hit does something else: flying, sleep, health, coins, a bigger head, or you swap places |
-| Shared pain | everybody within 5 metres feels the shot too |
 | Party rounds | whoever is hit goes up in the air in a shower of coins. The shot itself does no harm |
 | Golden gun | one hit is enough, wherever it lands |
 | Endless magazine | the magazine never gets empty |
 | Hair trigger | every gun you hold fires three times as fast |
 | Decoy rounds | where a bullet goes into a wall, people come to look. The shot itself is as loud as ever |
 | Gun roulette | every kill with a gun brings you another small gun |
+| Rampage rounds | whoever you hit gets a gun and shoots at everybody near for 20 seconds, you too |
 | ***Mines*** | |
 | Black hole mine | with a mine in hand, Reload chooses it. It pulls everybody in for 4 seconds, then explodes |
 | Bouncy mine | with a mine in hand, Reload chooses it. It hops about for 6 seconds, then explodes |
@@ -297,10 +297,12 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Bottomless pockets | large weapons can be put away like a pistol |
 | Hide anything | no search and no metal detector finds what is in your pockets |
 | ***Whole game*** | |
-| Low gravity | dead bodies and thrown things float down slowly |
 | Big heads | everybody has one, in every view |
+| Shared pain | everybody within 5 metres feels the shot too |
 | Tiny 47s | all players are half as tall |
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |
+| Low gravity | dead bodies and thrown things float down slowly |
+| Everybody armed | civilians who see you do something bad shoot at you instead of running away |
 
 ## What the team shares
 
