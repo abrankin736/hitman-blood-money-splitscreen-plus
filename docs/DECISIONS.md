@@ -190,7 +190,7 @@ The owner's answers (28 December):
 
 - Number 2: stays as chosen, with the 30 seconds.
 - Number 5: the key passes card checks by people as well: the checkpoint guards in A House of Cards and the waiters who want a VIP pass in Death on the Mississippi. Built and tested.
-- Not gone over yet: 1, 3, 4.
+- Numbers 1, 3 and 4: stay as chosen. The ones of the night of 27 December not commented on before were gone over too: all stay.
 
 ## Ideas, not built
 
