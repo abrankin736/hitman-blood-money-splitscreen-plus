@@ -68,7 +68,10 @@ static bool PauseFind() {
 static bool PauseOurs() { return HudNew() && !g_pp.bad && PauseTop() && PauseFind(); }
 
 // guide: ZSaveLoadDisable::Setup
-static bool PauseOff(int e) { return (e == PE_LOAD || e == PE_SAVE) && (LevelNo() == 13 || strstr(g_scene, "HideOut")); }
+static bool PauseOff(int e) {
+    static int never = Ini("nosave", 0);  // test: started without a profile, where the original hangs in both
+    return (e == PE_LOAD || e == PE_SAVE) && (never || LevelNo() == 13 || strstr(g_scene, "HideOut"));
+}
 
 static int PauseList(int* e) {
     int n = 0;

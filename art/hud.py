@@ -99,12 +99,16 @@ def hands():
     for i, t in enumerate(tips):
         n = tips[(i + 1) % 20]; v = np.array(t) + np.array(n) - 2 * c; star += [t, tuple(c + v / np.hypot(*v) * 12.1)]
     s.lay(s.mask([star]).astype(np.float32), (255, 252, 255))
-    fist = at([(155, 350), (167, 308), (196, 274), (243, 248), (292, 226), (322, 206), (362, 221), (420, 221), (438, 240), (438, 300), (445, 368), (461, 388), (460, 440), (445, 455), (346, 455), (322, 436), (212, 437), (172, 402)])
-    s.lay(s.mask([S.round_(fist, 1.4)] + S.stroke(S.round_(fist, 1.4) + [S.round_(fist, 1.4)[0]], 2.1)).astype(np.float32), (8, 10, 8))
-    s.lay(s.mask([S.round_(fist, 1.4)]).astype(np.float32), (255, 252, 255))
-    ink = S.stroke(S.round_(fist, 1.4) + [S.round_(fist, 1.4)[0]], 1.9)
-    for l, w in (([(231, 346), (238, 428)], 1.2), ([(289, 316), (299, 425)], 1.4), ([(367, 284), (360, 340), (358, 384)], 1.4), ([(446, 378), (358, 385), (318, 424)], 1.5), ([(330, 400), (322, 432)], 2.2)): ink += S.stroke(at(l), w)
-    s.lay(s.mask(ink).astype(np.float32), (8, 10, 8)); s.save('fist')
+    # hand, three lines between the fingers, thumb: one weight for the outline, one for the lines, every line ends on another
+    hand = S.round_(at([(153, 350), (164, 309), (194, 275), (243, 248), (290, 226), (322, 207), (364, 220), (424, 220), (440, 236), (441, 300), (446, 400), (400, 437), (206, 437), (170, 404)]), 1.5)
+    thumb = S.round_(at([(338, 396), (418, 381), (446, 367), (463, 386), (463, 440), (446, 456), (344, 456), (320, 440), (318, 410)]), 1.3)
+    ring = lambda p, w: s.mask([p] + S.stroke(p + [p[0]], w)).astype(np.float32)
+    ink, white = (8, 10, 8), (255, 252, 255)
+    s.lay(np.maximum(ring(hand, 2), ring(thumb, 2)), ink)
+    line = lambda m: s.lay(s.mask(m).astype(np.float32), ink)
+    s.lay(s.mask([hand]).astype(np.float32), white); line(S.stroke(hand + [hand[0]], 2))
+    for l in ([(228, 342), (232, 388), (238, 434)], [(288, 314), (293, 374), (300, 434)], [(368, 284), (361, 332), (359, 384)]): line(S.stroke(at(l), 1.5))
+    s.lay(s.mask([thumb]).astype(np.float32), white); line(S.stroke(thumb + [thumb[0]], 2)); s.save('fist')
     s = S.Sheet(128, 64)
     p = [(758, 250, 6), (758, 160, 30), (772, 104, 14), (800, 90, 14), (880, 101, 60), (960, 104, 60), (1080, 78, 60), (1155, 59, 40), (1226, 58, 22), (1229, 96, 22), (1188, 118, 30), (1138, 138, 8), (1215, 158, 50), (1325, 184, 40),
          (1374, 204, 24), (1368, 242, 20), (1300, 234, 50), (1172, 204, 3), (1172, 212, 3), (1282, 240, 50), (1386, 266, 22), (1400, 292, 18), (1374, 314, 18), (1290, 296, 50), (1170, 264, 3), (1168, 272, 3), (1300, 302, 50), (1350, 322, 20),
