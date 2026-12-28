@@ -11,6 +11,12 @@ static bool Paused() {
     return p;
 }
 
+// The frame that makes players 2 to 4: 47's last update was not noted before, so it counted as a pause, and all of them were
+// shown over the whole screen with their arms stretched out
+static void NotPaused() {
+    if (Ini("firstview", 1)) g_lastUpd = g_frame;
+}
+
 // First person: 47 draws only legs and arms when his flag +0x104C is on (guide: m_bFirstPersonModeBones; +0x104B
 // m_bVisibleToCameraUpdate). In somebody else's view he is a normal body.
 // His draw record and those of what he carries keep the layer they are drawn in at +0x2D (0x10 = first person, 0 = as usual).

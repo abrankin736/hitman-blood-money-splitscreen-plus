@@ -13,6 +13,14 @@ static bool PadTaken(int d) {
     return false;
 }
 
+// while the screen is open nobody has one; whoever is not asked any more gets his old one back (SwapEnd)
+static bool PadKept(int d) {
+    if (g_naming != ASKPADS) return false;
+    for (int p = 1; p <= MAXP; p++)
+        if (g_askOld[p] == d) return true;
+    return false;
+}
+
 static const char* PadKind(int d) {
     return g_make[d] == 1 ? "PlayStation controller" : g_make[d] == 2 ? "Nintendo controller" : "Xbox type controller";
 }
@@ -73,7 +81,9 @@ static void SwapFrame() {  // once a frame while the screen is open
         }
         any = true;
         if (g_askDown[i] || g_nameEnds) continue;
-        if (r.b & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK)) {
+        // Back ends it. So does Start, but only on a controller that has its player: "press any button" is Start for many, and on
+        // 28 December player 3's Start closed the screen before he and player 4 had one
+        if ((r.b & XINPUT_GAMEPAD_BACK) || ((r.b & XINPUT_GAMEPAD_START) && PadTaken(i))) {
             g_askDown[i] = stop = true;
             continue;
         }
@@ -111,7 +121,7 @@ static void SwapAsk(int W, int H) {
              : p == g_askAt ? sprintf_s(t + k, sizeof t - k, "%s: press any button%s\n", Who(p),
                                         p == 1 ? " (Enter: keyboard and mouse)" : "")
                             : sprintf_s(t + k, sizeof t - k, "%s\n", Who(p));
-    sprintf_s(t + k, sizeof t - k, " \nStart or Esc: done");
+    sprintf_s(t + k, sizeof t - k, " \nBack or Esc: done");
     RECT r = { W / 6, H * 3 / 10, W * 5 / 6, H };
     OvBox(0, 0, (float)W, (float)H, 0x90000000);
     OvNotice(r, OvScale(H) * 1.3f, t, C_WHITE);
@@ -189,7 +199,7 @@ static bool PadsAsk() {
 static void PadsText(int W, int H) {
     if (!PadsAsk() || !g_two) return;
     bool spare = false;
-    for (int i = 0; i < DEVS; i++) spare |= RawOf(i).ok && !PadTaken(i);
+    for (int i = 0; i < DEVS; i++) spare |= RawOf(i).ok && g_twin[i] < 0 && !PadTaken(i);
     for (int p = 1; p <= g_n; p++) {
         int m = PadMissing(p);
         if (!m) continue;

@@ -124,6 +124,8 @@ static bool SdlHas(WORD vid, WORD pid) {
 static void SdlTest();
 static u8* Gui();
 
+static bool PadKept(int d);  // swap.h
+
 static void SdlRead(DWORD t) {
     // SDL_GamepadButton: by place on the pad, so a Nintendo B is the A here
     static const u32 B[15] = { XINPUT_GAMEPAD_A,
@@ -166,6 +168,7 @@ static void SdlRead(DWORD t) {
                 if (s.pad) continue;
                 bool owned = false;
                 for (int d : g_dev) owned |= d == 12 + j;
+                owned |= PadKept(12 + j);
                 if ((vid || pid) && s.vid == vid && s.pid == pid && !strcmp(s.mark, mark)) same = j;
                 if (!owned) to = j;
             }
@@ -322,6 +325,22 @@ static void SdlTest() {
                                     : in_(3 + p * .5f);
             SDL.SetJoystickVirtualButton(v[p].j, 0, a);
             SDL.SetJoystickVirtualAxis(v[p].j, 1, on == 7 && t > 3 + p * 3 && t < 5 + p * 3 ? -32767 : 0);
+        }
+        return;
+    }
+    // sdltest=8: four pads that nobody has. The fourth opens the screen for giving them out (View and Menu), then each presses
+    // Start, one after the other: as the players did on 28 December
+    if (on == 8) {
+        static DWORD open, from;
+        if (!from) from = GetTickCount();
+        if (!open && g_naming == -3) open = GetTickCount() + 1500;
+        const bool ask = GetTickCount() - from > 1000 && GetTickCount() - from < 2300;
+        const float o = open ? (int)(GetTickCount() - open) / 1000.0f : -1;
+        for (int p = 1; p <= 4; p++) {
+            plug(p, true, 0x1234, "Pretend pad");
+            if (!v[p].j) continue;
+            SDL.SetJoystickVirtualButton(v[p].j, 4, p == 4 && ask);
+            SDL.SetJoystickVirtualButton(v[p].j, 6, (p == 4 && ask) || (o > p * 1.2f && o < p * 1.2f + .2f));
         }
         return;
     }

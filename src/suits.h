@@ -394,7 +394,36 @@ static IDirect3DTexture9* TieDull(IDirect3DTexture9* from, int kind) {
 
 static IDirect3DBaseTexture9* SheetTex(IDirect3DBaseTexture9* tex);
 
+// Players 2 to 4 come about a second after player 1. Their colours were made in the frame they came in: 12 pictures, 140 ms in
+// one go (log of 28 December). So they are made in that second already, one a frame, from the pictures 47 is drawn with; nothing
+// is shown of it. How a suit looks depends on how many play (LookFresh), so it is asked as if all were there.
+static int g_suitSoon;  // the part of 47 being drawn meanwhile
+
+static void SuitSoon(IDirect3DBaseTexture9* tex, int kind) {
+    static u32 done;
+    if (done == g_frame) return;
+    g_looksSoon = true;
+    for (int i = 1; i <= g_want && done != g_frame; i++) {
+        const Look& l = LookOf(i);
+        if (kind >= CUT_DULL && !(l.dull && l.part[LK_TIE])) continue;
+        const int had = g_suitTexN, not_ = g_suitNotN;
+        g_suit = i;
+        SuitTex(tex, kind, l);
+        if (g_suitTexN != had || g_suitNotN != not_) done = g_frame;
+    }
+    g_suit = 0;
+    g_looksSoon = false;
+}
+
 static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* tex) {
+    if (g_suitSoon && tex) {
+        const int k = g_suitSoon;
+        g_suitSoon = 0;  // making a picture may set one itself
+        if (stage == 0) SuitSoon(tex, k);
+        if (stage == 0 && k == CUT_OPEN) SuitSoon(tex, CUT_TIE);  // the tie is a piece of its own with the same picture
+        if (stage == 2 && (k == CUT_OPEN || k == CUT_CLOSED)) SuitSoon(tex, CUT_DULL + k);
+        g_suitSoon = k;
+    }
     if (g_suit && g_suitLog && tex) {
         static struct {
             void* tex;
@@ -505,6 +534,22 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
         if (sm) oSetTex = (SetTex_t)PatchSlot(*(void***)sm + 8, hSetTex);
         if (sm) oSetPC = (SetConst_t)PatchSlot(*(void***)sm + 18, hSetPC);
         if (sm && g_suitLog) oSetVC = (SetConst_t)PatchSlot(*(void***)sm + 14, hSetVC);
+    }
+    static const bool soon = Ini("suitsoon", 1) != 0;
+    if (soon && !g_n && g_spawnAt && g_alive > 0 && g_want > 1 && oSetTex) {
+        void* now = Current().ptr;
+        u8* b47 = now ? *(u8**)((u8*)now + 4) : 0;
+        for (u32 a = 0; a < n;) {
+            auto kindOf = [&](u8* r) { return b47 && *(u8**)(r + 8) == b47 ? CutOf(PartName(r)) : 0; };
+            const int kind = kindOf(list[a]);
+            u32 b = a + 1;
+            while (b < n && kindOf(list[b]) == kind) b++;
+            g_suitSoon = kind;
+            ((SuitParts_t)0x473770)(t, e, list + a, b - a, c, ctx);
+            g_suitSoon = 0;
+            a = b;
+        }
+        return;
     }
     // nobody has a colour: exactly as the game does it
     if (!g_n || !oSetTex || (!g_suitLog && !SuitsOn())) {

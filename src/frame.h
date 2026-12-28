@@ -23,6 +23,7 @@ static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), 
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
 static void GuardLine(), HitchFrame(), WackyStart(), WackyFrame();
 static void WarnLine();
+static void NotPaused();  // bodies.h
 static void PoolLine(const char* when);
 
 static void __fastcall hRenderFrame(void* t, void* e) {
@@ -46,6 +47,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             if (Ini("survey", 0)) Survey();
             if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_);
             for (int i = 2; i <= g_want && TrySpawn(i); i++) {}
+            NotPaused();
             g_botStart = GetTickCount() - Ini("botskip", 0) * 1000;
             Log("%d of %d players in the level", g_n, g_want);
             PoolLine("with all players there");

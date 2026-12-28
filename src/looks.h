@@ -173,6 +173,10 @@ struct Look {
 
 static D3DCOLOR ColourOf(int i);
 
+static bool g_looksSoon;  // players 2 to 4 are not there yet, but their colours are being made (suits.h)
+
+static bool LooksMany() { return g_n > 1 || g_looksSoon; }
+
 static Look LookFresh(int i) {
     static int ties = Ini("ties", 1);
     Look l = {};
@@ -187,7 +191,7 @@ static Look LookFresh(int i) {
         if (c) l.part[LK_JACKET] = l.part[LK_LEGS] = SuitRgb(c) | LOOK_SET;
         if (ties && c)
             l.part[LK_TIE] = SuitRgb(c) | LOOK_SET, l.dull = true;
-        else if (ties && g_n > 1) {
+        else if (ties && LooksMany()) {
             u32 n = ColourOf(i);
             for (int k = 0; k < 24; k += 8) l.part[LK_TIE] |= (u32)((n >> k & 255) * 0.62f) << k;
             l.part[LK_TIE] |= LOOK_SET;
@@ -210,7 +214,7 @@ static const Look& LookOf(int i) {
     static u32 of[MAXP + 1];
     i = max(1, min(MAXP, i));
     u32 now = g_lookNo * 7919u + SuitColour(1) + SuitColour(2) * 40u + SuitColour(3) * 1600u + SuitColour(4) * 64000u;
-    now = now * 31 + OptNum(O_TEAMTHEME) * 8 + (g_n > 1) * 4 + Opt(O_GLOVES) * 2 + Opt(O_SKIN) + 1;
+    now = now * 31 + OptNum(O_TEAMTHEME) * 8 + LooksMany() * 4 + Opt(O_GLOVES) * 2 + Opt(O_SKIN) + 1;
     now = now * 2 + Special(SR_SAME);
     if (of[i] != now) l[i] = LookFresh(i), of[i] = now;
     return l[i];
