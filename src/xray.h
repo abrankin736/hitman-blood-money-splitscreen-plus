@@ -46,8 +46,7 @@ static void Standing(u8* g, bool armed, float (*p)[3], bool* has) {
                                      { -26, 92, 6 } },
                        GUN[2][3] = { { 22, 122, 14 }, { 8, 128, 40 } };
     float m[9], o[3];
-    RootOf(g, m, o);
-    WorldPos(g, o);
+    ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, o);  // slot 0x550 is another function for a 47
     float x = m[0], z = m[2], l = sqrtf(x * x + z * z);
     if (l < 0.01f) x = 1, z = 0, l = 1;
     x /= l, z /= l;

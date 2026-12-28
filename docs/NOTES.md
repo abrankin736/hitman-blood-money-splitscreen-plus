@@ -1459,6 +1459,7 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   (everything bought, nothing written). Tests of what people hear need the sound on: no `DisableAudio=1`.
 - **Test runs, 27 December.** Seen working: explosive, cannon, party, swap, sleepy, ricochet, golden gun and rampage rounds; coin rain,
   swap coin, exploding coin, giant coin; black hole, bouncy, freeze and party mine, rubber duck; second life, rubber vest, ghost suit; x-ray scope.
+  Saving and loading keeps the values of an upgraded weapon from the mission (run sv1).
   Folding stock (run f1): the rifle hangs at the body, without it it falls to the floor.
 - The thrown thing is the owner of the event (+0x24), not +0x34 (until then no coin trick worked). Whether a weapon has a scope is asked in
   slot 0x2B0 of its record (+0x178 other weapons, +0x1B0 or the red dot 47's own). Ordinary ammunition has the record 0x79796C.
