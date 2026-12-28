@@ -335,6 +335,7 @@ static void MapWant(int i, int) {  // before the window's own work: what this re
         memcpy(m.at, at, 8);
         u32 keys = 0;
         for (int k = 0; k < 6; k++) keys |= down(KEY[k]) << k;
+        keys |= g_mouseTest.keys;
         for (int k = 0; k < 2; k++)  // the wheel comes as two buttons (guide: MapPrev, MapNext)
             if (g_bot < 2 && oButton(g_map + (k ? 0x9C : 0x90), 0)) g_wheel += k ? -1 : 1;
         const u32 fresh = m.first ? keys & ~m.keys : 0;

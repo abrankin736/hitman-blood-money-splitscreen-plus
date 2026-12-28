@@ -1665,9 +1665,9 @@ away while something still points at it: the owner of a sound (**fixed**, `hSoun
 | after the gate scene of M00 everybody was fetched, also those far inside; those outside were in the scene and stayed out | **fixed**, `GateLate`: only who is outside, once he is free. The game itself puts "Hitman" behind the gate: now whoever the scene belongs to (`hGate00`), before always player 1 |
 | scenes that come with no data at all counted as everybody's | **fixed**, `FilmWho` |
 
-## The other pages (28 December 2026, written, neither compiled nor run)
+## The other pages (28 December 2026; what was seen in runs: "The big test" below)
 
-The game's own pages stay; only words, places and signs change. Read in the PC program and the guide, nothing of it seen in a run yet.
+The game's own pages stay; only words, places and signs change. Read in the PC program and the guide.
 
 | What | How | To look at in the test |
 |---|---|---|
@@ -1683,7 +1683,7 @@ The game's own pages stay; only words, places and signs change. Read in the PC p
 
 The inventory and the pick-up list stay black: the original's are ("StandardDialog").
 
-## Rank, timer, contracts, messages in the new look (28 December 2026, written, neither compiled nor run)
+## Rank, timer, contracts, messages in the new look (28 December 2026; seen in q1 to q5)
 
 - `OvFade`, `OvStrip`, `OvWord`, `OvMessage` (overlay.h) draw the strip; `FADE_LINE`/`FADE_BACK` are the values of art/hud.py.
   `OvNotice` passes on to `OvMessage` when `HudNew()`.
@@ -1695,7 +1695,7 @@ The inventory and the pick-up list stay black: the original's are ("StandardDial
 - To look at in the test: rank row exactly on the health display's upper line in all layouts; two views on top of each other; long
   target names (two lines) against the compass and the action list; four long names in the points row; message of someone who is down.
 
-## Profile picture, results, pause, loadout (28 December 2026, written, neither compiled nor run)
+## Profile picture, results, pause, loadout (28 December 2026; seen in end1, pause1, pause2, load1 to load3, lm2, lm3)
 
 | What | How | To look at in the test |
 |---|---|---|
@@ -1736,3 +1736,37 @@ original. Test: `scopelog=1`; step `peep 4` keyhole, `peep 5` wardrobe.
 pause page, question and map; event picture with its bar (1024x768 and two players); contracts with the target strip, timer, corner map (2 and
 3 players, views on top of each other). The mouse on the map: the game puts its pointer to rest while a controller is used (+0x7B), so
 `MapPointer` sets g_windows +0x1DE while a map is open.
+
+## The big test (28 December 2026)
+
+Everything drawn new was gone through in the running game, one run after the other, the pictures looked at.
+
+| What | Runs | Seen |
+|---|---|---|
+| own map in all 13 missions | map1 to map7, pM00, pM13 and one each for the others | plans, heights, floors, signs. In Requiem people shoot at once, and a hit closes the map (as in the original) |
+| map with the mouse | mm1 | wheel (what is under the pointer stays), right button sets the mark, dragging, legend, Esc closes it without the pause menu |
+| corner map | q1, q2, q3, w1 (1024x768, top and bottom) | beside scope and weapon box, hidden while the map is open |
+| rank, timer, contracts, event picture with its bar | q2 to q5 | two and three players, side by side and top and bottom, 1024x768 |
+| scopes and binoculars | r1, r2, r4, r5, t4, t29, t30, t31, t266 | whole in half a view and at 3840x1612; keyhole and wardrobe are the game's own (r3, r6) |
+| pause, "Mission failed", saving, loading, questions | pause1, pause2, fail1, save1, mouse1 to mouse5 | keyboard, controller, mouse |
+| option pages with the mouse | mo1 to mo4 | hovering, opening, slider dragged, value clicked, "Cancel" |
+| loadout with the mouse | lm1 to lm3 | arrow, list opened, "Buy" asks once more, "Back" |
+| results, performance, money, newspaper, list of missions with the mouse | end1, rm1, rm2 | "Continue", "Back" clicked; the newspaper goes on by a click on its line |
+| main menu, credits, exit, difficulty | menu1 to menu3 | signs beside "Back" |
+| start without videos | bt0 (off), bt1 (on) | logo and intro left out |
+| option off | w3 | the game's own map and menus |
+
+**Found by it:** the main menu that opens after our own saving is called "hitmanbloodmoney", everywhere else "HitmanBloodMoney". `InMainMenu`
+compared with capitals, so after each level end what belongs to our main menu was off (no sign beside "Back", the options page stood where it
+does during a mission). `SceneIs` (`src/views.h`) compares without; all places that ask for the level's name go through it now.
+
+**Not a fault:** the text window at the start of Death of a Showman stayed open in two runs because nobody pressed anything (the setting
+`early=1` or a play step does it). B closes it (tr1).
+
+`tools/dry.sh` tried the scope shapes with an old sample file after `src/scopes.inc` had been written anew. `tools/scopes.py <file>.bin <ZIPs>`
+writes both together now.
+
+Test steps new: `wheel`, `mapkey` (`src/test/play.h`); keys `@03800196` and `#` move and click the mouse in menus (`src/test/bots.h`).
+
+**Not shown by a run:** a real mouse, reassigned buttons in the corner, player 1 changing between keyboard and controller in the middle of it,
+a list too long for the corner, finishing "Assign controllers" from the pause page, red crosshair on bright ground.

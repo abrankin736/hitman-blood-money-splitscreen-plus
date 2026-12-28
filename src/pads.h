@@ -392,7 +392,7 @@ static void ReadPad(Pad& p, int player) {
         }
         if (g_bot == 3 && g_n >= player)
             Mash(p, player, t, b);
-        else if ((g_bot == 3 || (g_n < g_want && strstr(g_scene, "\\M00"))) && player == 1) {
+        else if ((g_bot == 3 || (g_n < g_want && SceneIs("\\M00"))) && player == 1) {
             int k = (int)(t * 2);
             b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0;
         }

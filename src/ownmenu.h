@@ -136,7 +136,7 @@ struct OwnPlace {
 
 static OwnPlace OwnWhere(int W, int H) {
     OwnPlace p;
-    p.left = strstr(g_scene, "HitmanBloodMoney") == 0;
+    p.left = !SceneIs("HitmanBloodMoney");
     p.s = UiScale();
     p.mx = W / 2.0f, p.my = H / 2.0f;
     // measured on the game's own pages at 1280x720, where one of its dots is one of the screen's

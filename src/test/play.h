@@ -33,6 +33,7 @@
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
 //  arms           what every player's own weapons can do
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
+//  wheel 2        the mouse's wheel, two notches up; mapkey 16: right button on our map (4 L, 32 Esc), mapkey 0: let go
 //  peep 4         he looks as through a keyhole, peep 5: as out of a wardrobe
 //  picks 1        he counts as picking a lock (the game's own mark), picks 0: no longer
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
@@ -944,6 +945,14 @@ static void Play() {
         }
         if (!strcmp(v, "click")) {  // the left button goes down; "click 0": and up again
             g_mouseTest.down = num(1, 1) != 0;
+            continue;
+        }
+        if (!strcmp(v, "wheel")) {  // wheel 2: two notches up, wheel -2: down
+            g_wheel += (int)num(1, 1);
+            continue;
+        }
+        if (!strcmp(v, "mapkey")) {  // mapkey 16: the right button goes down on our map (bots.h: g_mouseTest), mapkey 0: up again
+            g_mouseTest.keys = (u32)num(1, 0);
             continue;
         }
         if (!strcmp(v, "peep")) {  // peep 4: his camera as at a keyhole, 5: as in a wardrobe (ZHM3Camera::PushCameraMode)

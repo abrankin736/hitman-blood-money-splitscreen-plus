@@ -1,11 +1,13 @@
-"""usage: python -I scopes.py <ZIPs of levels>: writes src/scopes.inc, by which src/scopes.h knows the shapes of the game's scopes again,
+"""usage: python -I scopes.py [<file>.bin] <ZIPs of levels>: writes src/scopes.inc, by which src/scopes.h knows the shapes of the game's scopes again,
 and src/scopefit.inc: how large the opening of each is, how far its black reaches and where both lie (MaskFit in src/camera.h).
 A shape is known by the number of its corners and triangles and the distances between three of its corners, because the game turns and
-moves most of them when it loads a level. Where the three were in the file says how to undo that. The shape itself is not written."""
+moves most of them when it loads a level. Where the three were in the file says how to undo that. The shape itself is not written,
+only into <file>.bin if one is named: what tools/dry.sh tries them with (out/dry/scopes.bin, never into the repository)."""
 import math, os, struct, sys, zipfile, zlib
 
 ints = lambda d, o, n: struct.unpack_from(f'<{n}I', d, o)
 rows = {}
+raw = {}  # by sum: the corners and triangles themselves, for the .bin
 open_, black = {}, {}  # by scope: half as wide, half as high, how far along the way one looks
 
 
@@ -35,6 +37,8 @@ def shapes(model):  # corners, triangles, sum, marks
         s = 2166136261
         for i in range(nv):
             for b in v[i * 40:i * 40 + 12]: s = (s ^ b) * 16777619 & 0xFFFFFFFF
+        t = chunk(ii); nt = struct.unpack_from('<2H', t)[1] // 3
+        raw.setdefault(s, v[:nv * 40] + struct.pack(f'<{nt * 3}I', *struct.unpack_from(f'<{nt * 3}H', t, 4)))
         yield nv, struct.unpack_from('<2H', chunk(ii))[1] // 3, s, mark([struct.unpack_from('<3f', v, i * 40) for i in range(nv)])
 
 
@@ -87,6 +91,7 @@ def level(path):
         except (struct.error): pass
 
 
+shapes_to = sys.argv.pop(1) if len(sys.argv) > 1 and sys.argv[1].endswith('.bin') else None
 for path in sys.argv[1:]:
     before = len(rows); level(path); print(os.path.basename(path), len(rows) - before, 'new')
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'scopes.inc')
@@ -97,3 +102,4 @@ open(out, 'w', newline='\n').write('// written by tools/scopes.py\n' + ''.join(l
 print(len(rows), 'shapes')
 row = lambda g: f'{{ "{g}", {num(open_[g], 1)}, {num(black.get(g, (0, 0, 0)), 1)} }},\n'
 open(os.path.join(os.path.dirname(out), 'scopefit.inc'), 'w', newline='\n').write('// written by tools/scopes.py\n' + ''.join(map(row, open_)))
+if shapes_to: open(shapes_to, 'wb').write(b''.join(struct.pack('<I', k) + raw[q] for k, q in enumerate(rows)))

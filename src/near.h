@@ -41,7 +41,7 @@ static void GateLate() {  // whoever still stands outside comes along once he is
     static const int PLACE[6][2] = { { -80, 0 }, { -80, 80 }, { -80, -80 }, { 0, 80 }, { 0, -80 }, { 0, 0 } };
     for (int i = 1; i <= g_n; i++) {
         if (!g_gateLate[i]) continue;
-        if (!strstr(g_scene, "\\M00") || Gone(i)) {
+        if (!SceneIs("\\M00") || Gone(i)) {
             g_gateLate[i] = 0;
             continue;
         }

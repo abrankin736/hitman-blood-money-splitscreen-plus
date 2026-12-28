@@ -11,7 +11,9 @@ static char g_backWord[32] = "Back";
 // videos": gone at once, like the films before it (movie.h)
 static void MainStart(std::string& s) {
     if (!OptNum(O_STARTUP)) return;
-    const size_t page = s.find("<Window Name=\"LegalScreenMenu\""), end = page == s.npos ? page : s.find("</Window>", page);
+    const size_t page = s.find("<Window Name=\"LegalScreenMenu\"");
+    if (page == s.npos) return;  // another file of the menu
+    const size_t end = s.find("</Window>", page);
     static const char TIMER[] = "Type=\"OpenWindowTimer\" Window=\"ProfileMenu\"";
     const size_t at = end == s.npos ? end : s.find(TIMER, page);
     const bool found = at != s.npos && at < end;

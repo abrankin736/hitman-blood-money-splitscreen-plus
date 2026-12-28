@@ -11,11 +11,6 @@ static u8* g_mouseOf;  // the window system this holds for: each level has its o
 static DWORD g_mouseMoved;  // when somebody moved it last
 static u32 g_mouseSteps;  // how often it has moved
 
-static struct {  // test steps "mouse" and "click": the way a real one takes (guide: ZWinInput::Update, ZWINDOWS::UpdateMouse)
-    bool on, down;
-    float to[2];
-} g_mouseTest;
-
 static bool MouseHere() { return g_windows && (g_mouseTest.on || KeysHere()); }
 
 // where something of the game's plane is seen on the screen, or the other way round

@@ -95,7 +95,7 @@ static bool g_trigIn;
 // and the worker stood still beside their bomb (guide: ZHM3LevelControlM03::BombAddedToHitman, two at most; PC 0x6B8EC0, what is
 // followed +0x30). A bomb that lies in such a box is the one it follows.
 static void WinchBomb(u8* t) {
-    if (g_n < 2 || !strstr(g_scene, "\\M03_") || !strstr(ZoneName(t), "BoxHitmanBomb")) return;
+    if (g_n < 2 || !SceneIs("\\M03_") || !strstr(ZoneName(t), "BoxHitmanBomb")) return;
     static int look = Ini("winchlog", 0);
     static DWORD said;
     bool tell = look && GetTickCount() - said > 1500;
@@ -183,7 +183,7 @@ static void __fastcall hInside(u8* t, void* e) {
     // M04 counts how many of the two boxes of the medical wing are occupied (guide: m_iHitmanInMedWing, PC +0x724; observed:
     // coming into either adds one, leaving takes one off). One mark for the team is right for that: 0 when nobody living is in
     // either
-    if (was != (t[0x4A] != 0) && strstr(g_scene, "\\M04_") && strstr(ZoneName(t), "MedicalWing"))
+    if (was != (t[0x4A] != 0) && SceneIs("\\M04_") && strstr(ZoneName(t), "MedicalWing"))
         Log("medical wing: the mission counts %d", *(int*)(*(u8**)(GameData() + 0xA48) + 0x724));
     if (z->dress)
         for (int i = 1; i <= g_n; i++) P[i].geom[0x102D] = ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom);
@@ -216,7 +216,7 @@ static void ZoneTold(void* script) {
 static LONG g_fireOf;
 
 static u32* FireMarks(void* script) {
-    if (!strstr(g_scene, "\\M11_")) return 0;
+    if (!SceneIs("\\M11_")) return 0;
     u32* v;
     const char* n = ScriptName(script, &v);
     size_t l = n ? strlen(n) : 0;

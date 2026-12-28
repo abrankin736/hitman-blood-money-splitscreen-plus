@@ -53,7 +53,7 @@ template<int K> static bool __fastcall hMove(u8* t, void* e) {
 
 static void SmithTalk(u8* t) {  // from the conversation's turn
     static int on = Ini("skipsmith", 1);
-    if (!on || !(t[0x54] & 1) || (t[0x55] & 4) || (t[0x54] & 0x20) || !strstr(g_scene, "\\M04_")) return;
+    if (!on || !(t[0x54] & 1) || (t[0x55] & 4) || (t[0x54] & 0x20) || !SceneIs("\\M04_")) return;
     int i = g_n > 1 ? g_talker : 1;
     if (i < 1 || i > g_n || !EndPress(i, t)) return;
     Log("Agent Smith: player %d skips the talk", i);
@@ -70,7 +70,7 @@ static void SmithFrame() {
     g_photoAt = 0;
     u8* lc = *(u8**)(GameData() + 0xA48);
     int i = g_photoFor;
-    if (!lc || i > g_n || Gone(i) || !strstr(g_scene, "\\M04_")) return;
+    if (!lc || i > g_n || Gone(i) || !SceneIs("\\M04_")) return;
     u32 ref = *(u32*)(lc + 0x6F0);
     u8* item = ref ? (u8*)GeomOf(ref) : 0;
     if (!item) return;

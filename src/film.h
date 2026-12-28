@@ -137,7 +137,7 @@ static int FilmWho(void* data) {
         g_filmTest = 0;
         return w;
     }
-    if (g_n < 2 || !Opt(O_OWNFILM) || strstr(g_scene, "\\M13")) return 0;
+    if (g_n < 2 || !Opt(O_OWNFILM) || SceneIs("\\M13")) return 0;
     // The end of a conversation starts it and names nobody (the gate of M00: Dialog__Setnotifytarget with an empty name): it
     // belongs to the one who talked.
     // Some scenes come with no name at all or one that is not there any more; then it counts only right after a conversation.
@@ -151,7 +151,7 @@ static int FilmWho(void* data) {
     }
     // the helicopter: the way out names the mission itself
     u8* a = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)data);
-    if (a && strstr(g_scene, "\\M02_"))
+    if (a && SceneIs("\\M02_"))
         if (u8* lc = *(u8**)(GameData() + 0xA48))
             if (a == *(u8**)(lc + 0x24)) return 0;
     int now = IndexOf(Current().ptr), best = max(1, now);
@@ -179,7 +179,7 @@ static int FilmWho(void* data) {
 static int FilmActor() {
     static int on = Ini("allscene", 1);
     if (!on) return 0;
-    int c = strstr(g_scene, "\\M13") ? 1 : IndexOf(Current().ptr);
+    int c = SceneIs("\\M13") ? 1 : IndexOf(Current().ptr);
     if (c && Fit(c)) return c;
     for (int i = 1; i <= g_n; i++)
         if (Fit(i)) return i;

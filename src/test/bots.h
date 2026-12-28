@@ -145,7 +145,8 @@ static void Mash(Pad& p, int player, float t, u32& b) {
 // bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back,
 // a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change, ! = press A
 // every three seconds until the level changes, P = pack a weapon (pack=). Q = player leaver= takes the way out of the level
-// (play.h: leave). After the last one play= goes on, if there is one. b, c or d before a button: player 2, 3 or 4 presses it
+// (play.h: leave). After the last one play= goes on, if there is one. b, c or d before a button: player 2, 3 or 4 presses it.
+// With mousetest=1: @03800196 moves the mouse to 380, 196, # clicks
 static volatile LONG g_changes;
 
 static LONG LevelNo() { return g_changes; }
@@ -154,6 +155,12 @@ static bool g_keysDone, g_leaveKey;
 static void Packed();
 
 static int g_keyOf = 1;
+
+static struct {  // test steps "mouse" and "click": the way a real one takes (guide: ZWinInput::Update, ZWINDOWS::UpdateMouse)
+    bool on, down;
+    float to[2];
+    u32 keys;  // of our map (ownmap.h): 1 up, 2 down, 4 L, 8 space, 16 right button, 32 Esc
+} g_mouseTest;
 
 static u32 KeyList() {
     static char k[200];
@@ -168,6 +175,8 @@ static u32 KeyList() {
         at = 0;
         next = t + 2000;
     }
+    static DWORD click;
+    if (click && t - click > 120) click = 0, g_mouseTest.down = false;
     if ((int)(down - t) > 0) return b;
     if ((int)(next - t) > 0) return 0;
     if (!k[at]) {
@@ -175,6 +184,18 @@ static u32 KeyList() {
         return 0;
     }
     char c = k[at];
+    if (c == '@' && strlen(k + at) > 8) {
+        int xy = 0;
+        sscanf_s(k + at + 1, "%8d", &xy);
+        g_mouseTest.on = true, g_mouseTest.to[0] = (float)(xy / 10000), g_mouseTest.to[1] = (float)(xy % 10000);
+        at += 9, next = t + 900;
+        return 0;
+    }
+    if (c == '#') {
+        g_mouseTest.down = true, click = t;
+        at++, next = t + 900;
+        return 0;
+    }
     if (c == 'P') {
         Packed();
         at++;

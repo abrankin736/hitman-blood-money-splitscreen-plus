@@ -58,11 +58,7 @@ static void LevelIn(void* t, bool person, int who, bool msg) {  // before a scri
     if (g_lv.of != g_changes) {
         memset(&g_lv, 0, sizeof g_lv);
         g_lv.of = g_changes;
-        g_lv.want = !LevelsOn()                 ? 0
-                    : strstr(g_scene, "\\M05_") ? 5
-                    : strstr(g_scene, "\\M09_") ? 9
-                    : strstr(g_scene, "\\M10_") ? 10
-                                                : 0;
+        g_lv.want = !LevelsOn() ? 0 : SceneIs("\\M05_") ? 5 : SceneIs("\\M09_") ? 9 : SceneIs("\\M10_") ? 10 : 0;
     }
     if (!g_lv.want) return;
     if (!g_lv.ev) {

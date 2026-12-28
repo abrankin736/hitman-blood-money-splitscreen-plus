@@ -22,7 +22,7 @@ static float ResultsScale() {  // all pages after a mission: nine tenths of the 
     return min(w / 640.0f, h / 480.0f * 0.9f);
 }
 
-static bool ResultsLarge() { return g_resultsPage && SizeOf(false) && strstr(g_scene, "postmission"); }
+static bool ResultsLarge() { return g_resultsPage && SizeOf(false) && SceneIs("postmission"); }
 
 static bool ResultsOn() { return g_resultsPage; }
 

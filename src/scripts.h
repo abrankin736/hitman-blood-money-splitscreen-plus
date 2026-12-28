@@ -62,7 +62,7 @@ static int WhoseScript(void* ev) {
                     g->var = var;
                     g->varAt = GetTickCount();
                     // the agent notes once whom he follows (guide: M04_M04_Agentsmith, variables->hitman)
-                    if (g_smith != g_changes && strstr(g_scene, "\\M04_") && strstr(GeomName(o), "AgentSmith"))
+                    if (g_smith != g_changes && SceneIs("\\M04_") && strstr(GeomName(o), "AgentSmith"))
                         g_smith = g_changes, g_smithIs = o;
                     if (o == g_smithIs && g_smith == g_changes && ByRef(var[0x2AC / 4])) var[0x2AC / 4] = P[g->who].ref;
                     if (var[0x13] != g->fights) {
@@ -92,7 +92,7 @@ static Sched_t oSched;
 // guide: ZMSG_M04_HitmanPickedUpKeyCard, a fixed number
 static u32 ClothesMsg();
 
-static u32 CardMsg() { return strstr(g_scene, "\\M04_") ? 0x8A1 : ~0u; }
+static u32 CardMsg() { return SceneIs("\\M04_") ? 0x8A1 : ~0u; }
 
 // level.h, zones.h
 static Command_t oScriptMsg;
@@ -255,7 +255,7 @@ static void CheckPut(int i) {
 
 static bool CheckOwn(void* script) {  // is it the checkpoint?
     static int on = Ini("gatemarks", 1);
-    if (!on || !strstr(g_scene, "\\M12_")) return false;
+    if (!on || !SceneIs("\\M12_")) return false;
     u32* v;
     if (!Ends(ScriptName(script, &v), "Securitycheckpoint")) return false;
     if (g_check.var != v || g_check.of != g_changes) {
@@ -268,7 +268,7 @@ static bool CheckOwn(void* script) {  // is it the checkpoint?
 // The detector may give its alarm a frame before the checkpoint hears that the player is inside; the guard would then let him go.
 static bool CheckLate(int i) {
     static int on = Ini("gatemarks", 1);
-    if (!on || !strstr(g_scene, "\\M12_")) return false;
+    if (!on || !SceneIs("\\M12_")) return false;
     return g_check.of != g_changes || !g_check.var || !(g_check.is[i] & 1);
 }
 

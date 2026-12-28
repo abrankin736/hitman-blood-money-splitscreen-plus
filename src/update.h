@@ -79,7 +79,7 @@ static void UpdateStart() {
     if (HANDLE h = CreateThread(0, 0, UpdateThread, 0, 0, 0)) CloseHandle(h);
 }
 
-static bool UpdateShown() { return g_newerIs && g_n == 0 && !g_naming && strstr(g_scene, "HitmanBloodMoney"); }  // main menu
+static bool UpdateShown() { return g_newerIs && g_n == 0 && !g_naming && SceneIs("HitmanBloodMoney"); }  // main menu
 
 static void UpdateText(int W, int H) {
     if (!UpdateShown()) return;

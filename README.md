@@ -60,7 +60,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 
 | The page "Split screen" | The look of a player |
 |---|---|
-| ![Options page](docs/pictures/options.jpg) | ![Page with themes, parts and 36 colours](docs/pictures/suit-colours.jpg) |
+| ![Options page](docs/pictures/options.jpg) | ![Page with the theme, one colour for everything and each part by itself](docs/pictures/suit-colours.jpg) |
 
 ### Split screen
 
@@ -111,6 +111,10 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Three players: the live map fills the empty quarter | The inventory opens in your own view, the others play on |
 |---|---|
 | ![Three players and a map with all of them on it](docs/pictures/three-players-live-map.jpg) | ![Four players with their inventories open, each with the buttons of his own controller](docs/pictures/inventory.jpg) |
+
+Everybody has a map of his own, with all players on it, the floors and a legend:
+
+![Four players: two have their maps open, one of them with the legend](docs/pictures/map.jpg)
 
 The pause menu is for everybody and led by whoever paused:
 
@@ -198,7 +202,7 @@ The pause menu is for everybody and led by whoever paused:
 
 ![The briefing over the whole screen, with the target in the middle and his details beside him](docs/pictures/briefing.jpg)
 
-![The page for upgrades with the new background, signs and lettering](docs/pictures/upgrades.jpg)
+![Two players at the loadout page, one of them with the upgrades of a rifle](docs/pictures/upgrades.jpg)
 
 **Gameplay**
 
@@ -390,7 +394,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   ![Three players: the first looks through a scope on a pistol, the live map beside them](docs/pictures/scope-on-pistol.jpg)
 
   They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. The three small squares show the steps: yellow is fitted, white is bought. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
-  ![Steps of the new upgrades](docs/pictures/upgrades.jpg)
+  ![The upgrades of a weapon, with what the chosen one does](docs/pictures/upgrades.jpg)
 
 - The page also works for one player, who gets a single column.
 - Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home. There are thirteen new pieces, also without drawbacks:

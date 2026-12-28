@@ -279,7 +279,7 @@ static u8* MenuPiece(u8* com, const char** what) {
     static int of = -1, tries;
     static DWORD next;
     if (of != g_changes) of = g_changes, tries = 0, theme = 0, next = 0;
-    if (!theme && tries < 10 && GetTickCount() >= next && strstr(g_scene, "ostmission")) {
+    if (!theme && tries < 10 && GetTickCount() >= next && SceneIs("ostmission")) {
         tries++, next = GetTickCount() + 500;
         u8* mgr = *(u8**)0x8B90C0;
         u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);

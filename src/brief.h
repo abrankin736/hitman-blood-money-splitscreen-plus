@@ -519,7 +519,7 @@ static const u32 LOGO_SUM[2] = { 0x5C412ABD, 0x4337A3BD };  // the original, 512
 static IDirect3DTexture9* g_logoTex;
 static bool g_logoBad;
 
-static bool InMainMenu() { return !g_mission && strstr(g_scene, "HitmanBloodMoney") != 0; }
+static bool InMainMenu() { return !g_mission && SceneIs("HitmanBloodMoney"); }
 
 static bool LogoWanted() { return InMainMenu() && HudNew(); }
 
@@ -659,12 +659,7 @@ static struct {
     LONG level, now, wide;  // frame: a likely piece was drawn; ours was drawn
 } g_face = {};
 
-static bool FacePage() {
-    char s[80];
-    strcpy_s(s, g_scene);
-    _strlwr_s(s);
-    return !g_mission && HudNew() && (InMainMenu() || strstr(s, "saveandcontinue"));
-}
+static bool FacePage() { return !g_mission && HudNew() && (InMainMenu() || SceneIs("saveandcontinue")); }
 
 static void FaceFrame() {  // once a frame (BriefFrame)
     auto& f = g_face;

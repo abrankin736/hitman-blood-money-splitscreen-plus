@@ -7,7 +7,7 @@ static bool CardsOn() {
     static LONG of;
     static bool here;
     if (!on || g_n < 2) return false;
-    if (of != g_changes || !of) of = g_changes, here = on == 2 || strstr(g_scene, "\\M10_") != 0;
+    if (of != g_changes || !of) of = g_changes, here = on == 2 || SceneIs("\\M10_");
     return here;
 }
 

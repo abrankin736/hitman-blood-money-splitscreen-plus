@@ -152,6 +152,14 @@ static float LoadoutScale();
 
 static char g_scene[80];  // the level, as the game names it: "M04\\M04_main"
 
+// The same level comes with and without capitals ("HitmanBloodMoney", after our own saving "hitmanbloodmoney")
+static bool SceneIs(const char* part) {
+    const size_t n = strlen(part);
+    for (const char* s = g_scene; *s; s++)
+        if (!_strnicmp(s, part, n)) return true;
+    return false;
+}
+
 static float UiScale() {
     // the newspaper: its line at the lower left edge would slide out of the picture (run res10)
     if (size_t n = strlen(g_scene))
