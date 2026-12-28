@@ -23,6 +23,9 @@ static struct {
     void*(__cdecl* OpenGamepad)(u32);
     void(__cdecl* CloseGamepad)(void*);
     const char*(__cdecl* GetGamepadName)(void*);
+    const char*(__cdecl* GetGamepadPath)(void*);
+    const char*(__cdecl* GetGamepadSerial)(void*);
+    const char*(__cdecl* GetJoystickNameForID)(u32);
     unsigned short(__cdecl* GetGamepadVendor)(void*);
     unsigned short(__cdecl* GetGamepadProduct)(void*);
     bool(__cdecl* GamepadConnected)(void*);
@@ -40,6 +43,7 @@ static struct {
     void* pad;
     u32 id;
     WORD vid, pid;
+    char mark[200];  // which one of its make it is: serial number and where it is plugged in
 } g_sdl[8];
 
 static bool(__cdecl* SdlRumble)(void*, unsigned short, unsigned short, u32);
@@ -82,6 +86,9 @@ static bool SdlStart() {
     GET(SetJoystickVirtualButton);
 #undef GET
     *(void**)&SdlRumble = (void*)GetProcAddress(m, "SDL_RumbleGamepad");
+    *(void**)&SDL.GetGamepadPath = (void*)GetProcAddress(m, "SDL_GetGamepadPath");
+    *(void**)&SDL.GetGamepadSerial = (void*)GetProcAddress(m, "SDL_GetGamepadSerial");
+    *(void**)&SDL.GetJoystickNameForID = (void*)GetProcAddress(m, "SDL_GetJoystickNameForID");
     if (!all) {
         Log("controllers: this SDL3.dll is another version, Windows' own ways are used");
         return false;
@@ -98,6 +105,14 @@ static bool SdlStart() {
     SDL.on = true;
     Log("controllers: SDL ready");
     return true;
+}
+
+// Two controllers of the same make that go to sleep and come back in the other order would change hands without this.
+static void SdlMark(void* pad, u32 id, char* to, size_t size) {
+    // both: a DualSense on a cable says "1.0" as its number, every one of them
+    const char *s = SDL.GetGamepadSerial ? SDL.GetGamepadSerial(pad) : 0, *at = SDL.GetGamepadPath ? SDL.GetGamepadPath(pad) : 0;
+    if (!at || !*at) at = SDL.GetJoystickNameForID ? SDL.GetJoystickNameForID(id) : 0;
+    _snprintf_s(to, size, _TRUNCATE, "%s|%s", s ? s : "", at ? at : "");
 }
 
 static bool SdlHas(WORD vid, WORD pid) {
@@ -139,25 +154,34 @@ static void SdlRead(DWORD t) {
             if (known) continue;
             void* pad = SDL.OpenGamepad(ids[k]);
             if (!pad) continue;
-            // one that comes back gets the number it had, and so its player
-            WORD vid = SDL.GetGamepadVendor(pad), pid = SDL.GetGamepadProduct(pad);
-            int to = -1;
-            for (int j = 7; j >= 0; j--)
-                if (!g_sdl[j].pad && !g_sdl[j].vid && !g_sdl[j].pid) to = j;
-            if (to < 0)
-                for (int j = 0; j < 8; j++)
-                    if (!g_sdl[j].pad) to = j;
-            for (int j = 7; j >= 0; j--)
-                if (!g_sdl[j].pad && g_sdl[j].vid == vid && g_sdl[j].pid == pid && (vid || pid)) to = j;
+            // the same one that comes back gets the number it had, and so its player. Any other one, also of the same make, gets
+            // a
+            // number nobody has, and whoever wants it presses a button
+            const WORD vid = SDL.GetGamepadVendor(pad), pid = SDL.GetGamepadProduct(pad);
+            char mark[200];
+            SdlMark(pad, ids[k], mark, sizeof mark);
+            int to = -1, same = -1;
+            for (int j = 7; j >= 0; j--) {
+                auto& s = g_sdl[j];
+                if (s.pad) continue;
+                bool owned = false;
+                for (int d : g_dev) owned |= d == 12 + j;
+                if ((vid || pid) && s.vid == vid && s.pid == pid && !strcmp(s.mark, mark)) same = j;
+                if (!owned) to = j;
+            }
+            if (same >= 0) to = same;
             if (to < 0) {
                 SDL.CloseGamepad(pad);
                 continue;
             }
-            g_sdl[to] = { pad, ids[k], vid, pid };
+            auto& now = g_sdl[to];
+            now.pad = pad, now.id = ids[k], now.vid = vid, now.pid = pid;
+            strcpy_s(now.mark, mark);
             g_twin[12 + to] = -1;
             g_make[12 + to] = vid == 0x054C ? 1 : vid == 0x057E ? 2 : 0;
             const char* name = SDL.GetGamepadName(pad);
-            Log("controller %d: %s (%04x:%04x)", 12 + to, name ? name : "?", vid, pid);
+            Log("controller %d: %s (%04x:%04x)%s%s", 12 + to, name ? name : "?", vid, pid, same >= 0 ? ", back again" : "",
+                Ini("sdltest", 0) ? mark : "");
         }
         if (ids) SDL.free(ids);
     }
@@ -234,6 +258,9 @@ static void SdlAlone() {
     }
 }
 
+// sdltest=6: four of the same make. 2 and 3 fall asleep at 9 and come back in the other order (12, 14). 4 is gone for good at 15.
+// At 16 a copy of pad 2 appears (as Steam makes them), 20 ms late with every press (17, 19); at 21 it is pressed by itself: only
+// then it is a controller for player 4. sdltest=7, one player: two pads, now one, now the other (3, 6, 9)
 static void SdlTest() {
     static int on = Ini("sdltest", 0);
     if (on == 5) SdlAlone();
@@ -275,6 +302,29 @@ static void SdlTest() {
     // is taken away for good, at 41 a new pad 3 comes and presses at 44. sdltest=2: all four press in the same moment, then one
     // after the other. sdltest=3: pad 2 is pad 1 once more, 20 ms late. sdltest=4: as 1 to 4 one after the other, but Xbox pads
     // by their numbers, which stand on Steam's list.
+    if (on == 6 || on == 7) {
+        static const char* const NAME[] = { "Copy", "Same make, one", "Same make, two", "Same make, three", "Same make, four" };
+        static DWORD from;
+        if (!from) from = GetTickCount();
+        t = (GetTickCount() - from) / 1000.0f;
+        auto in_ = [&](float a) { return t > a && t < a + .4f; };
+        for (int p = 0; p <= (on == 7 ? 2 : 4); p++) {
+            const bool here = on == 7  ? p > 0
+                              : p == 0 ? t > 16
+                              : p == 2 ? t < 9 || t > 14
+                              : p == 3 ? t < 9 || t > 12
+                                       : p == 1 || t < 15;
+            plug(p, here, 0x045E, NAME[p]);
+            if (!v[p].j) continue;
+            const bool a = on == 7  ? p == 1 ? in_(3) || in_(9) : in_(6)
+                            : p == 0 ? in_(17.02f) || in_(19.02f) || in_(21)
+                           : p == 2 ? in_(4) || in_(17) || in_(19)
+                                    : in_(3 + p * .5f);
+            SDL.SetJoystickVirtualButton(v[p].j, 0, a);
+            SDL.SetJoystickVirtualAxis(v[p].j, 1, on == 7 && t > 3 + p * 3 && t < 5 + p * 3 ? -32767 : 0);
+        }
+        return;
+    }
     if (on > 1) {
         for (int p = 1; p <= (on == 3 ? 2 : 4); p++) {
             plug(p, true, on == 4 ? 0x045E : 0x1234, "Pretend pad");

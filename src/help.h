@@ -58,7 +58,7 @@ static const struct {
       "With a mine in hand, Reload chooses it. Whoever comes near and everybody around stands still for 10 seconds" },
     { "wackypartymine", "With a mine in hand, Reload chooses it. Everybody around goes up in the air. It does not explode" },
     { "wackychain", "When one of your mines goes off, all your others follow" },
-    { "wackyswapcoin", "Throw a coin and you go where it lands" },
+    { "wackyswapcoin", "Throw a coin and you are where it lands, at once" },
     { "wackyblastcoin", "Throw a coin and it explodes where it lands" },
     { "wackysecond", "Once per mission you go on with full health instead of dying" },
     { "wackydecoy", "Where a bullet goes into a wall, people come to look. The shot itself is as loud as ever" },

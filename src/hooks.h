@@ -20,6 +20,7 @@ static void GuardHooks() {
         Log("shot or hit function differs");
     oBlast = (Round_t)0x63E630;
     if (!PatchCall(0x63EA35, 0x63E630, hBlast)) Log("explosion code differs, their kills are nobody's");
+    if (!PatchCall(0x60F153, 0x63E630, hMelee) || !PatchCall(0x60F2C0, 0x63E630, hMelee)) Log("close combat code differs");
     oSend = (Send_t)PatchSlot(send, hSend);
     oGuardUpdate = (Update_t)PatchSlot(upd, hGuardUpdate);
     oSched = (Sched_t)PatchSlot(sch, hSched);

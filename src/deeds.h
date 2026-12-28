@@ -68,7 +68,7 @@ static void ContractHit(u8* who, u32* d) {  // from hSend: the target is hurt
     g_cHit.at = GetTickCount();
     u8* actor = by ? 0 : GeomOf(d[7]);
     g_cHit.other = actor && Readable(actor, 8) && *(u32*)actor == 0x795334;
-    strcpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "");
+    strncpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "", _TRUNCATE);
     g_cHit.thrown = by && w && InHand(by) != w && (strstr(g_cHit.weapon, "CC_") != 0 || d[10] != 1) && d[10] != 7 && d[10] != 4 &&
                     d[10] != 13;
     Log("contract: the target is hurt by player %d, kind %lu, bone %lu, %lu points, '%s'%s", by, d[10], d[9], d[6], g_cHit.weapon,
@@ -88,7 +88,7 @@ static void __fastcall hUsed(void* t, void* e, u32 weapon, u32 victim) {
         GoalOf o(k);
         if (g_c.state == C_HUNT && victim == g_c.ref) {
             u8* w = GeomOf(weapon);
-            strcpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "");
+            strncpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "", _TRUNCATE);
             if (int i = IndexOf(Current().ptr))
                 if (GetTickCount() - g_cHit.at > 1500)
                     g_cHit.by = i, g_cHit.at = GetTickCount(), g_cHit.kind = 0, g_cHit.thrown = g_cHit.other = false;

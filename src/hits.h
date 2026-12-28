@@ -154,6 +154,28 @@ static void __fastcall hBlast(u8* t, void* e, void* info) {
     CountFor(by, by);
 }
 
+// Close combat (guide: ZHitmanActionCloseCombatHit, CallBack and ExecuteKillDamage; PC 0x60F020, 0x60F190) takes whoever is hit
+// for
+// an ordinary person and calls ZHM3Actor::OnZHM3Damage without asking. With one 47 that is always right. Another player is a 47:
+// the place and direction of the hit went into the middle of a list of texts of his (+0x980; the mark into +0xA3F), and when the
+// level ended and he was cleared away the game fell over (report 133: M00 could not be finished, crash at 0x44D310). A 47 has a
+// function of his own for it (0x6004C0, used by the game in M11). With friendly fire off nothing happens.
+template<class F> static void AsPlayer(int i, F f);  // talk.h
+
+static void __fastcall hMelee(u8* t, void* e, void* info) {
+    static int fix = Ini("meleefix", 1);  // 0: as before, for tests
+    const int i = IndexOf(t);
+    if (!i || !fix) {
+        if (i) Log("close combat: player %d is hit like an ordinary person", i);
+        return ((Round_t)0x63E630)(t, e, info);
+    }
+    const float was = Health(t), hurt = *(float*)((u8*)info + 0x88);
+    const int by = ByRef(((u32*)info)[3]);
+    if (PlayersHurt() && by != i && !Gone(i)) AsPlayer(i, [&] { ((Round_t)0x6004C0)(t, 0, info); });
+    static int said;
+    if (said++ < 60) Log("close combat: player %d hits player %d (%.0f): health %.0f -> %.0f", by, i, hurt, was, Health(t));
+}
+
 // ZCheckVisible::UpdateVisible(seer, seen, visible, force)
 typedef void(__fastcall* Visible_t)(void*, void*, u32, u32, u32, u32);
 static Visible_t oVisible;

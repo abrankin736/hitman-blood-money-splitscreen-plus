@@ -106,6 +106,47 @@ static void StoodFrame() {
     }
 }
 
+// Out of the level (players, 28 December: the swap coin put them behind the closed gate of M00, they fell without end and had to
+// be
+// called back by the rescue button). Whoever falls and has nothing at all below him, neither for a 47 nor for the eye, is put
+// back to
+// where he last stood firmly: for a second at the same height, so not on the floor that let him through. fallback=0: off.
+static void FallBack() {
+    static int on = Ini("fallback", 1);
+
+    static struct {
+        LONG level;
+        float was[3], firm[3];
+        int still, falls;
+    } f[MAXP + 1];
+
+    static DWORD last;
+    const DWORD now = GetTickCount();
+    if (!on || now - last < 250) return;
+    last = now;
+    for (int i = 1; i <= g_n; i++) {
+        auto& q = f[i];
+        float w[3], h;
+        WorldPos(P[i].geom, w);
+        if (q.level != LevelNo()) memset(&q, 0, sizeof q), q.level = LevelNo();
+        const float down = q.was[1] - w[1];
+        q.still =
+            fabsf(down) < 6 && State(P[i].geom) <= 6 && FloorAt(w[0], w[1], w[2], &h) && fabsf(h - w[1]) < 40 ? q.still + 1 : 0;
+        if (q.still >= 4) memcpy(q.firm, w, 12);
+        const float top[3] = { w[0], w[1] + 40, w[2] };
+        const bool falls = down > 60 && down < 3000 && !Blocked(top, 0, -8000, 0, 0x40, 0) && !Blocked(top, 0, -8000, 0, 0x20, 0);
+        q.falls = falls ? q.falls + 1 : 0;
+        memcpy(q.was, w, 12);
+        if (q.falls < 3 || (!q.firm[0] && !q.firm[2])) continue;
+        q.falls = 0;
+        Log("player %d falls out of the level at %.0f %.0f %.0f: back to %.0f %.0f %.0f", i, w[0], w[1], w[2], q.firm[0],
+            q.firm[1], q.firm[2]);
+        const float to[3] = { q.firm[0], q.firm[1] + 2, q.firm[2] };
+        MovePlayer(i, to);
+        memcpy(q.was, to, 12);
+    }
+}
+
 // only while he climbs or jumps; else 0
 static const float* Stood(int i) { return State(P[i].geom) > 7 && g_stoodOf[i] == LevelNo() ? g_stood[i] : 0; }
 

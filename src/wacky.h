@@ -259,6 +259,7 @@ static void HolePull(u8* bomb, float age) {  // once a frame, 3 to 7 s after it 
 static bool g_bigHeads;
 static int Viewer();  // enter_view.h
 static float* BonesOf(u8* geom, int& n);  // first_person.h
+static const int HEAD = 7;  // guide: eBoneID (zbonemodifybase.h), not Animation::EBoneID; PC 0x50B560 pushes 7
 
 static bool g_tiny;
 
@@ -288,14 +289,40 @@ static void BigHead(u8* geom) {
     if (!b) return;
     if (i && g_tiny) Tiny(geom, b, n);
     if (!big) return;
-    const int k = (*(int(__fastcall***)(void*, void*))geom)[0x344 / 4](geom, 0);
-    if (k < 1 || k >= n) return;
-    const float size = i && g_tiny ? 1 : 1.8f;
-    for (int r = 0; r < 3; r++) {
-        float *v = b + k * 12 + r * 3, l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        if (l > 0.01f)  // to this length, whatever it was: nothing adds up when a body is not worked out anew
-            for (int q = 0; q < 3; q++) v[q] *= size / l;
+    auto nr = [&](int id) { return ((int(__fastcall*)(void*, void*, int))(*(void***)geom)[0x274 / 4])(geom, 0, id); };
+    const int k = nr(HEAD), neck = nr(HEAD - 1), chest = nr(HEAD - 2);
+    if (k < 1 || k >= n) {
+        static int none;
+        if (none++ < 6) Log("wacky: no head to grow on %p (player %d): bone %d of %d", geom, i, k, n);
+        return;
     }
+    const float size = i && g_tiny ? 1 / 0.55f : 1.8f;
+    const float *h = b + k * 12, at[3] = { h[9], h[10], h[11] };
+    if (h[0] * h[0] + h[1] * h[1] + h[2] * h[2] > (i && g_tiny ? 0.5f : 1.7f)) return;  // grown already, not worked out anew
+    if (i && Viewer() == i) {  // pressed close behind him the camera would see nothing but his head
+        float at47[3];
+        WorldPos(geom, at47);
+        const float *c = CamXf(i), x = c[9] - at47[0], y = c[10] - at47[1] - 165, z = c[11] - at47[2];
+        if (x * x + y * y + z * z < 130 * 130) return;
+    }
+    const int hand[2] = { nr(20), nr(25) };
+    int grown = 0;
+    for (int j = 1; j < n; j++) {  // the face hangs on small bones of its own round the head: all of them, away from its middle
+        float *v = b + j * 12, x = v[9] - at[0], y = v[10] - at[1], z = v[11] - at[2];
+        if (j == neck || j == chest || x * x + y * y + z * z > (i && g_tiny ? 14 * 14 : 25 * 25)) continue;
+        bool arm = false;  // a hand held up to the face is no part of it
+        for (int m : hand) {
+            const float* o = b + max(m, 0) * 12;
+            const float hx = v[9] - o[9], hy = v[10] - o[10], hz = v[11] - o[11];
+            arm |= m > 0 && m < n && hx * hx + hy * hy + hz * hz < x * x + y * y + z * z;
+        }
+        if (arm) continue;
+        for (int q = 0; q < 9; q++) v[q] *= size;
+        v[9] = at[0] + x * size, v[10] = at[1] + y * size, v[11] = at[2] + z * size;
+        grown++;
+    }
+    static int said[2];
+    if (said[i > 0]++ < 6) Log("wacky: big head of %p (player %d): bone %d of %d, %d grow", geom, i, k, n, grown);
 }
 
 static void WackyTurn(), WackyHitsForget(), AmmoForget();  // wackyhits.h, ammo.h
@@ -336,6 +363,22 @@ static void WackyText(int W, int H) {  // what he drew, for the first seconds
 
 static void WackyHitsHook(), AmmoHook();  // wackyhits.h, ammo.h
 
+// The call for a finished body (first_person.h) is made for a 47 only. This place, a few steps on, is passed by everybody.
+static void* oBodyDone;
+
+static void __cdecl OthersHead(u8* geom) {
+    if (!IndexOf(geom)) BigHead(geom);
+}
+
+static __declspec(naked) void hBodyDone() {
+    __asm { pushad }
+    __asm { push esi }
+    __asm { call OthersHead }
+    __asm { add esp, 4 }
+    __asm { popad }
+    __asm { jmp oBodyDone }
+}
+
 static void WackyHook() {
     WackyHitsHook();
     AmmoHook();
@@ -343,5 +386,7 @@ static void WackyHook() {
         oPushTurn = (PushTurn_t)PatchSlot((void**)0x796384, hPushTurn);
     else
         Log("wacky: a shove works in another way");
+    const u8 done[] = { 0x8B, 0x16, 0x8B, 0xCE, 0xFF, 0x92, 0x88, 0x02, 0x00, 0x00 };
+    if (!Detour(0x475988, done, 10, (void*)hBodyDone, &oBodyDone)) Log("wacky: heads of other people stay as they are");
     if (!PatchCall(0x60EAE3, 0x4E0490, (void*)hThrown)) Log("wacky: a throw works in another way");
 }

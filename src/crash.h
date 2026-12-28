@@ -158,8 +158,28 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* x) {
     return g_filterBefore ? g_filterBefore(x) : EXCEPTION_CONTINUE_SEARCH;
 }
 
+// A text too long for its place (strcpy_s, sprintf_s): without this the runtime ends the whole game at once and nobody is asked,
+// so
+// not even a report is left. With it the place stays empty, the log says where, and the game goes on.
+static void __cdecl TextTooLong(const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) {
+    static bool in;
+    static int said;
+    if (in || said++ > 20) return;
+    in = true;
+    void* from[8] = {};
+    const int n = CaptureStackBackTrace(1, 8, from, 0);
+    Log("a text did not fit or a call was wrong, called from:");
+    for (int k = 0; k < n; k++) {
+        char w[120];
+        WhereIs((u32)from[k], w, sizeof w);
+        Log("   %s", w);
+    }
+    in = false;
+}
+
 // others may put theirs in its place, so once more at every change of level
 static void CrashAgain() {
+    _set_invalid_parameter_handler(TextTooLong);
     auto was = SetUnhandledExceptionFilter(CrashFilter);
     if (was != CrashFilter) g_filterBefore = was;
 }

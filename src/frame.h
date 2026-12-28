@@ -1,5 +1,7 @@
 // Once a frame: makes the players, then gives every small part its turn.
 
+static void GateLate();  // near.h
+static void BodyCheck(const char* when);  // leaving.h
 static void LeftAfter();
 static void RecStart();
 static void SwapWatch(), SwapAtStart(), NameFrame(), AnimLine(), PointFrame(), CutFrame(), CutHook();
@@ -75,6 +77,9 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     BundlesFrame();
     LeapFrame();
     StoodFrame();
+    FallBack();
+    GateLate();
+    BodyCheck(0);
     NotorFrame();
     TimingFrame();
     SleepFrame();

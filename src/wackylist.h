@@ -101,3 +101,9 @@ static const struct {
                  { "Drill rounds", "Bullets go through walls", 359 } };
 
 static bool WackyHas(int i, int k);  // wacky.h
+
+static bool WackySays(int i, int k, const char* what = "") {  // for the log: this one has just done something (the first times)
+    static int said[W_N];
+    if (said[k]++ < 6) Log("wacky: '%s' of player %d %s", WACKY[k].name, i, what);
+    return true;
+}

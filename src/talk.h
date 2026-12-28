@@ -66,6 +66,8 @@ static int TalkerOf(u8* t, u8* one, u8* two) {
 // there.
 static Guard* g_talkGuard;
 static u8* g_talkNow;  // the conversation that runs (cut.h)
+static DWORD g_talkSeen;  // and when it last did
+static int g_talkLast;  // whose it was
 
 static void TalkWith(u8* actor, const char* s) {
     g_talkGuard = 0;

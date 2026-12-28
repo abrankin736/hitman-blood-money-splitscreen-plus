@@ -78,17 +78,14 @@ Good to know when testing (Git Bash):
 
 ## 5. Open
 
-Every report with its number is in `docs/REPORTS.md`. The newest package is of 26 December, 13:53 (tag `package-2026-12-26-1353`), the first release on GitHub; the players have not reported on it yet. Tags of releases hold the time of the build, older `package-*` tags the time of packing.
+Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DECISIONS.md`, what was seen in which run in the last sections of `docs/NOTES.md`. Releases are tagged with the time of the build (`package-YYYY-MM-DD-HHMM`).
 
-1. **Crashes after a restart or the end of a level (23, 61, 63).** One crash at a restart was caught here on 25 December and fixed (`bigblock.h`; notes, last section). It fits these reports, but it is not proven to be the same.
-   Needed from the other PC: folders "crash reports" and "older logs", `splitscreen.log`. Look for `CRASH at 0044d29e` or `NOT THERE` first; another address is another fault.
-2. **Everybody is teleported when one jumps a balcony on the riverboat (66).** Not reproduced. The log now says "calls everybody to player 1", "CLIMB" or "LEAP".
-3. **Notoriety not cleared for all four (68).** Not reproduced; the bribe page itself was not played through.
-4. **Built, but never seen working in a run:** tables in the last six sections of the notes, column "Shown by" or "Seen". Among them: a guard going after a thief he sees and turning to the one who has the item (M08), a save made while player 1 was down, therapy targets, the woman at the bar and the journalist noticing players 2 to 4, the penalty for the wrong method in contracts.
-5. **Only people can test:** vibration, unplugging and swapping real controllers, holding to throw, a real mouse in the larger menus, a long session with four.
-6. **Not tried:** difficulties above Rookie (only weapon ranges were), saving with two pistols in the hands, keyboard and mouse with the own inventory list.
-7. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one, less in big fights on this PC (fine on the other). The biggest gain left is to prepare the picture once for all views; large and hard.
-8. Lines from the heads (1): never seen in a test; `meshwatch=1` watches for them.
+1. **Waiting for the players' next evening:** the reports of 28 December (129, 131 to 135: crash at every level end, cameras during scenes, the gate of Death of a Showman, players outside the level, controllers). Causes found, fixes shown with the test players. Another crash with another address is another fault.
+2. **Not reproduced:** everybody teleported when one jumps a balcony on the riverboat (66), notoriety not cleared for all four (68).
+3. **Built, but never seen working in a run:** tables in the notes, column "Shown by" or "Seen", and the list "What a run has not shown" there.
+4. **Only people can test:** vibration, unplugging real controllers, holding to throw, keyboard and mouse on the loadout page, a long session with four.
+5. **Next, as agreed:** the remaining menus (inventory, pick-up, pause, main menu), our own map, a test mode without a picture, cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
+6. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
 ## 6. Dead ends worth knowing
 

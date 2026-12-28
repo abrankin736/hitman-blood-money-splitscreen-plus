@@ -135,7 +135,8 @@ static bool WackyNew(int i) {  // the pellets of one shell count once
 
 static bool Rage(u8* g, int by, u32 target, float lasts);  // rampage.h
 static void RageTurn(), RageForget(), AmmoTurn();
-static bool Rampant(u8* g);
+static bool Rampant(u8* g), IsZombie(u8* g);  // zombies.h
+static void MakeZombie(u8* g);
 
 static bool TrickRounds(int i) {
     return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SWAP) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_MAGNET) ||
@@ -143,7 +144,7 @@ static bool TrickRounds(int i) {
 }
 
 static bool TricksOn(int i, u8* g) {
-    if (!TrickRounds(i) || !Human(g) || Rampant(g)) return false;
+    if (!TrickRounds(i) || !Human(g) || Rampant(g) || IsZombie(g)) return false;  // a zombie can be shot down
     if (!WackyNew(i)) return true;
     Log("wacky: player %d plays a trick on %p", i, g);
     if (WackyHas(i, W_MAGNET)) {
@@ -161,7 +162,7 @@ static bool TricksOn(int i, u8* g) {
         a[1] += 120;
         Coins(5, a, up, 3);
     }
-    if (WackyHas(i, W_ZOMBIE)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
+    if (WackyHas(i, W_ZOMBIE) && !IsZombie(g)) MakeZombie(g);
     if (WackyHas(i, W_SLEEPY)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
     if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
     if (WackyHas(i, W_RAMPAGE)) Rage(g, i, 0, 1e9f);
@@ -170,6 +171,8 @@ static bool TricksOn(int i, u8* g) {
 
 static int g_wackyFaults;
 static u8* g_livedBefore;  // whom this shot meets, if he was alive
+static int g_headsBefore;
+static int HeadShots(int i);
 
 static bool CannonShot(int i, u8* g, void* info);
 
@@ -177,6 +180,7 @@ static bool WackyBefore(int i, u8* g, void* info) {  // hits.h: true if the shot
     if (g_wackyFaults > 2 || i < 1 || !WackyAny() || !Readable(g, 0xA4C)) return false;
     __try {
         g_livedBefore = Dead_(g) ? 0 : g;
+        g_headsBefore = HeadShots(i);
         return TricksOn(i, g) || CannonShot(i, g, info);
     } __except (1) { Log("wacky: a trick failed"), g_wackyFaults++; }
     return false;
@@ -202,25 +206,37 @@ static void SlowTime(bool on) {  // guide: Set_TimeMultiplier; does nothing whil
     g_slowUntil = on ? GetTickCount() + 1500 : 0;
 }
 
-static bool InTheHead(u8* g, void* info) {
-    const float* c = *(float**)info;
-    int n;
-    const float* b = BonesOf(g, n);
-    const int k = (*(int(__fastcall***)(void*, void*))g)[0x344 / 4](g, 0);
-    if (!b || k < 1 || k >= n || !Readable((void*)c, 36)) return false;
-    float at[3], h[3];
-    WorldPos(g, at);
-    memcpy(h, b + k * 12 + 9, 12);
-    if (fabsf(h[0] - at[0]) + fabsf(h[2] - at[2]) > 300) h[0] += at[0], h[1] += at[1], h[2] += at[2];
-    for (int q = 3; q <= 6; q += 3)
-        if (fabsf(c[q] - h[0]) + fabsf(c[q + 1] - h[1]) + fabsf(c[q + 2] - h[2]) < 45) return true;
-    return false;
+// What a hit takes away is taken in his script's next turn, so whether he died of it, and by the head, is seen a moment later.
+static struct {
+    u8* who;
+    DWORD at;
+    int heads;
+} g_lastHit[MAXP + 1];
+
+static int HeadShots(int i) { return g_n < 2 ? *(int*)(0x9B2538 + 0x28) : g_stat[i][S_HEAD]; }  // stats.h: the game's own count
+
+static void HitsEnd() {  // once a frame
+    for (int i = 1; i <= g_n; i++) {
+        auto& h = g_lastHit[i];
+        if (!h.at) continue;
+        if (HeadShots(i) > h.heads) {
+            h.heads = HeadShots(i);
+            if (WackyHas(i, W_SLOWHEAD) && WackySays(i, W_SLOWHEAD)) SlowTime(true);
+        }
+        const bool dead = h.who && Dead_(h.who);
+        if (dead) h.who = 0;
+        if (dead && WackyHas(i, W_ROULETTE)) Roulette(i);
+        if (GetTickCount() - h.at > 1500) h.at = 0;
+    }
 }
 
 static void Rounds(int i, u8* g, void* info) {
     if (*(u32*)g != 0x795334 || *(u32*)(g + 0xA48)) return;
-    if (g_livedBefore == g && Dead_(g) && WackyHas(i, W_ROULETTE)) Roulette(i);
-    if (WackyHas(i, W_SLOWHEAD) && !g_slowUntil && InTheHead(g, info)) SlowTime(true);
+    if (g_livedBefore == g) {
+        auto& h = g_lastHit[i];
+        if (!h.at) h.heads = g_headsBefore;
+        h.who = g, h.at = GetTickCount();
+    }
     g_livedBefore = 0;
     if (WackyHas(i, W_GOLDEN)) {
         if (!Dead_(g)) {  // guide: ZHM3Actor::DieByForce. What a hit takes away is only taken in his script's next turn
@@ -232,7 +248,13 @@ static void Rounds(int i, u8* g, void* info) {
             Log("wacky: golden gun of player %d%s", i, Dead_(g) ? "" : ", he still lives");
         }
     }
-    if (WackyHas(i, W_VAMPIRE)) ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, 10, false);
+    if (WackyHas(i, W_VAMPIRE)) {
+        const float was = Health(P[i].geom);
+        ((void(__fastcall*)(void*, void*, float, bool))0x5FB880)(P[i].geom, 0, 10, false);
+        char t[40];
+        sprintf_s(t, "%.0f -> %.0f", was, Health(P[i].geom));
+        WackySays(i, W_VAMPIRE, t);
+    }
     u8* near_[16];
     if (WackyHas(i, W_SHARED)) {
         const int n = PeopleNear(g, 500, near_, 8);
@@ -274,7 +296,7 @@ static void HairTrigger(int i) {
     u8* kind = (*(u8 * (__fastcall***)(void*, void*)) gun)[0x274 / 4](gun, 0);
     if (!kind || !Readable(kind, 0xE0)) return;
     const float wait = *(float*)(kind + 0xDC);
-    if (wait > 0 && wait < 5) last -= wait * 2 / 3;
+    if (wait > 0 && wait < 5) last -= wait * 2 / 3, WackySays(i, W_HAIR);
     told[i] = last;
 }
 
@@ -326,6 +348,7 @@ static struct Landing {
     u8* coin;
     int who;
     float thrown, still, at[3];
+    float fell;  // how far in the last frame
 } g_landing[8];
 
 static void WatchCoin(int i, u8* coin) {
@@ -333,7 +356,7 @@ static void WatchCoin(int i, u8* coin) {
     Landing* f = &g_landing[0];
     for (auto& l : g_landing)
         if (!l.coin || l.thrown < f->thrown) f = &l;
-    *f = { coin, i, GameSeconds(), GameSeconds(), { 0, 0, 0 } };
+    *f = { coin, i, GameSeconds(), GameSeconds(), { 0, 0, 0 }, 0 };
 }
 
 static void GiantCoin(int i, u8* coin) {
@@ -349,6 +372,9 @@ static void GiantCoin(int i, u8* coin) {
     Log("wacky: the giant coin of player %d knocks out %d", i, n);
 }
 
+// At once when it touches the ground (wish of the owner, 28 December: "I want it instantly"), not only when it has come to rest:
+// a
+// floor close under it while it comes down, or a bounce. Where nobody could stand it may roll on until it lies still.
 static void CoinsLand() {
     const float now = GameSeconds();
     for (auto& l : g_landing) {
@@ -357,22 +383,35 @@ static void CoinsLand() {
             l.coin = 0;
             continue;
         }
-        float p[3], h;
+        float p[3], h, on[3];
         WorldPos(l.coin, p);
+        const bool first = !l.at[0] && !l.at[2];
+        const float down = first ? 0 : l.at[1] - p[1];
         if (fabsf(p[0] - l.at[0]) + fabsf(p[1] - l.at[1]) + fabsf(p[2] - l.at[2]) > 3) l.still = now;
+        const float over[3] = { p[0], p[1] + 8, p[2] };
+        const bool lies = now - l.thrown > 0.5f && now - l.still > 0.25f,
+                   touches = now - l.thrown > 0.15f && (down > 0 || l.fell > 1) && Blocked(over, 0, -28, 0, 0x40, on);
+        l.fell = down;
         memcpy(l.at, p, 12);
-        if (now - l.thrown < 0.5f || now - l.still < 0.25f) continue;
+        if (!lies && !touches) continue;
+        // a floor that carries a 47, not only one the eye sees
+        const float top[3] = { p[0], p[1] + 60, p[2] };
+        const bool stands = FloorAt(p[0], p[1] + 50, p[2], &h) && Blocked(top, 0, -120, 0, 0x40, on),
+                   swaps = WackyHas(l.who, W_SWAPCOIN) && !WackyHas(l.who, W_BLASTCOIN);
+        if (swaps && !stands && !lies) continue;
         u8* const coin = l.coin;
         l.coin = 0;
-        Log("wacky: the coin of player %d lies at %.0f %.0f %.0f", l.who, p[0], p[1], p[2]);
+        Log("wacky: the coin of player %d %s at %.0f %.0f %.0f, %.1f s after the throw", l.who, lies ? "lies" : "lands", p[0],
+            p[1], p[2], now - l.thrown);
         if (WackyHas(l.who, W_GIANT)) GiantCoin(l.who, coin);
         if (WackyHas(l.who, W_BLASTCOIN)) {
             p[1] += 20;
             Blast(l.who, p);
-        } else if (WackyHas(l.who, W_SWAPCOIN) && FloorAt(p[0], p[1] + 50, p[2], &h)) {
-            p[1] = h + 2;
+        } else if (swaps && stands) {
+            p[1] = on[1] + 2;
             MovePlayer(l.who, p);
-        }
+        } else if (swaps)
+            Log("wacky: nobody can stand there");
     }
 }
 
@@ -457,11 +496,12 @@ static float g_truth[MAXP + 1], g_fast[MAXP + 1];  // until when, seconds of the
 static bool WackyKey(int i) {  // gear.h, cards.h: every lock opens for him
     if (i < 1 || i > MAXP) return false;
     const float left = g_truth[i] - GameSeconds();
-    return WackyHas(i, W_KEY) || (left > 0 && left <= 120);
+    if (WackyHas(i, W_KEY)) return WackySays(i, W_KEY);
+    return left > 0 && left <= 120 && WackySays(i, W_TRUTH, "opens a lock");
 }
 
 static void EnergyDrink(int i) {  // gear.h: painkillers or adrenaline
-    if (WackyHas(i, W_ENERGY)) g_fast[i] = GameSeconds() + 20;
+    if (WackyHas(i, W_ENERGY) && WackySays(i, W_ENERGY)) g_fast[i] = GameSeconds() + 20;
 }
 
 static void EnergyFrame(int i) {  // every step he takes on a floor gets longer, as far as nothing is in the way
@@ -507,7 +547,9 @@ static void LowGravity() {  // guide: g_lGravity, particle.cpp; for bodies and t
     int& g = *(int*)0x7FD570;
     bool low = false;
     for (int i = 1; i <= g_n; i++) low |= WackyHas(i, W_GRAVITY);
-    if (g == (low ? 1500 : 300)) g = low ? 300 : 1500;
+    if (g != (low ? 1500 : 300)) return;
+    g = low ? 300 : 1500;
+    Log("wacky: gravity %d", g);
 }
 
 static bool g_livedOn[MAXP + 1];
@@ -546,29 +588,60 @@ static void GhostFrame(int i) {
     Log("wacky: nobody sees player %d for 10 s", i);
 }
 
-// a syringe reaches somebody (hits.h, every kind of harm comes past there): kind 13 poison, 14 anaesthetic
-static bool ZombieDart(u8* g, u32* v) {
-    const u32 kind = v[0x80 / 4];
-    const int i = kind == 13 || kind == 14 ? ByRef(v[3]) : 0;
+// Something from a syringe reaches somebody: true if he is a zombie now and nothing else is to happen to him.
+static bool Injected(int i, u8* g) {
     if (i && WackyHas(i, W_TRUTH) && Human(g)) {
         g_truth[i] = GameSeconds() + 120;
         Log("wacky: player %d has heard everything about the locks", i);
     }
     if (!i || !WackyHas(i, W_ZOMBIEDART) || !Human(g)) return false;
     Log("wacky: the syringe of player %d makes a zombie of %p", i, g);
-    (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
+    MakeZombie(g);
     return true;
+}
+
+// by way of food or drink (hits.h, every kind of harm comes past there): kind 13 poison, 14 anaesthetic
+static bool ZombieDart(u8* g, u32* v) {
+    const u32 kind = v[0x80 / 4];
+    return (kind == 13 || kind == 14) && Injected(ByRef(v[3]), g);
+}
+
+// The needle itself does no harm of a kind of its own: the attack from behind says "dead" or "unconscious" to the victim (guide:
+// ZHM3MovementKillTargetAnimLineup::SendDamageCommand and ForceTargetRagdoll). Attack: attacker +0x4DC, victim +0x4E0, weapon
+// +0x5EC, "kills" +0x503, "has fallen" +0x4D5.
+static int Needle(u8* a) {  // the kind of syringe, 0: it is something else
+    u8* const w = GeomOf(*(u32*)(a + 0x5EC));
+    const int type = w && Readable(w, 8) ? ((int(__cdecl*)(void*))0x617EB0)(w) : 0;  // as the game asks there
+    return (type >= 51 && type <= 54) || type == 199 ? type : 0;
+}
+
+static void __fastcall hStabFalls(u8* a, void* e) {
+    if (Needle(a) && WackyHas(IndexOf(*(void**)(a + 0x4DC)), W_ZOMBIEDART)) return;  // he stays on his feet
+    ((void(__fastcall*)(void*, void*))0x6267B0)(a, 0);
+}
+
+static void __fastcall hStabDone(u8* a, void* e) {
+    const int type = Needle(a);
+    if (type && Injected(IndexOf(*(void**)(a + 0x4DC)), *(u8**)(a + 0x4E0))) {
+        u8* const level = *(u8**)(*(u8**)0x81F83C + 0xA48);
+        if (level) (*(void(__fastcall***)(void*, void*, int))level)[0x18C / 4](level, 0, type);  // guide: OnHitmanUseSyringe
+        return;
+    }
+    ((void(__fastcall*)(void*, void*))0x6265E0)(a, 0);
 }
 
 // Decoy rounds: the sound of the bullet going into a wall counts as the clink of a coin (event 17 in place of 11), so they come
 // to look instead of being alarmed. The shot itself is as loud as ever.
 static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound, u32 event, u32 from, u32 x) {
-    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 300 && WackyHas(g_loud, W_DECOY)) event = 17;
+    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 300 && WackyHas(g_loud, W_DECOY) && WackySays(g_loud, W_DECOY))
+        event = 17;
     return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
 }
 
 static void WackyHitsHook() {
     if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
+    if (!PatchCall(0x629A9E, 0x6267B0, (void*)hStabFalls) || !PatchCall(0x629ACD, 0x6265E0, (void*)hStabDone))
+        Log("wacky: syringes work in another way");
     DWORD o;
     if (*(float*)0x60D9FD == 1 && *(float*)0x60DD7A == 1 && *(u32*)FROM_BODY == 0x60D9A0 && *(u32*)FROM_BUNDLE == 0x60DD50) {
         VirtualProtect((void*)0x60D9FD, 0x400, PAGE_EXECUTE_READWRITE, &o);
@@ -598,6 +671,7 @@ static void WackyTurn() {  // once a frame
     }
     CoinsLand();
     ShotsLand();
+    HitsEnd();
     LowGravity();
     for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i), EnergyFrame(i);
 }
@@ -609,6 +683,7 @@ static void WackyHitsForget() {
     memset(g_iced, 0, sizeof g_iced);
     memset(g_cannoned, 0, sizeof g_cannoned);
     memset(g_livedOn, 0, sizeof g_livedOn);
+    memset(g_lastHit, 0, sizeof g_lastHit);
     memset(g_ghost, 0, sizeof g_ghost);
     memset(g_truth, 0, sizeof g_truth);
     memset(g_fast, 0, sizeof g_fast);

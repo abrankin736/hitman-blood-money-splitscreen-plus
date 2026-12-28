@@ -107,18 +107,93 @@ static void __fastcall hShieldPose(u8* t, void* e) {
     oShieldPose(t, e);
 }
 
-// How far a person is from "Hitman", asked by the script of a thing (guide: Useable_Playanim and Riflestandguard,
-// IsHitmanNearAndVisible: he breaks off what he is doing there when 47 comes near): from the player he deals with, the same one
-// "is Hitman in sight" answers about, not from player 1.
+// "Is Hitman near enough now?", "has he gone?": a person's script asks how far he is from the one 47 it knows (guide:
+// Zgeom__Getdistancetoobject and Scene__Getdistancebetweenobjects, about 100 places). The guard at the gate of M00 waits like
+// that
+// before he starts the talk and the scene (M00_M00_Gateguard, 400): he had dealt with a player who was through the gate already
+// (swap coin), and those who stood in front of him waited for ever (players, 28 December). If the one he deals with is further
+// than
+// 400 away and somebody else less than half as far, he turns to that one, unless he talks or fights (AskWho). waitnear=0: as
+// before.
 typedef float(__cdecl* Apart_t)(u32, u32);
-static Apart_t oApart;
+static Apart_t oApart, oNear;
 
+static float Nearer(Apart_t how, u32 a, u32 b, float r) {
+    static int on = Ini("waitnear", 1);
+    if (!on || !Any47() || !g_asking || g_askTo || !g_nNames47 || b != *g_names47[0] || GeomOf(a) != g_asking->geom) return r;
+    // The two assassins in M11 lead a player away and wait when he is 500 behind: whoever was near or talked in the
+    // last half minute stays the one, also if somebody else stands closer now.
+    const DWORD now = GetTickCount();
+    if (r <= 400 || g_asking->talks) g_asking->nearAt = now;
+    if (r <= 400 || (g_asking->nearAt && now - g_asking->nearAt < 30000)) return r;
+    int best = 0;
+    float least = r / 2;
+    for (int i = 1; i <= g_n; i++) {
+        if (P[i].ref == b || !Fit(i)) continue;
+        const float d = how(a, P[i].ref);
+        if (d < least) least = d, best = i;
+    }
+    if (!best || !AskWho(best, true)) return r;
+    static int said;
+    if (said++ < 20) Log("  %.0f away, the other one %.0f", least, r);
+    return least;
+}
+
+// Birds fly off when "Hitman" is near and are heard only near him (guide: Alllevels_Bird, M00_Entrancebird,
+// M10_M10_Ledgerpigeon):
+// that was player 1 alone. Now whoever is nearest. So with thunder in M12, which is heard only while he is outside
+// (M12_M12_Thundercontroller): now while any player is. Only for scripts of things (g_asking is none). things47=0: as before.
+typedef float(__cdecl* ToPos_t)(u32, float*);
+typedef u8(__cdecl* Outside_t)();
+static ToPos_t oToPos;
+static Outside_t oOutside;
+
+static bool ThingAsks(u32 who) {
+    static int on = Ini("things47", 1);
+    return on && Any47() && g_n > 1 && !g_asking && who == P[1].ref;
+}
+
+template<class F> static float Least(float r, F how) {  // the least distance of any player who is still up
+    int by = 1;
+    for (int i = 2; i <= g_n; i++) {
+        const float d = Fit(i) ? how(P[i].ref) : r;
+        if (d < r) r = d, by = i;
+    }
+    static int said;
+    if (by > 1 && r < 1000 && said++ < 5) Log("a thing asks how far 47 is: %.0f, player %d", r, by);
+    return r;
+}
+
+static float __cdecl hToPos(u32 a, float* pos) {
+    const float r = oToPos(a, pos);
+    return ThingAsks(a) ? Least(r, [&](u32 p) { return oToPos(p, pos); }) : r;
+}
+
+static u8 __cdecl hOutside() {
+    u8 r = oOutside();
+    if (r || !ThingAsks(P[1].ref)) return r;
+    for (int i = 1; i <= g_n && !r; i++) {
+        About a(i);
+        r = oOutside();
+    }
+    return r;
+}
+
+static float __cdecl hNear(u32 a, u32 b) {
+    const float r = oNear(a, b);
+    return ThingAsks(b) ? Least(r, [&](u32 p) { return oNear(a, p); }) : Nearer(oNear, a, b, r);
+}
+
+// The same asked by the script of a thing (guide: Useable_Playanim and Riflestandguard, IsHitmanNearAndVisible: he breaks off
+// what he
+// is doing there when 47 comes near): from the player he deals with, the same one "is Hitman in sight" answers about, not from
+// player 1.
 static float __cdecl hApart(u32 a, u32 b) {
     if (Any47() && a && b && b == Current().ref) {
         Guard* g = GuardOf(GeomOf(a));
         if (g && g->who >= 1 && g->who <= g_n && P[g->who].ref != b) return oApart(a, P[g->who].ref);
     }
-    return oApart(a, b);
+    return Nearer(oApart, a, b, oApart(a, b));
 }
 
 // People say nothing more once "Hitman" is dead (guide: Playactorspeech): with several players only once all of them are.
@@ -160,6 +235,9 @@ static void Any47Hook() {
     oFallForward = (Void0_t)put(0x7F260C, 0x6AB860, (void*)hFallForward);
     oClimbExit = (ClimbExit_t)put(0x7F22E4, 0x6A8C50, (void*)hClimbExit);
     oApart = (Apart_t)put(0x7F2788, 0x59EEA0, (void*)hApart);
+    oNear = (Apart_t)put(0x7F247C, 0x5A0100, (void*)hNear);
+    oToPos = (ToPos_t)put(0x7F2480, 0x5A0170, (void*)hToPos);
+    oOutside = (Outside_t)put(0x7F2200, 0x6A8330, (void*)hOutside);
     oSpeech = (Speech_t)put(0x7F1FB8, 0x6A7810, (void*)hSpeech);
     oNoDrag = (NoDrag_t)put(0x7F2010, 0x6A3DD0, (void*)hNoDrag);
     oShieldPose = (Void1_t)put(0x79556C, 0x63B4E0, (void*)hShieldPose);

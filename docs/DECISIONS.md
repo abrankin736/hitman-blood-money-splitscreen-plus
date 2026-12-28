@@ -176,6 +176,15 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 - Say why a rank has changed: yes, as an option (on at first).
 - Not commented on yet: the rest of the list above.
 
+## Chosen while the owner was asleep, 28 December (second night)
+
+| # | About | Question | Chosen | Why | Undo |
+|---|---|---|---|---|---|
+| 1 | The gate of Death of a Showman | After the scene everybody was fetched behind the gate, also those who were far inside already | Only whoever still stands outside comes along | Nobody is pulled back, nobody is locked out | One line in `near.h` |
+| 2 | People who wait for "Hitman" | When may somebody else take over? | When the one they deal with is more than 4 m away, another player is less than half as far, and the first was neither near nor talking for 30 seconds | The assassins in A Dance with the Devil lead one player away and must not switch to a bystander | `waitnear=0` |
+| 3 | Sound during a scene | Player 1 heard only the scene of somebody else | He keeps his own surroundings, the scene is heard as well | The others always heard theirs | `sceneear=0` |
+| 4 | Birds and thunder | They heeded player 1 only | Whoever is nearest; thunder while anybody is outside | Same rule for every 47 | `things47=0` |
+
 ## Ideas, not built
 
 "Not now" and "maybe" are the owner's words. What the owner turned down is in the tables above.
@@ -412,3 +421,4 @@ game's, or only the own. Look at how the game does it before building.
 - Weapons found in missions get our upgrades only: the original has no parts for them. What is bought belongs to the kind of weapon.
   Night vision needs a scope, the weapon's own or ours.
 - Not for the rifle with tranquilliser darts and the prop pistol of the opera.
+- 28 December (owner): lucky bullets keep "they swap places", although swap rounds exist as well. The swap coin acts at the first touch of the ground.

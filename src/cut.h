@@ -31,6 +31,8 @@ static void TalkDrop(u8* t, u8* g) {  // who is dead is left out of the tidying 
 static void TalkCheck() {
     u8* t = g_talkNow;
     if (!t) return;
+    g_talkSeen = GetTickCount();
+    g_talkLast = g_talker;
     if (!Readable(t, 0x70) || (!(t[0x54] & 1) && !(t[0x55] & 4))) {
         g_talkNow = 0;
         return;

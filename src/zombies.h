@@ -17,6 +17,18 @@ static struct {
 
 static bool Zombies() { return Opt(O_ZOMBIES) || (ContractOn() && Special(SR_ZOMBIES)); }
 
+static bool IsZombie(u8* g) {
+    auto& z = g_zombies;
+    return z.of == g_changes && std::find(z.all.begin(), z.all.end(), g) != z.all.end();
+}
+
+static void MakeZombie(u8* g) {  // one by himself (wackyhits.h); from then on he is treated like the others
+    auto& z = g_zombies;
+    if (z.of != g_changes) z.of = g_changes, z.all.clear(), z.at = z.listed = 0;
+    if (!IsZombie(g)) z.all.push_back(g);
+    (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x952, 0, 0);
+}
+
 static void ZombieFrame() {
     auto& z = g_zombies;
     if (z.of != g_changes) {

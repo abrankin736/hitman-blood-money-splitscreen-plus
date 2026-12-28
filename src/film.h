@@ -137,7 +137,18 @@ static int FilmWho(void* data) {
         g_filmTest = 0;
         return w;
     }
-    if (g_n < 2 || !Opt(O_OWNFILM) || !data || !Readable(data, 4) || !*(u32*)data || strstr(g_scene, "\\M13")) return 0;
+    if (g_n < 2 || !Opt(O_OWNFILM) || strstr(g_scene, "\\M13")) return 0;
+    // The end of a conversation starts it and names nobody (the gate of M00: Dialog__Setnotifytarget with an empty name): it
+    // belongs to the one who talked.
+    // Some scenes come with no name at all or one that is not there any more; then it counts only right after a conversation.
+    const bool named = data && Readable(data, 4) && *(u32*)data;
+    if (!named || !((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)data)) {
+        const DWORD ago = GetTickCount() - g_talkSeen;
+        Log("a scene without a name (%p, %x), %lu ms after the talk of player %d", data, named ? *(u32*)data : 0, ago,
+            g_talkLast);
+        if (ago < 1500 && g_talkLast >= 1 && g_talkLast <= g_n && Fit(g_talkLast)) return g_talkLast;
+        if (!named) return 0;
+    }
     // the helicopter: the way out names the mission itself
     u8* a = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)data);
     if (a && strstr(g_scene, "\\M02_"))
@@ -273,6 +284,34 @@ static void __fastcall hFilmFrame(u8* ev, void* e) {
         oFilmFrame(ev, e);
 }
 
+// "Which is camera number 0?" (window, slot 0x98; guide: ZRender::GetCamera): during a scene that is the scene's own. The
+// original
+// asks it to move the camera along with its 47 (ZHitman3::SetGroupPos, PC 0x5F7DAC), for walking (ZPlayer::GetCamera, 0x527F4F)
+// and for aiming (0x6313CF, 0x631470; 0x65B38B), and does none of them during a scene, because its one 47 stands still. Here the
+// others play on: their cameras stayed where they were until the scene was over (report 132). They get the camera of the players.
+// scenecam=0: as before.
+typedef u32(__fastcall* CamNo_t)(void*, void*, int);
+static CamNo_t oCamNo;
+
+static u32 __fastcall hCamNo(void* t, void* e, int k) {
+    u32 from = (u32)_ReturnAddress(), r = oCamNo(t, e, k);
+    if (k || !g_film.cam || !g_cam || g_player == g_film.who || g_player < 1 || g_player > g_n) return r;
+    if (from != 0x5F7DB2 && from != 0x527F55 && from != 0x6313D5 && from != 0x631476 && from != 0x65B391) return r;
+    u32 own = RefOf(CamGeom());
+    static int said;
+    if (own && own != r && said++ < 12)
+        Log("a scene of player %d runs: player %d keeps his own camera (asked at %lx)", g_film.who, g_player, from);
+    return own ? own : r;
+}
+
+static void FilmCamHook(void* win) {
+    static int on = Ini("scenecam", 1);
+    if (!on || oCamNo) return;
+    void** slot = *(void***)win + 0x98 / 4;
+    oCamNo = (CamNo_t)*slot;
+    PatchSlot(slot, hCamNo);
+}
+
 static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
     msg &= 0xFFFF;
     bool on = msg && (msg == *(unsigned short*)(ev + 0x34) || msg == *(unsigned short*)(ev + 0x30)),
@@ -306,6 +345,7 @@ static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
         return r;
     }
     void* win = *(void**)(*(u8**)0x81F820 + 0x97C);
+    FilmCamHook(win);
     void* tab = ((void*(__fastcall*)(void*, void*))(*(u32**)win)[0x7C / 4])(win, 0);
     u8* was[16];
     int n = 0;

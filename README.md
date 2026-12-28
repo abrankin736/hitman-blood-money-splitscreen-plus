@@ -281,7 +281,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Rubber duck | with a mine in hand, Reload chooses it. People come to look at it, then it explodes |
 | ***Coins and tools*** | |
 | Coin rain | one throw, twenty coins |
-| Swap coin | throw a coin and you go where it lands |
+| Swap coin | throw a coin and the moment it touches the ground you are there (if somebody can stand there) |
 | Exploding coin | throw a coin and it explodes where it lands |
 | Skeleton key | every lock opens at once, with or without a keycard |
 | Zombie syringe | whoever gets a syringe becomes a zombie |

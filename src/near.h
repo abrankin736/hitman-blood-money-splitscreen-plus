@@ -34,16 +34,51 @@ static u32 __fastcall hCamBody(u8* t, void* e, u8* body) {
 // the training mission's level control
 static Command_t oGate00;
 
+static u8 g_gateLate[MAXP + 1];  // who is still to come along
+static float g_gateAt[3];
+
+static void GateLate() {  // whoever still stands outside comes along once he is free; who is further in stays there
+    static const int PLACE[6][2] = { { -80, 0 }, { -80, 80 }, { -80, -80 }, { 0, 80 }, { 0, -80 }, { 0, 0 } };
+    for (int i = 1; i <= g_n; i++) {
+        if (!g_gateLate[i]) continue;
+        if (!strstr(g_scene, "\\M00") || Gone(i)) {
+            g_gateLate[i] = 0;
+            continue;
+        }
+        if (State(P[i].geom) > 7) continue;  // guide: EHM3MovementControllers; up to 7 = walking, falling
+        g_gateLate[i] = 0;
+        float to[3], h;
+        for (int k = 0; k < 6; k++) {
+            const int* q = PLACE[(k + i) % 5];
+            if (k == 5) q = PLACE[5];
+            to[0] = g_gateAt[0] + q[0], to[1] = g_gateAt[1] + 2, to[2] = g_gateAt[2] + q[1];
+            if (k == 5 || (FloorAt(to[0], to[1], to[2], &h) && fabsf(h - g_gateAt[1]) < 40)) break;
+        }
+        MovePlayer(i, to);
+        Log("training: player %d comes along through the gate, to %.0f %.0f %.0f", i, to[0], to[1], to[2]);
+    }
+}
+
 static int __fastcall hGate00(u8* t, void* e, u32 msg, void* data) {
-    int by = max(1, IndexOf(Current().ptr)), r = oGate00(t, e, msg, data);
     u8* own = *(u8**)(t + 0x690);
+    // it puts "the" 47 behind the gate: the one whose scene it was
+    const int w =
+        g_n > 1 && g_filmEv && own && Readable(own, 10) && (unsigned short)msg == *(unsigned short*)(own + 8) ? g_filmWho : 0;
+    int by = w ? w : max(1, IndexOf(Current().ptr)), r = 0;
+    if (w)
+        AsPlayer(w, [&] { r = oGate00(t, e, msg, data); });
+    else
+        r = oGate00(t, e, msg, data);
     if (g_n > 1 && own && Readable(own, 10) && (unsigned short)msg == *(unsigned short*)(own + 8)) {
         float a[3];
         WorldPos(P[by].geom, a);
-        Log("training: the scene at the gate is over, player %d stands at %.0f %.0f %.0f, the others follow", by, a[0], a[1],
-            a[2]);
-        if (by != 1) MovePlayer(1, a);
-        g_call = by;
+        Log("training: the scene at the gate is over, player %d stands at %.0f %.0f %.0f", by, a[0], a[1], a[2]);
+        memcpy(g_gateAt, a, 12);
+        for (int i = 1; i <= g_n; i++) {
+            float b[3];
+            WorldPos(P[i].geom, b);
+            g_gateLate[i] = i != by && b[0] > a[0] + 40;
+        }
     }
     return r;
 }

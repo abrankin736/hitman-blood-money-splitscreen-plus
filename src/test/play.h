@@ -32,7 +32,10 @@
 //  reach NAME     from how far behind this person the fiber wire finds them (have it in hand)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
 //  arms           what every player's own weapons can do
+//  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
+//  picks 1        he counts as picking a lock (the game's own mark), picks 0: no longer
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
+//  win            the mission is complete, whatever is still to be done (leave: he takes the way out)
 //  do SedateCIA    he gives the order of an action of the level whose name contains that, offered or not
 //  find 7th / use Keycard   the ten nearest actions with such a text / he gives the order of the nearest one, offered or not
 //  tape           a security camera has filmed him: ranks of everybody before and after
@@ -405,6 +408,7 @@ static void Play() {
     static int who = 1, side = -1;
     static DWORD next;
     static char face[120];
+    static float wallAt[3];
     static float home[MAXP + 1][3], goal[3];
     static char byName[120];
     if (!at) {
@@ -422,11 +426,13 @@ static void Play() {
     // close by: the man has to face it, not the camera behind him
     if (face[0]) {
         float w[3];
-        if (Named(face, false, w)) {
+        const bool wall = !strcmp(face, "@wall");
+        if (wall) memcpy(w, wallAt, 12);
+        if (wall || Named(face, false, w)) {
             float* c = CamXf(who);
             float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, f, r, u, p[3];
             WorldPos(P[who].geom, p);
-            bool close = fabsf(w[0] - p[0]) < 250 && fabsf(w[2] - p[2]) < 250;
+            bool close = !wall && fabsf(w[0] - p[0]) < 250 && fabsf(w[2] - p[2]) < 250;
             if (close) d[0] = w[0] - p[0], d[1] = 0, d[2] = w[2] - p[2];
             FromCamera(who, d, f, r, u);
             float ex = atan2f(r, f), ey = atan2f(u, sqrtf(f * f + r * r));
@@ -541,6 +547,13 @@ static void Play() {
         }
         if (!strcmp(v, "leave")) {
             PlayLeave(who);
+            next = now + 500;
+            return;
+        }
+        if (!strcmp(v, "win")) {  // the level's own MissionCompleted (guide: ZHM3LevelControl; called like that at 0x6C3DC0)
+            u8* const level = *(u8**)(GameData() + 0xA48);
+            Log("play: the mission is declared complete by player %d", who);
+            if (level) AsPlayer(who, [&] { (*(void(__fastcall***)(void*, void*))level)[0xF8 / 4](level, 0); });
             next = now + 500;
             return;
         }
@@ -793,6 +806,8 @@ static void Play() {
         if (!strcmp(v, "tell")) {
             u8* g = Named(c > 1 ? a[1] : "", true, 0);
             if (!g) g = Named(c > 1 ? a[1] : "", false, 0);
+            // the level's own, whatever its name
+            if (c > 1 && !strcmp(a[1], "level")) g = *(u8**)(*(u8**)(GameData() + 0xA48) + 0x24);
             void* sys = *(void**)(*(u8**)0x81F820 + 0xB8);
             if (g && c > 2) {
                 u32 m = (*(u32(__fastcall***)(void*, void*, const char*, int, const char*, int))sys)[0x78 / 4](
@@ -834,6 +849,39 @@ static void Play() {
             float to[3] = { num(1, 0), num(2, 0), num(3, 0) };
             MovePlayer(who, to);
             next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "wall")) {  // the nearest wall within 15 m: he stands that far from it and looks at it
+            float at[3], hit[3], to[3], m[9], x[3], h, least = 1e9f, bx = 0, bz = 0;
+            WorldPos(P[who].geom, at);
+            at[1] += 120;
+            for (int k = 0; k < 24; k++) {
+                const float dx = cosf(k * 0.2618f), dz = sinf(k * 0.2618f);
+                if (!Blocked(at, dx * 1500, 0, dz * 1500, 0x40, hit)) continue;
+                const float l = sqrtf((hit[0] - at[0]) * (hit[0] - at[0]) + (hit[2] - at[2]) * (hit[2] - at[2]));
+                bool taken = false;  // somebody stands there
+                for (int j = 1; j <= g_n; j++) {
+                    float o[3];
+                    WorldPos(P[j].geom, o);
+                    taken |= j != who && fabsf(o[0] - hit[0] + dx * num(1, 60)) + fabsf(o[2] - hit[2] + dz * num(1, 60)) < 160;
+                }
+                if (l < least && !taken)
+                    memcpy(wallAt, hit, 12), least = l, bx = -dx, bz = -dz, to[0] = hit[0] - dx * num(1, 60), to[1] = at[1] - 118,
+                                             to[2] = hit[2] - dz * num(1, 60);
+            }
+            if (least < 1e9f) {
+                ((GetXf_t)0x4335B0)(*(void**)(P[who].geom + 4), 0, m, x);
+                const float turn = atan2f(m[2], m[0]) - atan2f(bz, bx), co = cosf(turn), si = sinf(turn);
+                for (int k = 0; k < 9; k += 3) {
+                    const float mx = m[k], mz = m[k + 2];
+                    m[k] = mx * co + mz * si, m[k + 2] = -mx * si + mz * co;
+                }
+                if (FloorAt(to[0], to[1], to[2], &h)) to[1] = h + 2;
+                FaceLike(who, m);
+                MovePlayer(who, to);
+            }
+            Log("play: p%d stands at a wall: it was %.0f away, he looks %.2f %.2f", who, least, -bx, -bz);
+            next = now + 700;
             return;
         }
         if (!strcmp(v, "home")) {
@@ -887,6 +935,11 @@ static void Play() {
                 p.it[p.n++] = { type, true, 0, steps };
                 ArmPlain(w, who);
             }
+            continue;
+        }
+        if (!strcmp(v, "picks")) {  // picks 1: the game's own mark for whoever picks a lock, 0: gone
+            P[who].geom[0x1038] = (u8)num(1, 1);
+            Log("play: p%d picks a lock: %d", who, P[who].geom[0x1038]);
             continue;
         }
         if (!strcmp(v, "arms")) {

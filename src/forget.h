@@ -7,6 +7,7 @@ static void ForgetAll() {
     SuitsForget();
     ColourForget();
     g_syringeOf = 0;
+    memset(g_gateLate, 0, sizeof g_gateLate);
     memset(g_guard, 0, sizeof g_guard);
     g_guards = 0;
     g_fights = 0;

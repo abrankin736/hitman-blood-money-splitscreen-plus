@@ -1,6 +1,8 @@
 // Wacky upgrade "X-ray scope" (wish of the owner, 27 December): whoever aims through a scope sees the bones of everybody, through
-// walls as well. Drawn over the picture from the places of the bones (guide: ZLNKOBJ::GetBoneNrFromId, GetIKBoneMatPos; numbers:
-// Animation::EBoneID), so nobody behind a wall has to be drawn himself. Armed people are orange, the others pale blue.
+// walls as well. Drawn over the picture from the places of the bones (guide: ZLNKOBJ::GetBoneNrFromId, GetIKBoneMatPos; the
+// numbers
+// here are those of Animation::EBoneID, BoneAt turns them into eBoneID, which the question wants), so nobody behind a wall has to
+// be drawn himself. Armed people are orange, the others pale blue.
 static bool ThroughScope(int v) {
     u8* const g = (u8*)P[v].geom;
     if (!g || Looking(g) != 3) return false;  // maps.h
@@ -11,8 +13,11 @@ static bool ThroughScope(int v) {
 }
 
 static bool BoneAt(u8* g, int id, float* p) {
+    // pelvis, spine, neck, head; left leg, right leg; left arm, right arm (PC 0x50B560 to 0x50B5C0: head 7, pelvis 2, hands 20,
+    // 25)
+    static const u8 ID[24] = { 0, 2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 0, 0, 22, 23, 24, 25 };
     void** t = *(void***)g;
-    const int nr = ((int(__fastcall*)(void*, void*, int))t[0x274 / 4])(g, 0, id);
+    const int nr = id > 0 && id < 24 && ID[id] ? ((int(__fastcall*)(void*, void*, int))t[0x274 / 4])(g, 0, ID[id]) : -1;
     float m[9];
     return nr >= 0 && ((bool(__fastcall*)(void*, void*, int, float*, float*))t[0x330 / 4])(g, 0, nr, m, p);
 }

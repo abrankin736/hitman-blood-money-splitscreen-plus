@@ -137,13 +137,16 @@ static void* g_askScript;
 static About* g_askMid;
 static int g_askTo;
 
-static int AskWho(int has) {
+static int AskWho(int has, bool near_ = false) {
     static int said;
     Guard* g = g_asking;
     if (!g || !g_nNames47 || !has || has > g_n || g_askTo || Gone(has)) return 0;
     if (ByRef(*g_names47[0]) == has || g->who == has) return 0;
     if (g->talks || Angry(g) || (g->grudge && (g->sees >> g->who & 1))) return 0;
-    if (said++ < 100) Log("guard %p looks for his thing: player %d has it, not player %d", g->geom, has, g->who);
+    if (said++ < 100)
+        Log(near_ ? "'%s' (%p) waits for somebody to come near: player %d is there, not player %d"
+                  : "'%s' (%p) looks for his thing: player %d has it, not player %d",
+            GeomName(g->geom), g->geom, has, g->who);
     g_askTo = has;
     g_askMid = new About(has);
     return has;

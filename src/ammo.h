@@ -44,6 +44,7 @@ static void __cdecl PierceAsk(u8* bullet, Pierce* p) {
     if (i < 1) return;
     if (WackyHas(i, W_DRILL)) {
         p->on = p->hits < 14;
+        if (p->on) WackySays(i, W_DRILL);
         return;
     }
     const int step = StepOf(i, p->weapon, PLUS_PIERCE);
@@ -74,7 +75,13 @@ static __declspec(naked) void hPierce() {
 static float __fastcall hBoneMult(void* t, void* e, int part) {
     const float is = ((float(__fastcall*)(void*, void*, int))0x51CB40)(t, 0, part);
     const int step = g_hitBy ? HandStep(g_hitBy, PLUS_HOLLOW) : 0;
-    return step ? max(is, PLUS[PLUS_HOLLOW].pct[step - 1] / 100.0f) : is;
+    if (!step || part < 4 || part > 9) return is;  // 4 to 9: hands, arms and legs (guide: DAMAGEMULT_LeftHand and following)
+    // body 4, arms and legs 2, hands 1
+    const float body = *(float*)0x7FB9A0, now = max(is, body * PLUS[PLUS_HOLLOW].pct[step - 1] / 100.0f);
+    static int said;
+    if (now > is && said++ < 40)
+        Log("ammo: hollow point of player %d, part %d counts %.2f instead of %.2f", g_hitBy, part, now, is);
+    return now;
 }
 
 static int __fastcall AmmoKind(u8* ammo, void* e) {
@@ -291,7 +298,7 @@ static int __fastcall hSize(u8* t, void* e) {
     const int size = *(int*)(t + 0x50);
     if (size != 1 || g_othersTurn) return size;
     const int i = IndexOf(Current().ptr);
-    if (WackyHas(i, W_POCKETS)) return 0;
+    if (WackyHas(i, W_POCKETS)) return WackySays(i, W_POCKETS), 0;
     static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
     if (i >= 1 && i <= MAXP && test[i] >> PLUS_FOLD & 1) return 0;
     Arm* a = i >= 1 && g_armsOn ? ArmOf(t) : 0;

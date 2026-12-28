@@ -103,6 +103,7 @@ static void MatchEvents(u8* a, u8* b) {
 }
 
 static const char* GeomName(u8* g) {
+    if (!g) return "-";
     const char* n = *(const char**)(*(u8**)(g + 4) + 0x6C);
     return n && Readable((void*)n, 4) ? n : "-";
 }

@@ -35,7 +35,7 @@ struct Guard {
     u8* geom;
     int who, sees, grudge, mad, talks;
     float alarm;
-    DWORD last[MAXP + 1], look, since, hush, lives;
+    DWORD last[MAXP + 1], look, since, hush, lives, nearAt;
     bool civil;
     u32 known[MAXP + 1];
     int worst[MAXP + 1];

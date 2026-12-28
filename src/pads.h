@@ -297,9 +297,14 @@ static void ClaimPads() {
     if (at == g_frame) return;
     at = g_frame;
     DWORD t = GetTickCount();
-    static u32 seen[DEVS];
-    static DWORD lost[5];
-    // whose pad has been away for three seconds may take another
+    static u32 seen[DEVS], had[DEVS], news[DEVS], ask[DEVS];
+    static DWORD lost[5], edge[DEVS], first[DEVS];  // what was last pressed anew and when; what a free one pressed and when
+    for (int i = 0; i < DEVS; i++) {
+        const u32 b = RawOf(i).b;
+        if (b & ~had[i]) edge[i] = t, news[i] = b & ~had[i];
+        had[i] = b;
+    }
+    // whose pad has been away for a moment may take another (from then on he is told so, swap.h)
     for (int p = 1; p < 5; p++)
         if (g_dev[p] < 0 || RawOf(g_dev[p]).ok)
             lost[p] = 0;
@@ -327,22 +332,35 @@ static void ClaimPads() {
             } else
                 lone[i] = 0;
         }
-        if (!r.ok || !r.b || g_twin[i] >= 0 || g_naming == -3) continue;
         bool used = false;
         for (int p = 1; p < 5; p++) used |= g_dev[p] == i;
-        if (used) continue;
+        if (!r.ok || g_twin[i] >= 0 || g_naming == -3 || used) {
+            first[i] = 0;
+            continue;
+        }
+        if (!r.b && !first[i]) continue;
         // one real pad can show up twice (itself and a converter's copy): a press that arrives together with another pad's is not
         // a second pad
         int twin = -1;
         for (int k = 0; k < DEVS; k++)
             if (k != i && g_claimed[k] && t - g_claimed[k] < 250) twin = k;
+        // the same with one that has its player already: after a reconnection Steam's copy would go to somebody else. The copy
+        // can
+        // come first, so a free one waits a moment
+        if (!first[i]) first[i] = t, ask[i] = r.b;
+        for (int p = 1; p < 5 && twin < 0; p++) {
+            const int k = g_dev[p];
+            if (k >= 0 && RawOf(k).ok && (news[k] & ask[i]) && edge[k] - first[i] + 80 < 160) twin = k;
+        }
         if (twin >= 0) {
             g_twin[i] = twin;
+            first[i] = 0;
             Log("controller %d is controller %d again, ignored", i, twin);
             continue;
         }
+        if (t - first[i] < 60) continue;
         for (int p = 1; p < 5; p++)
-            if (g_wants[p] && (g_dev[p] < 0 || (lost[p] && t - lost[p] > 3000))) {
+            if (g_wants[p] && (g_dev[p] < 0 || (lost[p] && t - lost[p] > 500) || g_want == 1)) {  // alone: whichever he takes up
                 if (g_dev[p] >= 0) g_claimed[g_dev[p]] = 0;
                 lost[p] = 0;
                 g_dev[p] = i;
@@ -350,6 +368,7 @@ static void ClaimPads() {
                 Log("player %d takes controller %d", p, i);
                 break;
             }
+        first[i] = 0;
     }
 }
 
@@ -373,7 +392,7 @@ static void ReadPad(Pad& p, int player) {
         }
         if (g_bot == 3 && g_n >= player)
             Mash(p, player, t, b);
-        else if (g_bot == 3 && player == 1) {
+        else if ((g_bot == 3 || (g_n < g_want && strstr(g_scene, "\\M00"))) && player == 1) {
             int k = (int)(t * 2);
             b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0;
         }
@@ -389,7 +408,7 @@ static void ReadPad(Pad& p, int player) {
             static int of = Ini("keysof", 1);  // whose controller presses the keys (player 1 may be dead)
             static u32 keys;
             if (player == 1) keys = KeyList();  // asked first in every frame
-            b = (player == (g_keyOf > 1 ? g_keyOf : of) ? keys : 0) | ErrandPad(player);
+            b |= (player == (g_keyOf > 1 ? g_keyOf : of) ? keys : 0) | ErrandPad(player);
         }
         if (g_bot == 11 && (g_keysDone || Ini("playon", 0) == 2)) FightPad(p, player, b), PlayPad(p, player, b);
         // bot=4: one player (attacker=) hits out once a second from the third second on, the others stand still: whom do the

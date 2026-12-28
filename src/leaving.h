@@ -25,7 +25,34 @@ static void PoolLine(const char* when);
 static void PoolFirst();
 static void LeftBefore(), LeftCopy(), LeftAfter();
 
+// The inside of a 47 where an ordinary person keeps his last hit is a list of 61 texts (+0x854, 12 bytes each, the first word is
+// memory that is given back when he goes: PC 0x6005B5, 0x4635C0). Whatever takes a 47 for an ordinary person and writes there
+// ends
+// the game only when the level does (report 133). So the list is looked at once a second and before he goes: an entry that is no
+// memory is written down, with what lies there, and emptied. A few bytes stay behind, nothing falls over. bodycheck=0: off.
+static void BodyCheck(const char* when) {
+    static int on = Ini("bodycheck", 1);
+    static DWORD at;
+    if (!on || (!when && GetTickCount() - at < 1000)) return;
+    at = GetTickCount();
+    for (int i = 1; i <= g_n; i++) {
+        u8* g = P[i].geom;
+        if (!g || !Readable(g + 0x854, 61 * 12)) continue;
+        for (int k = 0; k < 61; k++) {
+            u32* t = (u32*)(g + 0x854 + k * 12);
+            if (!*t || (!(*t & 3) && *t > 0x10000 && Readable((u8*)*t - 8, 12))) continue;
+            static int said;
+            if (said++ < 40)
+                Log("BODY: something wrote into player %d at +%x: %08lx %08lx %08lx (%.1f %.1f %.1f), found %s; taken out", i,
+                    0x854 + k * 12, t[0], t[1], t[2], *(float*)t, *(float*)(t + 1), *(float*)(t + 2),
+                    when ? when : "during play");
+            t[0] = t[1] = t[2] = 0;
+        }
+    }
+}
+
 static void LetGo(const char* why) {
+    BodyCheck("when the level ends");
     FilmEnd();
     LeftBefore();
     PoolLine("when the level is left");

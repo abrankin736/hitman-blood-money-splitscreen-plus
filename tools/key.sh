@@ -1,5 +1,5 @@
 #!/bin/bash
-# key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about seven minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
+# key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about twelve minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
 #   (first)   the rules that need no game (tools/dry.sh, seconds): names, option pages, special rounds, loadouts, ranks
 #   save      four players, player 2 carries three things of the mission: saved, loaded, the very same things are back
 #   restart   three die one after the other, the mission goes on; the last one dies, it fails, starts again (players' reports 61 and 63)
@@ -7,8 +7,11 @@
 #   cards     a door opens for player 1 with player 2's keycard, and does not before
 #   extras    our own extras fail on purpose, the game goes on without a crash report
 #   buttons   four players with random buttons in Flatline
+#   hit       player 1 hits player 2 with a hammer, then the mission ends: results, newspaper, saved, back at the missions (report 133)
+#   scene     player 2 is in a scene, the others walk on and keep their cameras (report 132)
+#   gate      M00: player 1 is through the gate, player 4 stands before the guard: talk and scene are his alone (report 131)
 #   oval      player 3 opens the Oval Office: he and nobody else is in that scene, and everybody is free afterwards (report 88)
-cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Productivity/Games Etc/Mods/Hitman Blood Money Splitscreen"; ALL="save restart contracts cards extras buttons oval"; export NOBUILD=1 LINES_MAX=1; bad=0
+cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Productivity/Games Etc/Mods/Hitman Blood Money Splitscreen"; ALL="save restart contracts cards extras buttons hit scene gate oval"; export NOBUILD=1 LINES_MAX=1; bad=0
 tasklist | grep -qi hitmanbloodmoney && { echo "a game is running already, nothing done"; exit 1; }
 cmp -s "$D/out/build/dinput8.dll" "$D/game/dinput8.dll" || { echo "the test copy has another build: tools/make.sh first"; exit 1; }
 SUM=$(sha256sum < "$D/game/dinput8.dll" | cut -c1-64); [ $# -eq 0 ] && rm -f "$D/out/key_ok.txt"
@@ -31,6 +34,12 @@ extras) K=$(ls "$D/game/crash reports" 2>/dev/null | wc -l); bash tools/play.sh 
   see extras 'exception ' "live map: open" "extra 'rank' is switched off" "extra 'names' is switched off" "extra 'livemap' is switched off" 'live map: put away' "extra 'vibration' is switched off" "extra 'point' is switched off" "extra 'letters' is switched off" 'play end: p3 .*state 3' '!report written' '!==== (CRASH|FROZEN)'; [ "$(grep -ac "exception c0000005" "$D/out/runs/key_extras/splitscreen.log")" -le 6 ] && [ "$(ls "$D/game/crash reports" 2>/dev/null | wc -l)" = "$K" ] || { echo "FAILED extras: more faults than were asked for"; bad=1; };;
 buttons) bash tools/t.sh key_buttons 4 85 'scene=M04\M04_main.gms' bot=3 shotMs=8000 shots=12 > /dev/null 2>&1
   see buttons - '4 of 4 players in the level' "$(printf '\\[ *[0-9]+ f[0-9]{4}\\]')" '!==== ' "!extra '";;
+hit) SECS=95 KEYS="4DA1A3A2A2A2DDA/4DDA2RRA/*98Q/4A3A3A4A3A3A3A" bash tools/ends.sh key_hit M01 newresults=1 diff=0 playon=2 'play=wait 1; p 1; take Hammer hand; wait 0.5; hands; to 2 70 0; turn @player2 1; press rt 0.4; wait 0.9; press rt 0.4; wait 0.9; turn @player2 0.5; press rt 0.4; wait 0.9; health' > /dev/null 2>&1
+  see hit - '4 of 4 players in the level' 'play: health p1 100 p2 [1-8][0-9] ' 'results: our pages, for 4' "next 'M01.M01_News'" 'autosave: the main menu opens' "loaded 1, next 'hitmanbloodmoney'" '!BODY: ';;
+scene) bash tools/play.sh key_scene M03 4 46 'wait 2; p 2; opt skip 0; film 1; wait 0.6; scenecheck during; walk 2.5 0 1 0 0 0 all; wait 12; scenecheck end; done' > /dev/null 2>&1
+  see scene - "scene '.* for player 2" 'keeps his own camera' 'scenecheck during: p1 locked 0 times, may move 1' 'scenecheck end: p2 locked 0 times, may move 1' 'scenecheck end: p4 locked 0 times, may move 1' '!BODY: ';;
+gate) bash tools/play.sh key_gate M00 4 118 'wait 3; p 1; press a 0.2; wait 1; press a 0.2; wait 1; goto 4547 0 -76; wait 2; press a 0.2; goto -471 0 337; wait 2; press a 0.2; p 2; goto -880 2 212; p 4; goto -830 2 49; p 3; goto -2231 82 -1219; p 1; goto -2466 82 -1115; wait 40; p 4; goto -950 2 60; wait 48; scenecheck end; done' early=1 > /dev/null 2>&1
+  see gate - 'waits for somebody to come near: player 4 is there' "conversation '/M00/Dialogue/GuardAtGate.*player 4" "scene 'CUT_HitmanAtGate.* for player 4" 'player 2 comes along through the gate' 'scenecheck end: p1 locked 0 times, may move 1' 'scenecheck end: p4 locked 0 times, may move 1' '!BODY: ';;
 oval) bash tools/play.sh key_oval M12 4 78 'p 3; at posHitmanNearingOutside; wait 2; p 1; deal AssassinAlbino_01; p 3; mid HMEnterOvalOffice; wait 4; scenecheck during; wait 17; scenecheck end; done' > /dev/null 2>&1
   see oval - 'level: player 3 is locked for the showdown' 'scenecheck during: p1 locked 0 times, may move 1, menus off 0' 'scenecheck during: p3 locked [1-9]' 'level: player 3 is free again' 'scenecheck end: p1 locked 0 times, may move 1, menus off 0' 'scenecheck end: p3 locked 0 times, may move 1, menus off 0';;
 *) echo "there is no check '$n' (there are: $ALL)"; exit 1;; esac; echo "       $((SECONDS - T)) s"; done

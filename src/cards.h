@@ -11,6 +11,8 @@ static bool CardsOn() {
     return here;
 }
 
+static bool WackyKey(int i);  // wackyhits.h: the skeleton key and the truth syringe open every lock
+
 template<class F> static int CardOf(int me, F has) {
     if (!me || !CardsOn()) return 0;
     for (int k = 1; k <= g_n; k++)
@@ -27,6 +29,7 @@ static LiftKey_t oLiftKey;
 static char __fastcall hLiftKey(void* lc, void* e, u8* act, u8* mine) {
     char r = oLiftKey(lc, e, act, mine);
     if (r || !*mine) return r;
+    if (WackyKey(IndexOf(Current().ptr))) return 1;
     int me = IndexOf(Current().ptr), k = CardOf(me, [&](int) {
                                          u8 h = 0;
                                          return oLiftKey(lc, 0, act, &h) != 0;
@@ -57,6 +60,12 @@ static u32 __fastcall hCardFind(u8* reader, void* e, u32 by, u8* valid) {
     u32 r = find(reader, 0, by, valid);
     Log("cards: player %d at a card reader, own card: %s", ByRef(by), *valid ? "fits" : r ? "does not fit" : "none");
     if (*valid) return r;
+    if (WackyKey(ByRef(by))) {  // no card is swiped then: any thing that exists will do as the answer
+        *valid = 1;
+        g_lent.reader = reader;
+        g_lent.by = by;
+        return r ? r : by;
+    }
     u32 other = 0;
     int me = ByRef(by), k = CardOf(me, [&](int i) {
                             u8 v = 0;
@@ -89,8 +98,6 @@ static void __fastcall hCardUse(void* man, void* e, void* card, void* geom, u32 
 }
 
 typedef char(__fastcall* DoorKey_t)(void*, void*, u8*, const char*, u32);
-
-static bool WackyKey(int i);  // wackyhits.h
 
 static char __fastcall hDoorKey(void* door, void* e, u8* man, const char* key, u32 tmpl) {
     if (WackyKey(IndexOf(man))) return 1;

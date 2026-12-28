@@ -49,7 +49,6 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
         return;
     }
     float *L = (float*)(t + 0x5038), *R = (float*)(t + 0x5014), ear[MAXP + 1][3];
-    for (int i = 1; i <= g_n; i++) memcpy(ear[i], i == 1 ? L : CamXf(i) + 9, 12);
     static int flips;
     static u8* moved[300];
     int n = 0, all = 0, by[MAXP + 1] = {};
@@ -59,6 +58,13 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
     auto dist = [](const float* a, const float* b) {
         return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
     };
+    // A scene takes the listener away from player 1's camera (guide: ZCutSequenceCamera, SetCameraListener): he heard the scene
+    // of
+    // somebody else and nothing of what was around him. Then the scene is one more place to hear from (0), and he keeps his own.
+    static int own = Ini("sceneear", 1);
+    const int home = own && dist(L, CamXf(1) + 9) > 150 ? 0 : 1;
+    memcpy(ear[0], L, 12);
+    for (int i = 1; i <= g_n; i++) memcpy(ear[i], i == home ? L : CamXf(i) + 9, 12);
     typedef u32(__fastcall * Run_t)(void*, void*, void*);
     void** vt = *(void***)src;
     u32 run[8] = {};
@@ -76,16 +82,16 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
         auto& was = g_ear[ref * 2654435761u >> 24];
         if (was.ref != ref) was.ref = ref, was.who = 1;
         float d1 = dist(p, ear[1]), best = 1e30f, reach = *(float*)(s + 0xC4);
-        int who = 0;
-        for (int i = 1; i <= g_n; i++) {
+        int who = -1;
+        for (int i = home; i <= g_n; i++) {
             float d = dist(p, ear[i]);
             if (d < reach && d < best) best = d, who = i;
         }
-        if (!who) who = 1;
+        if (who < 0) who = home;
         if (was.who != who) flips++;
         was.who = who;
         by[who]++;
-        if (who == 1 || g_shifts >= 300) continue;
+        if (who == home || g_shifts >= 300) continue;
         float *c = CamXf(who), d[3] = { p[0] - c[9], p[1] - c[10], p[2] - c[11] }, *o = (float*)(s + 0x5C), a[3], b[3],
               real[3] = { p[0], p[1], p[2] };
         for (int k = 0; k < 3; k++)
@@ -107,8 +113,9 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
     }
     if (tell) {
         float* c = CamXf(1);
-        Log("ears: %d sounds, nearest to player 1/2/3/4: %d %d %d %d; %d changed over; listener %.0f %.0f %.0f, camera of player 1 %.0f %.0f %.0f, axes %.2f %.2f %.2f / %.2f %.2f %.2f",
-            all, by[1], by[2], by[3], by[4], flips, L[0], L[1], L[2], c[9], c[10], c[11], R[0], R[1], R[2], c[0], c[1], c[2]);
+        Log("ears: %d sounds, nearest to the scene/player 1/2/3/4: %d/%d %d %d %d; %d changed over; listener %.0f %.0f %.0f, camera of player 1 %.0f %.0f %.0f, axes %.2f %.2f %.2f / %.2f %.2f %.2f",
+            all, by[0], by[1], by[2], by[3], by[4], flips, L[0], L[1], L[2], c[9], c[10], c[11], R[0], R[1], R[2], c[0], c[1],
+            c[2]);
         flips = 0;
     }
     if (tell) {
@@ -130,7 +137,22 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
     for (int k = 0; k < n; k++) *(u32*)(moved[k] + 0x84) &= ~1u;
 }
 
+// A sound that ends tells the thing that played it (PC 0x547DB0, called back from 0x4F9834). Once in the players' log (28
+// December,
+// M00) that thing had been cleared away and its place used for something else: where its body should be stood 0xA. "It has no
+// sound"
+// is an answer the game copes with (0x547DC5). An observed fault of the callback, why nobody took it off the list is not known.
+typedef void*(__fastcall* SoundOf_t)(u8*, void*);
+
+static void* __fastcall hSoundOf(u8* body, void* e) {
+    if ((u32)body >= 0x10000 && Readable(body, 0x18)) return ((SoundOf_t)0x4F9160)(body, e);
+    static int said;
+    if (said++ < 10) Log("a sound ends whose owner is gone already (%p): let be", body);
+    return 0;
+}
+
 static void EarsHook() {
+    if (!PatchCall(0x547DBE, 0x4F9160, (void*)hSoundOf)) Log("sound owner code differs");
     void** s = (void**)(0x76730C + 122 * 4);
     if ((u32)*s == 0x4C58B0)
         oAud = (Aud_t)PatchSlot(s, hAud);

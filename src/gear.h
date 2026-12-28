@@ -84,7 +84,7 @@ static void* oFalls;
 static void __cdecl GearFalls(u8* move) {  // he begins to fall: how much every metre will hurt
     const int i = IndexOf(*(void**)(move + 0x38));
     if (GearHas(i, OG_PADDED)) *(float*)(move + 0x4E0) *= 0.25f;
-    if (WackyHas(i, W_MOON)) *(float*)(move + 0x4E0) = 0;
+    if (WackyHas(i, W_MOON) && WackySays(i, W_MOON)) *(float*)(move + 0x4E0) = 0;
 }
 
 static __declspec(naked) void hGearFalls() {
@@ -239,7 +239,7 @@ static bool Holstered(void* item) {  // small, put away, and he has the holster
     int i = IndexOf((*(void*(__fastcall***)(void*, void*))item)[0x280 / 4](item, 0));  // whose it is, else whose turn it is
     if (!i) i = IndexOf(Current().ptr);
     if (InHand(i) == item) return false;
-    if (WackyHas(i, W_HIDE)) return true;
+    if (WackyHas(i, W_HIDE)) return WackySays(i, W_HIDE, ItemName(TypeOf(item)));
     if (!GearHas(i, OG_HOLSTER)) return false;
     const int type = TypeOf(item);
     if (!KitGun(type) || (u32)((int(__cdecl*)(int))0x648F00)(type) > 1) return false;

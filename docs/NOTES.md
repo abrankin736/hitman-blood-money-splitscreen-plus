@@ -172,7 +172,11 @@ Guide first again. Addresses are PC, found by matching the guide's names and con
   Now both are compared. hunt12: 31 hits, none without effect; one player alone: 18, none (solo33). This also concerns everything else guards are told during the turns of players 2-4.
 - **Whom does a guard take?** (staged with bot=13, ai1-ai5) Two equally bad: the nearer one; order does not matter; he does not waver. An attacker beats somebody only armed. If his man disappears he chases him and leaves the others alone, even a trespasser. One shoots, three behave: all 113 guard lines name the shooter, only he is hurt.
 - **Players can hurt each other** (duel1, about 2-5 % per MP5 bullet), and stray guard bullets hit bystanding players. Left as it is; the owner decides.
-- **SDL 3** (`sdl.h`): used if the official `SDL3.dll` lies beside the mod (libsdl-org release 3.4.22, win32-x86, zlib licence, sha256 of the zip e6b549ab...), else the old XInput and winmm way. A pad that is unplugged and comes back keeps its player; after 3 s without a pad he can take another free one.
+- **SDL 3** (`sdl.h`): used if the official `SDL3.dll` lies beside the mod (libsdl-org release 3.4.22, win32-x86, zlib licence, sha256 of the zip e6b549ab...), else the old XInput and winmm way. A pad that is unplugged and comes back keeps its player; after half a second without a pad he can take another free one (that is when he is told so).
+  **28 December, controllers again.** A pad is recognised by serial number and place together (`SdlMark`; a DualSense says "1.0" as its
+  number); only the very same one gets its player back by itself, any other needs a press. A free pad that is pressed within 80 ms of a
+  player's own is a copy of it (Steam's), not only right after it was given out; so a free one waits 60 ms. One player: whichever pad he
+  takes up. `sdltest=6` (four of one make, two asleep and back in the other order, a late copy), `sdltest=7` (one player, two pads: c7).
   sdl1: DualSense found by SDL; pretend pads (`sdltest=1`) unplugged and back. The Switch 2 Pro is not known to SDL 3.4.22 here and still goes the old way.
 - **Camera matrix**: the ROWS are the camera's axes: 0 = along the view, 1 = up, 2 = right. A body looks along its first row, backwards.
 - **Collision masks** (guide ECollisionMask): background 2, shot 4, sight 0x20, hero 0x40, camera 0x80, NPC 0x100.
@@ -1463,5 +1467,138 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   Folding stock (run f1): the rifle hangs at the body, without it it falls to the floor.
 - The thrown thing is the owner of the event (+0x24), not +0x34 (until then no coin trick worked). Whether a weapon has a scope is asked in
   slot 0x2B0 of its record (+0x178 other weapons, +0x1B0 or the red dot 47's own). Ordinary ammunition has the record 0x79796C.
+- **Test runs, 28 December.** Also seen working: magnet, zombie and vampire rounds (health rises), shared pain, lucky bullets, endless magazine,
+  hair trigger, gun roulette, slow head shots, tiny 47s, everybody armed (runs x1 to x4, y1); moon boots (same fall: 100 left, the player
+  without them dead), energy drink (switched on, distance not measured; y3); hide anything (metal detector in Amendment XXV; z1).
+  Found by them: whether somebody died of a shot is known a moment after it only (`HitsEnd`: roulette, and slow motion by the game's own
+  count of head shots); a zombie was made a zombie again by every
+  round and could not be shot down (`IsZombie`).
+- **Test runs, night of 28 December.** Also seen working: big push (v1), big heads on everybody (v4), low gravity (switched on, v4), chain mines,
+  decoy and drill rounds (v2), quick change and bottomless pockets (v5); hidden holster at the metal detector of Amendment XXV: nothing is
+  found on player 1, player 3 without it sets it off (u3). Found by them and corrected:
+  - Big heads: wrong bone numbers (the list is eBoneID, head 7), and the call at 0x475983 is made for bodies of the class of 47 only. All others
+    pass 0x475988 (`hBodyDone`). A camera pressed close behind a player leaves his own head as it is, or he would see nothing else.
+  - Truth and zombie syringe never did anything: the needle does no harm of its own kind, the attack from behind says "dead" or "unconscious"
+    straight to the victim (SendDamageCommand 0x6265E0, ForceTargetRagdoll 0x6267B0, called at 0x629ACD and 0x629A9E). Hooked there.
+  - Hollow points never did anything: the game's values are body 4, head 10, face 15, arms and legs 2, hands 1, everything else 1 (0x7FB98C to
+    0x7FB9B0), and they were compared with 0.6 to 1. Now 60, 80 and 100 % of the value for the body.
+  Seen after the corrections: one injection makes a zombie and opens the locks (v3); arms, legs and hands count 4 instead of 2 and 1 with the
+  third step (u5). Quiet lock pick: guards see the mark of player 2 at once, that of player 1 after 3 s (u6; step `picks`). Mines: 60 s mine taken
+  back does not go off (u4); it is there after saving and loading, its clock goes on (sv2); the detonator sets off a proximity mine.
+  The trip wire goes off as soon as somebody steps across it (u7: player 3; both close by dead, player 2 at 56).
+  The skeleton key opened doors that are locked, but no card reader asked for it; now readers and the lift buttons of M10 do (`cards.h`). M08, player 1
+  without a card: before, the reader went on offering "Use keycard"; now it takes the key and offers nothing more (u8). The door itself was not in
+  the picture, the lift was not tried.
+  A thing on the ground is picked up with B, not A.
+- **Mission ends with four players, 28 December** (runs `x411_*`, settings of the owner, a fight before it): results, newspaper, profile
+  saved, back at the missions, no crash, `BodyCheck` silent: M00 to M06 and M08 to M12. In tests the way out of M02 answers only when both targets are
+  dead and tape and key are taken (guide: `ZHM3LevelControlM02::Command`), M10 has none before the diamonds, M13 ends with its film: told
+  "CutEnd" (`tell level CutEnd`) it goes on to the credits, what follows them was not waited for. Step
+  `win` calls the level's own MissionCompleted (table +0xF8, called like that at 0x6C3DC0). Only through the menu: in a level that is started directly
+  the game does not know which one it is in and falls over at 0x6AF67E and 0x6AF784 (run fe; guide: MissionCompleted2, GetCurrentLevelNum); with films on, started through the menu, M01 ends as it should (x411f). M00 begins with about ten pages of text.
+- **Loadout page, 28 December:** starts the mission with one, two and three players and in contracts (l1, l2, l3, lc). The test key `plusall=1` leaves
+  equipment out. "Butt Stock" stands twice in the list of the SMG Tactical: the parts "Buttstock" and "DefaultButtStock" have the same
+  name in the game's texts, the original lists both (`ZWeaponUpgrade::Setup` leaves out Dummy and DefaultBarrel only).
+  With everything bought it fits at 1280x720 (l5), 1920x1080 (l6) and 2560x1417 (l7). Pistol and submachine gun are carried, the large weapon lies
+  in the crate, for each player with his own upgrades (l9).
+- `WackySays` writes a line the first six times each of them does something.
 - A guard's shot within 0.2 s of a player's own counts as his in the log ("by the time"): silencers are tested from a calm start.
 - The PC's load decides the picture rate in tests: 4 a second in run s1 while other programs used 90 % of it, 50 without.
+
+## What a run has not shown
+
+Built and read, but not seen working (28 December 2026). The tables above have more of them in the column "Seen".
+
+- **Loadout page:** keyboard and mouse (the invisible desktop takes neither), player 1 without a controller, a real 3840x2160 screen.
+- **Mines:** pocket mine, x-ray machine, the box the game sends things in.
+- **Upgrades:** how much further the energy drink carries somebody; whether people hit by trick rounds count as wounded.
+- **Contracts** with the new equipment.
+- **Scenes:** ending Smith's talk with Esc, talks that need a disguise (M03, M11), the end films with "Skip cutscenes" on.
+- **Players 2 to 4:** human shields, climbing out at an exit.
+- **Languages** other than English.
+
+## 28 December 2026: crash at the end of a level, cameras during scenes, out of the level (reports 131 to 135)
+
+- **Close combat between players destroyed the other 47** (observed, runs k3 and k4). `ZHM3Actor::OnZHM3Damage` 0x63E630 is called straight,
+  not through the table of the one who is hit, from two places in close combat (0x60F153 CallBack, 0x60F2C0 ExecuteKillDamage). It writes place,
+  direction and force of the hit to +0x980 and following and a mark to +0xA3F. In a 47 a list of 61 texts lies there (+0x854 to +0xB30): his
+  destructor (0x600510) then frees a number that is no address, at 0x44D310. So nothing happens at the hit, and the game ends when the
+  level does. `hMelee` calls ZHitman3::OnZHM3Damage 0x6004C0 for a 47, like bullets do; friendly fire off: nothing. `meleefix=0`: as before.
+- **Camera number 0** (derived from the guide and the PC program, confirmed by the distances in a log): window slot 0x98, asked at 0x5F7DAC
+  (`ZHitman3::SetGroupPos` moves the camera along), 0x527F4F (walking), 0x6313CF, 0x631470 (aiming) and 0x65B38B. During a scene the answer is
+  the scene's camera, which has no 47: nobody's camera is moved. `hCamNo` gives everybody but the one who watches the players' camera.
+- **Out of the level:** a coin can land where no 47 can stand (behind the gate of M00). `CoinsLand` asks for a floor of the kind that carries a
+  47 (mask 0x40) before it swaps; `FallBack` puts whoever has had nothing below him three looks in a row back to his last firm place.
+- Coins act at the first touch of the ground (wish of the owner), no longer when they lie still.
+- M00 stops at its first text box; tests get past it with `early=1` and `bot=15` (the bot confirms it). `give 60` (kitchen knife) works in no mission tried. M01 has hammers: `take Hammer hand`.
+- **The gate of M00** (observed, runs g0 and g1): the guard goes on once "Hitman" is within 400 of him (M00_M00_Gateguard). That was the player he
+  dealt with, who was through the gate already. `Nearer` in `src/any47.h` (Zgeom__Getdistancetoobject 0x7F247C, Scene__Getdistancebetweenobjects
+  0x7F2788): somebody else less than half as far away takes over. The talk's last message starts the scene and names nobody, `FilmWho` takes the one who talked.
+- **Sound without an owner** (observed by chance, run g1 at 17 s): 0x547DBE asked for the owner of a sound that was gone. `hSoundOf` answers "none"; the game went on.
+- `BodyCheck` (`src/leaving.h`) looks at the 61 entries in every 47 once a second and at the level end and empties what is no text any more. `bodycheck=0`: off.
+
+## Fifth audit, by kind of fault (28 December 2026)
+
+Read in the guide, checked in the PC program where it matters.
+
+### Kind 1: a 47 treated as an ordinary person
+
+| Place | With several players | Result |
+|---|---|---|
+| close-up hit (`GetListOfActorsWithinBox`, fight moves) | takes any body, players too | **fixed**, `hMelee`, run |
+| nearest enemy, fibre wire, syringe, shield, push, thrown knives, autoaim, lifts, doors, light switches, furniture, bombs, talk between guards, kill moves, `OnObjectVisible` | ask for the kind first | no fault, read |
+| actions and ways of moving of people (`hm3actoractions`, `hm3actormovesets`) | only ever run for people | no fault, read |
+| level code (M00, M04, M05, M06, M09, M11, M13) | named people of the level | no fault, read |
+| M08, whoever comes into the wheel dies (`ZActorHeroCheckInside`) | meant for a 47 as well | no fault, read |
+| containers, clothes tracker, frisk box, points of interest, wheelchair | only people are put in; whose doing it is: `everybody.h` | no fault, read |
+| `IsWearingClothes` on a body (cameras, 3 places in `hm3actor`) | reads one mark of a dead player | reads only, cannot crash; what a guard says may be off |
+
+### Kind 2: "the first" of something
+
+| Place | Result |
+|---|---|
+| camera 0 at 0x5F7DAC, 0x527F4F, 0x6313CF, 0x631470, 0x65B38B | **fixed**, `hCamNo` |
+| 0x460588 (makes a camera if there is none), 0x4C4E53, 0x4C6F86 (sound listener if there is none) | no fault, start only |
+| 0x543CBA (end of a scene gives the hearing back to camera 0) | no fault, that is player 1's |
+| zones that follow the camera (`CCheckInside::GetTrackObj`) | handled, `hInside` asks for each player |
+
+### Kind 3: scripts that wait for one player
+
+| Place | Result |
+|---|---|
+| how far is "Hitman" (84 + 24 places, people) | **fixed**, `Nearer`. The one they deal with stays while he is within 400, or has been or was talking in the last 30 seconds: the two assassins of M11 lead a player away and must not take a bystander instead |
+| birds of seven missions fly off and are heard near player 1 only (Alllevels_Bird, M00_Entrancebird, M10_M10_Ledgerpigeon) | **fixed**, `ThingAsks`: whoever is nearest; `things47=0` off |
+| thunder in M12 is heard only while player 1 is outside (M12_M12_Thundercontroller) | **fixed**, same: while anybody is |
+| clothes on entering (M03 stage, M06, M08, M09, M11, M12) | handled, `ZoneTold` |
+| clothes changed (M09, M10) | handled, `level.h` |
+| direction a startled bird of M00 takes | away from player 1; left, only looks |
+
+### Kind 4: messages that name nobody
+
+Of the nine places in the missions that wait for the end of a talk or sound, only the gate of M00 starts a scene with it (**fixed**, `FilmWho`). The
+others tell the script itself that a line is over. All other scenes are started with somebody's name.
+
+### Kind 6: one memory for all
+
+| Value | Result |
+|---|---|
+| shoving, "contact or end" (`ZHitmanActionPushActor::CallBack`) | handled since 24 December, `shove.h` |
+| last place, inside the path finder's area (`zhitman3.cpp` 2261, 7492) | handled, kept per player in `SwitchTo` |
+| middle of a bomb (`hm3items.cpp` 57) | set and used in the same blast, no fault |
+| which knife kill comes next (4550), number of an inventory (272) | only looks and numbers, no fault |
+| paddle wheels of M08, end of M11 and M13, "clothes changed" marks (music, once a level) | belong to the level, not to a player, no fault |
+
+### Kind 5: callbacks to something cleared away
+
+The mod never deletes anything of the game, it only adds (copies of 47, items) and moves; what it adds goes with the level. What the game itself clears
+away while something still points at it: the owner of a sound (**fixed**, `hSoundOf`, seen in runs g1, twice). Nothing else found.
+
+### Kind 7: our own new code since the fourth audit
+
+| Place | Result |
+|---|---|
+| what the mod remembers of people and things, all files gone through by a script against `ForgetAll` | nothing left over at a restart; the few not named there live for one frame or are checked before use |
+| bone numbers of big heads and the x-ray scope (`wacky.h`, `xray.h`) | taken from the wrong list of the guide (`Animation::EBoneID`, head 5). The PC program asks with `eBoneID`: head 7, pelvis 2, hands 20 and 25, toes 12 and 16 (0x50B560 to 0x50B5C0). **Fixed**, one of two reasons why big heads never grew (run v4) |
+| player 1's hearing while somebody else is in a scene | went into that scene (run g1: listener -833 164 136, his camera -2316 241 -1315). **Fixed**, `sceneear`: the scene is one more place to hear from |
+| after the gate scene of M00 everybody was fetched, also those far inside; those outside were in the scene and stayed out | **fixed**, `GateLate`: only who is outside, once he is free. The game itself puts "Hitman" behind the gate: now whoever the scene belongs to (`hGate00`), before always player 1 |
+| scenes that come with no data at all counted as everybody's | **fixed**, `FilmWho` |
