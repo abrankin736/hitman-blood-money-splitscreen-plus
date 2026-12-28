@@ -438,3 +438,8 @@ game's, or only the own. Look at how the game does it before building.
 - Inventory: a small sign for each kind of thing instead of the turning models, the ammunition in the weapon and besides, and the game's
   own description of what is chosen. The same for one player, where the game goes on standing still while it is open.
 - Pause: one large page for everybody, led by whoever paused. Loading, saving and quitting are still the game's own entries underneath.
+- Fist (owner: "just clean that one up", "the fingers seem to curve in more in the original one"): the first drawing kept, with fingers measured
+  on the original. A freer drawing was turned down.
+- To be redrawn next, in this order, each as a draft first (owner, 28 December: "yes, add them in that order and send drafts first"): crosshair
+  and mouse pointer, scope, binoculars, security camera, "Mission failed" and loading screens. After them the main menu, difficulty, list of
+  missions and the options and questions in the style of the pause page, then the map.
