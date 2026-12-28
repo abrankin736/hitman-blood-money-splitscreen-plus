@@ -509,7 +509,10 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
 typedef u32(__fastcall* Mouse_t)(void*, void*, float*);
 static Mouse_t oMouse;
 
+static bool MouseOurs(void* t, const float* v, u32 by);  // mouse.h
+
 static u32 __fastcall hMouse(void* t, void* e, float* v) {
+    if (MouseOurs(t, v, (u32)_ReturnAddress())) return 0;
     float k = v && MenuUp() ? UiScale() : 1;
     if (k <= 1) return oMouse(t, e, v);
     int* s = (int*)(*(u8**)0x81F820 + 0x84);

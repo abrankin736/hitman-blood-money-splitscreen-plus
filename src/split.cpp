@@ -132,6 +132,7 @@
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "autosave.h"         // the profile after every mission
 #include "help.h"             // one line for every option
+#include "mouse.h"            // the mouse on our own pages
 #include "ownmenu.h"          // our option pages, drawn by us in the style of the game
 #include "loadout.h"          // weapons and upgrades, a column for each player
 #include "hud.h"              // the signs of the buttons

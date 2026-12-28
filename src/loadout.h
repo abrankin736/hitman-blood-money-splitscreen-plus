@@ -7,7 +7,6 @@
 //   (guide: ZWeaponUpgradeUtils); buying a part buys the missing ones it needs. A step opens with the missions done
 //   "Start mission" is the game's own (0x6782E0), without its question about weapons that cannot be hidden: the column says it
 // Money and what is bought are shared. The choices are in packs.h.
-static const int LOADOUT = -6;  // g_naming: the page is open. The game gets no buttons meanwhile
 
 struct LoadPart {
     int up, tier;
@@ -598,17 +597,12 @@ static void LoadFrame() {
         if (!key[1]) g_naming = 0, g_nameEnds = false, g_ownClose = 6;
         return;
     }
-    static const int tx = Ini("ownmousex", 0), ty = Ini("ownmousey", 0);
-    if ((KeysHere() || tx) && g_windows) {  // as on our option pages (ownmenu.h)
-        void*** win = (void***)g_windows;
+    MouseAim(now - g.at);
+    if (MouseHere()) {  // as on our option pages (ownmenu.h)
         float at[2];
-        if (tx && now - g.at > 1500 && now - g.at < 4300) {
-            float to[2] = { (float)tx, (float)ty };
-            ((u32(__fastcall*)(void*, void*, float*))(*win)[0x298 / 4])(win, 0, to);
-            if (now - g.at > 4000) key[1] = LK_CLICK;
-        }
-        ((void(__fastcall*)(void*, void*, float*))(*win)[0x29C / 4])(win, 0, at);
-        if (at[0] != g.mouse[0] || at[1] != g.mouse[1]) g.moved = now;
+        ((void(__fastcall*)(void*, void*, float*))(*(void***)g_windows)[0x29C / 4])(g_windows, 0, at);
+        static u32 steps;
+        if (MouseStep(steps)) g.moved = now;
         g.mouse[0] = at[0], g.mouse[1] = at[1];
         if (!key[1] && g_windows[0x1DD]) key[1] = LK_CLICK, g.moved = now;
     }
@@ -956,17 +950,7 @@ static void LoadText(int W, int H) {
         sprintf_s(t, "%s: columns without a controller", pad ? btn[3] : "Tab");
         a.put(320, 470, t, 0.7f, C_BLUE, 1);
     }
-    if (g.moved && GetTickCount() - g.moved < 3000) {  // the game's own pointer is under our page
-        const float px = g.mouse[0], y = g.mouse[1], q1 = a.s;
-        OvTex(0);
-        for (int k = 0; k < 2; k++) {
-            const float q = k ? 0 : 1.2f * q1;
-            const D3DCOLOR col = k ? 0xFFECECEC : 0xFF000000;
-            g_vert.push_back({ px - q, y - 2 * q, 0, 1, col, 0, 0 });
-            g_vert.push_back({ px - q, y + 11 * q1 + q, 0, 1, col, 0, 0 });
-            g_vert.push_back({ px + 8 * q1 + 2 * q, y + 8 * q1 + q, 0, 1, col, 0, 0 });
-        }
-    }
+    MouseDraw(H, false);
 }
 
 // The game's page: its picture is the frame, its words and its list go out of sight (menu.h, hParse)

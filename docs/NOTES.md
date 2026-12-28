@@ -1524,7 +1524,7 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   fit, or our page fails, the game's own is seen.
 - Cost: switched on and off eight times within one run (M01, four players, 1920x1080): 23.5 ms a picture with, 25.1 without, so nothing to be
   measured. Whole runs one after the other differ far more than that by themselves.
-- Not shown by a run: the mouse on the pause page, reassigned buttons in the corner, player 1 changing between keyboard and controller, a list
+- Not shown by a run: reassigned buttons in the corner, player 1 changing between keyboard and controller, a list
   too long for the corner, "Assign controllers" finished from the pause page (it opens), "Yes" on "Restart" and "Quit".
 - Test step `give 300` (a coin) falls over in the game itself (459720), with the original display too.
 
@@ -1554,11 +1554,22 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   (guide: `m_fHitmanDiedAt`).
 - `camview=1` (test): the whole picture is a security camera's, to see the grain (runs c0, c1).
 
+## 28 December: the mouse on our own pages (report 144)
+
+- `ZWINDOWS` on the PC: position +0x60/+0x64, way of the hand +0x70/+0x74, last place of the arrow +0x78/+0x7C, speed +0x80, arrow's object +0x5C,
+  what lies under it +0x1BC, left button +0x1DD, "look again" +0x1E1. UpdateMouse is slot 0x2A4 (0x552090), called at 0x552F1A; it calls
+  SetMousePos (0x551C80) with 0x55210A as the way back, which tells a moved hand from a place set by the game.
+- `src/mouse.h`: while options, loadout, pause or "Mission failed" of ours is open, SetMousePos only moves the point and answers "nothing under it",
+  so the game's window neither lights up nor gets a click. Opening and closing turn the place from one plane into the other: the arrow does not jump.
+  Before, the position on our pages was the game's plane (middle 1/k of the screen, k = `UiScale`), but the arrow was seen k times further out.
+- Tests: `mousetest=1`, steps `mouse X Y`, `click`, `click 0`: go through UpdateMouse with its speed, as a real mouse does.
+  A window larger than the desktop is cut by Windows (3840x2160 asked, 3840x1612 given): reckon with the size in the log line "target".
+
 ## What a run has not shown
 
 Built and read, but not seen working (28 December 2026). The tables above have more of them in the column "Seen".
 
-- **Loadout page:** keyboard and mouse (the invisible desktop takes neither), player 1 without a controller, a real 3840x2160 screen.
+- **Loadout page:** keyboard (the invisible desktop takes none), player 1 without a controller, a real 3840x2160 screen.
 - **Mines:** pocket mine, x-ray machine, the box the game sends things in.
 - **Upgrades:** how much further the energy drink carries somebody; whether people hit by trick rounds count as wounded.
 - **Contracts** with the new equipment.

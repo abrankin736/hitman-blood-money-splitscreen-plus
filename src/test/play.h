@@ -937,6 +937,14 @@ static void Play() {
             }
             continue;
         }
+        if (!strcmp(v, "mouse")) {  // mouse 900 400: the hand moves the pointer there (needs mousetest=1)
+            g_mouseTest.on = true, g_mouseTest.to[0] = num(1, 0), g_mouseTest.to[1] = num(2, 0);
+            continue;
+        }
+        if (!strcmp(v, "click")) {  // the left button goes down; "click 0": and up again
+            g_mouseTest.down = num(1, 1) != 0;
+            continue;
+        }
         if (!strcmp(v, "picks")) {  // picks 1: the game's own mark for whoever picks a lock, 0: gone
             P[who].geom[0x1038] = (u8)num(1, 1);
             Log("play: p%d picks a lock: %d", who, P[who].geom[0x1038]);

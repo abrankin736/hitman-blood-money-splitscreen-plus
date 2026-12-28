@@ -149,7 +149,14 @@ static void __fastcall hFailWords(void* t, void* e, const char* text) {
     ((Words_t)0x679DA0)(t, e, text);
 }
 
-static bool FailedUp() { return g_failPage && g_fallenOf == g_changes && PageUp(g_failPage); }
+static u8* MenuXml();  // pause.h
+
+// the page or what it has opened, a question or the list of saves: they have to be enlarged as well (report 145)
+static bool FailedUp() {
+    if (g_failOf != g_changes) return false;
+    u8* x = MenuXml();
+    return x && ((u8 * (__fastcall*)(u8*, void*))0x565BB0)(x, 0);  // the topmost window (guide: GetTopWindow)
+}
 
 static bool FailShown() {
     return g_n > 1 && g_failDead && g_failPage && g_fallenOf == g_changes && PageUp(g_failPage) &&

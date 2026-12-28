@@ -4,7 +4,6 @@
 // what comes after them stay the game's. "Mission failed" (window "MissionFailedMenu") is the same page with three entries and,
 // for
 // each player, how and where he died (fell.h).
-static const int PAUSEPAGE = -7;  // g_naming: this page is open. The game gets no buttons meanwhile
 
 enum { PE_RESUME, PE_OPTIONS, PE_PADS, PE_RESTART, PE_LOAD, PE_SAVE, PE_QUIT, PE_N };
 
@@ -174,14 +173,15 @@ static void PauseFrame() {
     const int n = PauseList(e);
     g_pp.row = max(0, min(n - 1, g_pp.row));
     int over = -1;
-    if (KeysHere() && lead < 2 && g_windows && g_pp.H) {
+    if (MouseHere() && lead < 2 && g_pp.H) {
         const PausePlace p = PauseWhere(g_pp.W, g_pp.H);
         float at[2];
         ((void(__fastcall*)(void*, void*, float*))(*(void***)g_windows)[0x29C / 4])(g_windows, 0, at);
         if (at[0] > p.x0 && at[0] < p.X(214))
             for (int k = 0; k < n; k++)
                 if (at[1] >= p.Y(32 + k * p.step) && at[1] < p.Y(32 + (k + 1) * p.step)) over = k;
-        const bool moved = at[0] != g_pp.mouse[0] || at[1] != g_pp.mouse[1];
+        static u32 steps;
+        const bool moved = MouseStep(steps);
         if (!key && g_windows[0x1DD]) key = CLICK;
         if (moved && over >= 0 && over != g_pp.row && !key) g_pp.row = over, MenuSound(4);
         g_pp.mouse[0] = at[0], g_pp.mouse[1] = at[1];
@@ -335,12 +335,6 @@ static void PausePanel(int W, int H) {
                 x += KeyAt(k ? "ESC" : "ENTER", p.X(x), p.Y(357.5f), 13 * u, 0xFFFFFFFF) / u;
             x += 6 + put(x + 6, 357.5f, k ? "Back" : "Select", .85f, 0xFFD2D4D4) + 20;
         }
-    if (hand == 0 && KeysHere()) {  // the game's own pointer is a piece of its window and unseen with it
-        if (IDirect3DTexture9* t = Sign(415)) {  // 22 of its 128 x 64 dots are the arrow, its tip is at 1, 2
-            const float m = max(1.0f, H / 720.0f), a = floorf(g_pp.mouse[0] - m), b = floorf(g_pp.mouse[1] - 2 * m);
-            OvTex(t);
-            OvQuad(a, b, a + 22 * m, b + 22 * m, 0, 0, 22 / 128.0f, 22 / 64.0f, 0xFFFFFFFF);
-        }
-    }
+    if (PauseLeads() < 2) MouseDraw(H, hand == 0);
     g_pp.shown = true;
 }

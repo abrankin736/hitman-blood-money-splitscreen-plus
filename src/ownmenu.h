@@ -3,7 +3,6 @@
 // of
 // ours (menu.h), so its moving background, its fades and its way back stay; what is on the page is ours. Off: ownmenu=0, then the
 // pages are built from the game's own parts as before. Numbers are in the dots of the game's 1024x768 page, from its middle.
-static const int OWNMENU = -5;  // g_naming: one of our pages is open. The game gets no buttons meanwhile
 
 static bool g_ownUp;
 static int g_ownPages[6], g_ownDeep, g_ownRow, g_ownTop, g_ownKey, g_ownClose, g_ownRows[6], g_ownWas[6][O_N];
@@ -208,18 +207,14 @@ static void OwnFrame() {
     const int page = g_ownPages[g_ownDeep], n = OwnItems(page, it), rows = n - 2;
     const OwnPlace p = OwnWhere(g_ownW, g_ownH);
     // the mouse chooses the row it is moved onto (guide: ZWINDOWS::GetMousePos)
-    static const int tx = Ini("ownmousex", 0), ty = Ini("ownmousey", 0), log = Ini("ownlog", 0);
+    static const int log = Ini("ownlog", 0);
     int over = -1;
-    if ((KeysHere() || tx) && g_windows) {
-        void*** win = (void***)g_windows;
+    MouseAim(now - g_ownAt);
+    if (MouseHere()) {
         float at[2];
-        if (tx && now - g_ownAt > 1500 && now - g_ownAt < 4300) {  // test: moved there, clicks after four seconds
-            float to[2] = { (float)tx, (float)ty };
-            ((u32(__fastcall*)(void*, void*, float*))(*win)[0x298 / 4])(win, 0, to);
-            if (now - g_ownAt > 4000) key = CLICK;
-        }
-        ((void(__fastcall*)(void*, void*, float*))(*win)[0x29C / 4])(win, 0, at);
-        const bool moved = at[0] != g_ownMouse[0] || at[1] != g_ownMouse[1];
+        ((void(__fastcall*)(void*, void*, float*))(*(void***)g_windows)[0x29C / 4])(g_windows, 0, at);
+        static u32 steps;
+        const bool moved = MouseStep(steps);
         over = OwnUnder(p, it, n, at[0], at[1]);
         if (log && moved) Log("own menu: mouse %.1f %.1f, row %d", at[0], at[1], over);
         if (!key && g_windows[0x1DD]) key = CLICK;  // guide: m_bLeftMouseDown
@@ -348,4 +343,5 @@ static void OwnText(int W, int H) {
             OvLine(F_MENU, p.left ? p.x : max(14 * s, min(p.mx - w / 2, W - VersionWide(H) - w - 24 * s)), y, z, h,
                    see(C_BLUE, 220));
         }
+    MouseDraw(H, HandOf(1) == 0);
 }

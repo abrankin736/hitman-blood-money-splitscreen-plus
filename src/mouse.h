@@ -1,0 +1,121 @@
+// The mouse on our own pages (options, loadout, pause, "Mission failed"). The game's windows are enlarged around the middle of
+// the
+// screen, so hMouse (display.h) keeps the pointer in the part of its plane that is seen then, and hSprites enlarges what is drawn
+// of it. Our pages are as wide as the screen: there the pointer could not leave the place of the game's window and stood
+// somewhere
+// else than it was seen (report 144). While one of them is open it has the whole screen, the game's arrow is put away, ours is
+// drawn on top, and the game's window below gets neither pointer nor clicks. mousewide=0: as before.
+static const int OWNMENU = -5, LOADOUT = -6, PAUSEPAGE = -7;  // g_naming: this page is open. The game gets no buttons meanwhile
+static bool g_mouseFull;  // the pointer is ours
+static u8* g_mouseOf;  // the window system this holds for: each level has its own
+static DWORD g_mouseMoved;  // when somebody moved it last
+static u32 g_mouseSteps;  // how often it has moved
+
+static struct {  // test steps "mouse" and "click": the way a real one takes (guide: ZWinInput::Update, ZWINDOWS::UpdateMouse)
+    bool on, down;
+    float to[2];
+} g_mouseTest;
+
+static bool MouseHere() { return g_windows && (g_mouseTest.on || KeysHere()); }
+
+// where something of the game's plane is seen on the screen, or the other way round
+static void MousePlane(float* at, bool seen) {
+    const float k = MenuUp() ? UiScale() : 1;
+    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    if (k <= 1) return;
+    for (int i = 0; i < 2; i++) {
+        const float m = s[i] / 2.0f, c = i ? m + MenuHangs() * (m - m / k) : m;
+        at[i] = seen ? m + (at[i] - c) * k : c + (at[i] - m) / k;
+    }
+}
+
+static void MouseGo(float x, float y) {
+    float* at = (float*)(g_windows + 0x60);
+    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    x = max(0.0f, min(s[0] - 1.0f, x)), y = max(0.0f, min(s[1] - 1.0f, y));
+    if (x != at[0] || y != at[1]) g_mouseMoved = GetTickCount(), g_mouseSteps++;
+    at[0] = x, at[1] = y;
+}
+
+// from hMouse: true, it was for us. by: the caller; UpdateMouse adds the way of the hand to the place it had
+static bool MouseOurs(void* t, const float* v, u32 by) {
+    if (!g_mouseFull || t != g_windows || !v) return false;
+    float q[2] = { v[0], v[1] };
+    if (by == 0x55210A) {  // as fast as over the enlarged windows
+        const float* at = (float*)(g_windows + 0x60);
+        const float k = MenuUp() ? max(1.0f, UiScale()) : 1;
+        for (int i = 0; i < 2; i++) q[i] = at[i] + (v[i] - at[i]) * k;
+    } else
+        MousePlane(q, true);
+    MouseGo(q[0], q[1]);
+    return true;
+}
+
+static void MouseFrame() {  // once a frame, after our pages
+    static int on = Ini("mousewide", 1);
+    if (g_mouseOf != g_windows) g_mouseOf = g_windows, g_mouseFull = false;
+    if (!g_windows || !on) return;
+    const bool page = (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE) && !g_nameEnds;
+    // the button that closed the page is not for the game's window either
+    const bool want = page || (g_mouseFull && g_windows[0x1DD]);
+    if (want == g_mouseFull) return;
+    float* at = (float*)(g_windows + 0x60);
+    MousePlane(at, want);
+    g_mouseFull = want;
+    if (want) {
+        const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+        for (int i = 0; i < 2; i++) at[i] = max(0.0f, min(s[i] - 1.0f, at[i]));
+        g_mouseMoved = 0;
+        if (u8* arrow = GeomOf(*(u32*)(g_windows + 0x5C))) {
+            float far_[3] = { -20000, -20000, 1 };
+            ((void(__fastcall*)(void*, void*, float*))(*(void***)arrow)[0x90 / 4])(arrow, 0, far_);
+        }
+    }
+    *(float*)(g_windows + 0x78) = -1;  // the place its arrow was put to last: it is put there again
+    g_windows[0x1E1] = 1;  // it looks what lies under the pointer, also when it stands still
+    static int said;
+    if (said++ < 12) Log("mouse: %s, at %.0f %.0f", want ? "ours" : "the game's", at[0], at[1]);
+}
+
+// test: ownmousex, ownmousey (with mousetest=1): moved there, clicks once after four seconds
+static void MouseAim(DWORD open) {
+    static const int x = Ini("ownmousex", 0), y = Ini("ownmousey", 0);
+    if (!x || open < 1500 || open > 4300) return;
+    g_mouseTest.on = true, g_mouseTest.to[0] = (float)x, g_mouseTest.to[1] = (float)y;
+    g_mouseTest.down = open > 4000 && open < 4150;
+}
+
+static bool MouseStep(u32& known) {  // moved since the page asked last
+    const bool is = known != g_mouseSteps;
+    known = g_mouseSteps;
+    return is;
+}
+
+static void MouseDraw(int H, bool always) {
+    if (!MouseHere() || !g_mouseFull || !(always || (g_mouseMoved && GetTickCount() - g_mouseMoved < 4000))) return;
+    IDirect3DTexture9* t = Sign(415);  // 22 of its 128 x 64 dots are the arrow, its tip is at 1, 2
+    if (!t) return;
+    const float* at = (float*)(g_windows + 0x60);
+    const float m = max(1.0f, H / 720.0f), a = floorf(at[0] - m), b = floorf(at[1] - 2 * m);
+    OvTex(t);
+    OvQuad(a, b, a + 22 * m, b + 22 * m, 0, 0, 22 / 128.0f, 22 / 64.0f, 0xFFFFFFFF);
+}
+
+typedef u32(__fastcall* MouseUpdate_t)(void*, void*);
+static MouseUpdate_t oMouseUpdate;
+
+static u32 __fastcall hMouseUpdate(void* t, void* e) {  // only in tests: a hand that moves the mouse
+    if (g_mouseTest.on && t == g_windows) {
+        float at[2] = { *(float*)(g_windows + 0x60), *(float*)(g_windows + 0x64) };
+        if (!g_mouseFull) MousePlane(at, true);
+        const float speed = *(float*)(g_windows + 0x80), k = MenuUp() ? max(1.0f, UiScale()) : 1;
+        for (int i = 0; i < 2 && speed > 0; i++)
+            *(float*)(g_windows + 0x70 + 4 * i) = max(-60.0f, min(60.0f, g_mouseTest.to[i] - at[i])) / (speed * k);
+        g_windows[0x1DD] = g_mouseTest.down;
+    }
+    return oMouseUpdate(t, e);
+}
+
+static void MouseTestHook() {
+    if (Ini("mousetest", 0)) oMouseUpdate = (MouseUpdate_t)PatchSlot((void**)(0x77C484 + 0x2A4), (void*)hMouseUpdate);
+}

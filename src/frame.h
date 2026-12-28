@@ -4,7 +4,7 @@ static void GateLate();  // near.h
 static void BodyCheck(const char* when);  // leaving.h
 static void LeftAfter();
 static void RecStart();
-static void SwapWatch(), SwapAtStart(), NameFrame(), AnimLine(), PointFrame(), CutFrame(), CutHook();
+static void SwapWatch(), SwapAtStart(), NameFrame(), MouseFrame(), AnimLine(), PointFrame(), CutFrame(), CutHook();
 
 struct SubsKeep {
     u8* o;
@@ -88,6 +88,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     SwapWatch();
     SwapAtStart();
     NameFrame();
+    MouseFrame();
     TestArm();
     TestGive();
     TestDiffer();
