@@ -1501,6 +1501,8 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   name in the game's texts, the original lists both (`ZWeaponUpgrade::Setup` leaves out Dummy and DefaultBarrel only).
   With everything bought it fits at 1280x720 (l5), 1920x1080 (l6) and 2560x1417 (l7). Pistol and submachine gun are carried, the large weapon lies
   in the crate, for each player with his own upgrades (l9).
+- **Films and a controller:** A or Start ends one, 0.3 s after the press (x401_M01). The guide says "hold", ours is a tap: the film player looks for the
+  start of a press only (`ZVideoPlayer::FrameUpdate`), so both do.
 - `WackySays` writes a line the first six times each of them does something.
 - A guard's shot within 0.2 s of a player's own counts as his in the log ("by the time"): silencers are tested from a calm start.
 - The PC's load decides the picture rate in tests: 4 a second in run s1 while other programs used 90 % of it, 50 without.
