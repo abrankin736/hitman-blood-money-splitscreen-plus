@@ -188,11 +188,31 @@ static u8 __fastcall hAllMissions(void* t, void* e, int level) {
     return Opt(O_CMISSIONS) ? 1 : ((u8(__fastcall*)(void*, void*, int))0x6AF710)(t, e, level);
 }
 
+// On a fresh save the difficulty page starts the training mission and never gets to the list (guide: ZSetDifficultyLevel::Click,
+// bTrainingCompleted; PC 0x678445, its only question about it). With "All missions" on, the list opens there as well.
+static u8 __cdecl hTrained() {
+    static int fresh = Ini("fresh", 0);  // test: as if nothing had ever been completed
+    const u8 done = fresh ? 0 : GameData()[0xA58 + 0x5C10];
+    if (!done && Opt(O_CMISSIONS)) Log("cheats: a fresh save, the list of missions opens all the same");
+    return done || Opt(O_CMISSIONS);
+}
+
+static bool TrainedHook() {
+    static const u8 want[] = { 0x8A, 0x86, 0x10, 0x5C, 0, 0 };  // mov al, [esi+5C10]
+    u8* c = (u8*)0x678445;
+    if (memcmp(c, want, 6)) return false;
+    DWORD o;
+    VirtualProtect(c, 6, PAGE_EXECUTE_READWRITE, &o);
+    c[0] = 0xE8, *(int*)(c + 1) = (int)&hTrained - (int)(c + 5), c[5] = 0x90;
+    VirtualProtect(c, 6, o, &o);
+    return true;
+}
+
 static void CheatHook() {
     void** god = (void**)(VT_HITMAN + 0x580);
     oGod = (God_t)PatchSlot(god, (void*)hCannotBeHurt);
     bool a = PatchCall(0x67E6D8, 0x443040, (void*)hAllUpgrades) && PatchCall(0x67EAA5, 0x443040, (void*)hAllUpgrades),
-         b = PatchCall(0x68AC3D, 0x6AF710, (void*)hAllMissions);
+         b = PatchCall(0x68AC3D, 0x6AF710, (void*)hAllMissions) && TrainedHook();
     static const u8 add[] = { 0x8B, 0x81, 0x0C, 0x5C, 0, 0, 0x8B, 0x54, 0x24, 0x04 };
     bool c = Detour(0x6AFCF0, add, 10, (void*)hNotor, (void**)&oNotor);
     Log("cheats: upgrades %s, missions %s, notoriety %s", a ? "yes" : "NO", b ? "yes" : "NO", c ? "yes" : "NO");
