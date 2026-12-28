@@ -84,7 +84,7 @@ static const struct {
                  { "Ghost suit", "Nobody sees you for 10 seconds when you are badly hurt", 335 },
                  { "Tiny 47s", "All players are half as tall", 335 },
                  { "Slow head shots", "Slow motion for a moment", 335 },
-                 { "Skeleton key", "Every lock opens at once", 337 },
+                 { "Skeleton key", "Opens every lock and passes card checks", 337 },
                  { "Zombie syringe", "The syringe makes a zombie", 367 },
                  { "Rubber duck", "People come to it, then it explodes", 370 },
                  { "Giant coin", "Knocks out everybody where it lands", 366 },

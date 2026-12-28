@@ -184,12 +184,13 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 2 | People who wait for "Hitman" | When may somebody else take over? | When the one they deal with is more than 4 m away, another player is less than half as far, and the first was neither near nor talking for 30 seconds | The assassins in A Dance with the Devil lead one player away and must not switch to a bystander | `waitnear=0` |
 | 3 | Sound during a scene | Player 1 heard only the scene of somebody else | He keeps his own surroundings, the scene is heard as well | The others always heard theirs | `sceneear=0` |
 | 4 | Birds and thunder | They heeded player 1 only | Whoever is nearest; thunder while anybody is outside | Same rule for every 47 | `things47=0` |
-| 5 | Skeleton key | It opened locked doors only | Card readers and the lifts in A House of Cards too; guards who want to see a card still do | "Every lock" is what its description says | Two lines in `cards.h` |
+| 5 | Skeleton key | It opened locked doors only | Card readers and the lifts in A House of Cards too; guards who wanted to see a card still did | "Every lock" is what its description says | Changed, see below |
 
 The owner's answers (28 December):
 
 - Number 2: stays as chosen, with the 30 seconds.
-- Not gone over yet: 1, 3, 4, 5.
+- Number 5: the key passes card checks by people as well: the checkpoint guards in A House of Cards and the waiters who want a VIP pass in Death on the Mississippi. Built and tested.
+- Not gone over yet: 1, 3, 4.
 
 ## Ideas, not built
 

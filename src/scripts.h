@@ -134,6 +134,19 @@ static void SpokenTo(u8* person, int i, u32 msg) {
 // "current" one, afterwards for good (hOwner, film.h). Off: hasit=0.
 static Guard* g_asking;
 static void* g_askScript;
+static void* g_scriptNow;  // the script that is running, also with one player and while it gets a message (cards.h)
+
+static bool g_scriptTold;  // it is getting a message
+
+struct Running {
+    void* was = g_scriptNow;
+    bool told = g_scriptTold;
+
+    Running(void* script, bool msg) { g_scriptNow = script, g_scriptTold = msg; }
+
+    ~Running() { g_scriptNow = was, g_scriptTold = told; }
+};
+
 static About* g_askMid;
 static int g_askTo;
 
@@ -293,6 +306,7 @@ static void StateLog(void* script, void* man) {
 }
 
 static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
+    Running now(t, true);
     if (g_n < 2 || !g_guardFix) {
         if (MsgLog(t)) Log("message %lx (%p), one player", msg, data);
         return oScriptMsg(t, e, msg, data);
@@ -409,9 +423,12 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
 static void ValsLine();
 
 static bool RageStops(void* script);  // rampage.h
+static void CardAskers(void* script);  // cards.h, test
 
 static int __fastcall hSched(void* t, void* e) {
     if (RageStops(t)) return 0;
+    Running now(t, false);
+    CardAskers(t);
     u8* const of = *(u8**)((u8*)t + 0x24);
     Acting acting(of && *(u32*)of == 0x795334 ? of : 0);
     static bool stage = Ini("bot", 0) == 13;

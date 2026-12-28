@@ -66,7 +66,7 @@ static const struct {
     { "wackyghost", "Once per mission, when your health falls below 40 %, nobody sees you for 10 seconds" },
     { "wackytiny", "All players are half as tall" },
     { "wackyslow", "A hit in the head slows the game down for a moment, for everybody" },
-    { "wackykey", "Every lock opens at once, with or without a keycard" },
+    { "wackykey", "Every lock opens at once, and it counts as any keycard or VIP pass" },
     { "wackydart", "Whoever gets a syringe becomes a zombie" },
     { "wackyduck", "With a mine in hand, Reload chooses it. People come to look at it, then it explodes" },
     { "wackygiant", "A thrown coin gets huge and knocks out everybody where it lands" },

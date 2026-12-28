@@ -283,7 +283,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Coin rain | one throw, twenty coins |
 | Swap coin | throw a coin and the moment it touches the ground you are there (if somebody can stand there) |
 | Exploding coin | throw a coin and it explodes where it lands |
-| Skeleton key | every lock opens at once, with or without a keycard |
+| Skeleton key | every lock opens at once, and it counts as any keycard or VIP pass somebody wants to see |
 | Zombie syringe | whoever gets a syringe becomes a zombie |
 | Giant coin | a thrown coin gets huge and knocks out everybody where it lands |
 | Truth syringe | whoever gets a syringe tells you everything: every lock opens for you for 2 minutes |

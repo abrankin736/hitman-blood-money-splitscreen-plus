@@ -1489,6 +1489,12 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   The skeleton key opened doors that are locked, but no card reader asked for it; now readers and the lift buttons of M10 do (`cards.h`). M08, player 1
   without a card: before, the reader went on offering "Use keycard"; now it takes the key and offers nothing more (u8). The door itself was not in
   the picture, the lift was not tried.
+  It also counts as the card or pass a person wants to see (`KeyShown`, `cards.h`). Guide, all uses of the two questions about 47's pockets: the
+  checkpoint guards of M10 want a keycard, two waiters in M08 a VIP pass from somebody in his own suit; the others ask for a briefcase or food. The
+  sheikh's bodyguards want the case with the samples in his left hand, no card. M10, 7th floor: player 2 with the key may pass at all three spots by
+  the lifts, player 1 without it at none (k9). M08: with the key 13 s beside the waiter without a word, without it a warning after 2 s (k6). The
+  waiter asked the second time about the player he had dealt with last, so player 2 was warned in spite of the key (k4), as he would have been with
+  a real pass; now about the one who came in. With a real pass not run. Test: `cardlog=1` lists who asks and where.
   A thing on the ground is picked up with B, not A.
 - **Mission ends with four players, 28 December** (runs `x411_*`, settings of the owner, a fight before it): results, newspaper, profile
   saved, back at the missions, no crash, `BodyCheck` silent: M00 to M06 and M08 to M12. In tests the way out of M02 answers only when both targets are
