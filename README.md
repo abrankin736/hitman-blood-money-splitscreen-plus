@@ -110,7 +110,11 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 
 | Three players: the live map fills the empty quarter | The inventory opens in your own view, the others play on |
 |---|---|
-| ![Three players and a map with all of them on it](docs/pictures/three-players-live-map.jpg) | ![Inventory list of player 1](docs/pictures/inventory.jpg) |
+| ![Three players and a map with all of them on it](docs/pictures/three-players-live-map.jpg) | ![Four players with their inventories open, each with the buttons of his own controller](docs/pictures/inventory.jpg) |
+
+The pause menu is for everybody and led by whoever paused:
+
+![Pause menu with health, rank and controller of four players](docs/pictures/pause.jpg)
 
 ### Contracts
 
@@ -185,6 +189,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. They have new backgrounds, icons and lettering, drawn after the originals for wide screens and high resolutions, and the briefing's lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
 | New results pages | on | what every player did, their noise, violence and rating, and the money, on pages of one style. Off: the pages of the original |
+| New display and menus | on | health, notoriety, compass, weapon and buttons, drawn new and sharp after the originals. The buttons are those of the controller each player holds, also when they have been reassigned. The inventory has a sign for each thing, and the pause menu is one page with a line for each player, led by whoever paused. Off: as in the original |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
 
@@ -486,4 +491,4 @@ The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file
 - The rule for the bar music is the one the game's makers used in their edition of 2024, as described in Open Blood Money.
 - The names of the themes belong to the owners of those games, films and series. The mod only uses colours, no pictures, logos or sounds, and has nothing to do with them.
 - [SDL 3](https://github.com/libsdl-org/SDL) (zlib licence) for controllers and [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) for speed. Both are in the package, not in this repository.
-- The backgrounds of the briefing and of the pages for weapons are our own drawings after the originals (`art/`), and so are the icons there and the letters of all menus, which are fitted to the shape of the game's own; letters and emblem of the briefing were made with PhotoCraft.
+- The backgrounds of the briefing and of the pages for weapons are our own drawings after the originals (`art/`), and so are the icons there, the display, the buttons, the signs of the inventory (`art/hud.py`) and the letters of all menus, which are fitted to the shape of the game's own; letters and emblem of the briefing were made with PhotoCraft.

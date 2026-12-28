@@ -655,7 +655,7 @@ static IDirect3DTexture9* Sign(int id) {  // a picture of pics.rc
     const std::vector<Pixels>* d = SignDots(id);
     IDirect3DTexture9* t = d ? DotsTex(g_ovDev, *d) : 0;
     if (!t) Log("no picture %d", id);
-    if (id >= 301 && id < 301 + 96) g_signDots[id - 301].made = t != 0;
+    if (id >= SIGN_1 && id < SIGN_1 + SIGN_N) g_signDots[id - SIGN_1].made = t != 0;
     return had[id] = t;
 }
 
@@ -696,6 +696,16 @@ static void LoadPicture(const Pane& a, const LoadPic& p, float cx, float cy, flo
 
 static void LoadSmall(const Pane& a, int id, float cx, float cy, float w, D3DCOLOR c) {
     LoadPicture(a, { id, 256, 256, 40, 43, 219, 222 }, cx, cy, w, w, c);
+}
+
+static bool GunSign(int type, float cx, float cy, float w, float h, D3DCOLOR c) {  // inv.h: the outline of a weapon anywhere
+    const LoadPic& p = LoadGun(type);
+    IDirect3DTexture9* t = Sign(p.id);
+    if (!t) return false;
+    const float k = min(w / (p.x1 - p.x0), h / (p.y1 - p.y0)) / 2, x = (p.x1 - p.x0) * k, y = (p.y1 - p.y0) * k;
+    OvTex(t);
+    OvQuad(cx - x, cy - y, cx + x, cy + y, p.x0 / p.w, p.y0 / p.h, p.x1 / p.w, p.y1 / p.h, c);
+    return true;
 }
 
 static const D3DCOLOR LC_LABEL = 0xFF969CA0, LC_DIM = 0xFF6E7174;

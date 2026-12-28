@@ -231,7 +231,8 @@ static int g_copying, g_eventsNew, g_eventsDirty;
 // extras.h
 enum {
     X_LETTERS, X_ASK, X_NAMES, X_DYING, X_EXIT, X_RANK, X_CONTRACT, X_POINT, X_MINE, X_WACKY, X_PADS, X_INV, X_PANEL, X_PAUSE,
-    X_STATS, X_SHARE, X_FAIL, X_VERSION, X_UPDATE, X_POOR, X_LIVE, X_SHAKE, X_CLOCK, X_BRIEF, X_SHEETS, X_RESULTS, X_MUSIC, X_N
+    X_STATS, X_SHARE, X_FAIL, X_VERSION, X_UPDATE, X_POOR, X_LIVE, X_SHAKE, X_CLOCK, X_BRIEF, X_SHEETS, X_RESULTS, X_MUSIC,
+    X_BUTTONS, X_N
 };
 
 static bool Extra(int k, void (*f)(int, int), int a = 0, int b = 0);

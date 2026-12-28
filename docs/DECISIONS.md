@@ -429,3 +429,12 @@ game's, or only the own. Look at how the game does it before building.
   Night vision needs a scope, the weapon's own or ours.
 - Not for the rifle with tranquilliser darts and the prop pistol of the opera.
 - 28 December (owner): lucky bullets keep "they swap places", although swap rounds exist as well. The swap coin acts at the first touch of the ground.
+
+## New display and menus in the mission (28 December 2026)
+- Owner, on seeing the drafts: "yes, build it all with the touch of colour buttons". One option for all of it, "New display and menus".
+- Buttons are drawings of our own: grey see-through tiles like the original's, colour only on the letters of Xbox and PlayStation. A
+  collection from the internet (Kenney, free) was looked at and not used.
+- Health and "!" are flat red and yellow without shading, as in the original.
+- Inventory: a small sign for each kind of thing instead of the turning models, the ammunition in the weapon and besides, and the game's
+  own description of what is chosen. The same for one player, where the game goes on standing still while it is open.
+- Pause: one large page for everybody, led by whoever paused. Loading, saving and quitting are still the game's own entries underneath.

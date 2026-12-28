@@ -100,6 +100,7 @@ static const struct {
     { "uiscale", "Size of all menus" },
     { "widebrief", "Briefing and choice of weapons fill the screen. From the next level on" },
     { "newresults", "Everything each player did after a mission, on one page. Off: as before" },
+    { "newhud", "Display, buttons, inventory and pause menu drawn new, after the originals. Off: as before" },
     { "hudscale", "Size of health, weapon, compass and prompts" },
     { "redscreen", "Off: no red picture while a player goes down" },
     { "fov", "How much you see to the left and right. The original has 86 degrees" },

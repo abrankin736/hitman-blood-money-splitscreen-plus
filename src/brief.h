@@ -427,6 +427,120 @@ static IDirect3DTexture9* SignMake(const Sign& s, IDirect3DTexture9* like) {
     return to;
 }
 
+// The display while playing, the same way (art/hud.py). The pieces are made once, all together, for the size they are seen at,
+// and stay; which of the game's pictures is which is looked up once a level.
+struct HudSign {
+    u32 sum;
+    int pic, x, y, w, h;
+    bool round;  // goes round sideways (the compass)
+};
+
+static const HudSign HUDSIGNS[] = {
+#include "hud.inc"
+    { 0x795F144B, 351, 0, 0, 128, 64, false }, { 0x0A6AA23B, 352, 0, 0, 128, 64, false },
+    { 0x9B410673, 353, 0, 0, 128, 64, false }, { 0x4C8E4639, 354, 0, 0, 128, 64, false },
+    { 0x3B695839, 355, 0, 0, 128, 64, false },  // the weapons, as in the loadout
+};
+static const int HUDSIGN_N = sizeof HUDSIGNS / sizeof *HUDSIGNS;
+
+static struct {
+    IDirect3DTexture9* tex[HUDSIGN_N];
+    IDirect3DDevice9* dev;
+    int k;  // 0: four dots of ours for each of the game's, 1: two, 2: one; -1: not made
+    bool failed;
+} g_hudSigns = { {}, 0, -1, false };
+
+static struct {
+    void* tex;
+    int sign;  // number in HUDSIGNS, or -1
+} g_hudSeen[8192];
+
+static bool HudNew() { return Opt(O_NEWHUD) && !g_hudSigns.failed; }
+
+static float HudDots();  // display.h: dots of the screen for each of the game's
+
+static int HudLevel() {
+    const float s = HudDots();
+    return s > 2.05f ? 0 : s > 1.05f ? 1 : 2;
+}
+
+static bool HudWants(int id) {
+    if (!HudNew() || (g_hudSigns.k >= 0 && g_hudSigns.k == HudLevel())) return false;
+    for (auto& s : HUDSIGNS)
+        if (s.pic == id) return true;
+    return false;
+}
+
+static void HudSignsMake(IDirect3DTexture9* like) {
+    auto& g = g_hudSigns;
+    IDirect3DDevice9* dev = 0;
+    like->GetDevice(&dev);
+    if (!dev) return;
+    dev->Release();
+    const int k = HudLevel();
+    if (g.k == k && g.dev == dev) return;
+    LARGE_INTEGER a, b, f;
+    QueryPerformanceCounter(&a);
+    for (int n = 0; n < HUDSIGN_N; n++) {
+        const HudSign& s = HUDSIGNS[n];
+        const std::vector<Pixels>* d = SignDots(s.pic);
+        std::vector<Pixels> part;
+        for (int j = k; j < 3 && d && j < (int)d->size(); j++) {
+            const int up = 4 >> j;
+            const Pixels& all = (*d)[j];
+            if (all.w < (s.x + s.w) * up || all.h < (s.y + s.h) * up) break;
+            Pixels p;
+            p.w = s.w * up, p.h = s.h * up;
+            p.at.resize((size_t)p.w * p.h);
+            for (int y = 0; y < p.h; y++)
+                memcpy(&p.at[(size_t)y * p.w], &all.at[(size_t)(y + s.y * up) * all.w + s.x * up], p.w * 4);
+            part.push_back(std::move(p));
+        }
+        while (!part.empty() && (part.back().w > 1 || part.back().h > 1)) part.push_back(Half(part.back()));
+        IDirect3DTexture9* t = part.empty() ? 0 : DotsTex(dev, part);
+        if (!t) {
+            Log("display: picture %d NOT made, the game's own stay", s.pic);
+            g.failed = true;
+            return;
+        }
+        if (g.tex[n] && g.dev == dev) g.tex[n]->Release();
+        g.tex[n] = t;
+    }
+    g.dev = dev, g.k = k;
+    QueryPerformanceCounter(&b);
+    QueryPerformanceFrequency(&f);
+    Log("display: %d pictures made, %d dots for each of the game's, %.1f ms", HUDSIGN_N, 4 >> k,
+        (b.QuadPart - a.QuadPart) * 1000.0f / f.QuadPart);
+}
+
+// 0: not one of the display's; round: which way it goes round stays as the game wants it
+static IDirect3DTexture9* HudTex(IDirect3DBaseTexture9* tex, bool* round) {
+    static LONG level = -1;
+    static int full;
+    if (level != g_changes) level = g_changes, full = 0, memset(g_hudSeen, 0, sizeof g_hudSeen);
+    u32 at = ((u32)tex >> 4 ^ (u32)tex >> 17) & 8191, n = 0;
+    while (g_hudSeen[at].tex && g_hudSeen[at].tex != tex && n < 64) at = (at + 1) & 8191, n++;
+    auto& c = g_hudSeen[at];
+    if (c.tex != tex) {
+        if (c.tex || full > 6000 || tex->GetType() != D3DRTYPE_TEXTURE) return 0;
+        full++;
+        c.tex = tex, c.sign = -1;
+        D3DSURFACE_DESC d;
+        bool like = false;
+        if (SUCCEEDED(((IDirect3DTexture9*)tex)->GetLevelDesc(0, &d)) && d.Pool != D3DPOOL_DEFAULT)
+            for (auto& s : HUDSIGNS) like |= d.Width == (UINT)s.w && d.Height == (UINT)s.h;
+        const u32 sum = like ? PictureSum((IDirect3DTexture9*)tex, d) : 0;
+        for (int k = 0; k < HUDSIGN_N && sum; k++)
+            if (HUDSIGNS[k].sum == sum && d.Width == (UINT)HUDSIGNS[k].w && d.Height == (UINT)HUDSIGNS[k].h) c.sign = k;
+        if (c.sign >= 0) Log("display: the game's picture %08X is %d", sum, HUDSIGNS[c.sign].pic);
+    }
+    if (c.sign < 0) return 0;
+    if (g_hudSigns.k < 0 || g_hudSigns.k != HudLevel()) HudSignsMake((IDirect3DTexture9*)tex);
+    if (g_hudSigns.failed) return 0;
+    *round = HUDSIGNS[c.sign].round;
+    return g_hudSigns.tex[c.sign];
+}
+
 static void SignsDrop() {
     for (auto& s : g_signs)
         if (s.second) s.second->Release();
@@ -435,9 +549,10 @@ static void SignsDrop() {
 
 // A sign is cut into pieces that lie side by side: the card must not mix the edge of one with its other end. Only while ours are
 // set. The game sets everything through a helper of its own that remembers what is set (device at +4; slot 10: SetSamplerState)
-static void SignEdge(void* helper, DWORD stage, bool ours) {
+static void SignEdge(void* helper, DWORD stage, int ours) {  // 1: sideways, 2: up and down
+
     static struct {
-        bool on;
+        int on;
         DWORD v[2];
     } was[4];
 
@@ -448,16 +563,24 @@ static void SignEdge(void* helper, DWORD stage, bool ours) {
     auto& w = was[stage];
     for (int k = 0; k < 2; k++) {
         const D3DSAMPLERSTATETYPE what = k ? D3DSAMP_ADDRESSV : D3DSAMP_ADDRESSU;
+        const bool want = ours >> k & 1;
+        if (want == (bool)(w.on >> k & 1)) continue;
         DWORD now = D3DTADDRESS_WRAP;
         dev->GetSamplerState(stage, what, &now);
-        if (ours) w.v[k] = now;
-        if (ours || now == D3DTADDRESS_CLAMP) set(helper, stage, what, ours ? D3DTADDRESS_CLAMP : w.v[k]);
+        if (want) w.v[k] = now;
+        if (want || now == D3DTADDRESS_CLAMP) set(helper, stage, what, want ? D3DTADDRESS_CLAMP : w.v[k]);
     }
     w.on = ours;
 }
 
-static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex) {
+static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
     static LONG level = -1;
+    if (tex && g_mission && HudNew()) {
+        bool round = false;
+        IDirect3DTexture9* t = HudTex(tex, &round);
+        *edge = t ? round ? 2 : 3 : 0;
+        return t ? t : tex;
+    }
     if (!tex || !LoadoutOn() || tex->GetType() != D3DRTYPE_TEXTURE) return tex;
     if (level != g_changes) level = g_changes, SignsDrop();
     auto was = g_signs.find(tex);
@@ -472,10 +595,19 @@ static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex) {
     return ours ? ours : tex;
 }
 
+static void HudAhead() {  // unpacked before the display is seen
+    static LONG level = -1;
+    if (level == g_changes || !HudNew()) return;
+    level = g_changes;
+    for (auto& s : HUDSIGNS)
+        if (HudWants(s.pic)) SignAsk(s.pic);
+}
+
 // once a frame: ours is let go when the page has been gone for a while (33 MB on a 4K screen)
 static void BriefFrame() {
     if (!g_signs.empty() && !LoadoutOn()) SignsDrop();
     if (PreMission()) return;  // there they stay, the pages are opened again and again
+    HudAhead();
     if (g_mission) SignsRest();
     for (auto& b : g_brief.back)
         if (b.pic && g_frame - b.seen > 300) {

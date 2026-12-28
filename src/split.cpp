@@ -132,6 +132,8 @@
 #include "help.h"             // one line for every option
 #include "ownmenu.h"          // our option pages, drawn by us in the style of the game
 #include "loadout.h"          // weapons and upgrades, a column for each player
+#include "hud.h"              // the signs of the buttons
+#include "pause.h"            // the pause page, a line for each player
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

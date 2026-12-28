@@ -157,14 +157,17 @@ static IDirect3DTexture9* DotsTex(IDirect3DDevice9* dev, const std::vector<Pixel
 }
 
 // The signs (301 to the last): unpacked while the level with the pages for weapons loads, let go when it is left
+static const int SIGN_1 = 301, SIGN_N = 128;
+static bool HudWants(int id);  // brief.h: still needed for the display
+
 static struct {
     Later job;
     std::vector<Pixels> all;
     bool made;  // the texture of the whole picture is there and stays (loadout.h, Sign)
-} g_signDots[96];
+} g_signDots[SIGN_N];
 
 static void SignAsk(int id) {
-    auto& s = g_signDots[id - 301];
+    auto& s = g_signDots[id - SIGN_1];
     if (s.job) return;
     s.job = Soon([&s, id] {
         Pixels d;
@@ -175,23 +178,25 @@ static void SignAsk(int id) {
 }
 
 static void SignsAhead() {
-    for (int id = 301; id < 301 + 96; id++) {
-        if (g_signDots[id - 301].made || !FindResourceA(g_self, MAKEINTRESOURCEA(id), (LPCSTR)RT_RCDATA)) continue;
+    for (int id = SIGN_1; id < SIGN_1 + SIGN_N; id++) {
+        if (g_signDots[id - SIGN_1].made || !FindResourceA(g_self, MAKEINTRESOURCEA(id), (LPCSTR)RT_RCDATA)) continue;
         SignAsk(id);
     }
 }
 
 static const std::vector<Pixels>* SignDots(int id) {
-    if (id < 301 || id >= 301 + 96) return 0;
-    auto& s = g_signDots[id - 301];
+    if (id < SIGN_1 || id >= SIGN_1 + SIGN_N) return 0;
+    auto& s = g_signDots[id - SIGN_1];
     SignAsk(id);
     WaitFor(s.job);
     return Ready(s.job) && !s.all.empty() ? &s.all : 0;
 }
 
 static void SignsRest() {
-    for (auto& s : g_signDots)
-        if (Ready(s.job)) s.job = 0, std::vector<Pixels>().swap(s.all);
+    for (int k = 0; k < SIGN_N; k++) {
+        auto& s = g_signDots[k];
+        if (Ready(s.job) && !HudWants(SIGN_1 + k)) s.job = 0, std::vector<Pixels>().swap(s.all);
+    }
 }
 
 // where time is lost, for the tests: called once a frame

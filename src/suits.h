@@ -460,8 +460,9 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
     }
     tex = SheetTex(tex);  // letters.h
     IDirect3DBaseTexture9* own = tex;
-    tex = SignTex(BriefTex(tex));  // in every stage: a second one takes the transparency from it
-    SignEdge(t, stage, tex != own);
+    int edge = 3;
+    tex = SignTex(BriefTex(tex), &edge);  // in every stage: a second one takes the transparency from it
+    SignEdge(t, stage, tex != own ? edge : 0);
     return oSetTex(t, stage, tex);
 }
 

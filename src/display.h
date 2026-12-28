@@ -18,6 +18,57 @@ typedef void*(__fastcall* Sprites_t)(void*, void*, u32, void*, const float*, con
 static Sprites_t oSprites;
 static void* __fastcall hSprites(void*, void*, u32, void*, const float*, const float*, u32, u32, u32);
 
+// The signs beside "pick up", "use" and "drop" are drawn by us (hud.h): here is noted where the game would have put them, as a
+// part
+// of the view, and how bright (guide: ZActionMenuBase::Draw, ZDropDisplay::Draw; PC: small frame +0x38, wide one +0x3C, letters
+// +0x40 and +0x44 of the list; a thing's colour +0x10). The letters are the key's name.
+struct HudBtn {
+    LONG at;
+    float x0, y0, x1, y1;
+    int who;
+    u8 a;
+    char key[20];
+};
+
+static HudBtn g_hudBtn[MAXP + 1][3];
+static u8* g_hudOsd;  // while a display with signs of ours is drawn
+static int g_buttonsWait;  // pictures of the display since ours were last drawn
+static float g_zoom, g_edgeX = 1, g_edgeY = 1;
+
+static float HudPlace(float p, float size, float edge, float shown, float mid) {  // as hSprites does it; result 0 to 1
+    const float u = p / size * 2 - 1, m = mid / size * 2 - 1, a = fabsf(m) < .15f * edge ? 0 : m < 0 ? -1.0f : 1.0f;
+    const float q = !g_zoom || (g_zoom <= 1 && g_edgeY == 1) ? u : a * shown + (u - a * edge) * g_zoom;
+    return (q / shown + 1) / 2;
+}
+
+static bool HudButton(u8* t, const float* pos) {
+    static const int AT[3] = { 0x1C0, 0x1E8, 0x1D4 };
+    for (int k = 0; k < 3; k++) {
+        u8* m = *(u8**)(g_hudOsd + AT[k]);
+        if (!m) continue;
+        if (t == *(u8**)(m + 0x40) || t == *(u8**)(m + 0x44)) return true;
+        if (t != *(u8**)(m + 0x38) && t != *(u8**)(m + 0x3C)) continue;
+        const float W = (float)*(int*)(*(u8**)0x81F820 + 0x84), H = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+        const bool stack = g_two && g_side && Stacked();
+        const float ex = g_inHud ? .5f : 1, ey = stack ? .5f : 1;
+        HudBtn& b = g_hudBtn[g_side ? g_side : 1][k];
+        b.at = g_frame, b.who = g_player >= 1 ? g_player : 1, b.a = t[0x13];
+        b.x0 = HudPlace(pos[0], W, ex, ex, pos[0]), b.x1 = HudPlace(pos[0] + 18, W, ex, ex, pos[0]);
+        b.y0 = HudPlace(pos[1], H, 1, ey, pos[1]), b.y1 = HudPlace(pos[1] + 18, H, 1, ey, pos[1]);
+        const u8* text = *(u8**)(m + 0x40);
+        const char* name = text ? *(const char**)(text + 0x90) : 0;  // letters from +12 on
+        strncpy_s(b.key, name && Readable(name, 32) ? name + 12 : "", _TRUNCATE);
+        static int said;
+        if (said < 12) {
+            said++;
+            Log("button %d of player %d: at %.0f %.0f, in the view %.3f %.3f to %.3f %.3f, bright %d, key \"%s\", zoom %.2f", k,
+                b.who, pos[0], pos[1], b.x0, b.y0, b.x1, b.y1, b.a, b.key, g_zoom);
+        }
+        return true;
+    }
+    return false;
+}
+
 static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float* pos) {
     float q[3], w = 0;
     if (g_inHud && !g_drawDepth && pos) {
@@ -38,6 +89,7 @@ static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float*
             q[1] -= w / 4;
         pos = q;
     }
+    if (g_hudOsd && !g_drawDepth && pos && HudButton((u8*)t, pos)) return;
     g_drawDepth++;
     oDraw(t, e, a, b, c, pos);
     g_drawDepth--;
@@ -98,6 +150,8 @@ static void BoxTexts(u8* o, int i) {
 // controller
 // sees the button of his own make there. Written at the start of a view, like the weapon's name, and only if the last view had
 // other ones.
+static int HandOf(int i);  // hud.h: 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo
+
 static void KeyLabels(u8* o, int i) {
     static u32 frame, at;
     static int pass, shown;
@@ -105,19 +159,21 @@ static void KeyLabels(u8* o, int i) {
     if (frame == g_frame && pass == g_pass) return;
     frame = g_frame;
     pass = g_pass;
-    static int pretend = Ini("make", -1);
-    int dev = g_dev[i], make = pretend >= 0 ? (i + pretend) % 4 : dev >= 0 ? 1 + g_make[dev] : i > 1 || g_bot ? 1 : 0;
-    // keyboard, Xbox, PlayStation, Nintendo
+    const int make = HandOf(i);
+    static const int AT[3] = { 0x1C0, 0x1E8, 0x1D4 }, ROW[3] = { 5, 4, 7 };  // pick up, use, drop in g_btn (buttons.h)
+    const int now = make ? make << 12 | g_btn[i][5] << 8 | g_btn[i][4] << 4 | g_btn[i][7] : 0;
     if (last != o) {
         last = o;
         shown = 0;
         at = 0;
     }
-    if (make == shown && (!make || g_frame - at < 30)) return;
+    if (now == shown && (!make || g_frame - at < 30)) return;
     at = g_frame;
-    static const char* N[4][3] = { {}, { "B", "A", "Y" }, { "O", "X", "TRI" }, { "A", "B", "X" } };
-    static const int AT[3] = { 0x1C0, 0x1E8, 0x1D4 };
-    if (make != shown) {
+    static const char* N[4][BTN_N] = { {},
+                                       { "RT", "RB", "LT", "LB", "A", "B", "X", "Y", "LS", "RS" },
+                                       { "R2", "R1", "L2", "L1", "X", "O", "SQ", "TRI", "L3", "R3" },
+                                       { "ZR", "R", "ZL", "L", "B", "A", "Y", "X", "LS", "RS" } };
+    if (now != shown) {
         static int said;
         if (said++ < 12)
             Log("prompts of player %d: %s", i, !make ? "keyboard" : make == 1 ? "Xbox" : make == 2 ? "PlayStation" : "Nintendo");
@@ -130,13 +186,14 @@ static void KeyLabels(u8* o, int i) {
             continue;
         }
         typedef void(__fastcall * Text_t)(void*, void*, const char*);
-        m[0x48] = N[make][k][1] != 0;
+        const char* name = N[make][g_btn[i][ROW[k]] % BTN_N];
+        m[0x48] = name[1] != 0;
         for (int q : { 0x40, 0x44 }) {
             u8* x = *(u8**)(m + q);
-            (*(Text_t**)x)[0x240 / 4](x, 0, N[make][k]);
+            (*(Text_t**)x)[0x240 / 4](x, 0, name);
         }
     }
-    shown = make;
+    shown = now;
 }
 
 // In the 2x2 grid every picture is halved, letters are then 7 dots high at 1920x1080. Everything on the display goes through one
@@ -144,9 +201,9 @@ static void KeyLabels(u8* o, int i) {
 // camera;
 // there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at
 // depth +0x8C4: +0x8BC, +0x8C0 of the display.
-static float g_zoom, g_edgeX = 1, g_edgeY = 1;
 static float* g_edge;
 
+static bool InvOurs(), PauseOurs();
 static bool g_rain;  // rain.h
 
 static u8* RainCopy(u8* list) {  // stays until the picture is drawn
@@ -173,6 +230,11 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
     // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still
     // points at what it stands on
     if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {
+        // the windows of inventory and pause: we draw them (inv.h, pause.h), so the game's shrink to nothing
+        if (InvOurs() || PauseOurs()) {
+            static const float none[9] = {};
+            return oSprites(t, e, prim, arr, none, p, prio, local, mask);
+        }
         if (u8* wide = BriefPiece(prim, (u8*)arr)) arr = wide;
         float k = UiScale();
         if (k > 1) {
@@ -285,6 +347,57 @@ static int BreakAt(u8* text, int want) {
     return own > 0 && all > own ? want * own / all : want;
 }
 
+// If ours do not come (no letters, no picture, a fault), the game draws its own again, at the latest until the next level
+static bool HudButtonsMine() {
+    static LONG level = -1;
+    if (level != g_changes) level = g_changes, g_buttonsWait = 0;
+    if (!HudNew() || g_buttonsWait > 60 * (MAXP + 1)) return false;
+    if (++g_buttonsWait > 60 * (MAXP + 1)) Log("buttons: ours were not drawn, the game's own are back");
+    return true;
+}
+
+// how many dots of the screen one of the display's gets; by the number of players, not by what is shown just now
+static float HudDots() {
+    static float hud = Ini("hud", 160) / 100.0f;
+    return HudScale() * (g_want > 2 ? hud / 2 : 1);
+}
+
+// The compass turns in steps of a 64th of half a circle (guide: ZOSD::UpdateCompass, both numbers are cut off). The same once
+// more
+// with the steps as small as a dot of the screen: which part of the picture is seen (+0x454, +0x45C, +0x464, +0x46C), the four
+// letters (+0xEC, their shadows +0xFC, places +0x10C, the first one's +0x13C) and how bright they are.
+static Void1_t oCompass;
+
+static void __fastcall hCompass(void* t, void* e) {
+    oCompass(t, e);
+    u8* o = (u8*)t;
+    void* cam = *(void**)(o + 0x3C);
+    if (!HudNew() || !cam) return;
+    float m[9], pos[3];
+    ((GetXf_t)0x4E5E70)(cam, 0, m, pos);
+    const float x = -m[6], z = -m[8], l = sqrtf(x * x + z * z);
+    if (l < 1e-5f) return;
+    const float turn = acosf(max(-1.0f, min(1.0f, x / l))) / 3.14159265f, step = max(1.0f, HudDots());
+    const float part = floorf((z > 0 ? 1 - turn : turn) * 64 * step) / step, all = part + (z > 0 ? 64 : 0);
+    *(float*)(o + 0x454) = *(float*)(o + 0x46C) = part / 64;
+    *(float*)(o + 0x45C) = *(float*)(o + 0x464) = part / 64 + 1 + 1 / 64.0f;
+    const float first = *(float*)(o + 0x13C);
+    for (int i = 0; i < 4; i++) {
+        void* text[2] = { *(void**)(o + 0xEC + i * 4), *(void**)(o + 0xFC + i * 4) };
+        if (!text[0]) continue;
+        float at = i * 32 - all;
+        if (at < -64)
+            at += 128;
+        else if (at > 64)
+            at -= 128;
+        const float v = fabsf(at) <= 32 ? 1 : max(0.0f, (64 - fabsf(at)) / 32);
+        *(float*)(o + 0x10C + i * 12) = first + (at + 32) * 64 / 65 - 32;  // 65 dots of the picture lie on 64
+        typedef void(__fastcall * Alpha_t)(void*, void*, int);
+        for (void* q : text)
+            if (q) (*(Alpha_t**)q)[0x214 / 4](q, 0, (int)(254 * v));
+    }
+}
+
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*);
 static Hud_t oHud;  // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 
@@ -348,7 +461,9 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     if (!two) {
         zoom();
         FreshEdges(o, cam);
+        g_hudOsd = HudButtonsMine() ? o : 0;
         bool r = oHud(t, e, buf, cam);
+        g_hudOsd = 0;
         g_zoom = 0;
         HudSeen(o, 0);
         return r;
@@ -376,7 +491,9 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     g_inHud = crop;
     g_inHudY = stack && !g_zoom;
     FreshEdges(o, cam);
+    g_hudOsd = HudButtonsMine() ? o : 0;
     bool r = oHud(t, e, buf, cam);
+    g_hudOsd = 0;
     g_inHud = g_inHudY = false;
     g_zoom = 0;
     HudSeen(o, g_side);

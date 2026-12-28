@@ -330,6 +330,10 @@ static void MenuHooks() {
 }
 
 static void PauseText(int W, int H) {
+    if (g_naming == PAUSEPAGE) {
+        if (!g_nameEnds) PausePanel(W, H);
+        return;
+    }
     if (!g_pauseBy || (g_naming && g_naming != OWNMENU)) return;
     char t[100];
     sprintf_s(t, "Paused by %s", Who(g_pauseBy));
@@ -377,8 +381,14 @@ static void ExtraGone(int k) {
         g_nameEnds = g_ownUp = false;
     }
     if (k == X_POINT) memset(g_point, 0, sizeof g_point);
-    if (k == X_INV)
+    if (k == X_PAUSE) {
+        g_pp.bad = true;  // the same for the pause menu
+        if (g_naming == PAUSEPAGE) g_naming = 0, g_nameEnds = false;
+    }
+    if (k == X_INV) {
+        g_invBad = true;  // the game's own window is seen again
         for (int i = 1; i <= MAXP; i++) g_inv[i].open = false;
+    }
     if (k == X_SHAKE) {
         memset(g_beat, 0, sizeof g_beat);
         g_shakeAt = 0;
@@ -397,7 +407,8 @@ static bool g_ovAny;
 
 static void OvAsk(int, int) {
     bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
-               FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn();
+               FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn() ||
+               ButtonsOn() || InvOurs();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -407,8 +418,8 @@ static bool g_ovReady;
 
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
     if (!d || !rt ||
-        (g_n < 2 && !g_naming && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() && !VersionShown() &&
-         !UpdateShown() && !PoorShown()))
+        (g_n < 2 && !g_naming && !ButtonsOn() && !InvOurs() && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() &&
+         !VersionShown() && !UpdateShown() && !PoorShown()))
         return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;
@@ -422,11 +433,12 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_NAMES, TagsText },  { X_DYING, DyingText },       { X_EXIT, ExitText },       { X_RANK, RankText },
-                    { X_CLOCK, ClockText }, { X_CONTRACT, ContractText }, { X_POINT, PointText },     { X_MINE, MineText },
-                    { X_WACKY, WackyText }, { X_PADS, PadsText },         { X_INV, InvText },         { X_PANEL, NameText },
-                    { X_PAUSE, PauseText }, { X_STATS, StatsText },       { X_RESULTS, ResultsText }, { X_SHARE, ShareText },
-                    { X_FAIL, FailText },   { X_VERSION, VersionText },   { X_UPDATE, UpdateText },   { X_POOR, PoorText } };
+        } ALL[] = { { X_BUTTONS, ButtonsText }, { X_NAMES, TagsText },  { X_DYING, DyingText },       { X_EXIT, ExitText },
+                    { X_RANK, RankText },       { X_CLOCK, ClockText }, { X_CONTRACT, ContractText }, { X_POINT, PointText },
+                    { X_MINE, MineText },       { X_WACKY, WackyText }, { X_PADS, PadsText },         { X_INV, InvText },
+                    { X_PANEL, NameText },      { X_PAUSE, PauseText }, { X_STATS, StatsText },       { X_RESULTS, ResultsText },
+                    { X_SHARE, ShareText },     { X_FAIL, FailText },   { X_VERSION, VersionText },   { X_UPDATE, UpdateText },
+                    { X_POOR, PoorText } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

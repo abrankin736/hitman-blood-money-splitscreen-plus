@@ -138,6 +138,9 @@ static bool HookInput() {
         if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs");
     }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 };
+    static const u8 cp[] = { 0x83, 0xEC, 0x48, 0x53, 0x55, 0x56, 0x57 };
+    if (!Detour(0x661140, cp, 7, hCompass, (void**)&oCompass)) Log("compass: the program looks different");
+    InvHook();
     if (!Detour(0x54E6B0, dr, 10, hDraw, (void**)&oDraw)) Log("shared draw function differs");
     static const u8 si[] = { 0x64, 0xA1, 0, 0, 0, 0 };
     if (!Detour(0x66FB80, si, 6, hSetItem, (void**)&oSetItem)) Log("weapon box function differs");

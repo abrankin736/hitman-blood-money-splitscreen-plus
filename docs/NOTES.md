@@ -1513,6 +1513,21 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
 - A guard's shot within 0.2 s of a player's own counts as his in the log ("by the time"): silencers are tested from a calm start.
 - The PC's load decides the picture rate in tests: 4 a second in run s1 while other programs used 90 % of it, 50 without.
 
+## New display and menus in the mission (28 December 2026)
+- Pictures: `art/hud.py` draws them, resources 401 to 413; `src/brief.h` swaps them for the game's (known by their sum), sized for the screen.
+- Buttons (`src/hud.h`, `src/display.h`): the game says where and how bright, the sign comes from the player's controller and `g_btn`. If ours
+  are not drawn for 60 pictures the game's return. The text's string: +0x90, its letters 12 bytes further.
+- Inventory (`src/inv.h`): lists for two and more players are ours anyway. For one player the game's window works on unseen: its pieces are drawn
+  with a size of nothing (`hSprites`), the turning models are not made (0x680230), and our list reads the menu's own entries.
+- Pause (`src/pause.h`): the window "IngameMenu" works on unseen. An entry is chosen through ZXMLGUISystem::OnCommand (0x568570) with the number
+  of the game's own entry. The numbers follow the order of `ingame.xml` and are checked by the windows the entries open; if they do not
+  fit, or our page fails, the game's own is seen.
+- Cost: switched on and off eight times within one run (M01, four players, 1920x1080): 23.5 ms a picture with, 25.1 without, so nothing to be
+  measured. Whole runs one after the other differ far more than that by themselves.
+- Not shown by a run: the mouse on the pause page, reassigned buttons in the corner, player 1 changing between keyboard and controller, a list
+  too long for the corner, "Assign controllers" finished from the pause page (it opens), "Yes" on "Restart" and "Quit".
+- Test step `give 300` (a coin) falls over in the game itself (459720), with the original display too.
+
 ## What a run has not shown
 
 Built and read, but not seen working (28 December 2026). The tables above have more of them in the column "Seen".

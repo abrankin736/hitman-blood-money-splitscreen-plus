@@ -1,7 +1,7 @@
 #!/bin/bash
 # key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about twelve minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
 #   (first)   the rules that need no game (tools/dry.sh, seconds): names, option pages, special rounds, loadouts, ranks
-#   save      four players, player 2 carries three things of the mission: saved, loaded, the very same things are back
+#   save      four players, player 2 carries three things of the mission: saved, loaded, the very same things are back; both through our pause page
 #   restart   three die one after the other, the mission goes on; the last one dies, it fails, starts again (players' reports 61 and 63)
 #   contracts switched on, a target is drawn; switched off, the map starts again without one, with the free memory in small pieces (bigblock.h)
 #   cards     a door opens for player 1 with player 2's keycard, and does not before
@@ -23,7 +23,7 @@ see() { # see <name> <what check.py may complain about, or -> <lines that must b
 if [ $# -eq 0 ]; then O=$(bash tools/dry.sh); if [ $? = 0 ]; then echo "ok     rules without the game"; else echo "FAILED rules without the game"; grep -E "WRONG|FAILED" <<< "$O" | head -5; bad=1; fi; fi
 for n in ${@:-$ALL}; do rm -f "$D/out/runs/key_$n/splitscreen.log"; T=$SECONDS; case $n in
 save) SECS=112 bash tools/saveload.sh key_save playon=2 'play=p 2; take Hammer_Garage; take SMG_Hacienda; take Cello!Cello$ hand; wait 1; say before; wait 48; list Cello!; say after; done' > /dev/null 2>&1
-  see save - '3 things of the mission stay in' '4 of 4 players in the level' "load: player 2 is back .*Cello!Cello', 21 of 21" 'load: player 4 is back .*18 of 18' "play after: p2 .*hand 'Items!Cello!Cello'";;
+  see save - '3 things of the mission stay in' '4 of 4 players in the level' 'pause page: entry 5 chosen' 'pause page: entry 4 chosen' "load: player 2 is back .*Cello!Cello', 21 of 21" 'load: player 4 is back .*18 of 18' "play after: p2 .*hand 'Items!Cello!Cello'";;
 restart) bash tools/play.sh key_restart M04 4 105 'wait 3; p 2; kill; wait 2; p 3; kill; wait 2; p 4; kill; wait 3; say three; p 1; kill; wait 26; say late; done' fails=1 restart=22 > /dev/null 2>&1
   see restart - '4 of 4 players in the level' 'player 4 dies \(yes\), the mission goes on' 'play three: p1 .*state 3' "mission failed: 'Everyone died" 'level change: letting go of 4' '4 of 4 players in the level' 'play late: p1 .*state 3, health 100' 'play late: p4 .*state 3, health 100';;
 contracts) bash tools/play.sh key_contracts M06 2 72 'opt contracts 1; wait 7; say on; opt contracts 0; wait 9; say off; done' bigsplit=88 diff=3 > /dev/null 2>&1

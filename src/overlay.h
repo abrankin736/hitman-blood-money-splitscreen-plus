@@ -51,7 +51,7 @@ struct Vert {
 };
 
 static std::vector<Vert> g_vert;
-static IDirect3DTexture9 *g_vertTex, *g_sharp;  // g_sharp: letters.h
+static IDirect3DTexture9 *g_vertTex, *g_sharp, *g_buttons, *g_items;  // letters.h, hud.h: drawn much smaller than they are
 static IDirect3DDevice9* g_ovDev;
 static IDirect3DStateBlock9* g_ovState;
 
@@ -77,8 +77,8 @@ static void OvFlush() {
 static void OvTex(IDirect3DTexture9* t) {
     if (t != g_vertTex) {
         OvFlush();
-        if ((t == g_sharp) != (g_vertTex == g_sharp) && g_sharp)
-            g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, t == g_sharp ? D3DTEXF_LINEAR : D3DTEXF_NONE);
+        auto fine = [](IDirect3DTexture9* q) { return q && (q == g_sharp || q == g_buttons || q == g_items); };
+        if (fine(t) != fine(g_vertTex)) g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, fine(t) ? D3DTEXF_LINEAR : D3DTEXF_NONE);
         g_vertTex = t;
     }
 }
