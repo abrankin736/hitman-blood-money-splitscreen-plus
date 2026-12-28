@@ -443,3 +443,5 @@ game's, or only the own. Look at how the game does it before building.
 - To be redrawn next, in this order, each as a draft first (owner, 28 December: "yes, add them in that order and send drafts first"): crosshair
   and mouse pointer, scope, binoculars, security camera, "Mission failed" and loading screens. After them the main menu, difficulty, list of
   missions and the options and questions in the style of the pause page, then the map.
+- Crosshair (owner, 28 December: "Draft B for the crosshair"): the original's shape and measurements, sharp and in clean colours, with a thin
+  dark edge so that it can be seen on bright ground. White and red, cross and ring. Comes with the version after the one being checked now.
