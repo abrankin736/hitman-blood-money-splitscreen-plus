@@ -455,3 +455,6 @@ game's, or only the own. Look at how the game does it before building.
   rows of numbers like the original's (owner, 28 December: "it's like there's two sets of numbers not one", then "Yea the loading screen looks good").
   Letters and numbers there (owner: "The wording/font can be cleaned up. It looks a bit rounded", "The Q and apostrophes need cleaned up",
   "And the B"): every letter drawn from corners and fitted to the original, numbers in a font with straight ends and a 1 with a foot.
+- Main menu of our own, when its turn comes (owner, 28 December: "we'll probably want to make our own main menu"): without "Eidos Online", whose
+  service is gone. "Credits" stays unless the owner says otherwise. The entries come from `menu/frontend.xml` in `HitmanBloodMoney.ZIP`, a
+  text like the ones `menu.h` already changes while the game reads them.

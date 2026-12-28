@@ -1,6 +1,6 @@
 # Handover
 
-State of 28 December 2026 (published last: `package-2026-12-28-1143`). Read this first. `docs/NOTES.md` has the history with addresses, test runs and dead ends; older versions of this file are in git.
+State of 28 December 2026 (published last: `package-2026-12-28-1416`). Read this first. `docs/NOTES.md` has the history with addresses, test runs and dead ends; older versions of this file are in git.
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that; **unknown** = nobody has checked.
 
@@ -87,7 +87,7 @@ Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DE
 2. **Not reproduced:** everybody teleported when one jumps a balcony on the riverboat (66), notoriety not cleared for all four (68).
 3. **Built, but never seen working in a run:** tables in the notes, column "Shown by" or "Seen", and the list "What a run has not shown" there.
 4. **Only people can test:** vibration, unplugging real controllers, holding to throw, keyboard and mouse on the loadout page, a long session with four.
-5. **In work:** crosshair and scopes (`scopes.h`: the game turns most shapes when it loads a level, so they are known by distances between corners), then mouse pointer, "Mission failed", loading screen, security camera (approved as drafts) and the binoculars.
+5. **In work:** the binoculars (a real picture of them from the game is still needed, then a draft). Crosshair, pointer, scopes, "Mission failed", loading screen and security camera are published.
    **After them, as agreed:** main menu, difficulty, mission list, options and questions, our own map, a test mode without a picture, cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
 6. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
