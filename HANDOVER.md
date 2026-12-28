@@ -1,6 +1,6 @@
 # Handover
 
-State of 26 December 2026. Read this first. `docs/NOTES.md` has the history with addresses, test runs and dead ends; older versions of this file are in git.
+State of 28 December 2026 (published last: `package-2026-12-28-1143`). Read this first. `docs/NOTES.md` has the history with addresses, test runs and dead ends; older versions of this file are in git.
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that; **unknown** = nobody has checked.
 
@@ -10,7 +10,8 @@ Labels: **observed** = seen in a run or read directly in the program or guide; *
 - Every player counts as his own 47. The game's rules stay as they are: people treat each player as the original treats its one 47. Where the original has no rule for several players, see section 4.
 - Keep working on this mod (a stand-in `dinput8.dll`). Do not switch to the Open Blood Money port.
 - **Use Open Blood Money as the guide first, instead of guessing.** The owner has said this several times. It is a byte-matched decompilation of the PS2 version: names and logic carry over, offsets have to be checked in the PC game.
-- Now: big testing, crash hunting, and faults of our own code against the guide. New features only after proposing them; the list is in `docs/DECISIONS.md`.
+- Now: a display and menus of our own in the original's style (option "New display and menus"), each as a drawn draft first. New features only after proposing them; the list is in `docs/DECISIONS.md`.
+- Drawings stay close to the original; freer ones were turned down every time.
 
 ## 2. Rules
 
@@ -18,7 +19,8 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 
 - Never touch the Steam install (`C:\Program Files (x86)\Steam\steamapps\common\Hitman Blood Money`) or the saves.
   Work only in the test copy. Back up a file before changing it.
-- The installer is run by the owner, never by us on the real game.
+- The installer is run by the owner. By us on the real game only when the owner asks for it, each time anew.
+- Other sessions work on the same PC: one heavy job (build, game, timing) at a time. Ask them first, tell them when it is over.
 - Ask the owner before installing software, large downloads, writing outside the project folders, using accounts or publishing.
 - Do not strip or fake the Steam ownership check.
 - Test with the built-in bot, not with the owner. Verify, then claim. Keep observed, derived and guessed apart.
@@ -45,7 +47,8 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
 | The guide, read only | `W\out\guide\open-blood-money` (commit 502fcd8); guards: `src\scripts\Alllevels\Alllevels_Guard.c`, `Alllevels_Perceptionconverter.c` |
 | Unpacked PC program | `W\out\dump\image_running.bin`; decompiled parts `W\out\dump\*.c` |
 | Save backup | `P\local\save-backup-2026-12-22`, and as they were after the owner played on 27 December `P\local\save-backup-2026-12-27` (tools/check.py compares with it; after the owner has played again it needs a new one); live saves `C:\Users\Aidan\Documents\Hitman Blood Money\Profiles` |
-| Logs of the owner's own sessions | `P\local\*.log` |
+| Logs of the owner's own sessions | `P\local\*.log`; what the players sent: `W\reports` (names in it: never into the repository) |
+| Drafts and the scripts that draw them | `W\out\drafts`, `W\out\hud` |
 
 Good to know when testing (Git Bash):
 
@@ -84,7 +87,8 @@ Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DE
 2. **Not reproduced:** everybody teleported when one jumps a balcony on the riverboat (66), notoriety not cleared for all four (68).
 3. **Built, but never seen working in a run:** tables in the notes, column "Shown by" or "Seen", and the list "What a run has not shown" there.
 4. **Only people can test:** vibration, unplugging real controllers, holding to throw, keyboard and mouse on the loadout page, a long session with four.
-5. **Next, as agreed:** the remaining menus (inventory, pick-up, pause, main menu), our own map, a test mode without a picture, cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
+5. **In work:** crosshair and scopes (`scopes.h`: the game turns most shapes when it loads a level, so they are known by distances between corners), then mouse pointer, "Mission failed", loading screen, security camera (approved as drafts) and the binoculars.
+   **After them, as agreed:** main menu, difficulty, mission list, options and questions, our own map, a test mode without a picture, cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
 6. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
 ## 6. Dead ends worth knowing

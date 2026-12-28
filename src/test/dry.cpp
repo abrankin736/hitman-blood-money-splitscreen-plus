@@ -204,6 +204,8 @@ static void Ranks() {
     }
 }
 
+#include "dry_scopes.h"
+
 static char g_where[160];
 
 static int Where(EXCEPTION_POINTERS* e) {
@@ -225,7 +227,8 @@ int main(int argc, char** argv) {
         void (*f)();
         bool game;
     } ALL[] = { { "names", Names, false },       { "option pages", Options, false }, { "special rounds", Specials, false },
-                { "random loadout", Kit_, false }, { "ranks", Ranks, true } };
+                { "random loadout", Kit_, false }, { "ranks", Ranks, true },
+                { "scopes", Scopes, false } };
     for (auto& a : ALL) {
         int bad = g_bad, good = g_good;
         if (a.game && !game) {

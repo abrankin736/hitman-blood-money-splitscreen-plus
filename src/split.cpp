@@ -44,6 +44,7 @@
 #include "livemap.h"          // three players: the map in the empty part of the screen
 #include "gui.h"              // the menus of the game, once for every player
 #include "rest.h"             // a dead player's body stays where it fell
+#include "grain.h"            // the noise of a security camera
 #include "brief.h"            // the briefing over the whole screen
 #include "display.h"          // display per view: place, size, health, compass
 #include "people.h"           // dead or alive, everybody in the level, what a player carries
@@ -69,6 +70,7 @@
 // Our own text and pages
 #include "overlay.h"          // text and windows of our own
 #include "letters.h"          // the game's letters, sharp at every size
+#include "loading.h"          // the loading screen: its picture keeps its shape, the dial goes on beside it
 #include "names.h"            // the players' names and colours
 #include "buttons.h"          // buttons of one's own
 #include "swap.h"             // controllers change hands
@@ -134,6 +136,7 @@
 #include "loadout.h"          // weapons and upgrades, a column for each player
 #include "hud.h"              // the signs of the buttons
 #include "pause.h"            // the pause page, a line for each player
+#include "scopes.h"           // the scopes, round and smooth
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

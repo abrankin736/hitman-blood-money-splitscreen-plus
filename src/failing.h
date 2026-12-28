@@ -71,10 +71,13 @@ static struct {
 } g_failWait;
 
 static void FailNow(void* t, const char* why) {
+    FallenNew();
     g_failPage = 0;
-    g_failNext = g_n > 1 && why && Readable(why, 8) && strstr(why, "HitmanDied");
+    g_failDead = why && Readable(why, 8) && strstr(why, "HitmanDied");
+    g_failNext = g_n > 1 && g_failDead;
+    g_failOpens = true;  // also for one player and for other reasons: the page has to be known (FailedUp)
     oFail(t, 0, why);
-    g_failNext = false;
+    g_failNext = g_failOpens = false;
     if (g_n > 1) Log("mission failed: page %p", g_failPage);
 }
 

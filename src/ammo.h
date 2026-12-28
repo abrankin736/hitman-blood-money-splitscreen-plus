@@ -329,7 +329,40 @@ static void* GlassOf(u8* t, bool any) {
     return 0;
 }
 
+// test (glass=1): every time somebody raises a weapon he gets the next of all scopes there are
+static u8* Named(const char* want, bool person, float* pos, int log = 0);
+
+static LONG g_shapeWatch;  // new kinds of drawing are noted until this frame (scopes.h)
+
+static void* GlassNext() {
+    static std::vector<void*> all;
+    static LONG level;
+    static size_t next;
+    if (level != g_changes) all.clear(), level = g_changes;
+    if (all.empty())
+        for (int type = 1; type < 60; type++) {
+            u8* const t = TemplateOf(type);
+            u8* const ev = t ? (u8*)GlassOf(t, false) : 0;
+            if (!ev) continue;
+            for (int at : { 0x30, 0x34, 0x38, 0x3C }) {
+                void* const o = *(void**)(ev + at);
+                if (o && std::find(all.begin(), all.end(), o) == all.end()) all.push_back(o);
+            }
+        }
+    if (Ini("glass", 0) == 2) {  // the binoculars' picture, to look at
+        float p[3];
+        if (u8* o = Named("Scope_Binoculars", false, p, 0)) return Log("glass: '%s'", GeomName(o)), o;
+    }
+    if (all.empty()) return 0;
+    void* const o = all[next++ % all.size()];
+    g_shapeWatch = g_frame + 40;
+    Log("glass %d of %d: '%s'", (int)((next - 1) % all.size()) + 1, (int)all.size(), GeomName((u8*)o));
+    return o;
+}
+
 static void* __fastcall hGlass(void* cam, void* e, u8* item) {
+    static const int test = Ini("glass", 0);
+    if (void* o = test ? GlassNext() : 0) return o;
     u8* const t = (*(u8 * (__fastcall***)(void*, void*)) item)[0x274 / 4](item, 0);
     if (GlassOf(t, false))
         if (void* o = ((void*(__fastcall*)(void*, void*, u8*))0x5DEDF0)(cam, 0, item)) return o;

@@ -133,6 +133,8 @@ static bool HookInput() {
         else
             Log("draw buffer differs: interface not scaled");
     }
+    GrainHook();
+    LoadScreenHook();
     {
         static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C };
         if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs");

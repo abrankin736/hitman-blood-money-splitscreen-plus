@@ -16,6 +16,7 @@ __pycache__/
 !art/load/*.jpg
 !art/letters/*.png
 !art/signs/*.png
+!art/hud/*.png
 # never upload game files, or anything unpacked or decompiled from them
 *.exe
 *.dll

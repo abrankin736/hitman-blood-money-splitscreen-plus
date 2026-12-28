@@ -36,6 +36,13 @@ static void __fastcall hFilmPresent(u8* win, void* e) {
         SaveSurf(back, "film"), g_shotNo++;
         back->Release();
     }
+    static DWORD last;
+    if (g_loader.of && chain && GetTickCount() - last > 900 &&
+        SUCCEEDED(chain->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &back))) {
+        last = GetTickCount();
+        SaveSurf(back, "loading"), g_shotNo++;
+        back->Release();
+    }
     oFilmPresent(win, e);
 }
 

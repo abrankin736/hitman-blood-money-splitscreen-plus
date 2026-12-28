@@ -16,3 +16,5 @@
     { 0x9B9FDA64, 409, 0, 0, 32, 32, false },  // look
     { 0xCC208B70, 410, 0, 0, 128, 64, false },  // fist
     { 0x1A481B25, 411, 0, 0, 128, 64, false },  // hand
+    { 0x33046193, 414, 0, 0, 64, 64, false },  // crosshair
+    { 0xB066A5B7, 415, 0, 0, 128, 64, false },  // pointer

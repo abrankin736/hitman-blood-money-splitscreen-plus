@@ -1528,6 +1528,32 @@ says place and mood (JapanSlow, JapanAction). The suites of Codename 47 are its 
   too long for the corner, "Assign controllers" finished from the pause page (it opens), "Yes" on "Restart" and "Quit".
 - Test step `give 300` (a coin) falls over in the game itself (459720), with the original display too.
 
+- Scopes (`src/scopes.h`, table `src/scopes.inc` by `tools/scopes.py`): a scope is a group of ordinary shapes of the level. The game keeps them
+  in two ways: 40 bytes a corner with the light in a second list, or 52 with everything in one, then already turned to their place in the
+  level. So a shape is known by the distances between its corners. Two shapes are the same in two scopes: the part drawn before decides.
+  Parts of one material are drawn in one go (lens edge and black surround: 48 + 32 triangles), so such drawings are searched for ours, only
+  while somebody looks through a scope. Lists of numbers are 32 bits wide there.
+- Parts drawn without mixing do not mind the alpha of their corners: the soft edge is drawn in steps with a fixed blend factor. It must not write
+  into the depth buffer, or crosshair and tint, drawn later, end before the rim.
+- Seen in the game: all nine scopes (runs n0 before, n11 after), two players with different scopes (n4). A finer shape takes about 2 ms, once.
+- Noise of a security camera (`src/grain.h`): the game lays the picture out by width and height noted for it (sprite +0x88, +0x8C, read at
+  0x65FF31 and 0x65FF3F only), so ours of 1024 dots needs nothing but these two numbers.
+- Mouse pointer: picture 550 of `HitmanBloodMoney.ZIP` (128x64, sum B066A5B7, the arrow is in its corner), with dark edge and shadow.
+- Loading screen (`src/loading.h`): own thread (0x4AE490) draws every 10 ms, object with table 0x764DBC (Start 0x4AE5F0, Finish 0x4AD8A0), the main
+  thread only loads meanwhile. Order of the pictures: white bar, red bar, background (always the third, see-through where the bar is),
+  title, dark figures, figures, names. 0x4ADE70 lays out one part of a picture (1024x768 dots pulled over the whole window), 0x4675E0 opacity,
+  0x4676C0 brightness, 0x467EE0/0x467500 position. The position is not scaled: from the code, the red bar begins half full at 1920 dots.
+  The word "LOADING" lies in the packages but no picture uses it. All languages have the same pictures (the other titles for You Better Watch
+  Out lie unused in M03). `tools/loading.py` writes the dial (`art/hud/dial.png`) and the ground colours (`src/loading.inc`); `art/title.py`
+  fits letters to the 37 lines and writes `art/hud/title.png` and `src/loadtext.inc`. A line is known by the place and number of its dots.
+- "Mission failed" is a second kind of the pause page (`PageKind`): entries "RestartDialog", "LoadGameCheckMenu", "QuitGameDialog".
+  Seen: Restart with No (back to the page, twice) and Yes, Quit with Yes (runs f4, f5), Load game with one player and a save (f7). The page has to be
+  known for one player and for every reason of failing too (`g_failOpens`), or the game's window shines through ours (f6). "Restart" asks
+  with No chosen; left, not up, goes to Yes. "Load game" stays at "Searching for save games" when a test starts without a profile, on the
+  game's own page as well (f3). With one player the page comes 7 s after the death in the game's time, which is slowed down then: about 20 s
+  (guide: `m_fHitmanDiedAt`).
+- `camview=1` (test): the whole picture is a security camera's, to see the grain (runs c0, c1).
+
 ## What a run has not shown
 
 Built and read, but not seen working (28 December 2026). The tables above have more of them in the column "Seen".

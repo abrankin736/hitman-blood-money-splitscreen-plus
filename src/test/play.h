@@ -124,7 +124,7 @@ static void PlayFaults(int who) {
     have = had;
 }
 
-static u8* Named(const char* want, bool person, float* pos, int log = 0) {
+static u8* Named(const char* want, bool person, float* pos, int log) {
     if (!strncmp(want, "@target", 7)) {
         u8* t = RaceTarget(want[7] >= '1' && want[7] <= '4' ? want[7] - '0' : 1);
         if (t && pos) WorldPos(t, pos);

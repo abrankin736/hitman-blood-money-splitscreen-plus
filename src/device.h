@@ -3,6 +3,9 @@
 // ---- device hooks (the game recreates its device, so they are re-applied whenever the slot is not ours) ----
 typedef HRESULT(STDMETHODCALLTYPE* Present_t)(IDirect3DDevice9*, const RECT*, const RECT*, HWND, const RGNDATA*);
 typedef HRESULT(STDMETHODCALLTYPE* Reset_t)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
+typedef HRESULT(STDMETHODCALLTYPE* Shape_t)(IDirect3DDevice9*, D3DPRIMITIVETYPE, INT, UINT, UINT, UINT, UINT);
+static Shape_t oShape;
+static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9*, D3DPRIMITIVETYPE, INT, UINT, UINT, UINT, UINT);  // scopes.h
 // the game has four player slots, so four is the most
 static Present_t oPresent;
 static Reset_t oReset;
@@ -92,6 +95,7 @@ static void HookDevice(IDirect3DDevice9* d) {
     }
     oPresent = (Present_t)PatchSlot(&vt[17], hPresent);
     oReset = (Reset_t)PatchSlot(&vt[16], hReset);
+    if (vt[82] != hShape) oShape = (Shape_t)PatchSlot(&vt[82], hShape);  // DrawIndexedPrimitive
     Log("hooked device %p", d);
     IDirect3DSwapChain9* c = 0;
     if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) {

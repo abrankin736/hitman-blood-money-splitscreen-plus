@@ -402,6 +402,7 @@ struct Sign {
 };
 
 static const Sign SIGNS[] = {
+    { 0xB066A5B7, 415, 0, 128, 64 },  // the mouse pointer
 #include "signs.inc"
 };
 static std::map<void*, IDirect3DTexture9*> g_signs;  // the game's picture: ours, or 0
@@ -532,9 +533,11 @@ static IDirect3DTexture9* HudTex(IDirect3DBaseTexture9* tex, bool* round) {
         const u32 sum = like ? PictureSum((IDirect3DTexture9*)tex, d) : 0;
         for (int k = 0; k < HUDSIGN_N && sum; k++)
             if (HUDSIGNS[k].sum == sum && d.Width == (UINT)HUDSIGNS[k].w && d.Height == (UINT)HUDSIGNS[k].h) c.sign = k;
-        if (c.sign >= 0) Log("display: the game's picture %08X is %d", sum, HUDSIGNS[c.sign].pic);
+        if (GrainOf(sum)) c.sign = HUDSIGN_N;
+        if (c.sign >= 0 && c.sign < HUDSIGN_N) Log("display: the game's picture %08X is %d", sum, HUDSIGNS[c.sign].pic);
     }
     if (c.sign < 0) return 0;
+    if (c.sign == HUDSIGN_N) return GrainTex((IDirect3DTexture9*)tex);
     if (g_hudSigns.k < 0 || g_hudSigns.k != HudLevel()) HudSignsMake((IDirect3DTexture9*)tex);
     if (g_hudSigns.failed) return 0;
     *round = HUDSIGNS[c.sign].round;
@@ -575,10 +578,10 @@ static void SignEdge(void* helper, DWORD stage, int ours) {  // 1: sideways, 2: 
 
 static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
     static LONG level = -1;
-    if (tex && g_mission && HudNew()) {
+    if (tex && HudNew() && (g_mission || !LoadoutOn())) {
         bool round = false;
         IDirect3DTexture9* t = HudTex(tex, &round);
-        *edge = t ? round ? 2 : 3 : 0;
+        *edge = t && t != g_grain ? round ? 2 : 3 : 0;
         return t ? t : tex;
     }
     if (!tex || !LoadoutOn() || tex->GetType() != D3DRTYPE_TEXTURE) return tex;

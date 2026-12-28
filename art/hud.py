@@ -260,11 +260,33 @@ def items():  # one white sign for each kind of thing in the inventory, in the o
     Image.fromarray(sheet, 'RGBA').save(f'{OUT}/items.png', optimize=True)
 
 
+def crosshair():  # cross and ring, white and red, with a thin dark edge (draft B of 28 December); 32 dots each
+    s = S.Sheet(64, 64); soft = lambda d: np.clip(d * S.N + .5, 0, 1).astype(np.float32)
+
+    def cross(cy, e=0):
+        a = np.zeros(s.x.shape, np.float32)
+        for u, v in ((s.x - 16, s.y - cy), (s.y - cy, s.x - 16)):
+            r = abs(u); a = np.maximum(a, soft(np.minimum(1 + e - abs(v), np.minimum(r - (5 - e), 13.2 + e - r))) * np.clip((13.4 + e - r) / 5.5, 0, 1) ** .8)
+        return np.maximum(a, soft(1 + e - np.maximum(abs(s.x - 16), abs(s.y - cy))))
+
+    def ring(cy, e=0): return soft(1 + e - abs(np.hypot(s.x - 48, s.y - cy) - 10))
+    for fn, cy, c in ((cross, 17, (255, 255, 255)), (ring, 17.4, (255, 255, 255)), (cross, 48, (236, 20, 28)), (ring, 48.4, (236, 20, 28))):
+        s.lay(cv2.GaussianBlur(fn(cy, .45), (0, 0), .28 * S.N) * .6, DARK); s.lay(fn(cy), c)
+    s.save('crosshair')
+
+
+def pointer():  # the mouse pointer: the original's arrow, its dark edge and its shadow
+    s = S.Sheet(128, 64); p = [(x + 1, y + 1.9) for x, y in ((0, 0), (0, 11), (2.55, 8.75), (5.6, 15.4), (7.75, 14.45), (4.75, 7.95), (8.2, 7.65))]
+    d = s.dist(s.mask([p])); soft = lambda v: np.clip(v * S.N + .5, 0, 1).astype(np.float32); edge = soft(d + .95)
+    s.lay(cv2.GaussianBlur(np.roll(edge, (int(1.5 * S.N), int(2.2 * S.N)), (0, 1)), (0, 0), 1.1 * S.N) * .5, DARK); s.lay(edge, (17, 18, 20)); s.lay(soft(d), (255, 255, 255))
+    s.save('pointer')
+
+
 # which of the game's pictures ours stand for: the sum as the mod works it out (brief.h, PictureSum), and the piece of ours
-ID = {n: 401 + k for k, n in enumerate(('health', 'box-left', 'box-right', 'compass', 'marker', 'focus', 'more', 'done', 'look', 'fist', 'hand', 'buttons', 'items'))}
+ID = {n: 401 + k for k, n in enumerate(('health', 'box-left', 'box-right', 'compass', 'marker', 'focus', 'more', 'done', 'look', 'fist', 'hand', 'buttons', 'items', 'crosshair', 'pointer'))}
 GAME = [(0x9BB63758, 'health', 0, 0, 128, 64), (0xD821152F, 'box-left', 0, 0, 128, 64), (0xCCA165E5, 'box-right', 0, 0, 64, 64), (0x9B5CA802, 'compass', 0, 0, 64, 64), (0x8205CC1A, 'marker', 0, 0, 16, 8), (0xB988315D, 'marker', 0, 8, 16, 4),
         (0xA2351BB9, 'focus', 0, 0, 128, 16), (0xA2029DE0, 'focus', 0, 16, 128, 8), (0xE183C4B3, 'more', 0, 0, 128, 16), (0xCBF9A6D4, 'more', 0, 16, 128, 8), (0x7886301A, 'focus', 128, 0, 32, 16), (0x493B65B3, 'focus', 128, 16, 32, 8),
-        (0xF3134130, 'more', 128, 16, 32, 8), (0x0C7345D8, 'done', 0, 0, 32, 32), (0x9B9FDA64, 'look', 0, 0, 32, 32), (0xCC208B70, 'fist', 0, 0, 128, 64), (0x1A481B25, 'hand', 0, 0, 128, 64)]
+        (0xF3134130, 'more', 128, 16, 32, 8), (0x0C7345D8, 'done', 0, 0, 32, 32), (0x9B9FDA64, 'look', 0, 0, 32, 32), (0xCC208B70, 'fist', 0, 0, 128, 64), (0x1A481B25, 'hand', 0, 0, 128, 64), (0x33046193, 'crosshair', 0, 0, 64, 64), (0xB066A5B7, 'pointer', 0, 0, 128, 64)]
 
 
 def table():
@@ -278,5 +300,5 @@ def table():
 
 
 if __name__ == '__main__':
-    for fn in (health, box, compass, marker, focus, ringed, hands, buttons, items, table):
+    for fn in (health, box, compass, marker, focus, ringed, hands, buttons, items, crosshair, pointer, table):
         if not PARTS or fn.__name__ in PARTS: fn()

@@ -44,6 +44,10 @@
 411 RCDATA "../art/hud/hand.png"
 412 RCDATA "../art/hud/buttons.png"
 413 RCDATA "../art/hud/items.png"
+414 RCDATA "../art/hud/crosshair.png"
+415 RCDATA "../art/hud/pointer.png"
+416 RCDATA "../art/hud/dial.png"
+417 RCDATA "../art/hud/title.png"
 // the small pictures of the pages for weapons (art/signs.py, art/signtable.py)
 301 RCDATA "../art/signs/arrow-right.png"
 302 RCDATA "../art/signs/arrow-left.png"

@@ -16,6 +16,9 @@ static struct {
 } g_fallen[MAXP + 1];
 
 static LONG g_fallenOf;
+static LONG g_failOf = -1;  // the page "Mission failed" has been opened in this start of a level
+static char g_failSays[200];  // what the page says
+static bool PauseOurs();  // pause.h
 static int g_fallenN, g_fallenFilm;
 
 static void HurtNote(int i, const char* how, int by = 0) {
@@ -141,20 +144,22 @@ static void __fastcall hFailWords(void* t, void* e, const char* text) {
             text = b;
         }
     }
+    strncpy_s(g_failSays, text && Readable((void*)text, 1) ? text : "", _TRUNCATE);
+    g_failOf = g_changes;
     ((Words_t)0x679DA0)(t, e, text);
 }
 
 static bool FailedUp() { return g_failPage && g_fallenOf == g_changes && PageUp(g_failPage); }
 
 static bool FailShown() {
-    return g_n > 1 && g_failPage && g_fallenOf == g_changes && PageUp(g_failPage) &&
+    return g_n > 1 && g_failDead && g_failPage && g_fallenOf == g_changes && PageUp(g_failPage) &&
            (g_pageLast == g_failPage || !PageUp(g_pageLast));
 }
 
 // Places in the page's own measure, from the middle of the screen (measured in run fell2): text from 295 left of it, "Quit" 106
 // above it, the line at the foot 216 below.
 static void FailText(int W, int H) {
-    if (!FailShown()) return;
+    if (!FailShown() || PauseOurs()) return;
     float s = UiScale(), x = W / 2 - 295 * s, y = H / 2 - 62 * s;
     for (int o = 1; o <= g_fallenN; o++)
         for (int i = 1; i <= g_n; i++) {
@@ -176,5 +181,5 @@ static void FellHook() {
 
 // the page that opens while the game says "Mission failed"
 static void FailPage(u8* t) {
-    if (g_failNext && !g_failPage) g_failPage = t;
+    if (g_failOpens && !g_failPage) g_failPage = t;
 }

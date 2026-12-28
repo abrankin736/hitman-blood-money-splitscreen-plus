@@ -445,3 +445,13 @@ game's, or only the own. Look at how the game does it before building.
   missions and the options and questions in the style of the pause page, then the map.
 - Crosshair (owner, 28 December: "Draft B for the crosshair"): the original's shape and measurements, sharp and in clean colours, with a thin
   dark edge so that it can be seen on bright ground. White and red, cross and ring. Comes with the version after the one being checked now.
+- Scopes (owner, 28 December: "yes, build the scopes like the draft"): truly round rims and soft edges, made from the game's own shapes; place,
+  sway, recoil, blur, reflections and colours stay the game's.
+- Mouse pointer, "Mission failed", loading screen, security camera (owner, 28 December: "yes, build them, camera with the finer grain"). Pointer:
+  the original's arrow, smooth, with a thin dark edge. "Mission failed": like the pause page, a box for each player with how and where he died
+  and his rank. Camera: the same green, finer grain that does not repeat, no picture lines (draft A).
+- Loading screen: figures and painted background stay as they are; a freer, redrawn map was tried and turned down ("That stuff is fine. It just
+  the extension to 16:9 that looks funny"). Only what lies beside the original's 4:3 picture is new. The dial there has two
+  rows of numbers like the original's (owner, 28 December: "it's like there's two sets of numbers not one", then "Yea the loading screen looks good").
+  Letters and numbers there (owner: "The wording/font can be cleaned up. It looks a bit rounded", "The Q and apostrophes need cleaned up",
+  "And the B"): every letter drawn from corners and fitted to the original, numbers in a font with straight ends and a 1 with a foot.

@@ -1,14 +1,17 @@
 // The pause page (option "New display and menus"): one page for everybody, led by whoever paused, with a line for each player.
 // Drafted with the owner, 28 December. The game's own window "IngameMenu" stays open underneath, only unseen; choosing an entry
 // presses the game's entry (OnCommand 0x568570, what a click of the mouse does), so loading, saving, its limits, quitting and
-// what comes after them stay the game's.
+// what comes after them stay the game's. "Mission failed" (window "MissionFailedMenu") is the same page with three entries and,
+// for
+// each player, how and where he died (fell.h).
 static const int PAUSEPAGE = -7;  // g_naming: this page is open. The game gets no buttons meanwhile
 
 enum { PE_RESUME, PE_OPTIONS, PE_PADS, PE_RESTART, PE_LOAD, PE_SAVE, PE_QUIT, PE_N };
 
 static struct {
     bool bad;  // ours has failed or the menu is built differently: the game's own is seen
-    int id;  // number of the game's entry "Restart"; those around it follow in the order of the menu's text
+    // number of the game's entry "Restart", here and on "Mission failed"; the others follow in the order of the text
+    int id, failId;
     LONG of;  // for this start of a level
     int row, key;  // chosen, held down
     DWORD next, since, chosen;
@@ -24,16 +27,22 @@ static u8* MenuXml() {  // guide: ZXMLGUISystem
     return x && Readable(x, 0x580) ? x : 0;
 }
 
-static bool PauseTop() {  // the game's pause menu is the topmost window
+static int PageKind() {  // which of the game's windows is the topmost: 1 the pause menu, 2 "Mission failed"
     static LONG at = -1;
-    static bool is;
+    static int is;
     if (at == g_frame) return is;
     at = g_frame;
-    is = false;
-    if (!g_mission || !(UiState() & 4)) return false;
+    is = 0;
+    const bool failed = g_failOf == g_changes;
+    if (!g_mission || (!(UiState() & 4) && !failed)) return 0;
     u8* x = MenuXml();
     u8* top = x ? ((u8 * (__fastcall*)(u8*, void*))0x565BB0)(x, 0) : 0;
-    return is = top && Readable(top, 32) && !strcmp((char*)top + 4, "IngameMenu");
+    if (!top || !Readable(top, 32)) return 0;
+    if (!strcmp((char*)top + 4, "IngameMenu"))
+        is = 1;
+    else if (failed && !strcmp((char*)top + 4, "MissionFailedMenu"))
+        is = 2;
+    return is;
 }
 
 // the entry of the menu that opens this window; the text is one of its fields (guide: ZOpenWindow::m_sWindow)
@@ -47,9 +56,10 @@ static bool PauseOpens(u8* el, const char* window) {
 }
 
 static bool PauseFind() {
-    if (g_pp.of == g_changes) return g_pp.id >= 0;
+    const bool failed = PageKind() == 2;
+    if (g_pp.of == g_changes) return (failed ? g_pp.failId : g_pp.id) >= 0;
     g_pp.of = g_changes;
-    g_pp.id = -1;
+    g_pp.id = g_pp.failId = -1;
     u8* x = MenuXml();
     u8* all = x ? *(u8**)(x + 0x428) : 0;
     if (!all || !Readable(all, 0x200C)) return false;
@@ -61,11 +71,16 @@ static bool PauseFind() {
             PauseOpens(el(k + 1), "LoadGameCheckMenu") && PauseOpens(el(k + 2), "SaveGameCheckMenu") &&
             PauseOpens(el(k + 3), "QuitGameConfirmationDialog"))
             g_pp.id = k;
-    Log("pause page: %d entries in the game's menus, \"Restart\" is number %d", n, g_pp.id);
-    return g_pp.id >= 0;
+    for (int k = 1; k + 2 < n && g_pp.failId < 0; k++)
+        if (PauseOpens(el(k), "RestartDialog") && PauseOpens(el(k + 1), "LoadGameCheckMenu") &&
+            PauseOpens(el(k + 2), "QuitGameDialog"))
+            g_pp.failId = k;
+    Log("pause page: %d entries in the game's menus, \"Restart\" is number %d, and %d when the mission has failed", n, g_pp.id,
+        g_pp.failId);
+    return (failed ? g_pp.failId : g_pp.id) >= 0;
 }
 
-static bool PauseOurs() { return HudNew() && !g_pp.bad && PauseTop() && PauseFind(); }
+static bool PauseOurs() { return HudNew() && !g_pp.bad && PageKind() && PauseFind(); }
 
 // guide: ZSaveLoadDisable::Setup
 static bool PauseOff(int e) {
@@ -75,6 +90,10 @@ static bool PauseOff(int e) {
 
 static int PauseList(int* e) {
     int n = 0;
+    if (PageKind() == 2) {
+        for (int k : { PE_RESTART, PE_LOAD, PE_QUIT }) e[n++] = k;
+        return n;
+    }
     for (int k = 0; k < PE_N; k++)
         if (k != PE_PADS || g_want > 1) e[n++] = k;
     return n;
@@ -98,7 +117,7 @@ static PausePlace PauseWhere(int W, int H) {  // 680 x 368 of 864 x 480; narrowe
 }
 
 static int PauseLeads() {  // whose buttons count; 0: everybody's
-    const int i = g_pauseBy;
+    const int i = PageKind() == 2 ? 0 : g_pauseBy;
     return g_n > 1 && i >= 1 && i <= g_n && ((i == 1 && g_dev[1] < 0) || (g_dev[i] >= 0 && RawOf(g_dev[i]).ok)) ? i : 0;
 }
 
@@ -111,11 +130,12 @@ static void PausePress(int e) {
         SwapStart();
         return;
     }
-    static const int FROM[PE_N] = { -2, -1, 0, 0, 1, 2, 3 };
-    Log("pause page: entry %d chosen", e);
+    static const int FROM[PE_N] = { -2, -1, 0, 0, 1, 2, 3 }, FAILED[PE_N] = { 0, 0, 0, 0, 1, 0, 2 };
+    const bool failed = PageKind() == 2;
+    Log("%s page: entry %d chosen", failed ? "failed" : "pause", e);
     g_nameEnds = true;  // the game gets buttons again when everything has been let go of
     g_pp.chosen = GetTickCount();
-    ((bool(__fastcall*)(u8*, void*, u32))0x568570)(x, 0, g_pp.id + FROM[e]);
+    ((bool(__fastcall*)(u8*, void*, u32))0x568570)(x, 0, failed ? g_pp.failId + FAILED[e] : g_pp.id + FROM[e]);
 }
 
 static void PauseFrame() {
@@ -144,7 +164,7 @@ static void PauseFrame() {
         if (!key) g_naming = 0, g_nameEnds = false;
         return;
     }
-    if (!PauseTop()) {  // closed by something else
+    if (!PageKind()) {  // closed by something else
         g_naming = 0;
         return;
     }
@@ -179,9 +199,9 @@ static void PauseFrame() {
     if (key == UP || key == DOWN) {
         g_pp.row = (g_pp.row + (key == UP ? n - 1 : 1)) % n;
         MenuSound(4);
-    } else if (key == LEAVE)
-        PausePress(PE_RESUME);
-    else if (key == KEEP || over >= 0)
+    } else if (key == LEAVE) {
+        if (PageKind() == 1) PausePress(PE_RESUME);
+    } else if (key == KEEP || over >= 0)
         PausePress(e[key == CLICK ? over : g_pp.row]);
 }
 
@@ -193,7 +213,7 @@ static bool PauseAgain() {
     // chosen, and the game has not got round to it yet
     if (g_pp.chosen && GetTickCount() - g_pp.chosen < 600) return false;
     g_pp.chosen = 0;
-    PauseShown();  // who has paused
+    if (PageKind() == 1) PauseShown();  // who has paused
     g_naming = PAUSEPAGE;
     g_nameEnds = false;
     g_pp.key = -1;
@@ -219,15 +239,17 @@ static void PausePanel(int W, int H) {
     auto box = [&](float x0, float y0, float x1, float y1, D3DCOLOR c) {
         OvBox(p.X(x0), p.Y(y0), (x1 - x0) * u, (y1 - y0) * u, c);
     };
-    OvBox(0, 0, (float)W, (float)H, 0x90000000);
+    const bool failed = PageKind() == 2;
+    OvBox(0, 0, (float)W, (float)H, failed ? 0x38000000 : 0x90000000);  // the red of a failed mission stays
     box(0, 0, 680, 22, 0xFF4A4A4A);
     OvBox(p.x0, p.y0, 680 * u, one, 0xFF7A7979);
     box(0, 22, 680, 368, 0xE6070707);
     OvBox(p.x0, p.y0, one, 368 * u, 0xFF646464);
-    box(6, 7.5f, 13, 14.5f, 0xFFA9A8A7);
-    put(18, 11, "Game menu", 1.1f, C_WHITE);
-    const int by = g_pauseBy >= 1 && g_pauseBy <= g_n ? g_pauseBy : 0;
-    const D3DCOLOR mine = ColourOf(max(1, by));
+    box(6, 7.5f, 13, 14.5f, failed ? 0xFFE01212 : 0xFFA9A8A7);
+    put(18, 11, failed ? "Mission failed" : "Game menu", 1.1f, C_WHITE);
+    if (failed) put(668, 11, g_failSays, .95f, 0xFFE44646, 1, 470);
+    const int by = !failed && g_pauseBy >= 1 && g_pauseBy <= g_n ? g_pauseBy : 0;
+    const D3DCOLOR mine = failed ? 0xFFECECEC : ColourOf(max(1, by));
     if (by && g_n > 1) {
         char t[100];
         sprintf_s(t, "Paused by %s", Who(by));
@@ -260,10 +282,27 @@ static void PausePanel(int W, int H) {
         if (fresh || !rank[i]) rank[i] = RankOf(all > 1 ? i : 0, &top[i]);
         const float y = 32 + (i - 1) * 72.0f, x = 240;
         const D3DCOLOR c = ColourOf(i);
-        const bool dead = g_n > 1 ? Gone(i) : Health(g) <= 0, down = g[0x13F4] && !dead;
+        const bool dead = g_n > 1 ? Gone(i) : Health(g) <= 0 || (failed && g_failDead), down = g[0x13F4] && !dead;
         box(x, y, 668, y + 64, 0xF2222324);
         box(x, y, x + 3, y + 64, c);
         put(x + 14, y + 13, Who(i), 1.1f, c, 0, 330);
+        if (failed) {
+            const auto& f = g_fallen[i];
+            const bool fell = g_n > 1 && g_fallenOf == g_changes && f.on;
+            const bool out = dead || down || fell;
+            const bool how = fell && *f.how && strcmp(f.how, "Died");  // what did it is known
+            put(x + 14, y + 34, how ? "Died" : "Status", .68f, 0xFF969C9E);
+            put(x + 62, y + 34,
+                how            ? f.how
+                : dead || fell ? "Dead"
+                : down         ? "Down"
+                               : "Alive",
+                .78f, out ? 0xFFE1E2E2 : 0xFF6ECD6E, 0, 350);
+            const char* const room = fell ? f.place : "";
+            if (*room) put(x + 14, y + 51, "Where", .68f, 0xFF969C9E), put(x + 62, y + 51, room, .78f, 0xFFE1E2E2, 0, 230);
+            put(660, y + 51, rank[i], .68f, 0xFFA6ACAE, 1, 150);
+            continue;
+        }
         const float h = dead ? 0 : max(0.0f, min(1.0f, Health(g) / 100));
         put(x + 14, y + 34, "Health", .68f, 0xFF969C9E);
         box(x + 62, y + 30.5f, x + 182, y + 37.5f, 0xFF3C3E40);
@@ -289,7 +328,7 @@ static void PausePanel(int W, int H) {
     const int hand = HandOf(max(1, by));
     float x = 12;
     if (ButtonsReady())
-        for (int k = 0; k < 2; k++) {
+        for (int k = 0; k < (failed ? 1 : 2); k++) {
             if (hand)
                 ButtonAt(hand, k ? 5 : 4, p.X(x + 7), p.Y(357.5f), 14 * u, 0xFFFFFFFF), x += 14;
             else
@@ -297,14 +336,10 @@ static void PausePanel(int W, int H) {
             x += 6 + put(x + 6, 357.5f, k ? "Back" : "Select", .85f, 0xFFD2D4D4) + 20;
         }
     if (hand == 0 && KeysHere()) {  // the game's own pointer is a piece of its window and unseen with it
-        const float m = 13 * u, a = g_pp.mouse[0], b = g_pp.mouse[1];
-        OvTex(0);
-        for (int k = 0; k < 2; k++) {
-            const float o = k ? 0 : 1.5f * u;
-            const D3DCOLOR c = k ? 0xFFECECEC : 0xC0000000;
-            g_vert.push_back({ a + o, b + o, 0, 1, c, 0, 0 });
-            g_vert.push_back({ a + o + m * .72f, b + o + m * .72f, 0, 1, c, 0, 0 });
-            g_vert.push_back({ a + o, b + o + m, 0, 1, c, 0, 0 });
+        if (IDirect3DTexture9* t = Sign(415)) {  // 22 of its 128 x 64 dots are the arrow, its tip is at 1, 2
+            const float m = max(1.0f, H / 720.0f), a = floorf(g_pp.mouse[0] - m), b = floorf(g_pp.mouse[1] - 2 * m);
+            OvTex(t);
+            OvQuad(a, b, a + 22 * m, b + 22 * m, 0, 0, 22 / 128.0f, 22 / 64.0f, 0xFFFFFFFF);
         }
     }
     g_pp.shown = true;

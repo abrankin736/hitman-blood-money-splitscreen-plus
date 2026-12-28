@@ -9,6 +9,8 @@
 static void Fell(int i), StandsAgain(int i);
 static u8* g_failPage;
 static bool g_failNext;  // fell.h
+static bool g_failOpens, g_failDead;  // "Mission failed" is about to open, whatever the reason; the reason is a dead 47
+static void FallenNew();
 static const float SAVE_WITHIN = 20, SAVE_TAKES = 3, SAVE_NEAR = 150, SAVE_HEALTH = 0.3f;
 // how often each player can be saved in one mission (wish of the owner); starts anew with the map
 static const int REVIVES[] = { 0, 1000, 1, 2, 3, 5 };

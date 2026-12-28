@@ -19,7 +19,7 @@ static bool g_meshReady;
 static u32 g_meshSet;
 static int g_meshRound;
 
-static struct Named {
+static struct MeshName {
     u8* at;
     u32 id;
 } g_named[PIECES];
@@ -63,7 +63,7 @@ static void MeshSay(u8* at, u8* was) {
     static int said;
     int a = MeshPiece(at);
     if (a + 1 >= g_namedN || said++ > 80) return;
-    Named& n = g_named[a];
+    MeshName& n = g_named[a];
     u32* h = (u32*)n.at;
     Log("TEMPLATE CHANGED: piece %lx +%lx (%lu bytes): %08lx -> %08lx, as numbers %g -> %g; the piece starts %08lx %08lx %08lx %08lx",
         n.id, (u32)(at - n.at), a + 1 < g_namedN ? (u32)(g_named[a + 1].at - n.at) : 0, *(u32*)was, *(u32*)at, *(float*)was,
@@ -173,7 +173,7 @@ static void MeshTake() {
     g_namedN = n;
     if (n < 10) return;
     qsort(g_named, n, sizeof *g_named, [](const void* a, const void* b) {
-        u8 *x = ((Named*)a)->at, *y = ((Named*)b)->at;
+        u8 *x = ((MeshName*)a)->at, *y = ((MeshName*)b)->at;
         return x < y ? -1 : x > y;
     });
     u32 bytes = 0;
