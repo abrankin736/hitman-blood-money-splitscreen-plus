@@ -186,6 +186,11 @@ The owner went to bed during step 2 of the plan and asked for the recommended ch
 | 4 | Birds and thunder | They heeded player 1 only | Whoever is nearest; thunder while anybody is outside | Same rule for every 47 | `things47=0` |
 | 5 | Skeleton key | It opened locked doors only | Card readers and the lifts in A House of Cards too; guards who want to see a card still do | "Every lock" is what its description says | Two lines in `cards.h` |
 
+The owner's answers (28 December):
+
+- Number 2: stays as chosen, with the 30 seconds.
+- Not gone over yet: 1, 3, 4, 5.
+
 ## Ideas, not built
 
 "Not now" and "maybe" are the owner's words. What the owner turned down is in the tables above.
