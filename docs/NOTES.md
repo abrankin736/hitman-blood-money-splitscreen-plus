@@ -124,6 +124,7 @@ Guide = Open Blood Money; names from there, addresses checked on PC. Fields of t
 - **Map (CIngameMap, table 0x79F8E4)**: slots 0xB8 opened, 0xBC closed, 0x6C each frame. It does not pause the game. A hit closes it: only the victim's now.
 - **Map and pause menu in the same instant** left both stuck (mash1). The map is put away first, then the menu opens (coll1). My first fix called 0x6603D0, which is the cheat list.
 - **Held buttons** of another player closed a fresh pause menu; they no longer count until released.
+- **Binoculars in a test**: `give 266; wait 1; pick 266 3` (M01, one player) raises them, choosing them in the inventory is enough (guide: ControlUseOneAlone, camera mode 9). Their rim is `Frame_01` in the group `Scope_Binoculars` (292 corners): two circles, 149.2 round, 125 beside the middle, cut flat at 136, crest 148 to 151, outside 155. Draft: `out/drafts/binoc_draft.py`.
 - **Masks (scopes, binoculars)**: camera event +0xBC. bino2 crashed at 0x4B0267 when it was removed and added within a frame; it now stays in the list and is emptied instead (bino3).
 - **Second scope camera ("USECENTER")**: camera event +0xC0, active bit 0x20 at +0x2C, place in the picture at +0x164. Blur: filter set at scope mode +0x7C, strength +0x34,
   set with 0x535340, worked out with message "ForceUpdatePostFilter" (id at 0x99EDAC). snip1: others blurred, with a square. snip2: still blurred, because I read the set from players who never
