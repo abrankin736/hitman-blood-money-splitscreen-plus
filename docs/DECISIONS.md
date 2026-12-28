@@ -635,3 +635,5 @@ Nothing of it compiled or run yet, by the owner's word ("Don't do any checks yet
 "Can you publish it so I can test? We can do the checks when we're allowed": published without `tools/key.sh`, once, marked as a test version on
 GitHub (`UNCHECKED=<run>` for `tools/package.sh` and `tools/release.sh`), so nobody else is told to update to it. The check follows, and then an
 ordinary version. The rule "no package without a passed check" stays.
+Later the same evening: "Just publish it normally anyways so it's easier to get to". It is the newest ordinary version now; its page says that the
+check has not been run.
