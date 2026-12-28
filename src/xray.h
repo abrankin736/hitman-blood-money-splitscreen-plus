@@ -17,7 +17,48 @@ static bool BoneAt(u8* g, int id, float* p) {
     return nr >= 0 && ((bool(__fastcall*)(void*, void*, int, float*, float*))t[0x330 / 4])(g, 0, nr, m, p);
 }
 
-static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s) {
+// Far away or out of sight nobody has usable bones (few of them, arms spread, or left behind where he was). He is drawn standing
+// then, facing as he does. In cm: to the side, up, forward; the left half is the mirror image.
+static void Standing(u8* g, bool armed, float (*p)[3], bool* has) {
+    static const float AT[24][3] = { {},
+                                     { 0, 95, 0 },
+                                     { 0, 108, 0 },
+                                     { 0, 126, 0 },
+                                     { 0, 148, 0 },
+                                     { 0, 167, 2 },
+                                     { 9, 92, 0 },
+                                     { 11, 50, 3 },
+                                     { 12, 9, -2 },
+                                     { 14, 3, 13 },
+                                     { -9, 92, 0 },
+                                     { -11, 50, 3 },
+                                     { -12, 9, -2 },
+                                     { -14, 3, 13 },
+                                     {},
+                                     { 19, 143, 0 },
+                                     { 25, 116, -3 },
+                                     { 26, 92, 6 },
+                                     {},
+                                     {},
+                                     {},
+                                     { -19, 143, 0 },
+                                     { -25, 116, -3 },
+                                     { -26, 92, 6 } },
+                       GUN[2][3] = { { 22, 122, 14 }, { 8, 128, 40 } };
+    float m[9], o[3];
+    RootOf(g, m, o);
+    WorldPos(g, o);
+    float x = m[0], z = m[2], l = sqrtf(x * x + z * z);
+    if (l < 0.01f) x = 1, z = 0, l = 1;
+    x /= l, z /= l;
+    for (int k = 1; k < 24; k++) {
+        const float* a = armed && (k == 16 || k == 17) ? GUN[k - 16] : AT[k];
+        has[k] = a[1] != 0;
+        p[k][0] = o[0] + x * a[0] - z * a[2], p[k][1] = o[1] + a[1], p[k][2] = o[2] + z * a[0] + x * a[2];
+    }
+}
+
+static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s, bool armed) {
     static const u8 FROM[][2] = { { 1, 2 },   { 2, 3 },  { 3, 4 },   { 4, 5 },   { 4, 15 },  { 15, 16 },
                                   { 16, 17 }, { 4, 21 }, { 21, 22 }, { 22, 23 }, { 1, 6 },   { 6, 7 },
                                   { 7, 8 },   { 8, 9 },  { 1, 10 },  { 10, 11 }, { 11, 12 }, { 12, 13 } };
@@ -31,6 +72,16 @@ static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s) {
         const float x = p[k][0] - p[1][0], y = p[k][1] - p[1][1], z = p[k][2] - p[1][2];
         if (!(x * x + y * y + z * z < 140 * 140.0f)) has[k] = false;
     }
+    // whole: legs to the ankles and a head, nothing longer than a limb, and where he is
+    bool whole = has[5] && has[8] && has[12] && fabsf(p[1][0] - at[0]) + fabsf(p[1][2] - at[2]) <= 120;
+    for (auto& b : FROM)
+        if (has[b[0]] && has[b[1]]) {
+            const float x = p[b[0]][0] - p[b[1]][0], y = p[b[0]][1] - p[b[1]][1], z = p[b[0]][2] - p[b[1]][2];
+            whole &= x * x + y * y + z * z < 75 * 75.0f;
+        }
+    // whoever lies keeps the bones there are
+    const bool lies = Dead_(g) || (has[3] && fabsf(p[3][1] - p[1][1]) < 12 && fabsf(p[1][1] - at[1]) < 50);
+    if (!whole && !lies) Standing(g, armed, p, has);
     // people far away have fewer bones: no head, no hands, no feet. Those are put where they would be.
     auto on = [&](int to, int from, int before, float times) {
         if (has[to] || !has[from] || !has[before]) return;
@@ -107,7 +158,7 @@ static void XrayText(int W, int H) {
         auto show = [&](u8* g, bool armed) {
             WorldPos(g, p);
             const float x = p[0] - a[0], y = p[1] - a[1], z = p[2] - a[2];
-            if (x * x + y * y + z * z < 15000 * 15000.0f) Skeleton(v, g, r, armed ? 0xE0FFA040 : 0xD0C8E8FF, s);
+            if (x * x + y * y + z * z < 15000 * 15000.0f) Skeleton(v, g, r, armed ? 0xE0FFA040 : 0xD0C8E8FF, s, armed);
         };
         for (auto& g : g_guard)
             if (g.geom && Human(g.geom) && !NotHere(g.geom))
