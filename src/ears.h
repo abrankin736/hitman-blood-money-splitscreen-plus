@@ -153,6 +153,7 @@ static void* __fastcall hSoundOf(u8* body, void* e) {
 
 static void EarsHook() {
     if (!PatchCall(0x547DBE, 0x4F9160, (void*)hSoundOf)) Log("sound owner code differs");
+    NoCheck(0x547DBA);  // "there is an owner": hSoundOf answers for none as well
     void** s = (void**)(0x76730C + 122 * 4);
     if ((u32)*s == 0x4C58B0)
         oAud = (Aud_t)PatchSlot(s, hAud);

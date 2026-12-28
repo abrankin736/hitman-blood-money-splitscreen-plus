@@ -21,6 +21,10 @@ static void GuardHooks() {
     oBlast = (Round_t)0x63E630;
     if (!PatchCall(0x63EA35, 0x63E630, hBlast)) Log("explosion code differs, their kills are nobody's");
     if (!PatchCall(0x60F153, 0x63E630, hMelee) || !PatchCall(0x60F2C0, 0x63E630, hMelee)) Log("close combat code differs");
+    // "The one hit is an ordinary person": a player may be hit too (hMelee). Before the blow every mission is asked and says yes
+    // without looking (0x501AA0); then the game only reads whether he sits and is awake; the special attack is for the nearest
+    // enemy alone, and that is never a player.
+    NoCheck(0x6153BB), NoCheck(0x60F14A);
     oSend = (Send_t)PatchSlot(send, hSend);
     oGuardUpdate = (Update_t)PatchSlot(upd, hGuardUpdate);
     oSched = (Sched_t)PatchSlot(sch, hSched);

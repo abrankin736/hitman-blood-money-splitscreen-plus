@@ -1546,6 +1546,7 @@ Read in the guide, checked in the PC program where it matters.
 | Place | With several players | Result |
 |---|---|---|
 | close-up hit (`GetListOfActorsWithinBox`, fight moves) | takes any body, players too | **fixed**, `hMelee`, run |
+| the same blow, the game's own checks before it (0x6153BB, 0x60F14A) | "must be an ordinary person" fails for a player; after it he is only read, the special attack is for the nearest enemy, never a player | no fault, read; the two checks are taken out (`NoCheck`), as is "a sound has an owner" (0x547DBA) |
 | nearest enemy, fibre wire, syringe, shield, push, thrown knives, autoaim, lifts, doors, light switches, furniture, bombs, talk between guards, kill moves, `OnObjectVisible` | ask for the kind first | no fault, read |
 | actions and ways of moving of people (`hm3actoractions`, `hm3actormovesets`) | only ever run for people | no fault, read |
 | level code (M00, M04, M05, M06, M09, M11, M13) | named people of the level | no fault, read |

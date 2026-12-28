@@ -18,6 +18,17 @@ static bool Detour(u32 at, const u8* want, int n, void* to, void** old) {  // wh
     return true;
 }
 
+// One of the game's own checks ("this cannot happen", int3) is taken out where the mod takes care of the case it warns of.
+static void NoCheck(u32 at) {
+    u8* c = (u8*)at;
+    if (*c != 0xCC) return Log("no check of the game at %x", at);
+    DWORD o;
+    VirtualProtect(c, 1, PAGE_EXECUTE_READWRITE, &o);
+    *c = 0x90;
+    VirtualProtect(c, 1, o, &o);
+    FlushInstructionCache(GetCurrentProcess(), c, 1);
+}
+
 static bool PatchCall(u32 at, u32 want, void* to) {
     u8* c = (u8*)at;
     if (c[0] != 0xE8 || *(int*)(c + 1) + at + 5 != want) return false;
