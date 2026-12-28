@@ -236,6 +236,7 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
             return oSprites(t, e, prim, arr, none, p, prio, local, mask);
         }
         if (u8* wide = BriefPiece(prim, (u8*)arr)) arr = wide;
+        if (u8* wide = FacePiece(prim, (u8*)arr, m, p)) arr = wide;
         float k = UiScale();
         if (k > 1) {
             float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9];

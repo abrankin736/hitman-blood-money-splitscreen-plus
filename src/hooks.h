@@ -119,6 +119,7 @@ static bool HookInput() {
         RainHook();
         Any47Hook();
         AutoSaveHook();
+        NewsHook();
         CheatHook();
         KitHook();
         oCommand = (Command_t)PatchSlot(cmd, hCommand);
@@ -138,7 +139,7 @@ static bool HookInput() {
     {
         static const u8 mo[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x7C };
         if (!Detour(0x551C80, mo, sizeof mo, hMouse, (void**)&oMouse)) Log("mouse pointer differs");
-        MouseTestHook();
+        MouseHook();
     }
     static const u8 dr[] = { 0x8B, 0x01, 0x33, 0xD2, 0x8A, 0x91, 0x83, 0, 0, 0 };
     static const u8 cp[] = { 0x83, 0xEC, 0x48, 0x53, 0x55, 0x56, 0x57 };
@@ -190,6 +191,7 @@ static bool HookInput() {
             oMapOpen = (Win_t)PatchSlot(m + 0xB8 / 4, hMapOpen);
             oMapDone = (Win_t)PatchSlot(m + 0xBC / 4, hMapDone);
             oMapFrame = (Void1_t)PatchSlot(m + 0x6C / 4, hMapFrame);
+            OwnMapHook();
         } else
             Log("map differs");
     }

@@ -83,7 +83,7 @@ static void ClosetView(int side) {
     }
 }
 
-static void PipView(int side);
+static void PipView(int side), PipNote(int side);
 
 // The live map in the fourth view is drawn as player 1, but without the scope he may be looking through: its ring lay over the
 // map
@@ -126,6 +126,7 @@ static void EnterView(int side) {
     WideView(true, side);
     ViewPlanes();
     PipView(side);
+    PipNote(side);
     if (MaskView(side) && g_shot)
         Log("  view of p%d: looks through a mask, viewing angle %.2f", side, *(float*)(CamGeom() + 0x40));
     FilmView(side);

@@ -100,9 +100,11 @@ static void RecOpen() {
 static void RecText(int W, int H) {
     float s = OvScale(H) * 1.1f, line = 21 * s, x0 = W * .12f, colW = (W * .76f - 190 * s) / max(4, g_recs),
           y = H * .5f - line * 6.5f;
-    OvBox(0, 0, (float)W, (float)H, 0xF4000000);
-    OvLine(F_HEADER, x0, y, s, "STATISTICS", C_WHITE);
-    y += line * 1.6f;
+    const float fx = x0 - 20 * s, fy = y - 11 * s, fw = W * .76f + 40 * s, fh = line * 14.2f;
+    OvBox(0, 0, (float)W, (float)H, 0x70000000);
+    OvFrame(fx, fy, fw, fh, s, 28, 28);
+    OvLine(F_HEADER, x0 + 4 * s, fy + 6.8f * s, s, "STATISTICS", C_WHITE);
+    y += line * 1.7f;
     for (int k = 0; k < g_recs; k++) {
         int me = 0;
         for (int i = 1; i <= OptNum(O_PLAYERS); i++)
@@ -141,5 +143,5 @@ static void RecText(int W, int H) {
         }
         y += line;
     }
-    OvLine(F_MENU, x0, y + line * .6f, s, "ENTER OR A: BACK", C_BLUE);
+    OvLine(F_MENU, x0, fy + fh - 19 * s, s, "BACK", C_WHITE);
 }

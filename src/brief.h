@@ -382,9 +382,9 @@ static IDirect3DBaseTexture9* BriefTex(IDirect3DBaseTexture9* tex) {
 }
 
 // what is in a picture, as it lies in memory
-static u32 PictureSum(IDirect3DTexture9* t, D3DSURFACE_DESC& d) {
+static u32 PictureSum(IDirect3DTexture9* t, D3DSURFACE_DESC& d, u32 tall = 128) {
     D3DLOCKED_RECT r;
-    if (FAILED(t->GetLevelDesc(0, &d)) || d.Width > 512 || d.Height > 128 || FAILED(t->LockRect(0, &r, 0, D3DLOCK_READONLY)))
+    if (FAILED(t->GetLevelDesc(0, &d)) || d.Width > 512 || d.Height > tall || FAILED(t->LockRect(0, &r, 0, D3DLOCK_READONLY)))
         return 0;
     const bool dxt = d.Format == D3DFMT_DXT1 || d.Format == D3DFMT_DXT3 || d.Format == D3DFMT_DXT5;
     const u32 row = d.Format == D3DFMT_DXT1 ? d.Width * 2 : dxt || d.Format == D3DFMT_A8R8G8B8 ? d.Width * 4 : 0;
@@ -433,14 +433,13 @@ static IDirect3DTexture9* SignMake(const Sign& s, IDirect3DTexture9* like) {
 struct HudSign {
     u32 sum;
     int pic, x, y, w, h;
-    bool round;  // goes round sideways (the compass)
+    u8 round;  // 1: goes on sideways at its end (the compass), 2: also up and down (the grid of the map)
 };
 
 static const HudSign HUDSIGNS[] = {
 #include "hud.inc"
-    { 0x795F144B, 351, 0, 0, 128, 64, false }, { 0x0A6AA23B, 352, 0, 0, 128, 64, false },
-    { 0x9B410673, 353, 0, 0, 128, 64, false }, { 0x4C8E4639, 354, 0, 0, 128, 64, false },
-    { 0x3B695839, 355, 0, 0, 128, 64, false },  // the weapons, as in the loadout
+    { 0x795F144B, 351, 0, 0, 128, 64, 0 }, { 0x0A6AA23B, 352, 0, 0, 128, 64, 0 }, { 0x9B410673, 353, 0, 0, 128, 64, 0 },
+    { 0x4C8E4639, 354, 0, 0, 128, 64, 0 }, { 0x3B695839, 355, 0, 0, 128, 64, 0 },  // the weapons, as in the loadout
 };
 static const int HUDSIGN_N = sizeof HUDSIGNS / sizeof *HUDSIGNS;
 
@@ -466,6 +465,7 @@ static int HudLevel() {
 }
 
 static bool HudWants(int id) {
+    if (id == 419 || id == 420) return HudNew() && !g_signDots[id - SIGN_1].made;  // the map's (ownmap.h), until it opens
     if (!HudNew() || (g_hudSigns.k >= 0 && g_hudSigns.k == HudLevel())) return false;
     for (auto& s : HUDSIGNS)
         if (s.pic == id) return true;
@@ -514,11 +514,43 @@ static void HudSignsMake(IDirect3DTexture9* like) {
         (b.QuadPart - a.QuadPart) * 1000.0f / f.QuadPart);
 }
 
+// The name of the game in the main menu (art/gamelogo.py; mainmenu.h), there only as long as the main menu
+static const u32 LOGO_SUM[2] = { 0x5C412ABD, 0x4337A3BD };  // the original, 512x256: red or blue first
+static IDirect3DTexture9* g_logoTex;
+static bool g_logoBad;
+
+static bool InMainMenu() { return !g_mission && strstr(g_scene, "HitmanBloodMoney") != 0; }
+
+static bool LogoWanted() { return InMainMenu() && HudNew(); }
+
+static IDirect3DTexture9* LogoTex(IDirect3DTexture9* like) {
+    if (g_logoTex || g_logoBad) return g_logoTex;
+    g_logoBad = true;
+    const std::vector<Pixels>* d = SignDots(LOGO_PIC);
+    const int W = *(int*)(*(u8**)0x81F820 + 0x84);  // the picture is as wide there as 512 of 1280 dots
+    const size_t k = W > 2560 ? 0 : W > 1280 ? 1 : 2;
+    IDirect3DDevice9* dev = 0;
+    like->GetDevice(&dev);
+    if (d && d->size() > k) g_logoTex = DotsTex(dev, std::vector<Pixels>(d->begin() + k, d->end()));
+    if (dev) dev->Release();
+    auto& s = g_signDots[LOGO_PIC - SIGN_1];
+    if (Ready(s.job)) s.job = 0, std::vector<Pixels>().swap(s.all);
+    Log("main menu: the name of the game %s", g_logoTex ? "is ours" : "NOT made, the game's own stays");
+    return g_logoTex;
+}
+
+static void LogoDrop() {
+    if (g_logoTex) g_logoTex->Release();
+    g_logoTex = 0, g_logoBad = false;
+}
+
+static bool CornerWaits();  // cornermap.h
+
 // 0: not one of the display's; round: which way it goes round stays as the game wants it
-static IDirect3DTexture9* HudTex(IDirect3DBaseTexture9* tex, bool* round) {
+static IDirect3DTexture9* HudTex(IDirect3DBaseTexture9* tex, u8* round) {
     static LONG level = -1;
     static int full;
-    if (level != g_changes) level = g_changes, full = 0, memset(g_hudSeen, 0, sizeof g_hudSeen);
+    if (level != g_changes) level = g_changes, full = 0, memset(g_hudSeen, 0, sizeof g_hudSeen), LogoDrop();
     u32 at = ((u32)tex >> 4 ^ (u32)tex >> 17) & 8191, n = 0;
     while (g_hudSeen[at].tex && g_hudSeen[at].tex != tex && n < 64) at = (at + 1) & 8191, n++;
     auto& c = g_hudSeen[at];
@@ -530,18 +562,22 @@ static IDirect3DTexture9* HudTex(IDirect3DBaseTexture9* tex, bool* round) {
         bool like = false;
         if (SUCCEEDED(((IDirect3DTexture9*)tex)->GetLevelDesc(0, &d)) && d.Pool != D3DPOOL_DEFAULT)
             for (auto& s : HUDSIGNS) like |= d.Width == (UINT)s.w && d.Height == (UINT)s.h;
-        const u32 sum = like ? PictureSum((IDirect3DTexture9*)tex, d) : 0;
+        const bool logo = !like && d.Width == 512 && d.Height == 256 && d.Pool != D3DPOOL_DEFAULT && LogoWanted();
+        const u32 sum = like || logo ? PictureSum((IDirect3DTexture9*)tex, d, 256) : 0;
+        if (logo && (sum == LOGO_SUM[0] || sum == LOGO_SUM[1])) c.sign = HUDSIGN_N + 1;
+        if (logo) Log("main menu: picture of 512x256, format %u, sum %08X", d.Format, sum);
         for (int k = 0; k < HUDSIGN_N && sum; k++)
             if (HUDSIGNS[k].sum == sum && d.Width == (UINT)HUDSIGNS[k].w && d.Height == (UINT)HUDSIGNS[k].h) c.sign = k;
         if (GrainOf(sum)) c.sign = HUDSIGN_N;
         if (c.sign >= 0 && c.sign < HUDSIGN_N) Log("display: the game's picture %08X is %d", sum, HUDSIGNS[c.sign].pic);
     }
     if (c.sign < 0) return 0;
+    if (c.sign == HUDSIGN_N + 1) return LogoTex((IDirect3DTexture9*)tex);
     if (c.sign == HUDSIGN_N) return GrainTex((IDirect3DTexture9*)tex);
     if (g_hudSigns.k < 0 || g_hudSigns.k != HudLevel()) HudSignsMake((IDirect3DTexture9*)tex);
     if (g_hudSigns.failed) return 0;
     *round = HUDSIGNS[c.sign].round;
-    return g_hudSigns.tex[c.sign];
+    return g_hudSigns.tex[c.sign + (*round > 1 && CornerWaits())];  // the small map gets the ground without its lines
 }
 
 static void SignsDrop() {
@@ -579,9 +615,9 @@ static void SignEdge(void* helper, DWORD stage, int ours) {  // 1: sideways, 2: 
 static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
     static LONG level = -1;
     if (tex && HudNew() && (g_mission || !LoadoutOn())) {
-        bool round = false;
+        u8 round = 0;
         IDirect3DTexture9* t = HudTex(tex, &round);
-        *edge = t && t != g_grain ? round ? 2 : 3 : 0;
+        *edge = t && t != g_grain ? round > 1 ? 0 : round ? 2 : 3 : 0;
         return t ? t : tex;
     }
     if (!tex || !LoadoutOn() || tex->GetType() != D3DRTYPE_TEXTURE) return tex;
@@ -598,17 +634,163 @@ static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
     return ours ? ours : tex;
 }
 
+// 47 behind the profiles (the owner's choice, 28 December). The game's is 1024x768 in four pieces, in the middle of the screen.
+// Ours
+// is one picture (art/profile47.jpg, the finer artwork of the game's box), as high as the screen: the first piece carries it, the
+// other three are left out. The curtain and the bright picture of the main menu lie in pieces of the same sizes, so a piece is
+// known when it is the only one of its kind in a frame and the faded picture was set in it. Until all four are known, and
+// whenever something fails, the game's own stays.
+static const u32 FACE_SUM[4][2] = {  // blue or red first
+    { 0xA373C792, 0xACB78BE6 },
+    { 0x91FEC8D0, 0x3C6B5238 },
+    { 0x57D954EE, 0x1A35625A },
+    { 0x6CCA8E3D, 0xC227D9FD }
+};
+static const int FACE_PIC = 250;
+
+static struct {
+    Later job;
+    Pixels all;
+    IDirect3DTexture9* pic;
+    void* tex[4];
+    u32 prim[4], last[4];  // the pieces: known, and seen last
+    bool known[4], set[4], bad, asked;
+    int fresh[4];
+    LONG level, now, wide;  // frame: a likely piece was drawn; ours was drawn
+} g_face = {};
+
+static bool FacePage() {
+    char s[80];
+    strcpy_s(s, g_scene);
+    _strlwr_s(s);
+    return !g_mission && HudNew() && (InMainMenu() || strstr(s, "saveandcontinue"));
+}
+
+static void FaceFrame() {  // once a frame (BriefFrame)
+    auto& f = g_face;
+    if (f.level != g_changes + 1) {
+        if (f.job && !Ready(f.job)) return;
+        if (f.pic) f.pic->Release();
+        f = {};
+        f.level = g_changes + 1, f.now = f.wide = g_frame - 9;
+    }
+    if (f.asked || !FacePage()) return;
+    f.asked = true;
+    int w, h;
+    BriefScreen(w, h);
+    f.job = Soon([h] { Unpack(FACE_PIC, (int)(h * 16 / 9.0f + 0.5f), h, g_face.all); });
+}
+
+static void FaceMake(int, int) {
+    auto& f = g_face;
+    f.bad = true;
+    std::vector<Pixels> one(1);
+    one[0] = std::move(f.all), f.all = {}, f.job = 0;
+    IDirect3DDevice9* dev = 0;
+    ((IDirect3DTexture9*)f.tex[0])->GetDevice(&dev);
+    f.pic = DotsTex(dev, one, D3DFMT_X8R8G8B8);
+    if (dev) dev->Release();
+    f.bad = !f.pic;
+    Log("profiles: the picture of 47, %dx%d, %s", one[0].w, one[0].h, f.pic ? "is ours" : "NOT made, the game's own stays");
+}
+
+// A piece of a window is about to be drawn (display.h), as BriefPiece
+static u8* FacePiece(u32 prim, u8* arr, const float* m, const float* p) {
+    static struct {
+        u32 n, mask;
+        float* at;
+        float e[10];
+    } mine[4];
+
+    auto& f = g_face;
+    if (f.bad || f.level != g_changes + 1 || !FacePage() || !Readable(arr, 12) || *(u32*)arr != 1) return 0;
+    const float* e = *(float**)(arr + 8);
+    if (!Readable((void*)e, 40)) return 0;
+    int k = 0;
+    for (; k < 4; k++) {
+        const float like[9] = { k & 1 ? 768.0f : 256.0f, k & 2 ? -640.0f : -256.0f, 0, 0, 1, 1, 0, 512, k & 2 ? 256.0f : 512.0f };
+        if (!memcmp(e, like, sizeof like)) break;
+    }
+    if (k == 4) return 0;
+    if (f.now != g_frame) {  // what the last frame told
+        for (int j = 0; j < 4; j++) {
+            if (!f.known[j] && f.fresh[j] == 1 && f.set[j]) {
+                f.known[j] = true, f.prim[j] = f.last[j];
+                Log("profiles: piece %d of the background is known (number %X)", j + 1, f.prim[j]);
+            }
+            f.fresh[j] = 0, f.set[j] = false;
+        }
+        f.now = g_frame;
+    }
+    if (!f.known[k]) {
+        if (!f.fresh[k] || f.last[k] != prim) f.fresh[k]++;
+        f.last[k] = prim;
+        return 0;
+    }
+    if (f.prim[k] != prim || !f.known[0] || !f.known[1] || !f.known[2] || !f.known[3]) return 0;
+    if (!f.pic && Ready(f.job)) Extra(X_BRIEF, FaceMake, 0, 0);
+    if (!f.pic) return 0;
+    auto& q = mine[k];
+    q.n = 1, q.mask = ((u32*)arr)[1], q.at = q.e;
+    memcpy(q.e, e, 40);
+    if (k) {
+        q.e[7] = q.e[8] = 0;
+        return (u8*)&q;
+    }
+    int w, h;
+    BriefScreen(w, h);
+    // the middle of the screen as the piece counts; a window is placed by its distance from there
+    float x = 512, y = -384;
+    if (fabsf(m[0]) > 1e-6f && fabsf(m[4]) > 1e-6f) {
+        const float a = -p[0] / m[0], b = -p[1] / m[4];
+        if (fabsf(a - x) < 300 && fabsf(b - y) < 300) x = a, y = b;
+    }
+    const float high = h / max(1.0f, UiScale());
+    if (f.wide < g_frame - 1) Log("profiles: ours in the middle of %.1f %.1f, %.1f high", x, y, high);
+    f.wide = g_frame;
+    q.e[0] = x, q.e[1] = y, q.e[7] = high * 16 / 9, q.e[8] = high;
+    return (u8*)&q;
+}
+
+// A picture is set (suits.h, hSetTex)
+static IDirect3DBaseTexture9* FaceTex(IDirect3DBaseTexture9* tex) {
+    static std::set<void*> other;
+    static LONG level = -1;
+    auto& f = g_face;
+    if (!tex || g_frame - f.now > 1) return tex;
+    if (level != g_changes) level = g_changes, other.clear();
+    int k = 0;
+    while (k < 4 && f.tex[k] != tex) k++;
+    if (k == 4) {
+        if (tex->GetType() != D3DRTYPE_TEXTURE || !other.insert(tex).second) return tex;
+        D3DSURFACE_DESC d;
+        if (FAILED(((IDirect3DTexture9*)tex)->GetLevelDesc(0, &d)) || d.Width != 512 || d.Pool == D3DPOOL_DEFAULT ||
+            d.Format != D3DFMT_A8R8G8B8 || (d.Height != 512 && d.Height != 256))
+            return tex;
+        const u32 sum = PictureSum((IDirect3DTexture9*)tex, d, 512);
+        for (k = 0; k < 4 && FACE_SUM[k][0] != sum && FACE_SUM[k][1] != sum;) k++;
+        if (k == 4) return tex;
+        f.tex[k] = tex;
+    }
+    f.set[k] = true;
+    return !k && f.pic && g_frame - f.wide <= 1 ? f.pic : tex;
+}
+
 static void HudAhead() {  // unpacked before the display is seen
     static LONG level = -1;
     if (level == g_changes || !HudNew()) return;
     level = g_changes;
+    if (LogoWanted() && !g_logoTex) SignAsk(LOGO_PIC);
     for (auto& s : HUDSIGNS)
         if (HudWants(s.pic)) SignAsk(s.pic);
+    for (int id : { 419, 420 })
+        if (HudWants(id)) SignAsk(id);
 }
 
 // once a frame: ours is let go when the page has been gone for a while (33 MB on a 4K screen)
 static void BriefFrame() {
     if (!g_signs.empty() && !LoadoutOn()) SignsDrop();
+    FaceFrame();
     if (PreMission()) return;  // there they stay, the pages are opened again and again
     HudAhead();
     if (g_mission) SignsRest();

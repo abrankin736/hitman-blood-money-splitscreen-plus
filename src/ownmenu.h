@@ -130,6 +130,7 @@ static bool OwnCloses(const char* w, bool& down) {
 struct OwnPlace {
     bool left;  // pause menu: words on the left
     float s, mx, my, x, head, top, step, slide, word, last, cancel;  // on the screen; last: the line of "Accept"
+    float room;  // the widest a row may be
     int rows;  // so many fit
 };
 
@@ -143,7 +144,8 @@ static OwnPlace OwnWhere(int W, int H) {
         p.x = p.mx - 295 * p.s, p.head = p.my - 236 * p.s, p.slide = p.mx + 35 * p.s, p.last = p.my + 222 * p.s;
     else
         p.x = p.mx - 138 * p.s, p.head = p.my - 247 * p.s, p.slide = p.mx - 110 * p.s, p.last = p.my + 234 * p.s;
-    p.cancel = p.left ? p.mx + 293 * p.s : p.x + 16 * p.s;  // in the pause menu it ends there
+    p.cancel = p.left ? p.mx + 293 * p.s : p.x + (HudNew() ? 36 : 16) * p.s;  // in the pause menu it ends there
+    p.room = (p.left ? 318 : 420) * p.s;
     p.top = p.my - (p.left ? 199 : 170) * p.s;
     p.step = 29 * p.s;
     p.word = p.slide + 80 * p.s;
@@ -164,8 +166,8 @@ static int OwnUnder(const OwnPlace& p, const OwnItem* it, int n, float x, float 
             return r;
     }
     if (y >= p.last - 6 * p.s && y < p.last + p.step) {
-        if (x > p.x - (p.left ? 10 : 70) * p.s && x < p.x + (p.left ? 70 : 6) * p.s) return n - 2;
-        if (x > p.cancel - (p.left ? 70 : 6) * p.s && x < p.cancel + (p.left ? 10 : 80) * p.s) return n - 1;
+        if (x > p.x - (p.left ? 10 : 100) * p.s && x < p.x + (p.left ? 100 : 6) * p.s) return n - 2;
+        if (x > p.cancel - (p.left ? 120 : 28) * p.s && x < p.cancel + (p.left ? 10 : 100) * p.s) return n - 1;
     }
     return -1;
 }
@@ -221,11 +223,16 @@ static void OwnFrame() {
         if (moved && over >= 0 && over != g_ownRow && !key) g_ownRow = over, MenuSound(4);
         g_ownMouse[0] = at[0], g_ownMouse[1] = at[1];
     }
+    if (const int w = key || g_ownKey == 1 ? 0 : WheelTurn()) key = w > 0 ? UP : DOWN, g_ownKey = 0;
     if (g_ownKey == 1) {  // what opened the page is still held down
         if (!key) g_ownKey = 0;
         return;
     }
-    if (key == g_ownKey) {
+    // the button is held down on a slider: its marker goes along
+    const bool drags = key == CLICK && g_ownKey == CLICK && over >= 0 && over == g_ownRow && it[over].kind == OW_OPT &&
+                       OptSteps(g_opt[it[over].k]) > 1 && *g_opt[it[over].k].steps && !Row(g_opt[it[over].k]) &&
+                       !Picked(g_opt[it[over].k]) && g_ownMouse[0] >= p.slide && g_ownMouse[0] <= p.slide + 74 * p.s;
+    if (key == g_ownKey && !drags) {
         if (key < UP || key > RIGHT || (int)(now - g_ownNext) < 0) return;
         g_ownNext = now + 110;
     } else
@@ -285,12 +292,14 @@ static void OwnText(int W, int H) {
     // the chosen row breathes, as in the game: its words go from full to a third and back
     const u32 beat = (u32)(170 + 85 * cosf((now - g_ownAt) * 0.0063f));
     char t[100];
-    auto word = [&](int font, float x, float y, const char* w, bool right, D3DCOLOR c) {
+    auto word = [&](int font, float x, float y, const char* w, bool right, D3DCOLOR c, float room = 0) {
         strcpy_s(t, w);
         _strupr(t);
-        const float at = right ? x - OvWidth(font, t, s) : x;
-        OvLine(font, at + s, y + s, s, t, c & 0xFF000000);
-        OvLine(font, at, y, s, t, c);
+        float z = s, wide = OvWidth(font, t, z);
+        if (room && wide > room) y += (font == F_HEADER ? 7.25f : 5.25f) * s * (1 - room / wide), z *= room / wide, wide = room;
+        const float at = right ? x - wide : x;
+        OvLine(font, at + s, y + s, z, t, c & 0xFF000000);
+        OvLine(font, at, y, z, t, c);
     };
     word(F_HEADER, p.x, p.head, PAGE[page], !p.left, see(C_WHITE));
     for (int r = g_ownTop; r < min(rows, g_ownTop + p.rows); r++) {
@@ -298,7 +307,7 @@ static void OwnText(int W, int H) {
         const bool on = r == g_ownRow;
         const D3DCOLOR c = see(C_WHITE, on ? beat : 255);
         if (it[r].kind == OW_PAGE) {
-            word(F_MENU, p.x, y, PAGE[it[r].k], !p.left, c);
+            word(F_MENU, p.x, y, PAGE[it[r].k], !p.left, c, p.room);
             continue;
         }
         const int k = it[r].k;
@@ -312,7 +321,7 @@ static void OwnText(int W, int H) {
             sprintf_s(w, "%s: %s", o.text, BtnText(k - O_BTN));
         else
             strcpy_s(w, o.text);
-        word(F_MENU, p.x, y, w, !p.left, c);
+        word(F_MENU, p.x, y, w, !p.left, c, Row(o) || Picked(o) ? (p.left ? 588 : 420) * s : p.room);
         if (Row(o) || Picked(o)) continue;
         if (!*o.steps) {
             OwnBox(p.slide, y - s, 17 * s, s, o.on != 0, c);
@@ -323,7 +332,7 @@ static void OwnText(int W, int H) {
         OvBox(p.slide, y + 4 * s, 70 * s, 8 * s, see(0xDC3232));
         OvBox(kx, y + 4 * s, 8 * s, 8 * s, see(0xFFFFFF));
         OptWord(o, at, w, 40);
-        word(F_MENU, p.word, y, w, false, c);
+        word(F_MENU, p.word, y, w, false, c, (p.left ? 178 : 330) * s);
     }
     // more rows above or below
     auto arrow = [&](float y0, float y1) {
@@ -336,6 +345,14 @@ static void OwnText(int W, int H) {
     if (rows > g_ownTop + p.rows) arrow(p.last - 14 * s, p.last - 7 * s);
     word(F_MENU, p.x, p.last, "Accept", !p.left, see(C_WHITE, g_ownRow == n - 2 ? beat : 255));
     word(F_MENU, p.cancel, p.last, "Cancel", p.left, see(C_WHITE, g_ownRow == n - 1 ? beat : 255));
+    if (HudNew() && ButtonsReady()) {  // what leaves the page
+        const int make = HandOf(1);
+        const float x = p.left ? p.cancel - OvWidth(F_MENU, "CANCEL", s) : p.cancel, y = p.last + 5.25f * s;
+        if (make)
+            ButtonAt(make, 5, x - 13 * s, y, 17 * s, see(0xFFFFFF));
+        else
+            KeyAt("ESC", x - 5 * s - KeyWidth("ESC", 15 * s), y, 15 * s, see(0xFFFFFF));
+    }
     if (it[g_ownRow].kind == OW_OPT)
         if (const char* h = HelpOf(it[g_ownRow].k)) {
             // in the main menu it keeps clear of the version in the corner

@@ -64,7 +64,11 @@ static void RowsForget() {
 }
 
 static const char* __fastcall hText(void* t, void* e, const char* where, const char* n) {
-    if (!n || !strstr(n, "SplitScreen")) return oText(t, e, where, n);
+    if (!n || !strstr(n, "SplitScreen")) {
+        const char* text = oText(t, e, where, n);
+        const char* ours = n ? MainWords(n, text) : 0;
+        return ours ? ours : text;
+    }
     if (g_ownPagesIn && (strstr(n, "SplitScreen_Open") || strstr(n, "SplitScreenMenu"))) return "";
     static char b[O_N * 24][64];
     int step = -1, k = OptOf(n, &step);
@@ -224,11 +228,14 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     mine |= LoadoutMenu(s);
     mine |= LoadPageMenu(s);
     mine |= ResultsMenu(s);
+    if (s.find("Name=\"OptionMenu\"") == s.npos) mine |= WindowsAsk(s, false) != 0;  // else further down, with our pages
     if (mine) return oParse(t, e, s.data(), (int)s.size(), last);
+    MainStart(s);
+    MainMenu(s);
     size_t at = s.find("<Window Name=\"OptionMenu\""), end = at == s.npos ? at : s.find("</Window>", at),
            link = end == s.npos ? end : s.rfind("Window=\"ControlsMenu\"", end),
            in = link == s.npos || link < at ? s.npos : s.find("/>", link);
-    if (in == s.npos || in > end) return oParse(t, e, text, size, last);
+    if (in == s.npos || in > end) return oParse(t, e, s.data(), (int)s.size(), last);
     // pause menu: words on the left, ours are longer than the game's; main menu: they end where the box stands
     bool left = s.find("Name=\"CheckBoxOffset\" X=\"200\"") != s.npos;
     std::string page = std::string("\n<Template Name=\"SplitScreenOffset\" ") +
@@ -287,6 +294,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     }
     s.insert(end + 9, page);
     s.insert(in + 2, links);
+    WindowsMenu(s);
     TextHook();
     int r = oParse(t, e, s.data(), (int)s.size(), last);
     Log("menu: our %d pages added (%d -> %d characters, result %d)", (int)PG_N, size, (int)s.size(), r);
@@ -337,6 +345,7 @@ static void PauseText(int W, int H) {
     if (!g_pauseBy || (g_naming && g_naming != OWNMENU)) return;
     char t[100];
     sprintf_s(t, "Paused by %s", Who(g_pauseBy));
+    if (WinPausedBy(W, H, t, ColourOf(g_pauseBy))) return;
     float s = OvScale(H) * 1.1f;
     // over the briefing below, where its logo is not in the way
     OvLine(F_MENU, (W - OvWidth(F_MENU, t, s)) / 2, H * (BriefOn() ? 0.945f : 0.03f), s, t, ColourOf(g_pauseBy));
@@ -393,6 +402,9 @@ static void ExtraGone(int k) {
         memset(g_beat, 0, sizeof g_beat);
         g_shakeAt = 0;
     }
+    if (k == X_MAP) OwnMapGone();
+    if (k == X_NEWS) NewsGone();
+    if (k == X_CORNER) CornerGone();
     if (k == X_LIVE) {
         g_mapQuiet = false;
         g_liveView = false;
@@ -408,7 +420,7 @@ static bool g_ovAny;
 static void OvAsk(int, int) {
     bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
                FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn() ||
-               ButtonsOn() || InvOurs();
+               ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -416,10 +428,26 @@ static void OvAsk(int, int) {
 static IDirect3DDevice9* g_ovAsk;
 static bool g_ovReady;
 
+static void NewsOverlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // there are no letters on that page
+    IDirect3DSurface9* was = 0;
+    d->GetRenderTarget(0, &was);
+    d->SetRenderTarget(0, rt);
+    const bool mine = SUCCEEDED(d->BeginScene());
+    g_ovAsk = d, g_ovReady = false;
+    if (Extra(X_NEWS, [](int, int) { g_ovReady = OvBegin(g_ovAsk, false); }) && g_ovReady) {
+        Extra(X_NEWS, NewsText, W, H);
+        OvEnd();
+    }
+    if (mine) d->EndScene();
+    if (was) d->SetRenderTarget(0, was), was->Release();
+}
+
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
+    if (d && rt && NewsOn()) return NewsOverlay(d, rt, W, H);
     if (!d || !rt ||
         (g_n < 2 && !g_naming && !ButtonsOn() && !InvOurs() && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() &&
-         !VersionShown() && !UpdateShown() && !PoorShown()))
+         !VersionShown() && !UpdateShown() && !PoorShown() && !MainBack() && !MapsSeen() && !CornerSeen() && !EventsSeen() &&
+         !WinsShown()))
         return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;
@@ -433,12 +461,15 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_BUTTONS, ButtonsText }, { X_NAMES, TagsText },  { X_DYING, DyingText },       { X_EXIT, ExitText },
-                    { X_RANK, RankText },       { X_CLOCK, ClockText }, { X_CONTRACT, ContractText }, { X_POINT, PointText },
-                    { X_MINE, MineText },       { X_WACKY, WackyText }, { X_PADS, PadsText },         { X_INV, InvText },
-                    { X_PANEL, NameText },      { X_PAUSE, PauseText }, { X_STATS, StatsText },       { X_RESULTS, ResultsText },
-                    { X_SHARE, ShareText },     { X_FAIL, FailText },   { X_VERSION, VersionText },   { X_UPDATE, UpdateText },
-                    { X_POOR, PoorText } };
+        } ALL[] = { { X_EVENT, EventBar },        { X_CORNER, CornerText }, { X_MAP, MapText_ },
+                    { X_BUTTONS, ButtonsText },   { X_NAMES, TagsText },    { X_DYING, DyingText },
+                    { X_EXIT, ExitText },         { X_RANK, RankText },     { X_CLOCK, ClockText },
+                    { X_CONTRACT, ContractText }, { X_POINT, PointText },   { X_MINE, MineText },
+                    { X_WACKY, WackyText },       { X_PADS, PadsText },     { X_INV, InvText },
+                    { X_PANEL, NameText },        { X_PAUSE, PauseText },   { X_STATS, StatsText },
+                    { X_RESULTS, ResultsText },   { X_SHARE, ShareText },   { X_FAIL, FailText },
+                    { X_VERSION, VersionText },   { X_UPDATE, UpdateText }, { X_POOR, PoorText },
+                    { X_BUTTONS, MainBackText },  { X_WINDOWS, WinText } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

@@ -33,6 +33,7 @@
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
 //  arms           what every player's own weapons can do
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
+//  peep 4         he looks as through a keyhole, peep 5: as out of a wardrobe
 //  picks 1        he counts as picking a lock (the game's own mark), picks 0: no longer
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
 //  win            the mission is complete, whatever is still to be done (leave: he takes the way out)
@@ -943,6 +944,11 @@ static void Play() {
         }
         if (!strcmp(v, "click")) {  // the left button goes down; "click 0": and up again
             g_mouseTest.down = num(1, 1) != 0;
+            continue;
+        }
+        if (!strcmp(v, "peep")) {  // peep 4: his camera as at a keyhole, 5: as in a wardrobe (ZHM3Camera::PushCameraMode)
+            const int mode = (int)num(1, 4);
+            AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, int))0x5E0660)(*(void**)(P[who].geom + 0xB50), 0, mode); });
             continue;
         }
         if (!strcmp(v, "picks")) {  // picks 1: the game's own mark for whoever picks a lock, 0: gone

@@ -45,7 +45,7 @@ Player 1 can use keyboard and mouse. Everybody else presses a button on a contro
 | D-pad left or right | second use of the item, such as the scope |
 | D-pad up, down | zoom |
 | Left stick held down, right stick pressed | throw; first person |
-| Left bumper | map (left stick moves, right stick zooms, D-pad changes the floor, Y shows the legend, B closes) |
+| Left bumper | map (left stick moves, right stick or triggers zoom, D-pad or X changes the floor, A leaves a mark, Y shows the legend, B closes). Keyboard and mouse: W A S D or dragging moves, wheel zooms, right click marks, L legend, Esc closes |
 | Left bumper held (keyboard: F or middle mouse button) | point at something: a mark in your colour for eight seconds, for everybody |
 | A or Start (keyboard: Esc) in a scene | ends it, for whoever is in it. Also with Agent Smith in Flatline, where the original has no such button |
 | Start, Back | pause menu, briefing. Everybody can pause; the screen says who did it |
@@ -191,8 +191,9 @@ The pause menu is for everybody and led by whoever paused:
 | Menu size | Scaled to screen | or Large, Largest, or Original for the game's own size |
 | Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. They have new backgrounds, icons and lettering, drawn after the originals for wide screens and high resolutions, and the briefing's lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
 | New results pages | on | what every player did, their noise, violence and rating, and the money, on pages of one style. Off: the pages of the original |
-| New display and menus | on | health, notoriety, compass, weapon and buttons, drawn new and sharp after the originals. The buttons are those of the controller each player holds, also when they have been reassigned. The inventory has a sign for each thing, and the pause menu is one page with a line for each player, led by whoever paused. "Mission failed" is the same page and says for each player how and where he died. Crosshair, mouse pointer and the insides of all rifle scopes are round and sharp at any resolution, the picture of security cameras has a finer grain, and the loading screen fills wide screens without being stretched. Off: as in the original |
+| New display and menus | on | health, notoriety, compass, weapon and buttons, drawn new and sharp after the originals. The buttons are those of the controller each player holds, also when they have been reassigned. The inventory has a sign for each thing, and the pause menu is one page with a line for each player, led by whoever paused. "Mission failed" is the same page and says for each player how and where he died. Options, saving, loading, questions and profiles keep the game's windows and have the sign of the button in front of "Back", "Cancel" and the answer that is chosen; a profile's name can be written with a controller, letter by letter, and the page of bribes looks like the results. Every page takes mouse, keyboard and controller. Crosshair, mouse pointer and the insides of all rifle scopes are round and sharp at any resolution, the picture of security cameras has a finer grain, the loading screen fills wide screens without being stretched, and the main menu has nine missions in its list and its name drawn sharp, without Eidos Online. The map is a page of our own for every size of view, with its signs drawn sharp: it zooms by itself so that everybody is seen, says on which floor the others are, and everybody can leave a mark in his colour that the others see on their maps and in their views. With two players, and on very wide screens, scopes and binoculars are fitted so that they are seen whole. The main menu changes the next time it is loaded. Off: as in the original |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
+| Small map in the corner | off | a small map in the lower right of your view while you play, with the players and their marks. Needs "New display and menus" |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
 
 ![The briefing over the whole screen, with the target in the middle and his details beside him](docs/pictures/briefing.jpg)
@@ -205,6 +206,7 @@ The pause menu is for everybody and led by whoever paused:
 |---|---|---|
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin, and so do the talk with Agent Smith in Flatline, his injection, the call to Diana and waking him up |
+| Skip start-up videos | off | the game goes straight to the profiles: no logos, no intro, no copyright page |
 | Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
 | Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
 | All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
@@ -486,11 +488,12 @@ The mod is a stand-in `dinput8.dll` (or `dsound.dll`, `winmm.dll`; the same file
 
 **Not in this repository:** game files, unpacked or decompiled game code, saves and play logs.
 
-## Credit
+## Credits
 
-- [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT), a decompilation of the PS2 version: structure and names come from there. Addresses for the PC version were checked separately.
-- The makers of the mod Requiem found that 47 can fall through floors after a broken off climb. The cause was read in Open Blood Money.
-- The rule for the bar music is the one the game's makers used in their edition of 2024, as described in Open Blood Money.
-- The names of the themes belong to the owners of those games, films and series. The mod only uses colours, no pictures, logos or sounds, and has nothing to do with them.
+The full list, also of what was only looked at: [docs/CREDITS.md](docs/CREDITS.md). In short:
+
+- [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT), a decompilation of the PS2 version, is the guide for everything here. Addresses for the PC version were checked separately.
 - [SDL 3](https://github.com/libsdl-org/SDL) (zlib licence) for controllers and [DXVK](https://github.com/doitsujin/dxvk) (zlib licence) for speed. Both are in the package, not in this repository.
-- The backgrounds of the briefing and of the pages for weapons are our own drawings after the originals (`art/`), and so are the icons there, the display, the buttons, the signs of the inventory (`art/hud.py`) and the letters of all menus, which are fitted to the shape of the game's own; letters and emblem of the briefing were made with PhotoCraft.
+- The makers of the mod [Requiem](https://github.com/Stenda-Group/Requiem) found that 47 can fall through floors after a broken off climb.
+- All pictures but one are our own drawings after the game's originals by IO Interactive (`art/`). The one of 47 behind the profiles is their artwork, © IO Interactive / Eidos, from the game's press disc kept by the [Internet Archive](https://archive.org/details/HitmanBloodMoneyGermanyEnDeProduktinformation). The logo in the main menu was drawn with the help of a large copy from the [LaunchBox Games Database](https://gamesdb.launchbox-app.com/games/details/5099-hitman-blood-money) and line art of the emblem from [Worldvectorlogo](https://worldvectorlogo.com/logo/hitman-1).
+- The names of the themes belong to the owners of those games, films and series. The mod only uses colours and has nothing to do with them.

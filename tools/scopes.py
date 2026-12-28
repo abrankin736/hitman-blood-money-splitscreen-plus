@@ -1,10 +1,12 @@
-"""usage: python -I scopes.py <ZIPs of levels>: writes src/scopes.inc, by which src/scopes.h knows the shapes of the game's scopes again.
+"""usage: python -I scopes.py <ZIPs of levels>: writes src/scopes.inc, by which src/scopes.h knows the shapes of the game's scopes again,
+and src/scopefit.inc: how large the opening of each is, how far its black reaches and where both lie (MaskFit in src/camera.h).
 A shape is known by the number of its corners and triangles and the distances between three of its corners, because the game turns and
 moves most of them when it loads a level. Where the three were in the file says how to undo that. The shape itself is not written."""
 import math, os, struct, sys, zipfile, zlib
 
 ints = lambda d, o, n: struct.unpack_from(f'<{n}I', d, o)
 rows = {}
+open_, black = {}, {}  # by scope: half as wide, half as high, how far along the way one looks
 
 
 def chunk(k):
@@ -37,10 +39,32 @@ def shapes(model):  # corners, triangles, sum, marks
 
 
 # these are round or soft already, or no part of what one looks through
-THIN = ('CrossHair', 'Reticle', 'Red')  # lines and dots; the others are rims and tints
+THIN = ('CrossHair', 'Reticle', 'Red', 'Mesh02')  # lines and dots; the others are rims and tints
 PARTS = ('Frame_', 'CrossHair', 'Cylinder', 'RedDotSight', 'RedDot', 'RedPoint')
 ARCH = {'Custom_Pistol_02, RedDotSight_01': '102.7f'}  # its opening is an arch: how high the middle of the bow lies
+OWN = {'Scope_Binoculars, Frame_01': 1, 'Scope_Binoculars, Mesh02': 2}  # made anew by src/scopes.h: their rim and the line under the distance
 LEAVE = ('Hilight', 'Counter', 'TextDist', 'Shutter', 'Seperator', 'LaserAim', 'RedDot_', 'Omni')
+
+
+def corners(model):
+    for m in ints(chunk(ints(chunk(model), 0x18, 1)[0]), 0, 1):
+        nv, vi = ints(chunk(ints(chunk(ints(chunk(m), 0x28, 1)[0]), 0, 1)[0]), 0, 2); v = chunk(vi)
+        return [struct.unpack_from('<3f', v, i * (len(v) // nv)) for i in range(nv)]
+
+
+def reach(group, n, w):  # the opening is the inner edge of the ring at the lens; the binoculars have none, there it is that of their rim
+    two = group == 'Scope_Binoculars'
+    into = black if n == 'Frame_OverLay_Black' else open_ if n == 'Frame_01' and two or n.startswith('Frame_Lens_Edge') and not two else None
+    if into is None or group in into: return
+    v, at = corners(w[3]), struct.unpack_from('<3f', GEO, w[2])
+    thin = min(range(3), key=lambda a: max(q[a] for q in v) - min(q[a] for q in v)); a, b = [k for k in range(3) if k != thin]
+    z = at[2] + (sum(q[thin] for q in v) / len(v) if n == 'Frame_OverLay_Black' else 0)
+    if into is black: into[group] = min(max(q[a] for q in v), -min(q[a] for q in v)), min(max(q[b] for q in v), -min(q[b] for q in v)), z
+    elif two:  # turned round: its corners at 60 lie at 0, its middle at 125
+        ring = [(q[0] - 125, q[1]) for q in v if abs(q[2] - 60) < .1]
+        into[group] = min(abs(x) for x, y in ring if abs(y) < 1 and abs(x) > 200), min(y for x, y in ring if abs(abs(x) - 125) < 30 and y > 100), at[2] - 60
+    else:
+        r = min(math.hypot(q[a], q[b]) for q in v if math.hypot(q[a], q[b]) > 90 or max(q[a] for q in v) < 90); into[group] = r, r, z
 
 
 def level(path):
@@ -52,12 +76,14 @@ def level(path):
         if not (0 < w[0] < len(NAMES) and NAMES[w[0] - 1] == 0 and 32 < NAMES[w[0]] < 127): continue
         if w[5] & 0x100000 and w[3] == 0 and w[2] != o - 16 and name(w[0]).startswith('Scope_'):
             group, start = name(w[0]), o; continue
-        if not (group and group not in ('Scope_10_Map', 'Scope_Binoculars') and o - start < 0xA00 and 0 < w[3] < count and w[5] >> 16 == 0x20 and w[2] < len(GEO) - 12): continue
-        n = name(w[0])
-        if any(s in n for s in LEAVE) or not n.startswith(PARTS): continue
+        if not (group and group != 'Scope_10_Map' and o - start < 0xA00 and 0 < w[3] < count and w[5] >> 16 == 0x20 and w[2] < len(GEO) - 12): continue
+        n = name(w[0]); reach(group, n, w)
+        own = OWN.get(f'{group}, {n}', 0)
+        if group == 'Scope_Binoculars' and not own: continue
+        if not own and (any(s in n for s in LEAVE) or not n.startswith(PARTS)): continue
         far = 470 if struct.unpack_from('<3f', GEO, w[2])[2] > -150 else -203  # where the eye is, by the kind of scope (measured on pictures)
         try:
-            for nv, nt, s, m in shapes(w[3]): rows.setdefault(s, (nv, nt, far - struct.unpack_from('<3f', GEO, w[2])[2], f'{group[6:]}, {n}', m))
+            for nv, nt, s, m in shapes(w[3]): rows.setdefault(s, (nv, nt, 182 if own else far - struct.unpack_from('<3f', GEO, w[2])[2], f'{group[6:]}, {n}', m))  # 182: measured on a picture
         except (struct.error): pass
 
 
@@ -65,7 +91,9 @@ for path in sys.argv[1:]:
     before = len(rows); level(path); print(os.path.basename(path), len(rows) - before, 'new')
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'scopes.inc')
 num = lambda l, n: ', '.join(f'{x + 0:.{n}f}f' for x in l)
-line = lambda s, nv, nt, d, n, m: (f'{{ {nv}, {nt}, {max(d, 20):.0f}, {ARCH.get(n, 0)}, {'true' if any(t in n for t in THIN) else 'false'}, {{ {m[0][0]}, {m[0][1]}, {m[0][2]} }}, '
+line = lambda s, nv, nt, d, n, m: (f'{{ {nv}, {nt}, {max(d, 20):.0f}, {ARCH.get(n, 0)}, {'true' if any(t in n for t in THIN) else 'false'}, {OWN.get('Scope_' + n, 0)}, {{ {m[0][0]}, {m[0][1]}, {m[0][2]} }}, '
                                    f'{{ {num(m[1], 3)} }}, {{ {num(m[2], 4)} }}, {{ {num(m[3], 6)} }} }},  // {s:08X} {n}\n')
 open(out, 'w', newline='\n').write('// written by tools/scopes.py\n' + ''.join(line(s, *q) for s, q in rows.items()))
 print(len(rows), 'shapes')
+row = lambda g: f'{{ "{g}", {num(open_[g], 1)}, {num(black.get(g, (0, 0, 0)), 1)} }},\n'
+open(os.path.join(os.path.dirname(out), 'scopefit.inc'), 'w', newline='\n').write('// written by tools/scopes.py\n' + ''.join(map(row, open_)))

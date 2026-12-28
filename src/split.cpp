@@ -136,8 +136,14 @@
 #include "ownmenu.h"          // our option pages, drawn by us in the style of the game
 #include "loadout.h"          // weapons and upgrades, a column for each player
 #include "hud.h"              // the signs of the buttons
+#include "eventbar.h"         // the bar beside the small extra picture
+#include "ownmap.h"           // our own map
+#include "cornermap.h"        // a small one in the corner while playing
 #include "pause.h"            // the pause page, a line for each player
 #include "scopes.h"           // the scopes, round and smooth
+#include "news.h"             // the page round the newspaper
+#include "mainmenu.h"         // the main menu: larger words, the name of the game drawn new
+#include "windows.h"          // the game's own windows: larger words, signs, letters for a name
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

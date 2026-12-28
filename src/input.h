@@ -13,6 +13,9 @@ static int g_mapOf;
 static bool g_mapAway, g_mapMany, g_mapQuiet;
 static bool g_mapMute;  // the live map opens or closes just now: nobody holds it (livemap.h)
 static u8* g_map;
+static int g_mapTurn;  // our own map asks (ownmap.h): 1 the window gets its numbers from us, 2 it is to close
+static DWORD g_mapEsc;  // Esc closed it just now: that is not meant for the pause menu
+static float MapAxis(const char* n);
 
 static struct MapOf {
     bool open;
@@ -137,13 +140,29 @@ static float Straight(Pad& p, const char* n, float v, u32 from) {
     return !strcmp(n, "MoveHor") ? (a < b * side ? 0 : v) : !strcmp(n, "MoveVer") ? (a > b * up ? 0 : v) : v;
 }
 
+static bool g_gridPads;  // the controllers write a profile's name (windows.h): the page only gets "back" from them
+static int g_wheel;  // notches of the mouse's wheel for our own pages, up is positive
+
+static int WheelTurn() {  // one notch
+    const int w = g_wheel > 0 ? 1 : g_wheel < 0 ? -1 : 0;
+    g_wheel -= w;
+    return w;
+}
+
+static void WheelRead(void* h, void* e) {  // the wheel comes as two buttons (guide: ZWinInput); the page gets no buttons else
+    const char* w = *(const char**)h;
+    if (!Readable((void*)w, 14) || strncmp(w, "ZW_MWHEEL", 9)) return;
+    if (oButton(h, e)) g_wheel = max(-6, min(6, g_wheel + (w[9] == 'U' ? 1 : -1)));
+}
+
 static float __fastcall hAxis(void* h, void* e) {
     u32 from = (u32)_ReturnAddress();
     if (g_naming || g_mapQuiet) return 0;
     const char* w = *(const char**)h;
+    if (g_mapTurn && Readable((void*)w, 4) && !strncmp(w, "Map", 3)) return MapAxis(w);
     if (PadMenus() && Readable((void*)w, 8) && WindowName(w)) {
         float v = 0;
-        if (WindowsUp() && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v;
+        if (WindowsUp() && !g_gridPads && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v;
         return oAxis(h, e);
     }
     // last mission: everybody's stick helps to wake him up
@@ -202,7 +221,16 @@ static int g_skipFilms;
 static bool __fastcall hButton(void* h, void* e) {
     static int films = Ini("films", 0);
     g_skipFilms = OptNum(O_FILMS) && !(films && g_mission && g_n >= g_want);  // films=1 (test): only until all players are there
+    if (g_naming < 0) WheelRead(h, e);
     if (g_naming || g_mapQuiet) return false;
+    if (g_mapTurn || GetTickCount() - g_mapEsc < 600) {
+        const char* q = *(const char**)h;
+        if (Readable((void*)q, 5) && !strncmp(q, "Map", 3) && q[3] && g_mapTurn) return false;  // list, legend, floors: ours
+        if (g_mapTurn == 2 && Readable((void*)q, 5) && (!strcmp(q, "Menu") || !strcmp(q, "Map"))) return true;
+        if (GetTickCount() - g_mapEsc < 600 && Readable((void*)q, 11) && !strcmp(q, "IngameMenu") &&
+            !(PadOf(1).on && PadOf(1).now))
+            return false;
+    }
     {
         bool his;
         if (FilmButton(h, e, his)) return his;
@@ -213,7 +241,8 @@ static bool __fastcall hButton(void* h, void* e) {
         if (Readable((void*)w, 8) && WindowName(w) && OwnCloses(w, down)) return down;
     }
     if (PadMenus() && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4)))
-        return (WindowsUp() && AnyPad([&](Pad& q) { return WindowButton(q, w); })) || oButton(h, e);
+        return (WindowsUp() && (!g_gridPads || !strcmp(w, "ZW_CANCEL")) && AnyPad([&](Pad& q) { return WindowButton(q, w); })) ||
+               oButton(h, e);
     if (g_n < 2 && OptNum(O_FILMS) && Readable((void*)w, 16) && (!strncmp(w, "DropCutSequence", 15) || !strcmp(w, "DropVideo")))
         return GetTickCount() / 200 & 1;
     if (Alone()) {

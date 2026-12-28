@@ -1,6 +1,6 @@
 // The screen on which a player's look is put together (rows "Colours of player 1"): the theme, one colour for everything, or each
 // of the eight parts by itself; beside it a little figure that shows it at once. Stick, D-pad or arrow keys move, A or Enter
-// opens and keeps, B or Esc goes back. The game gets no buttons meanwhile (g_naming = -4).
+// opens and keeps, B or Esc goes back; the mouse points and clicks. The game gets no buttons meanwhile (g_naming = -4).
 static const int SUIT_ALL = sizeof SUITS / 3, SUIT_WIDE = 6, THEME_WIDE = 3,
                  THEME_TALL = (THEMES_N + THEME_WIDE - 1) / THEME_WIDE;
 static_assert(SUIT_ALL == 36, "six rows of six");
@@ -10,6 +10,13 @@ enum { SP_THEME, SP_COLOUR, SP_PART, SP_ROWS = SP_PART + LK_N };
 static int g_suitOf, g_suitRowAt, g_suitAt;
 static bool g_suitIn;  // in the list of colours or themes
 static LookOwn g_suitWas;
+
+static struct {  // what the mouse can be on: rows (k), fields of the list (100 + k), the signs below (KEEP, LEAVE)
+    float x0, y0, x1, y1;
+    int what;
+} g_suitHit[80];
+
+static int g_suitHits;
 static int g_suitWasColour;
 
 static void SuitStart(int i) {
@@ -41,7 +48,7 @@ static void SuitTry() {
 }
 
 static void SuitFrame() {
-    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE };
+    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK };
 
     int key = 0;
     DWORD now = GetTickCount();
@@ -75,8 +82,21 @@ static void SuitFrame() {
             key = LEFT;
         else if (down(VK_RIGHT))
             key = RIGHT;
-        else if (down(VK_LBUTTON))
-            key = 999;
+    }
+    int under = -1;
+    if (MouseHere() && !g_nameEnds) {
+        float m[2];
+        MouseAt(m);
+        static u32 steps;
+        const bool moved = MouseStep(steps);
+        for (int k = 0; k < g_suitHits && under < 0; k++) {
+            const auto& h = g_suitHit[k];
+            if (m[0] >= h.x0 && m[0] < h.x1 && m[1] >= h.y0 && m[1] < h.y1) under = h.what;
+        }
+        if (moved && !key && under >= 0 && under < 100 && !g_suitIn) g_suitRowAt = under;
+        if (moved && !key && under >= 100 && under < 1000 && g_suitIn && under - 100 != g_suitAt)
+            g_suitAt = under - 100, SuitTry();
+        if (!key && g_windows[0x1DD]) key = CLICK;
     }
     // 1: what opened the screen is still held down
     if (g_nameKey == 1) {
@@ -92,6 +112,10 @@ static void SuitFrame() {
         g_nameNext = now + 130;
     } else
         g_nameKey = key, g_nameNext = now + 400;
+    if (key == CLICK) {  // on what is chosen, or on a sign
+        if (under < 0 || (under < 1000 && (under >= 100) != g_suitIn)) return;
+        key = under >= 1000 ? under : KEEP;
+    }
     if (!g_suitIn) {
         if (key == UP) g_suitRowAt = (g_suitRowAt + SP_ROWS - 1) % SP_ROWS;
         if (key == DOWN) g_suitRowAt = (g_suitRowAt + 1) % SP_ROWS;
@@ -177,20 +201,25 @@ static void SuitFigure(float x, float y, float s, int i) {
 
 static void SuitAsk(int W, int H) {
     if (g_nameEnds) return;
+    g_suitHits = 0;
+    auto hit = [](float x0_, float y0_, float x1_, float y1_, int what) {
+        if (g_suitHits < (int)(sizeof g_suitHit / sizeof *g_suitHit)) g_suitHit[g_suitHits++] = { x0_, y0_, x1_, y1_, what };
+    };
     const float s = OvScale(H) * 1.1f, wide = 720 * s, tall = 392 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 25 * s,
                 xr = x0 + 230 * s;
     const LookOwn& o = g_lookOwn[g_suitOf];
     const int team = TeamTheme(g_suitOf);
     const D3DCOLOR LIT = 0xFFFFD060, DIM = 0xFF8C9A9A;
-    OvBox(0, 0, (float)W, (float)H, 0x90000000);
-    OvBox(x0 - 20 * s, y0 - 16 * s, wide + 40 * s, tall + 32 * s, 0xE0000000);
+    OvBox(0, 0, (float)W, (float)H, 0x70000000);
+    OvFrame(x0 - 20 * s, y0 - 16 * s, wide + 40 * s, tall + 32 * s, s, 28, 28);
     char t[100];
     sprintf_s(t, "Colours of %s", Who(g_suitOf));
-    OvLine(F_MENU, x0, y0, s * 1.2f, t, C_WHITE);
+    OvLine(F_HEADER, x0 + 4 * s, y0 - 9.2f * s, s, _strupr(t), C_WHITE);
     for (int k = 0; k < SP_ROWS; k++) {
         float y = y0 + 38 * s + k * row;
         bool on = k == g_suitRowAt;
-        if (on) OvBox(x0 - 6 * s, y - 3 * s, 218 * s, row - 2 * s, g_suitIn ? 0x40FFD060 : 0x80A01818);
+        hit(x0 - 6 * s, y - 4 * s, x0 + 212 * s, y - 4 * s + row, k);
+        if (on) OvBox(x0 - 6 * s, y - 3 * s, 218 * s, row - 2 * s, g_suitIn ? 0x40FFD060 : WIN_ROW);
         const char* n = k == SP_THEME ? "Theme" : k == SP_COLOUR ? "One colour" : LOOKPART[k - SP_PART];
         OvLine(F_MENU, x0, y, s * 0.95f, n, on ? C_WHITE : DIM);
         if (k >= SP_PART) {
@@ -206,7 +235,6 @@ static void SuitAsk(int W, int H) {
             OvLine(F_MENU, x0 + 104 * s, y, s * 0.85f, w, on ? C_WHITE : DIM);
         }
     }
-    const char* foot = "A or Enter: change   B or Esc: done";
     if (!g_suitIn) {
         SuitFigure(xr + 150 * s, y0 + 44 * s, s * 1.15f, g_suitOf);
         if (team) {
@@ -214,13 +242,13 @@ static void SuitAsk(int W, int H) {
             OvLine(F_MENU, x0, y0 + 38 * s + SP_ROWS * row + 6 * s, s * 0.85f, t, LIT);
         }
     } else {
-        foot = "A or Enter: keep   B or Esc: cancel";
         SuitFigure(x0 + wide - 92 * s, y0 + 44 * s, s * 0.92f, g_suitOf);
         if (g_suitRowAt == SP_THEME) {
             for (int k = 0; k < THEMES_N; k++) {
                 float x = xr + k / THEME_TALL * 122 * s, y = y0 + 38 * s + k % THEME_TALL * 21 * s;
                 bool on = k == g_suitAt;
-                if (on) OvBox(x - 3 * s, y - 3 * s, 119 * s, 19 * s, 0x80A01818);
+                hit(x - 3 * s, y - 3 * s, x + 116 * s, y + 18 * s, 100 + k);
+                if (on) OvBox(x - 3 * s, y - 3 * s, 119 * s, 19 * s, WIN_ROW);
                 if (k) OvBox(x, y + s, 9 * s, 10 * s, 0xFF000000 | THEMES[k].main);
                 OvLine(F_MENU, x + 13 * s, y, s * 0.8f, THEMES[k].name, on ? C_WHITE : DIM);
             }
@@ -229,6 +257,7 @@ static void SuitAsk(int W, int H) {
             const float q = 36 * s, gap = 7 * s;
             for (int k = 0; k < SUIT_ALL + part; k++) {
                 float x = xr + k % SUIT_WIDE * (q + gap), y = y0 + 40 * s + k / SUIT_WIDE * (q + gap);
+                hit(x - 3 * s, y - 3 * s, x + q + 3 * s, y + q + 3 * s, 100 + k);
                 if (k == g_suitAt) OvBox(x - 4 * s, y - 4 * s, q + 8 * s, q + 8 * s, LIT);
                 OvBox(x - s, y - s, q + 2 * s, q + 2 * s, 0xFF606060);
                 int c = part ? k - 1 : k;
@@ -246,5 +275,15 @@ static void SuitAsk(int W, int H) {
             OvLine(F_MENU, xr, y0 + 44 * s + (SUIT_ALL / SUIT_WIDE + part) * (q + gap), s, w, LIT);
         }
     }
-    OvLine(F_MENU, x0, y0 + tall - 14 * s, s * 0.85f, foot, C_WHITE);
+    const Pop p(x0, y0, s);
+    const float mid = tall / s + 2;
+    float at = 0;
+    for (int k = 0; k < 2; k++) {
+        const float from = at;
+        at += FootSign(p, at, mid, k ? 5 : 4, k ? "ESC" : "ENTER");
+        at += p.put(at, mid, k ? g_suitIn ? "Cancel" : "Done" : g_suitIn ? "Keep" : "Change", C_WHITE);
+        hit(p.X(from - 4), p.Y(mid - 13), p.X(at + 4), p.Y(mid + 13), k ? 1006 : 1005);
+        at += 22;
+    }
+    MouseDraw(H, HandOf(1) == 0);
 }

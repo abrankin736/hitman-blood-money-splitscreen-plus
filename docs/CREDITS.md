@@ -1,0 +1,61 @@
+# Credits
+
+Everything this mod uses, was drawn after, or learned from. Whatever is looked at from now on is added here, also when nothing of it ends up in the mod.
+
+Hitman: Blood Money, its logo, emblem, pictures, sounds and texts belong to IO Interactive. This is an unofficial mod by players. It contains no files of the game and does not run without it.
+
+## In the package
+
+| What | Used for | Licence |
+|---|---|---|
+| [SDL 3](https://github.com/libsdl-org/SDL) | controllers | zlib |
+| [DXVK](https://github.com/doitsujin/dxvk) | speed | zlib |
+
+Both licences are in the package, in the folder `files`.
+
+## What the mod is built on
+
+| What | Used for |
+|---|---|
+| [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT) | the guide for everything: a decompilation of the PS2 version. Structure, names and the game's own rules come from there, among them the rule for the bar music, which it describes from the makers' edition of 2024. Addresses in the PC version were worked out separately |
+| [ReHitman](https://github.com/ReGlacier/ReHitman), [BMEdit](https://github.com/ReGlacier/BMEdit) | hints about names and structure in the PC version; no code taken |
+| [Requiem](https://github.com/Stenda-Group/Requiem) | its makers found that 47 can fall through floors after a broken off climb; the cause was then read in Open Blood Money; no code taken |
+| [coop-anything](https://github.com/cranebeaker/coop-anything) | rules for working on a co-op mod |
+
+## Drawings
+
+All pictures in the mod except the one of 47 behind the profiles are our own drawings (`art/`), made after the game's own so that they look the same, only sharper.
+
+| What | Used for |
+|---|---|
+| The game's own pictures and letters, by IO Interactive | the model for every drawing. The letters of the menus are fitted to the shape of the game's own |
+| [LaunchBox Games Database](https://gamesdb.launchbox-app.com/games/details/5099-hitman-blood-money) | a large copy of the logo: outlines of the word HITMAN and places of the small letters in the main menu |
+| [Worldvectorlogo](https://worldvectorlogo.com/logo/hitman-1) | line art of the emblem: its outline in the main menu |
+| Wikimedia Commons: [ISO 7010 W002](https://commons.wikimedia.org/wiki/File:ISO_7010_W002.svg) by Maxxl2, [Hazard E](https://commons.wikimedia.org/wiki/File:Hazard_E.svg) by ECB (both public domain) | how the sign for explosives is made: dark rays, rough lumps, a ball burst open. Our drawing follows the places in the game's own |
+| Times New Roman, Bahnschrift (fonts of Windows) | "BLOOD MONEY" in the logo; some lettering on the drawn pages |
+| PhotoCraft, the drawing program of ArtCraft | letters and emblem of the briefing |
+| The picture of 47 behind the profiles (`art/profile47.jpg`): artwork © IO Interactive / Eidos, from the press discs of the game that the Internet Archive keeps ([Germany](https://archive.org/details/HitmanBloodMoneyGermanyEnDeProduktinformation), [USA](https://archive.org/details/redump-id-69321), [Australia](https://archive.org/details/redump-id-71000)) | the same picture the game shows there, finer; mirrored, darkened and coloured as in the game |
+
+## Looked at, nothing taken
+
+| What | Looked at for |
+|---|---|
+| Steam store, [Hitman Wiki](https://hitman.fandom.com), [Wallpaper Cave](https://wallpapercave.com/hitman-blood-money-wallpapers) | the same picture; not found there |
+| [Kenney](https://kenney.nl) | free button pictures (CC0); in the end ours were drawn new |
+| [VectorSeek](https://vectorseek.com/vector_logo/hitman-contracts-logo-vector/), [StrategyWiki](https://strategywiki.org/wiki/File:Hitman_Series_Logo.png) | other copies of the series' logo |
+| Wikimedia Commons: [GHS pictogram explosive](https://commons.wikimedia.org/wiki/File:GHS-pictogram-explos.svg), [Rod of Asclepius](https://commons.wikimedia.org/wiki/File:Rod_of_Asclepius2.svg) | the signs for explosives and medicine |
+| [hbm-coop](https://github.com/OrfeasZ/hbm-coop) | its players' reports: same kinds of faults |
+| [RouletteBM](https://github.com/Stenda-Group/RouletteBM), [Blood Money Roulette](https://github.com/getrogamer/blood-money-roulette) | random contracts |
+| [Blood Money Timing](https://github.com/getrogamer/blood-money-timing) | the game at 60 steps a second |
+| [GiveAll fix](https://github.com/96dot/HitmanGiveAllFix-Fork), [ZombieFix](https://github.com/azeeeee/HBM_ZombieFix) | the game's stores for items and moves being too small |
+| Ultimate ASI Loader | the idea of offering the mod under several file names |
+| [hitmanforum.com](https://www.hitmanforum.com), "Hitman Blood Money Unsolved Mysteries" | cut content |
+| [HHCHunter/Hitman-BloodMoney](https://github.com/HHCHunter/Hitman-BloodMoney), Hidden Palace | early versions of the game |
+
+## Themes
+
+The names of the themes belong to the owners of those games, films and series. The mod only uses colours, no pictures, logos or sounds, and has nothing to do with them.
+
+## Tools
+
+Visual Studio Build Tools, Git, Python with Pillow, NumPy, SciPy, OpenCV and Capstone, Ghidra, FFmpeg. Written with [Claude Code](https://claude.com/claude-code).

@@ -104,9 +104,18 @@ def careful(): return [round_([(50.2, 27.6, 3), (50.5, 24, 3), (54.1, 22.8, 3), 
 def key(): return [disc(53.8, 30.4, 7, 6.5), round_([(48.8, 34), (59, 34), (56.9, 37.2), (56.9, 43, .4), (56, 44.4, .3), (57.1, 45.8, .4), (56, 47.1, .3), (57.1, 48.6, .4), (56.1, 50, .3), (56.8, 50.9, .4), (55.6, 53, .6), (54, 54.2, .8), (52.9, 53, .5), (52.9, 43.8, .3), (51.2, 43, .3), (51.2, 37.2)])], [disc(53.9, 28, 2)]
 
 
-def snake():
-    s = curve([(47, 29), (52, 29.2), (58, 28.9), (61.6, 30), (61.4, 33), (57, 34.7), (51, 35.4), (47.5, 36.8), (47.4, 38.8), (51, 40), (56, 40.6), (59, 42), (58, 44.3), (53.5, 45), (50.3, 46), (50.6, 47.8), (54.3, 48.6), (56, 50), (54, 51.8), (52, 53)])
-    return [round_([(52.2, 22, .8), (55.6, 22, .8), (55.1, 27), (54.8, 40), (54.2, 57.2, .3), (53.4, 57.2, .3), (52.9, 40), (52.6, 27)])] + stroke(s, 2.9, 1.7) + [round_([(43, 28.6, .8), (46, 27.2, 1), (49.5, 27.8, 1), (49.5, 30.4, 1), (45.5, 30.4, 1.4)])], []
+def taper(p, widths):  # a stroke whose width changes along the way: widths at even steps
+    p = np.array(p, float); w = np.interp(np.linspace(0, 1, len(p)), np.linspace(0, 1, len(widths)), widths) / 2
+    d = np.gradient(p, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-9; side = np.stack([-d[:, 1], d[:, 0]], 1) * w[:, None]
+    quads = [[tuple(p[k] - side[k]), tuple(p[k + 1] - side[k + 1]), tuple(p[k + 1] + side[k + 1]), tuple(p[k] + side[k])] for k in range(len(p) - 1)]
+    return quads + [disc(x, y, r) for (x, y), r in zip(p, w)]
+
+
+def snake():  # the sword of Paracelsus: pommel, grip and blade, a snake winds down it; its places are traced from the game's own
+    sword = [round_([(52.7, 22.4, .9), (53.4, 21.3, .7), (55, 21.3, .7), (55.7, 22.4, .9), (55.5, 23.6, .5), (55, 24.4, .3), (55, 29), (55.2, 30), (55.05, 46), (54.2, 57.4, .1), (53.4, 46), (53.3, 30), (53.45, 29), (53.4, 24.4, .3), (52.9, 23.6, .5)])]
+    body = curve([(47.4, 29.2), (50, 29.3), (53.5, 29), (57.6, 28.7), (60.8, 29.5), (61.8, 31.4), (60.4, 33.4), (56.6, 34.6), (51.5, 35.1), (48.2, 36.1), (47.3, 37.6), (48.6, 39.2), (52.2, 39.9), (56.4, 40.3), (58.9, 41.4), (58.9, 43), (56.6, 44), (52.8, 44.3), (50.5, 45.1), (50.3, 46.5), (52.4, 47.4), (55, 47.9), (55.9, 49), (54.9, 50.1), (52.9, 50.8), (52.5, 51.9), (53.7, 52.9), (54.5, 54), (54, 55.6)])
+    head = round_([(42.7, 29.4, .5), (44.2, 28, 1), (46.4, 27, 1.2), (48.4, 27.4, .8), (49.6, 28.1), (49.6, 30.6), (48.2, 31.2, .7), (45.8, 31, 1), (43.2, 30.4, .5)])
+    return sword + taper(body, [2.4, 2.6, 2.9, 3.0, 3.1, 3.0, 2.9, 2.8, 2.7, 2.6, 2.1, .5]) + [head], []
 
 
 def phones():
@@ -125,17 +134,27 @@ def target():
 def bullet(): return [round_([(53.6, 20.4, .5), (54.8, 24, 3), (55.4, 28.4, 3), (55.5, 31.6), (56.1, 33.6), (56.1, 50.6), (56.4, 51.4), (56.4, 52.7, .5), (50.8, 52.7, .5), (50.8, 51.4), (51.1, 50.6), (51.1, 33.6), (51.7, 31.6), (51.8, 28.4, 3), (52.4, 24, 3)])], []
 
 
-def blast():  # everything black but rays that get wider away from the ball
-    rays = ((49.8, 19.6, 2.6), (56.7, 19.6, 3.2), (62.2, 25.4, 3.6), (66.4, 30, 3.0), (69, 32.8, 1.5), (72.6, 36.6, 4.0), (69.6, 43.6, 1.9), (65.8, 47.6, 1.6),
-            (45.4, 27.6, 1.6), (41.6, 31, 2.2), (38.6, 30.6, 1.6), (34.6, 36, 3.4), (35.3, 41.4, 1.6), (38.6, 45, 1.7), (42, 49, 1.8))
-    light = []
-    for x, y, w in rays:
-        d = np.array((x - 53.4, y - 51.0)); L = np.hypot(*d); d /= L; n = np.array((-d[1], d[0])); a = np.array((53.4, 51.0)) + d * 5.2; t = np.array((x, y))
-        light.append([tuple(a + n * .3), tuple(t + n * w * .5 - d * .6), tuple(t + n * w * .2 + d * .5), tuple(t - n * w * .5), tuple(a - n * .3)])
-    for x, y, r in ((46.6, 23.4, .7), (45, 25, .6), (47.4, 25.4, .5), (39.6, 34.2, .8), (41.4, 37.4, .6), (43, 28.8, .6)):
-        light.append([(x - r, y), (x, y - r), (x + r, y), (x, y + r)])
-    light.append([(43.6, 49.4), (63.2, 49.4), (53.4, 59.2)])
-    return [disc(53.3, 50.6, 4.6)], light
+def blast():  # the sign for explosives: dark rays, rough lumps and a ball burst open at the top; its places are traced from the game's own
+    rays = [[(51.2, 14), (55, 14), (55, 21), (54.3, 30), (53.5, 43), (53.1, 43), (52.3, 30)], [(58.3, 19), (60.9, 21), (59, 30), (56.9, 38.6), (56.4, 38.6), (57.4, 30)],
+            [(64.2, 25.5), (66.4, 27.5), (61.4, 35.5), (58.3, 40), (57.8, 39.6), (60.6, 33.5)], [(67.7, 30), (69.3, 31.2), (64.6, 35.8), (64.2, 35.4)],
+            [(69.9, 31.7), (71.6, 33.1), (64.6, 39.4), (57.6, 45.5), (56.9, 44.7), (63.6, 38)], [(74.6, 36.4), (72.3, 42.6), (68.6, 42.5), (64, 44.1), (58, 47.6), (57.5, 46.8), (64.3, 42), (67.6, 40.7)],
+            [(70, 43.8), (66.4, 48.6), (63.8, 47.8), (57.6, 50), (57.2, 49.1), (62.8, 46.6)], [(49.2, 18), (43, 24.6), (47.7, 26.4), (49.3, 31.4), (50.8, 37.6), (51.3, 37.4), (50.3, 29.4)],
+            [(45.6, 26.6), (43.4, 28.8), (44.8, 30.6), (44.3, 33.6), (46.6, 36.2), (51, 43.2), (51.7, 42.9), (48.6, 36), (46.4, 30.4)],
+            [(40.6, 27.8), (36, 31.6), (39.6, 34.4), (42.4, 37.4), (49.3, 45.4), (49.9, 44.8), (43.8, 36.8), (39.4, 31.4)],
+            [(32.4, 37), (33.4, 40.6), (40.8, 43), (49.2, 46.5), (49.6, 45.8), (41.2, 41.6), (36.6, 38.8)], [(35.4, 42), (40.4, 48.4), (43, 47.2), (50.2, 48.7), (50.8, 47.6), (42.2, 45)],
+            [(49, 15), (49.2, 21), (48.2, 26.5), (46, 27.9), (44.6, 29.6), (43.2, 29.5), (42.1, 31), (40.6, 29.5), (39.1, 30.2), (38.1, 32.3), (36, 34), (31, 38), (30, 34)]]
+    rough = lambda x, y, a, b, turned, seed: [(x + a * r * math.cos(t) * math.cos(turned) - b * r * math.sin(t) * math.sin(turned), y + a * r * math.cos(t) * math.sin(turned) + b * r * math.sin(t) * math.cos(turned))
+                                             for t, r in zip(np.arange(11) * 2 * math.pi / 11, 1 + .2 * np.sin(np.arange(11) * 2.4 + seed) + .08 * np.cos(np.arange(11) * 5.1 + seed))]
+    lumps = [rough(39.3, 35.8, 2.5, 2.9, .3, 1), rough(45, 33.9, 1.3, 1.6, .5, 2), rough(48, 38.9, 1.5, 1.2, .9, 4), rough(55.7, 22, 1.25, .95, .2, 5), rough(44, 40.4, 1.5, 1.1, .8, 3), rough(52.8, 43.9, .95, .85, 0, 6), rough(56, 42, 1.4, .8, -.9, 2),
+             rough(66.6, 41.3, 1.1, .9, -.4, 1), rough(65, 42.6, 1.1, .7, -.5, 5), rough(55.4, 48.1, .95, 1.1, .2, 3), rough(51.4, 48, 1.1, .8, .4, 4), rough(47.6, 46.2, 1.3, .7, .4, 1)]
+    notch = [(51.9, 46.6), (52.7, 48.1), (53, 47.8), (53.5, 49.6), (54.1, 48.6), (54.4, 49.4), (55.4, 50.6), (56.2, 50), (57.4, 49.4), (58, 47), (55, 46.4)]
+    return rays, lumps, disc(53.4, 51.7, 4.35), notch
+
+
+def blasted(s, fit):
+    rays, lumps, ball, notch = blast()
+    sparks = [[(x - .6, y), (x, y - .6), (x + .6, y), (x, y + .6)] for x, y in ((46.8, 23.2), (45, 25.2))]
+    return np.maximum(s.mask(fit([ball]), fit([notch])), s.mask(fit(rays + lumps), fit(sparks))).astype(np.float32)
 
 
 # ---- signs of our own, for upgrades the original does not have; places are counted from the middle of the sign
@@ -316,8 +335,12 @@ ALL = {**SIGNS, **OURS, **WACKY, **SHARED, **STEPPED, **WACKY2}
 FACE = {'yellow': (255, 216, 95), 'red': (213, 62, 62), 'grey': (124, 124, 124), 'purple': (172, 112, 226)}
 
 
+AT = {'careful': (.25, .25), 'key': (.1, .25), 'bullet': (.1, .25), 'snake': (.1, .1), 'phones': (-.25, 0)}
+
+
 def symbol(s, name, fit=lambda g: g):
-    adds, cuts = ALL[name](); m = s.mask(fit(adds), fit(cuts))
+    adds, cuts = ALL[name](); right, down = AT.get(name, (0, 0))
+    adds, cuts = ([[(x + right, y + down) for x, y in g] for g in part] for part in (adds, cuts)); m = s.mask(fit(adds), fit(cuts))
     if name in OVER:
         a, c, b = OVER[name](); 
         if name == 'hidden': m = m | s.mask(fit(a)); m = m & (1 - s.mask(fit(c))); m = m | s.mask(fit(b))
@@ -349,7 +372,7 @@ def sign(name, colour):
     s.lay(edge(f), c)
     ink = (14, 11, 16) if warm else (0, 0, 0)
     if name == 'blast':
-        s.lay(edge(f) * (1 - s.mask(blast()[1])), dark); s.lay(s.mask(blast()[0]).astype(np.float32), dark * .8)
+        s.lay(edge(f) * blasted(s, lambda g: g), dark * .9)
     else: s.lay(symbol(s, name) * edge(f), ink)
     s.save(f'{name}-{colour}')
 
@@ -369,9 +392,10 @@ def little(name, colour='yellow'):
     c += np.clip(1 - np.abs(f - .7) / .8, 0, 1)[..., None] * np.array((0, 32, 16) if colour == 'yellow' else (24, 28, 20), np.float32)
     s.lay(edge(f), c)
     z = .6 if name == 'careful' else .687
-    fit = lambda g: [[((px - CX) * z + 32.4, (py - CY) * z + 33.1) for px, py in p] for p in g]
+    left = {'phones': .55, 'key': .55, 'careful': .65, 'bullet': .3}.get(name, 0)
+    fit = lambda g: [[((px - CX) * z + 32.4 - left, (py - CY) * z + 33.1) for px, py in p] for p in g]
     if name == 'blast':
-        s.lay(edge(f) * (1 - s.mask(fit(blast()[1]))), (20, 17, 20)); s.lay(s.mask(fit(blast()[0])).astype(np.float32), (24, 17, 6))
+        s.lay(edge(f) * blasted(s, fit), (20, 17, 20))
     else: s.lay(symbol(s, name, fit) * edge(f), (14, 11, 16))
     s.save(f'{name}-small')
 
@@ -379,7 +403,7 @@ def little(name, colour='yellow'):
 def white():  # "Misc. equipment"
     s = Sheet(128, 64)
     put = lambda g, x, y, k: [[((px - 53.9) * k + x, (py - 38) * k + y) for px, py in p] for p in g]
-    a, c = snake(); adds, cuts = put(a, 28.4, 32, .97), []
+    a, c = snake(); adds, cuts = put(a, 29, 30.6, .98), []
     a, c = key(); adds2, cuts2 = put(a, 60.8, 31.8, 1.13), put(c, 60.8, 31.8, 1.13)
     a, c = careful(); adds3 = put(a, 90.2, 32.9, .95)
     m = np.maximum(np.maximum(s.mask(adds), s.mask(adds2, cuts2)), s.mask(adds3)).astype(np.float32)
@@ -458,6 +482,8 @@ EYE = [(279.6 + .55 * math.cos(a), 11.7 + .42 * math.sin(a)) for a in np.linspac
 # how light the metal is, every 16 units, measured; the metals: its colour
 SHEEN = [228, 220, 199, 180, 172, 162, 150, 144, 146, 145, 146, 152, 162, 163, 172, 172, 178, 178, 186, 178, 173, 174, 174, 168, 174, 192, 199, 207, 218, 222, 208, 197, 178, 165]
 METAL = {'silver': (1.03, 1, .93), 'steel': (1.0, 1.02, 1.08, 1.14), 'gold': (1.22, 1.06, .57), 'blue': (.63, .69, .74)}
+# measured: which colour a tone has. The gold is brown in the depth and yellow in the light
+DEPTH = {'gold': [(0, 0, 0, 0), (47, 47, 26, 19), (77, 77, 52, 35), (113, 113, 85, 53), (143, 143, 113, 67), (177, 177, 146, 81), (207, 207, 178, 97), (245, 245, 226, 124), (255, 255, 243, 134)]}
 
 
 def name(metal):
@@ -465,8 +491,18 @@ def name(metal):
     light = np.interp(s.x[0], 8 + 16 * np.arange(len(SHEEN)), SHEEN).astype(np.float32)[None]
     if metal == 'steel': light = 60 + light * .82
     tone = np.array(METAL[metal][:3], np.float32) * (1.0 if metal != 'steel' else 1.0)
-    metal_ = lambda v: np.clip(np.broadcast_to(v, s.x.shape)[..., None] * tone, 0, 255)
-    adds, cuts = letters()
+    def metal_(v):
+        c = np.clip(np.broadcast_to(v, s.x.shape)[..., None] * tone, 0, 255)
+        if metal not in DEPTH: return c
+        d = np.array(DEPTH[metal], np.float32)
+        return np.stack([np.interp(c[..., 0], d[:, 0], d[:, k]) for k in (1, 2, 3)], -1).astype(np.float32)
+    adds, cuts = letters(); left, right, top, foot = 250.9, 297.5, 2.6, 49
+    if metal != 'silver':  # in the game's own the other three are a dot taller, a little wider, and so is the frame
+        wide = lambda x: x + (float(np.interp(x, [4, 60, 184, 240], [-1, -.5, .75, 1.2])) if x < 250 else float(np.interp(x, [300, 360, 466, 520], [-.1, 0, .25, .4])))
+        ys = [y for g in adds for _, y in g]; low, high = max(ys), min(ys)
+        tall = lambda y: low - (low - y) * (low - high + .9) / (low - high)
+        adds, cuts = ([[(wide(x), tall(y)) for x, y in g] for g in part] for part in (adds, cuts))
+        right, foot = 298, 50.2
     d = s.dist(s.mask(adds, cuts))
     gy, gx = np.gradient(cv2.GaussianBlur(d, (0, 0), .35 * N)); g = np.hypot(gx, gy) + 1e-6
     side = np.abs(gx) / g  # 1: an upright edge, those are the light ones
@@ -475,17 +511,17 @@ def name(metal):
     s.lay(np.clip((d - 1.35) * N + .5, 0, 1), metal_(light * (.13 + .2 * side)))
     s.lay(np.clip((d - 2.25) * N + .5, 0, 1), metal_(light * (1 + .1 * np.clip(1 - (d - 2.25) / 1.1, 0, 1) * (1 - .3 * side) + .05 * np.cos((s.y - 38) / 11 * math.pi) ** 2)))
     # the emblem's frame, from outside: light line, gap, two dull steps
-    e = np.minimum(np.minimum(s.x - 250.9, 297.1 - s.x), np.minimum(s.y - 2.6, 49 - s.y))
-    q = np.hypot(np.maximum(5 - (s.x - 250.9), 0) + np.maximum(5 - (297.1 - s.x), 0), np.maximum(5 - (s.y - 2.6), 0) + np.maximum(5 - (49 - s.y), 0))
-    e = np.where((np.minimum(s.x - 250.9, 297.1 - s.x) < 5) & (np.minimum(s.y - 2.6, 49 - s.y) < 5), 5 - q, e)
-    up = np.minimum(s.y - 2.6, 49 - s.y) < np.minimum(s.x - 250.9, 297.1 - s.x)
-    s.lay(np.clip(1.3 + e, 0, 1) * (e < 7.6), (0, 0, 0))
-    steps = np.interp(e, [0, .3, .8, 1.3, 1.8, 2.1, 2.4, 3.0, 3.4, 3.8, 4.2, 4.5, 5.0, 5.3, 5.7, 6.1, 6.4], [140, 196, 236, 214, 150, 80, 16, 16, 100, 122, 104, 50, 46, 112, 146, 118, 24]).astype(np.float32)
+    e = np.minimum(np.minimum(s.x - left, right - s.x), np.minimum(s.y - top, foot - s.y))
+    q = np.hypot(np.maximum(5 - (s.x - left), 0) + np.maximum(5 - (right - s.x), 0), np.maximum(5 - (s.y - top), 0) + np.maximum(5 - (foot - s.y), 0))
+    e = np.where((np.minimum(s.x - left, right - s.x) < 5) & (np.minimum(s.y - top, foot - s.y) < 5), 5 - q, e)
+    up = np.minimum(s.y - top, foot - s.y) < np.minimum(s.x - left, right - s.x)
+    s.lay(np.clip(1.3 + e, 0, 1) * np.clip(7 - e, 0, 1), (0, 0, 0))
+    steps = np.interp(e, [0, .3, .7, 1.2, 1.6, 2, 2.6, 3, 3.4, 3.8, 4.1, 4.4, 4.8, 5.1, 5.5, 6, 6.35, 6.7], [150, 205, 240, 214, 120, 40, 38, 100, 144, 136, 96, 56, 60, 130, 186, 150, 70, 30]).astype(np.float32)
     # the light in the corners
-    turn = np.hypot(np.minimum(s.x - 250.9, 297.1 - s.x) - 4.6, np.minimum(s.y - 2.6, 49 - s.y) - 4.6)
+    turn = np.hypot(np.minimum(s.x - left, right - s.x) - 4.6, np.minimum(s.y - top, foot - s.y) - 4.6)
     steps = steps * (1 + .75 * np.exp(-(turn / 2.2) ** 2) * (e > 2.6)) * (1 + .08 * np.exp(-(turn / 5) ** 2))
-    s.lay(np.clip(e * N + .5, 0, 1) * np.clip((6.5 - e) * N + .5, 0, 1), metal_(steps * np.where(up, .92, 1.0)))
-    near = lambda g: [[(274.1 + (x - 274.1) * .965, 25.9 + (y - 25.9) * .965) for x, y in p] for p in g]
+    s.lay(np.clip(e * N + .5, 0, 1) * np.clip((6.7 - e) * N + .5, 0, 1), metal_(steps * np.where(up, .92, 1.0)))
+    near = lambda g: [[((left + right) / 2 + .1 + (x - 274.1) * .965, (top + foot) / 2 + .1 + (y - 25.9) * .965) for x, y in p] for p in g]
     d = s.dist(s.mask(near(GRIFFIN)))
     s.lay(np.clip(1.15 + d, 0, 1) * (d > -1.2) * .9, (0, 0, 0))
     s.lay(np.clip(d * N + .5, 0, 1), metal_(np.interp(d, [0, .35, .9, 1.6, 2.6], [206, 238, 220, 202, 194]).astype(np.float32)))
@@ -521,16 +557,18 @@ def gun(name):
 # ---- arrows, eye, buttons, stages
 def shadowed(name, w, h, parts, colour, dark=.8, by=(1, 1), blur=1.3, shine=0):
     s = Sheet(w, h); m = s.mask([round_(p, .3) for p in parts]).astype(np.float32)
-    if dark: s.lay(cv2.GaussianBlur(np.roll(m, (round(by[1] * N), round(by[0] * N)), (0, 1)), (0, 0), blur * N) * dark, (0, 0, 0))
+    if dark: s.lay(np.clip(cv2.GaussianBlur(np.roll(m, (round(by[1] * N), round(by[0] * N)), (0, 1)), (0, 0), blur * N) * dark, 0, 1), (0, 0, 0))
     s.lay(m, colour); s.save(name)
 
 
-def eye(name, colour):
+def eye(name, colour, cx=33):  # traced: the corners are blunt, the lids thick, the shadow is large and dark
     s = Sheet(64, 32)
-    lens = lambda a, b: curve([(33 - a, 17), (33 - a * .55, 17 - b * .72), (33, 17 - b), (33 + a * .55, 17 - b * .72), (33 + a, 17)]) + curve([(33 + a, 17), (33 + a * .55, 17 + b * .72), (33, 17 + b), (33 - a * .55, 17 + b * .72), (33 - a, 17)])
-    m = s.mask([lens(12.1, 7.1)]).astype(np.float32)
-    s.lay(np.clip(cv2.GaussianBlur(np.roll(m, (round(1.2 * N), round(.8 * N)), (0, 1)), (0, 0), 1.7 * N) * 1.15, 0, 1), (0, 0, 0))
-    s.lay(m, colour); s.lay(s.mask([lens(9.2, 4.9)]).astype(np.float32), (3, 4, 4)); s.lay(s.mask([disc(33, 17, 5.9)]).astype(np.float32), colour); s.lay(s.mask([disc(33, 17, 2.7)]).astype(np.float32), (3, 4, 4))
+    def lens(a, b, bow, tip=0):  # bow .5: an ellipse, 1: pointed corners
+        x = np.linspace(-1, 1, 81); y = np.maximum(b * (1 - x * x) ** bow, tip * (np.abs(x) < 1))
+        return [(cx + a * u, 17 - v) for u, v in zip(x, y)] + [(cx + a * u, 17 + v) for u, v in zip(x[::-1], y[::-1])]
+    m = s.mask([lens(12.1, 7.1, .6)]).astype(np.float32)
+    s.lay(np.clip(cv2.GaussianBlur(np.roll(m, (round(1.4 * N), round(1 * N)), (0, 1)), (0, 0), 2.1 * N) * 1.5, 0, 1), (0, 0, 0))
+    s.lay(m, colour); s.lay(s.mask([lens(9, 4.5, .85)]).astype(np.float32), (3, 4, 4)); s.lay(s.mask([disc(cx, 17, 5.9)]).astype(np.float32), colour); s.lay(s.mask([disc(cx, 17, 2.75)]).astype(np.float32), (3, 4, 4))
     s.save(name)
 
 
@@ -544,13 +582,13 @@ def button(name, w, h, at, colour, light, r):
 
 def others():
     mx = lambda p, c: [(c - x, y) for x, y in p]
-    tri = [(10, 8.8), (23.2, 16.3), (10, 24)]; shadowed('arrow-right', 32, 32, [tri], (190, 190, 190)); shadowed('arrow-left', 32, 32, [mx(tri, 32)], (190, 190, 190))
-    v = [[(11.2, 10 + k), (15.5, 13.4 + k), (19.8, 10 + k), (19.8, 13.2 + k), (15.5, 16.6 + k), (11.2, 13.2 + k)] for k in (0, 4.4)]
-    shadowed('more-down', 32, 32, v, (255, 255, 255), .5); shadowed('more-up', 32, 32, [[(x, 31.2 - y) for x, y in p] for p in v], (255, 255, 255), .5)
-    shadowed('arrow-down', 32, 32, [[(12, 11), (19, 11), (19, 17.8), (22, 17.8), (15.5, 24.6), (9, 17.8), (12, 17.8)]], (200, 200, 200), .5)
-    c = [[(9.2 + k, 11.2), (13.2 + k, 11.2), (17.4 + k, 17.2), (13.2 + k, 23.2), (9.2 + k, 23.2), (13.4 + k, 17.2)] for k in (0, 6.4)]
-    shadowed('next', 32, 32, c, (190, 190, 190)); shadowed('before', 32, 32, [mx(p, 32.6) for p in c], (190, 190, 190))
-    eye('eye', (135, 154, 154)); eye('eye-focus', (255, 255, 255))
+    tri = [(10.2, 8.9), (23.4, 16.4), (10.2, 24.1)]; shadowed('arrow-right', 32, 32, [tri], (190, 190, 190), 1.25, (1.2, 1.5), 2.3); shadowed('arrow-left', 32, 32, [mx(tri, 32)], (190, 190, 190), 1.25, (1.2, 1.5), 2.3)
+    v = [[(11.2, 10.2 + k), (15.5, 13.6 + k), (19.8, 10.2 + k), (19.8, 12.6 + k), (15.5, 16.1 + k), (11.2, 12.6 + k)] for k in (0, 4.2)]
+    shadowed('more-down', 32, 32, v, (255, 255, 255), .5); shadowed('more-up', 32, 32, [[(x, 31.1 - y) for x, y in p] for p in v], (255, 255, 255), .5)
+    shadowed('arrow-down', 32, 32, [[(12.2, 11.2), (19.2, 11.2), (19.2, 18), (22.2, 18), (15.7, 24.8), (9.2, 18), (12.2, 18)]], (200, 200, 200), .5)
+    c = [[(9.2 + k, 11.4), (13.2 + k, 11.4), (17.4 + k, 17.4), (13.2 + k, 23.4), (9.2 + k, 23.4), (13.4 + k, 17.4)] for k in (0, 6.4)]
+    shadowed('next', 32, 32, c, (190, 190, 190), 1, (.3, .3), .9); shadowed('before', 32, 32, [mx(p, 32.9) for p in c], (190, 190, 190), 1, (.3, .3), .9)
+    eye('eye', (135, 154, 154)); eye('eye-focus', (255, 255, 255), 34)
     button('knob', 64, 32, (4, 6, 27, 24.6), (107, 107, 107), (168, 168, 168), 3); button('bar-grey', 128, 32, (31, 7, 113, 23), (80, 80, 80), (178, 178, 178), 3); button('bar-green', 128, 32, (12, 3, 115, 28), (72, 90, 93), (152, 172, 174), 2.6)
     for n in range(1, 6): shadowed(f'stages-{n}', 64, 32, [box(5 + 11 * i, 12, 13 + 11 * i, 20) for i in range(n)], (255, 255, 255), 0)
 

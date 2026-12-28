@@ -158,6 +158,8 @@ static IDirect3DTexture9* DotsTex(IDirect3DDevice9* dev, const std::vector<Pixel
 
 // The signs (301 to the last): unpacked while the level with the pages for weapons loads, let go when it is left
 static const int SIGN_1 = 301, SIGN_N = 128;
+static bool g_newsClick;  // "continue" beside the newspaper was clicked (news.h, autosave.h)
+static const int LOGO_PIC = 418;  // only for the main menu (brief.h)
 static bool HudWants(int id);  // brief.h: still needed for the display
 
 static struct {
@@ -179,7 +181,8 @@ static void SignAsk(int id) {
 
 static void SignsAhead() {
     for (int id = SIGN_1; id < SIGN_1 + SIGN_N; id++) {
-        if (g_signDots[id - SIGN_1].made || !FindResourceA(g_self, MAKEINTRESOURCEA(id), (LPCSTR)RT_RCDATA)) continue;
+        if (id == LOGO_PIC || g_signDots[id - SIGN_1].made || !FindResourceA(g_self, MAKEINTRESOURCEA(id), (LPCSTR)RT_RCDATA))
+            continue;
         SignAsk(id);
     }
 }

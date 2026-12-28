@@ -173,7 +173,14 @@ static void __fastcall hUnlock(u8* t, void* e) {
 // is
 // in each player's view; but of two views side by side only the middle half is shown: there it moves in. SetViewPort (0x5E7B00)
 // puts it in place.
+static float g_pipAt[4];  // where in the whole picture, 0 to 1
+
 static void __fastcall hPipPlace(u8* t, void* e, float x0, float y0, float x1, float y1) {
+    {
+        const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+        const float q[4] = { x0 / max(1, s[0]), y0 / max(1, s[1]), x1 / max(1, s[0]), y1 / max(1, s[1]) };
+        memcpy(g_pipAt, q, sizeof q);
+    }
     if (Stacked()) {
         float H = (float)*(int*)(*(u8**)0x81F820 + 0x88);
         y0 = H / 4 + y0 / 2;

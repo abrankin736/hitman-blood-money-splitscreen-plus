@@ -135,6 +135,69 @@ static void NameEnd(bool keep) {
     Log("player %d is called %s", i, Who(i));
 }
 
+// The letters to choose from, for whoever has no keyboard at hand: with a controller, the arrow keys or the mouse. For our names
+// and
+// for the game's profiles (windows.h). The last place of the third row is the space.
+static const char GRID[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-_& 1234567890";
+
+enum { GRID_WIDE = 10, GRID_N = sizeof GRID - 1, GRID_BACK = 100, GRID_LESS, GRID_DONE };
+
+static struct {
+    int at;
+    float x, y, dx, dy;  // the middle of its first letter on the screen, and from one to the next
+    float foot[3][4];  // the signs below: back, delete, done
+    LONG drawn;
+    u32 steps;
+    bool down;
+} g_grid;
+
+static void GridMove(int right, int below) {
+    const int x = (g_grid.at % GRID_WIDE + right + GRID_WIDE) % GRID_WIDE, rows = GRID_N / GRID_WIDE,
+              y = (g_grid.at / GRID_WIDE + below + rows) % rows;
+    g_grid.at = y * GRID_WIDE + x;
+}
+
+static bool MouseHere(), MouseStep(u32& known);
+static void MouseAt(float* at), MouseDraw(int H, bool always);
+
+// What lies under the mouse: a letter or one of the signs, -1 nothing. The letter it is moved onto becomes the chosen one
+static int GridMouse(bool& click) {
+    click = false;
+    if (!MouseHere() || g_frame - g_grid.drawn > 2) return -1;
+    float m[2];
+    MouseAt(m);
+    const bool moved = MouseStep(g_grid.steps), down = g_windows[0x1DD] != 0;
+    click = down && !g_grid.down;
+    g_grid.down = down;
+    for (int k = 0; k < 3; k++) {
+        const float* f = g_grid.foot[k];
+        if (m[0] >= f[0] && m[0] < f[2] && m[1] >= f[1] && m[1] < f[3]) return GRID_BACK + k;
+    }
+    const int x = (int)floorf((m[0] - g_grid.x) / g_grid.dx + .5f), y = (int)floorf((m[1] - g_grid.y) / g_grid.dy + .5f);
+    if (x < 0 || y < 0 || x >= GRID_WIDE || y >= GRID_N / GRID_WIDE) return -1;
+    if (moved || click) g_grid.at = y * GRID_WIDE + x;
+    return y * GRID_WIDE + x;
+}
+
+static void GridText(float x, float y, float dx, float dy, float s) {
+    g_grid.x = x, g_grid.y = y, g_grid.dx = dx, g_grid.dy = dy, g_grid.drawn = g_frame;
+    for (int k = 0; k < GRID_N; k++) {
+        const bool on = k == g_grid.at, space = GRID[k] == ' ';
+        const char t[2] = { GRID[k], 0 };
+        const char* w = space ? "SPACE" : t;
+        const float z = s * (space ? .62f : 1.15f), l = x + k % GRID_WIDE * dx - OvWidth(F_HEADER, w, z) / 2,
+                    mid = y + k / GRID_WIDE * dy;
+        OvLine(F_HEADER, l + s, mid - 7.25f * z + s, z, w, 0xFF000000);
+        OvLine(F_HEADER, l, mid - 7.25f * z, z, w, on ? WIN_DIM : C_WHITE);
+        if (on) OvBox(x + k % GRID_WIDE * dx - 12 * s, floorf(mid + 12 * s), 24 * s, max(1.0f, floorf(1.5f * s)), C_WHITE);
+    }
+}
+
+static void GridFoot(int k, float x0, float y0, float x1, float y1) {
+    float* f = g_grid.foot[k];
+    f[0] = x0, f[1] = y0, f[2] = x1, f[3] = y1;
+}
+
 // once a frame while a name is being changed; the menu gets no buttons meanwhile, and none before everything is let go of
 static void NameFrame() {
     if (g_btnShow || g_btnNew) {
@@ -170,47 +233,39 @@ static void NameFrame() {
     size_t n = strlen(g_nameNew);
     int key = 0;
 
-    enum { UP = 1001, DOWN, MORE, LESS, KEEP, LEAVE };
+    enum { UP = 1001, DOWN, LEFT, RIGHT, LESS, PICK, KEEP, LEAVE, CLICK };
 
     for (int i = 1; i <= max(g_want, 1); i++) {
         Pad& q = PadOf(i);
         if (!q.on) continue;
-        if (q.now & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_START))
+        if (q.now & XINPUT_GAMEPAD_A)
+            key = PICK;
+        else if (q.now & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_Y))
             key = KEEP;
         else if (q.now & XINPUT_GAMEPAD_B)
             key = LEAVE;
+        else if (q.now & XINPUT_GAMEPAD_X)
+            key = LESS;
         else if ((q.now & XINPUT_GAMEPAD_DPAD_UP) || q.ly > 0.6f)
             key = UP;
         else if ((q.now & XINPUT_GAMEPAD_DPAD_DOWN) || q.ly < -0.6f)
             key = DOWN;
         else if ((q.now & XINPUT_GAMEPAD_DPAD_RIGHT) || q.lx > 0.6f)
-            key = MORE;
-        else if ((q.now & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_X)) || q.lx < -0.6f)
-            key = LESS;
+            key = RIGHT;
+        else if ((q.now & XINPUT_GAMEPAD_DPAD_LEFT) || q.lx < -0.6f)
+            key = LEFT;
         if (key) break;
     }
     if (!key && KeysHere()) {
         auto down = [](int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; };
-        if (down(VK_RETURN))
-            key = KEEP;
-        else if (down(VK_ESCAPE))
-            key = LEAVE;
-        else if (down(VK_BACK))
-            key = LESS;
-        else if (down(VK_UP))
-            key = UP;
-        else if (down(VK_DOWN))
-            key = DOWN;
-        else if (down(VK_LEFT))
-            key = LESS;
-        else if (down(VK_RIGHT))
-            key = MORE;
-        else if (down(VK_SPACE))
-            key = ' ';
-        else
-            for (int k = '0'; k <= 'Z' && !key; k++)
-                if ((k <= '9' || k >= 'A') && down(k)) key = k;
-        if (!key && down(VK_LBUTTON)) key = 999;
+
+        static const int K[][2] = { { VK_RETURN, KEEP }, { VK_ESCAPE, LEAVE }, { VK_BACK, LESS },   { VK_UP, UP },
+                                    { VK_DOWN, DOWN },   { VK_LEFT, LEFT },    { VK_RIGHT, RIGHT }, { VK_SPACE, ' ' } };
+        for (auto& k : K)
+            if (!key && down(k[0])) key = k[1];
+        for (int k = '0'; k <= 'Z' && !key; k++)
+            if ((k <= '9' || k >= 'A') && down(k)) key = k;
+        if (!key && down(VK_LBUTTON)) key = CLICK;
     }
     if (g_nameEnds) {
         if (!key) {
@@ -223,10 +278,12 @@ static void NameFrame() {
     if (g_naming < 0) {
         if (g_nameKey == 1) {
             if (!key) g_nameKey = 0;
-        } else if (key == KEEP || key == LEAVE || key == 999)
+        } else if (key == PICK || key == KEEP || key == LEAVE || key == CLICK)
             g_nameEnds = true;
         return;
     }
+    bool click;
+    const int under = GridMouse(click);
     // 1: what opened the entry is still held down
     if (key == g_nameKey) {
         if (key < UP || key > LESS || (int)(now - g_nameNext) < 0) return;
@@ -237,28 +294,18 @@ static void NameFrame() {
         g_nameKey = key;
         g_nameNext = now + 420;
     }
-    static const char L[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
-    const int all = sizeof L - 1;
+    if (key == CLICK)
+        key = under == GRID_BACK ? LEAVE : under == GRID_LESS ? LESS : under == GRID_DONE ? KEEP : under >= 0 ? PICK : 0;
+    if (key == PICK) key = GRID[g_grid.at];
     if (key == KEEP)
         NameEnd(true);
     else if (key == LEAVE)
         NameEnd(false);
     else if (key == LESS) {
         if (n) g_nameNew[n - 1] = 0;
-    } else if (key == UP || key == DOWN) {
-        if (!n) {
-            g_nameNew[0] = 'A';
-            g_nameNew[1] = 0;
-            return;
-        }
-        const char* f = strchr(L, toupper(g_nameNew[n - 1]));
-        int at = f ? (int)(f - L) : 0;
-        at = (at + (key == UP ? 1 : all - 1)) % all;
-        g_nameNew[n - 1] = L[at];
-    } else if (key == MORE && n < NAME_LEN) {
-        g_nameNew[n] = 'A';
-        g_nameNew[n + 1] = 0;
-    } else if (key >= ' ' && key <= 'Z' && n < NAME_LEN && (key != ' ' || n)) {
+    } else if (key >= UP && key <= RIGHT)
+        GridMove(key == RIGHT ? 1 : key == LEFT ? -1 : 0, key == DOWN ? 1 : key == UP ? -1 : 0);
+    else if (key >= ' ' && key <= '_' && n < NAME_LEN && (key != ' ' || n)) {
         g_nameNew[n] = (char)key;
         g_nameNew[n + 1] = 0;
     }
@@ -292,13 +339,28 @@ static void NameText(int W, int H) {
         RecText(W, H);
         return;
     }
-    char t[200];
-    sprintf_s(
-        t, "Name of player %d\n%s%s\n \nStick up/down: letter   right: add   left: delete\nEnter or A: done   Esc or B: cancel",
-        g_naming, g_nameNew, GetTickCount() / 400 & 1 ? "_" : " ");
-    RECT r = { W / 5, H * 2 / 5, W * 4 / 5, H };
-    OvBox(0, 0, (float)W, (float)H, 0x90000000);
-    OvNotice(r, OvScale(H) * 1.3f, t, C_WHITE);
+    char t[60];
+    sprintf_s(t, "Name of player %d", g_naming);
+    const Pop p(W, H, 560, 330, t);
+    OvBox(p.X(14), p.Y(40), 532 * p.s, 26 * p.s, 0xFF141414);
+    sprintf_s(t, "%s", g_nameNew);
+    const float wide = p.put(24, 53, t, ColourOf(g_naming));
+    if (GetTickCount() / 400 & 1) OvBox(p.X(26 + wide), p.Y(44), max(1.0f, floorf(1.5f * p.s)), 18 * p.s, C_WHITE);
+    GridText(p.X(42), p.Y(102), 52.8f * p.s, 48 * p.s, p.s);
+
+    static const struct {
+        float at;
+        const char* word;
+        int button;
+        const char* key;
+    } FOOT[3] = { { 14, "Back", 5, "ESC" }, { 180, "Delete", 6, "DEL" }, { 440, "Done", 7, "ENTER" } };
+
+    for (int k = 0; k < 3; k++) {
+        const float a = FOOT[k].at, room = FootSign(p, a, 318.5f, FOOT[k].button, k == 1 ? 0 : FOOT[k].key),
+                    w = p.put(a + room, 318.5f, FOOT[k].word, C_WHITE);
+        GridFoot(k, p.X(a - 4), p.Y(306), p.X(a + room + w + 4), p.Y(330));
+    }
+    MouseDraw(H, HandOf(1) == 0);
 }
 
 // The name over every partner, in his colour, seen through walls so that people find each other. Small, and fainter the further

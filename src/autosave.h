@@ -139,10 +139,12 @@ static bool __fastcall hNewsGo(void* action, void* e) {
     static bool let;
     bool down = ((bool(__fastcall*)(void*, void*))0x44B020)(action, 0);
     if (of != g_changes)
-        of = g_changes, at = GetTickCount(), let = false, Log("newspaper: open, 'Continue' is %s", down ? "still held" : "free");
+        of = g_changes, at = GetTickCount(), let = g_newsClick = false,
+        Log("newspaper: open, 'Continue' is %s", down ? "still held" : "free");
     if (!down) let = true;
-    if (!down || !let || GetTickCount() - at < 1000) return false;
-    Log("newspaper: on after %lu ms", GetTickCount() - at);
+    if ((!g_newsClick && (!down || !let)) || GetTickCount() - at < 1000) return false;
+    Log("newspaper: on after %lu ms%s", GetTickCount() - at, g_newsClick ? ", clicked" : "");
+    g_newsClick = false;
     return true;
 }
 

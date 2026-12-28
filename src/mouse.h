@@ -29,6 +29,11 @@ static void MousePlane(float* at, bool seen) {
     }
 }
 
+static void MouseAt(float* at) {  // on the screen, also while the game has it
+    at[0] = *(float*)(g_windows + 0x60), at[1] = *(float*)(g_windows + 0x64);
+    if (!g_mouseFull) MousePlane(at, true);
+}
+
 static void MouseGo(float x, float y) {
     float* at = (float*)(g_windows + 0x60);
     const int* s = (int*)(*(u8**)0x81F820 + 0x84);
@@ -55,7 +60,8 @@ static void MouseFrame() {  // once a frame, after our pages
     static int on = Ini("mousewide", 1);
     if (g_mouseOf != g_windows) g_mouseOf = g_windows, g_mouseFull = false;
     if (!g_windows || !on) return;
-    const bool page = (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE) && !g_nameEnds;
+    const bool page =
+        (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE || g_naming == -4 || g_naming > 0) && !g_nameEnds;
     // the button that closed the page is not for the game's window either
     const bool want = page || (g_mouseFull && g_windows[0x1DD]);
     if (want == g_mouseFull) return;
@@ -91,31 +97,45 @@ static bool MouseStep(u32& known) {  // moved since the page asked last
     return is;
 }
 
-static void MouseDraw(int H, bool always) {
-    if (!MouseHere() || !g_mouseFull || !(always || (g_mouseMoved && GetTickCount() - g_mouseMoved < 4000))) return;
+static void MouseArrow(const float* at, int H) {
     IDirect3DTexture9* t = Sign(415);  // 22 of its 128 x 64 dots are the arrow, its tip is at 1, 2
     if (!t) return;
-    const float* at = (float*)(g_windows + 0x60);
     const float m = max(1.0f, H / 720.0f), a = floorf(at[0] - m), b = floorf(at[1] - 2 * m);
     OvTex(t);
     OvQuad(a, b, a + 22 * m, b + 22 * m, 0, 0, 22 / 128.0f, 22 / 64.0f, 0xFFFFFFFF);
 }
 
+static void MouseDraw(int H, bool always) {
+    if (MouseHere() && g_mouseFull && (always || (g_mouseMoved && GetTickCount() - g_mouseMoved < 4000)))
+        MouseArrow((float*)(g_windows + 0x60), H);
+}
+
+static bool WinAsks();  // windows.h
+
 typedef u32(__fastcall* MouseUpdate_t)(void*, void*);
 static MouseUpdate_t oMouseUpdate;
 
-static u32 __fastcall hMouseUpdate(void* t, void* e) {  // only in tests: a hand that moves the mouse
-    if (g_mouseTest.on && t == g_windows) {
-        float at[2] = { *(float*)(g_windows + 0x60), *(float*)(g_windows + 0x64) };
+static u32 __fastcall hMouseUpdate(void* t, void* e) {
+    u8* w = (u8*)t;
+    if (g_mouseTest.on && w == g_windows) {  // only in tests: a hand that moves the mouse
+        float at[2] = { *(float*)(w + 0x60), *(float*)(w + 0x64) };
         if (!g_mouseFull) MousePlane(at, true);
-        const float speed = *(float*)(g_windows + 0x80), k = MenuUp() ? max(1.0f, UiScale()) : 1;
+        const float speed = *(float*)(w + 0x80), k = MenuUp() ? max(1.0f, UiScale()) : 1;
         for (int i = 0; i < 2 && speed > 0; i++)
-            *(float*)(g_windows + 0x70 + 4 * i) = max(-60.0f, min(60.0f, g_mouseTest.to[i] - at[i])) / (speed * k);
-        g_windows[0x1DD] = g_mouseTest.down;
+            *(float*)(w + 0x70 + 4 * i) = max(-60.0f, min(60.0f, g_mouseTest.to[i] - at[i])) / (speed * k);
+        w[0x1DD] = g_mouseTest.down;
     }
+    // The game chooses what lies under the pointer as soon as a window opens. A question may come up with "Yes" just there, and
+    // a second click would answer it: in one of those the pointer counts from when it is moved.
+    if (w == g_windows && !g_mouseFull && w[0x1E1] && !*(float*)(w + 0x70) && !*(float*)(w + 0x74) && WinAsks()) w[0x1E1] = 0;
     return oMouseUpdate(t, e);
 }
 
-static void MouseTestHook() {
-    if (Ini("mousetest", 0)) oMouseUpdate = (MouseUpdate_t)PatchSlot((void**)(0x77C484 + 0x2A4), (void*)hMouseUpdate);
+static void MapPointer(bool on) {  // "mouse active" (guide: ZWINDOWS::m_bMouseActive)
+    if (g_windows) g_windows[0x1DE] = on;
+}
+
+static void MouseHook() {
+    if (Ini("mousewide", 1) || Ini("mousetest", 0))
+        oMouseUpdate = (MouseUpdate_t)PatchSlot((void**)(0x77C484 + 0x2A4), (void*)hMouseUpdate);
 }

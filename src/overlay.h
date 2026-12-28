@@ -51,7 +51,8 @@ struct Vert {
 };
 
 static std::vector<Vert> g_vert;
-static IDirect3DTexture9 *g_vertTex, *g_sharp, *g_buttons, *g_items;  // letters.h, hud.h: drawn much smaller than they are
+// letters.h, hud.h: drawn much smaller than they are
+static IDirect3DTexture9 *g_vertTex, *g_sharp, *g_buttons, *g_items, *g_mapSigns, *g_newsTex;
 static IDirect3DDevice9* g_ovDev;
 static IDirect3DStateBlock9* g_ovState;
 
@@ -77,14 +78,16 @@ static void OvFlush() {
 static void OvTex(IDirect3DTexture9* t) {
     if (t != g_vertTex) {
         OvFlush();
-        auto fine = [](IDirect3DTexture9* q) { return q && (q == g_sharp || q == g_buttons || q == g_items); };
+        auto fine = [](IDirect3DTexture9* q) {
+            return q && (q == g_sharp || q == g_buttons || q == g_items || q == g_mapSigns || q == g_newsTex);
+        };
         if (fine(t) != fine(g_vertTex)) g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, fine(t) ? D3DTEXF_LINEAR : D3DTEXF_NONE);
         g_vertTex = t;
     }
 }
 
-static bool OvBegin(IDirect3DDevice9* d) {  // everything we change is put back by OvEnd
-    if (!OvFont(F_MENU) || !OvFont(F_TEXT)) {
+static bool OvBegin(IDirect3DDevice9* d, bool letters = true) {  // everything we change is put back by OvEnd
+    if (letters && (!OvFont(F_MENU) || !OvFont(F_TEXT))) {
         static bool said;
         if (!said) Log("no text of our own: the game's letters are not there");
         said = true;
@@ -272,8 +275,111 @@ static float OvWords(int font, float x, float top, float w, float s, float step,
     return top;
 }
 
+// The ground and the lines of the display while playing (art/hud.py, BACK_X and LINE_X: measured on the original): how strong
+// each
+// is, by dots of the game's picture. Beyond 57 dots they fade out; a wider strip is the same with more in the middle.
+static const float FADE_LINE[][2] = { { 0, 1 },      { 46, .98f }, { 54, .94f }, { 58, .86f }, { 61, .79f }, { 64, .69f },
+                                      { 67, .565f }, { 70, .43f }, { 73, .30f }, { 76, .18f }, { 79, .09f }, { 84, 0 } };
+static const float FADE_BACK[][2] = { { 0, .425f },  { 12, .40f },  { 57, .392f }, { 63, .365f }, { 66, .34f }, { 68, .275f },
+                                      { 71, .205f }, { 74, .135f }, { 77, .08f },  { 80, .04f },  { 84, 0 } };
+
+static D3DCOLOR Fainter(D3DCOLOR c, float k) { return (c & 0xFFFFFF) | (DWORD)((c >> 24) * max(0.0f, min(1.0f, k))) << 24; }
+
+// x: where the words' side begins, wide: up to where the words go, both in dots of the screen; d: dots of the screen for each of
+// the game's; both: fades to the left as well (words in the middle)
+static void OvFade(float x, float y, float wide, float h, float d, const float (*f)[2], int n, D3DCOLOR c, bool both) {
+    OvTex(0);
+    auto piece = [&](float x0, float a0, float x1, float a1) {
+        if (x1 <= x0) return;
+        const D3DCOLOR l = Fainter(c, a0), r = Fainter(c, a1);
+        const Vert q[4] = { { x0 - .5f, y - .5f, 0, 1, l, 0, 0 },
+                            { x1 - .5f, y - .5f, 0, 1, r, 0, 0 },
+                            { x0 - .5f, y + h - .5f, 0, 1, l, 0, 0 },
+                            { x1 - .5f, y + h - .5f, 0, 1, r, 0, 0 } };
+        for (int k : { 0, 1, 2, 2, 1, 3 }) g_vert.push_back(q[k]);
+    };
+    int from = 0;  // the first of the values that belong to the end
+    while (from < n && f[from][0] < 46) from++;
+    if (from >= n) return;
+    const float mid = x + wide / 2;
+    auto at = [&](int k) { return max(both ? mid : x, x + wide + (f[k][0] - 57) * d); };
+    if (both)
+        piece(2 * mid - at(from), f[from][1], at(from), f[from][1]);
+    else
+        piece(x, f[0][1], at(from), f[from][1]);
+    for (int k = from; k + 1 < n; k++) {
+        piece(at(k), f[k][1], at(k + 1), f[k + 1][1]);
+        if (both) piece(2 * mid - at(k + 1), f[k + 1][1], 2 * mid - at(k), f[k][1]);
+    }
+}
+
+// A strip like the health display: dark ground, a white line at each of the heights (dots of the screen, from y). first: another
+// colour for the uppermost line
+static void OvStrip(float x, float y, float wide, float d, const float* rows, int n, bool both, float k = 1, D3DCOLOR first = 0) {
+    const float one = max(1.0f, floorf(d + .5f));
+    y = floorf(y + .5f);
+    OvFade(x, y, wide, floorf(rows[n - 1] + .5f), d, FADE_BACK, 11, Fainter(0xFF000000, k), both);
+    for (int j = 0; j < n; j++) {
+        const float at = y + floorf(rows[j] + .5f);
+        OvFade(x, at + one, wide, one, d, FADE_LINE, 12, Fainter(0x38000000, k), both);
+        OvFade(x, at, wide, one, d, FADE_LINE, 12, Fainter(!j && first ? first : 0xFFEEF0F0, k), both);
+    }
+}
+
+static float OvCapital(int font) { return GlyphOf(OvFont(font), 'H')->size[1]; }  // how high the capital letters are
+
+// a line of the display: capital letters around the height mid, with a small shadow; gives back where it ends
+static float OvWord(float x, float mid, float s, const char* t, D3DCOLOR c, bool middle = false) {
+    char up[300];
+    strncpy_s(up, t, _TRUNCATE);
+    _strupr_s(up);
+    if (middle) x -= OvWidth(F_MENU, up, s) / 2;
+    const float top = floorf(mid - OvCapital(F_MENU) * s / 2 + .5f), off = max(1.0f, floorf(s * .9f + .3f));
+    OvLine(F_MENU, x + off, top + off, s, up, Fainter(0xFF000000, (c >> 24) / 255.0f * .7f));
+    return OvLine(F_MENU, x, top, s, up, c);
+}
+
+static float OvWordWide(const char* t, float s) {
+    char up[300];
+    strncpy_s(up, t, _TRUNCATE);
+    _strupr_s(up);
+    return OvWidth(F_MENU, up, s);
+}
+
+// A message of the new display: a small heading, the words, a line below; head and under may be empty. r: the view, from where on
+static void OvMessage(const RECT& r, float s, const char* head, const char* big, const char* under, D3DCOLOR c) {
+    char t[3][600] = {};
+    strncpy_s(t[0], head ? head : "", _TRUNCATE), strncpy_s(t[1], big, _TRUNCATE), strncpy_s(t[2], under ? under : "", _TRUNCATE);
+    const float w = (r.right - r.left) * .8f, x = r.left + w / 8, k[3] = { s * .72f, s, s * .78f }, high = OvCapital(F_MENU);
+    const D3DCOLOR col[3] = { 0xFFA0A8A8, c, 0xFFEEF0F0 };
+    float wide = 0, y = r.top + 5 * s;
+    for (int pass = 0; pass < 2; pass++) {  // first only measured
+        float at = y;
+        bool any = false;
+        for (int j = 0; j < 3; j++) {
+            if (!*t[j]) continue;
+            _strupr_s(t[j]);
+            if (any) at += 1.5f * s;
+            any = true;
+            const float step = (high + 5.5f) * k[j];
+            if (!pass)
+                at = OvWords(F_MENU, x, at, w, k[j], step, t[j], 0, true, &wide);
+            else {
+                const float off = max(1.0f, floorf(k[j] * .9f + .3f));
+                OvWords(F_MENU, x + off, at + off, w, k[j], step, t[j], 0xB2000000, true);
+                at = OvWords(F_MENU, x, at, w, k[j], step, t[j], col[j], true);
+            }
+        }
+        if (!pass) {
+            const float rows[2] = { 0, at - y + 5 * s };
+            OvStrip(x + (w - wide) / 2, (float)r.top, wide, s, rows, 2, true);
+        }
+    }
+}
+
 // in the middle, on a dark strip between two thin lines as in the game's own displays
 static void OvNotice(const RECT& r, float s, const char* t, D3DCOLOR c) {
+    if (HudNew()) return OvMessage(r, s, 0, t, 0, c);
     float w = (r.right - r.left) * 0.9f, x = r.left + w / 18, top = (float)r.top, wide = 0,
           end = OvWords(F_MENU, x, top, w, s, 18 * s, t, c, true, &wide), bx = x + (w - wide) / 2 - 10 * s, bw = wide + 20 * s,
           by = top - 5 * s, bh = end - top + 4 * s;
@@ -293,3 +399,61 @@ static RECT PartOf(int i, int W, int H) {
 }
 
 static float OvScale(int H) { return H / 720.0f * (g_two && g_views > 2 ? 0.9f : 1.0f) * Larger(!MenuUp()); }
+
+// The game's own window in its tones, measured on its pages in a mission and on those of the profiles (28 December): a grey bar
+// with a light upper edge, a body that lets a little of the picture through, a strip for the buttons below. Only its small
+// questions ("SaveLoadDialog") and the inventory are black. s: dots of the screen for each of the game's
+static const D3DCOLOR WIN_ROW = 0xFF585656, WIN_CARD = 0xF23A3A3C, WIN_RULE = 0xFF141414, WIN_DIM = 0xFF9A9999;
+
+static void OvFrame(float x, float y, float w, float h, float s, float head, float foot, D3DCOLOR mark = 0xFFA9A8A7) {
+    const float one = max(1.0f, floorf(s + .5f)), top = floorf(head * s);
+    OvBox(x, y, w, top, 0xFF504F4F);
+    OvBox(x, y, w, one, 0xFF7C7B7B), OvBox(x, y + one, w, one, 0xFF646464), OvBox(x, y + 2 * one, w, one, 0xFF595858);
+    OvBox(x, y + top, w, h - top, 0xF02D2A2A);
+    OvBox(x, y + top, w, one, WIN_RULE);
+    if (foot > 0) OvBox(x, floorf(y + h - foot * s) - one, w, one, WIN_RULE);
+    OvBox(x, y + one, one, h - one, 0xFF6C6B6B), OvBox(x + one, y + top, one, h - top, 0xFF565453),
+        OvBox(x + 2 * one, y + top, one, h - top, 0xFF3C3B3B);
+    OvBox(x + 8 * s, y + (head / 2 - 4) * s, 8 * s, 8 * s, mark);
+}
+
+static float UiScale();
+
+// a page of ours in such a window, in the middle of the screen; its places are counted in the game's dots from its corner
+struct Pop {
+    float s, x, y, w, h;
+
+    Pop(int W, int H, float wide, float high, const char* title, const char* right = 0, D3DCOLOR of = C_WHITE) {
+        s = min(UiScale(), min(W / (wide + 20), H / (high + 20)));
+        w = floorf(wide * s), h = floorf(high * s), x = floorf((W - w) / 2), y = floorf((H - h) / 2);
+        OvBox(0, 0, (float)W, (float)H, 0x70000000);
+        OvFrame(x, y, w, h, s, 23, 23);
+        put(25, 11.5f, title, C_WHITE, 0, F_HEADER);  // as in the game: only the title is in the larger letters
+        if (right) put(wide - 12, 11.5f, right, of, 2, F_MENU);
+    }
+
+    Pop(float left, float top, float size) : s(size), x(left), y(top), w(0), h(0) {}  // only the measures
+
+    float X(float a) const { return x + a * s; }
+
+    float Y(float a) const { return y + a * s; }
+
+    // in capitals around the height mid; how: 0 from at to the right, 1 in the middle of it, 2 up to it. Gives back how wide it
+    // is
+    float put(float at, float mid, const char* t, D3DCOLOR c, int how = 0, int font = F_MENU, float most = 0, float z = 1) const {
+        char b[120];
+        strncpy_s(b, t, _TRUNCATE);
+        _strupr_s(b);
+        const float wide = OvWidth(font, b, 1);
+        if (most && wide * z > most) z = most / wide;
+        const float l = X(at - how * wide * z / 2), up = Y(mid - (font == F_HEADER ? 7.25f : 5.25f) * z);
+        OvLine(font, l + s, up + s, z * s, b, (c >> 24) << 24);
+        OvLine(font, l, up, z * s, b, c);
+        return wide * z;
+    }
+};
+
+// the sign for "back", "accept" and so on in front of a word in the strip (hud.h): the button of the controller that was used
+// last, or the key. Gives back the room it takes, 0: none is drawn
+static float FootSign(const Pop& p, float at, float mid, int button, const char* key);
+static int HandOf(int i);

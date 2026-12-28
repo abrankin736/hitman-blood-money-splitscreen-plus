@@ -1,0 +1,10 @@
+// written by tools/scopes.py
+{ "Scope_Dragunov_02", 168.3f, 168.3f, -3.8f, 503.0f, 533.5f, 0.0f },
+{ "Scope_SakoTRG_01", 201.7f, 201.7f, 147.1f, 491.7f, 428.4f, 130.3f },
+{ "Scope_Custom_RedDotSight", 47.2f, 47.2f, -306.6f, 0.0f, 0.0f, 0.0f },
+{ "Scope_Custom_SniperRifle_03", 47.2f, 47.2f, -306.6f, 0.0f, 0.0f, 0.0f },
+{ "Scope_Custom_SniperRifle_01", 271.6f, 271.6f, -0.3f, 482.6f, 435.1f, 0.0f },
+{ "Scope_Custom_Pistol_01", 47.2f, 47.2f, -262.6f, 0.0f, 0.0f, 0.0f },
+{ "Scope_Custom_SniperRifle_02", 263.8f, 263.8f, 133.3f, 491.7f, 428.4f, 130.3f },
+{ "Scope_Browning_01", 47.2f, 47.2f, -306.6f, 0.0f, 0.0f, 0.0f },
+{ "Scope_Binoculars", 274.2f, 136.0f, 0.0f, 355.4f, 297.5f, 0.9f },

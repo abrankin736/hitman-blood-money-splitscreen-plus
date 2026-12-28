@@ -62,13 +62,14 @@ def compass():  # goes round: 64 dots are half a circle, two spokes in them. The
     s = S.Sheet(64, 64)
     far = lambda x: np.abs((s.x - x + 32) % 64 - 32)
     d = np.minimum(far(.5), far(32.5))
-    m = np.maximum(band(s, 62.8, 63.8), (np.clip((.5 - d) * S.N + .5, 0, 1) * band(s, 55.6, 63.4))).astype(np.float32)
+    high = np.where(far(.5) < far(32.5), 57, 58)  # the original's: one of the two is a dot shorter
+    m = np.maximum(band(s, 62.8, 63.8), np.clip((.5 - d) * S.N + .5, 0, 1) * (s.y >= high) * (s.y < 63.4)).astype(np.float32)
     q = np.hstack([m, m, m]); q = cv2.GaussianBlur(np.roll(q, (int(.3 * S.N), int(.4 * S.N)), (0, 1)), (0, 0), .55 * S.N)[:, m.shape[1]:2 * m.shape[1]]
     s.lay(q * .7 * band(s, 54, 64), DARK); s.lay(m, WHITE); s.save('compass')
 
 
 def marker():  # the arrow under it; the game has it in two pieces, 16x8 and 16x4
-    s = S.Sheet(16, 12); m = s.mask([S.round_([(3.3, 2.7, .3), (6.5, 11.8, .3), (.1, 11.8, .3)])]).astype(np.float32)
+    s = S.Sheet(16, 12); m = s.mask([S.round_([(3.9, 2.8, .5), (6, 7.2, 2), (7.6, 11.8, .3), (.2, 11.8, .3), (1.8, 7.2, 2)])]).astype(np.float32)
     shade(s, m, .75, .7, .7, .2); s.lay(m, WHITE); s.save('marker')
 
 
@@ -80,15 +81,21 @@ def focus():  # the two lines the chosen entry stands between; the lower one has
         s = S.Sheet(160, 24); f = over(s, FOCUS_X); m = (band(s, 0, 1) + band(s, 16, 17)) * f
         if more:
             m = m * (1 - s.mask([[(54.6, 15), (60.4, 15), (60.4, 18), (54.6, 18)]]))
-            m = np.maximum(m, s.mask(S.stroke([(54.2, 16.5), (57.5, 20.2), (60.8, 16.5)], 1.05)).astype(np.float32))
-        s.lay(cv2.GaussianBlur(np.roll(m, int(.7 * S.N), 0), (0, 0), .4 * S.N) * .6 * (s.y > .5), DARK); s.lay(m, WHITE); s.save(name)
+            m = np.maximum(m, s.mask(S.stroke([(54.2, 16.5), (57.5, 20.2), (60.8, 16.5)], 1.25)).astype(np.float32))
+        s.lay(m, (255, 255, 255)); s.save(name)  # no shadow in the original either
 
 
-def ringed():  # done / look here, beside the notes in the middle
-    tick = [q for q in S.stroke([(12.4, 17.3), (14.8, 21)], 2.4)] + S.stroke([(14.8, 21), (17.6, 10.6), (21, 10.3)], 2.2)
-    bang = [S.round_([(14.2, 9.1), (18.8, 9.1), (17.4, 17.6), (15.6, 17.6)], .4), S.disc(16.5, 21, 2.1)]
+def drop(x0, y0, r0, x1, y1, r1, n=24):  # a teardrop: a large and a small circle and what lies between them
+    turn = math.atan2(y1 - y0, x1 - x0); half = math.acos((r0 - r1) / math.hypot(x1 - x0, y1 - y0))
+    part = lambda x, y, r, a, b: [(x + r * math.cos(a + (b - a) * k / n), y + r * math.sin(a + (b - a) * k / n)) for k in range(n + 1)]
+    return part(x0, y0, r0, turn + half, turn + 2 * math.pi - half) + part(x1, y1, r1, turn - half, turn + half)
+
+
+def ringed():  # done / look here, beside the notes in the middle: traced from the game's own 32 x 32 dots (28 December)
+    tick = [[(17.35, 9.05), (21.6, 9.05), (21.1, 11.1), (19.05, 11.3), (17, 21.9), (14.35, 21.9), (13.2, 18), (11.5, 18), (11.5, 16), (14.8, 16), (15.45, 18.9)]]
+    bang = [drop(16.5, 10.95, 2.1, 16.45, 17.35, .72), S.disc(16.45, 20.95, 2.1)]
     for name, g in (('done', tick), ('look', bang)):
-        s = S.Sheet(32, 32); m = s.mask([S.ring(16.5, 15.5, 10.6, 2.1, 0, 360, 120)] + g).astype(np.float32)
+        s = S.Sheet(32, 32); m = s.mask([S.ring(16.5, 15.5, 10.42, 2.15, 0, 360, 120)] + g).astype(np.float32)
         shade(s, m, .85, .6, 1, 1); s.lay(m, WHITE); s.save(name)
 
 
@@ -97,7 +104,8 @@ def hands():
     tips = at([(273, 52), (357, 64), (443, 94), (520, 142), (580, 213), (606, 300), (594, 386), (580, 470), (520, 545), (443, 604), (357, 634), (273, 620), (188, 604), (114, 545), (52, 470), (38, 386), (38, 300), (66, 213), (110, 142), (188, 86)])
     c = np.array(at([(318, 340)])[0]); star = []
     for i, t in enumerate(tips):
-        n = tips[(i + 1) % 20]; v = np.array(t) + np.array(n) - 2 * c; star += [t, tuple(c + v / np.hypot(*v) * 12.1)]
+        n = tips[(i + 1) % 20]; v = np.array(t) + np.array(n) - 2 * c; out = np.array(t) - c; r = np.hypot(*out); out /= r; side = np.array((-out[1], out[0]))
+        star += [tuple(c + out * a + side * w) for a, w in ((r - 4.6, -.75), (r, -.5), (r, .5), (r - 4.6, .75))] + [tuple(c + v / np.hypot(*v) * 13)]  # thin rays on a broad foot
     s.lay(s.mask([star]).astype(np.float32), (255, 252, 255))
     # measured on the original: the gaps between the fingers get wider downwards and lean in, for each finger ends in a curled tip.
     # A third number is how round that corner is
@@ -283,15 +291,16 @@ def pointer():  # the mouse pointer: the original's arrow, its dark edge and its
 
 
 # which of the game's pictures ours stand for: the sum as the mod works it out (brief.h, PictureSum), and the piece of ours
-ID = {n: 401 + k for k, n in enumerate(('health', 'box-left', 'box-right', 'compass', 'marker', 'focus', 'more', 'done', 'look', 'fist', 'hand', 'buttons', 'items', 'crosshair', 'pointer'))}
+ID = {n: 401 + k for k, n in enumerate(('health', 'box-left', 'box-right', 'compass', 'marker', 'focus', 'more', 'done', 'look', 'fist', 'hand', 'buttons', 'items', 'crosshair', 'pointer', 'dial', 'title', 'gamelogo', 'mapsigns', 'mapframe', '', '', '', '', 'scope-word', 'scope-digits', 'news-words', 'mapplan')) if n}  # from 'dial' on: loading.h, art/gamelogo.py, art/mapsigns.py, art/scopeletters.py, art/newswords.py
 GAME = [(0x9BB63758, 'health', 0, 0, 128, 64), (0xD821152F, 'box-left', 0, 0, 128, 64), (0xCCA165E5, 'box-right', 0, 0, 64, 64), (0x9B5CA802, 'compass', 0, 0, 64, 64), (0x8205CC1A, 'marker', 0, 0, 16, 8), (0xB988315D, 'marker', 0, 8, 16, 4),
         (0xA2351BB9, 'focus', 0, 0, 128, 16), (0xA2029DE0, 'focus', 0, 16, 128, 8), (0xE183C4B3, 'more', 0, 0, 128, 16), (0xCBF9A6D4, 'more', 0, 16, 128, 8), (0x7886301A, 'focus', 128, 0, 32, 16), (0x493B65B3, 'focus', 128, 16, 32, 8),
-        (0xF3134130, 'more', 128, 16, 32, 8), (0x0C7345D8, 'done', 0, 0, 32, 32), (0x9B9FDA64, 'look', 0, 0, 32, 32), (0xCC208B70, 'fist', 0, 0, 128, 64), (0x1A481B25, 'hand', 0, 0, 128, 64), (0x33046193, 'crosshair', 0, 0, 64, 64), (0xB066A5B7, 'pointer', 0, 0, 128, 64)]
+        (0xF3134130, 'more', 128, 16, 32, 8), (0x0C7345D8, 'done', 0, 0, 32, 32), (0x9B9FDA64, 'look', 0, 0, 32, 32), (0xCC208B70, 'fist', 0, 0, 128, 64), (0x1A481B25, 'hand', 0, 0, 128, 64), (0x33046193, 'crosshair', 0, 0, 64, 64), (0xB066A5B7, 'pointer', 0, 0, 128, 64), (0x26F1C0BF, 'scope-word', 0, 0, 256, 64), (0xDE881DF8, 'scope-digits', 0, 0, 256, 32), (0xFCC00CB6, 'mapplan', 0, 0, 256, 128), (0x7DB734A7, 'mapplan', 0, 128, 128, 64),
+        (0, 'mapplan', 20, 148, 8, 8)]  # the last: the ground between the lines, for the small map in the corner
 
 
 def table():
     src = os.path.dirname(HERE) + '/src'
-    rows = [f'    {{ 0x{s:08X}, {ID[n]}, {x}, {y}, {w}, {h}, {"true" if n == "compass" else "false"} }},  // {n}' for s, n, x, y, w, h in GAME]
+    rows = [f'    {{ 0x{s:08X}, {ID[n]}, {x}, {y}, {w}, {h}, {1 if n == "compass" else 2 if (n, h) == ("mapplan", 64) else 0} }},  // {n}' for s, n, x, y, w, h in GAME]
     open(src + '/hud.inc', 'w', newline='\n').write('// written by art/hud.py\n' + '\n'.join(rows) + '\n')
     s = open(src + '/pics.rc', newline='').read(); a, b = '// the display while playing', '// the small pictures'
     if a in s: s = s[:s.index(a)] + s[s.index(b):]

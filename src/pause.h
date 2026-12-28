@@ -2,8 +2,9 @@
 // Drafted with the owner, 28 December. The game's own window "IngameMenu" stays open underneath, only unseen; choosing an entry
 // presses the game's entry (OnCommand 0x568570, what a click of the mouse does), so loading, saving, its limits, quitting and
 // what comes after them stay the game's. "Mission failed" (window "MissionFailedMenu") is the same page with three entries and,
-// for
-// each player, how and where he died (fell.h).
+// for each player, how and where he died (fell.h).
+// The window is the game's (menu/ingame.xml, "Window"; owner: "more like it"): 640x480 dots in the middle, entries in "Menu" from
+// 25 to the right, the middle of the first 46.5 down and 29 to the next, "Back" at 467.75. The chosen one only fades in and out.
 
 enum { PE_RESUME, PE_OPTIONS, PE_PADS, PE_RESTART, PE_LOAD, PE_SAVE, PE_QUIT, PE_N };
 
@@ -15,6 +16,7 @@ static struct {
     int row, key;  // chosen, held down
     DWORD next, since, chosen;
     float mouse[2];
+    float foot[2];  // "Back" below, from and to
     int W, H;
     bool shown;
 } g_pp;
@@ -98,22 +100,15 @@ static int PauseList(int* e) {
     return n;
 }
 
-struct PausePlace {
-    float u, x0, y0, x1, y1, step;
+static const float PP_STEP = 29, PP_RULE = 304;  // from entry to entry; the line in front of the players
 
-    float X(float x) const { return x0 + x * u; }
-
-    float Y(float y) const { return y0 + y * u; }
-};
-
-static PausePlace PauseWhere(int W, int H) {  // 680 x 368 of 864 x 480; narrower screens: smaller
-    PausePlace p;
-    p.u = min(H / 480.0f, W / 710.0f);
-    p.x0 = floorf(W / 2 - 340 * p.u), p.x1 = p.x0 + 680 * p.u;
-    p.y0 = floorf(H / 2 - 184 * p.u), p.y1 = p.y0 + 368 * p.u;
-    p.step = 27;
-    return p;
+static Pop PauseWhere(int W, int H) {
+    const float s = min(UiScale(), min(W / 660.0f, H / 500.0f));
+    return Pop(floorf((W - 640 * s) / 2), floorf((H - 480 * s) / 2), s);
 }
+
+// the middle of the first entry; "Mission failed" says above it why
+static float PauseFirst() { return PageKind() == 2 && *g_failSays ? 46.5f + PP_STEP : 46.5f; }
 
 static int PauseLeads() {  // whose buttons count; 0: everybody's
     const int i = PageKind() == 2 ? 0 : g_pauseBy;
@@ -172,20 +167,23 @@ static void PauseFrame() {
     int e[PE_N];
     const int n = PauseList(e);
     g_pp.row = max(0, min(n - 1, g_pp.row));
-    int over = -1;
+    int over = -1, under = -1;
     if (MouseHere() && lead < 2 && g_pp.H) {
-        const PausePlace p = PauseWhere(g_pp.W, g_pp.H);
+        const Pop p = PauseWhere(g_pp.W, g_pp.H);
+        const float first = PauseFirst() - PP_STEP / 2;
         float at[2];
         ((void(__fastcall*)(void*, void*, float*))(*(void***)g_windows)[0x29C / 4])(g_windows, 0, at);
-        if (at[0] > p.x0 && at[0] < p.X(214))
+        if (at[0] >= p.x && at[0] < p.X(PP_RULE))
             for (int k = 0; k < n; k++)
-                if (at[1] >= p.Y(32 + k * p.step) && at[1] < p.Y(32 + (k + 1) * p.step)) over = k;
+                if (at[1] >= p.Y(first + k * PP_STEP) && at[1] < p.Y(first + (k + 1) * PP_STEP)) over = k;
+        if (at[1] >= p.Y(456) && at[1] < p.Y(480) && at[0] >= g_pp.foot[0] && at[0] < g_pp.foot[1]) under = 1;
         static u32 steps;
         const bool moved = MouseStep(steps);
         if (!key && g_windows[0x1DD]) key = CLICK;
         if (moved && over >= 0 && over != g_pp.row && !key) g_pp.row = over, MenuSound(4);
         g_pp.mouse[0] = at[0], g_pp.mouse[1] = at[1];
     }
+    if (const int w = key || g_pp.key < 0 || lead > 1 ? 0 : WheelTurn()) key = w > 0 ? UP : DOWN, g_pp.key = 0;
     if (g_pp.key < 0) {  // what opened the page is still held down
         if (!key) g_pp.key = 0;
         return;
@@ -196,6 +194,7 @@ static void PauseFrame() {
     } else
         g_pp.key = key, g_pp.next = now + 400;
     if (!key) return;
+    if (key == CLICK && under >= 0) key = LEAVE;
     if (key == UP || key == DOWN) {
         g_pp.row = (g_pp.row + (key == UP ? n - 1 : 1)) % n;
         MenuSound(4);
@@ -224,36 +223,20 @@ static bool PauseAgain() {
 
 static void PausePanel(int W, int H) {
     g_pp.W = W, g_pp.H = H;
-    const PausePlace p = PauseWhere(W, H);
-    const float u = p.u, one = max(1.0f, floorf(u * .7f));
+    const Pop p = PauseWhere(W, H);
     const DWORD now = GetTickCount();
-    auto put = [&](float x, float cy, const char* w, float k, D3DCOLOR c, int right = 0, float room = 0) {
-        char t[100];
-        strcpy_s(t, w);
-        _strupr_s(t);
-        float s = k * u, wide = OvWidth(F_MENU, t, s);
-        if (room && wide > room * u) s *= room * u / wide, wide = room * u;
-        OvLine(F_MENU, right ? p.X(x) - wide : p.X(x), p.Y(cy) - 6 * s, s, t, c);
-        return wide / u;
-    };
+    const D3DCOLOR label = 0xFF9A9999, good = 0xFF6ECD6E, bad = 0xFFE44646;
     auto box = [&](float x0, float y0, float x1, float y1, D3DCOLOR c) {
-        OvBox(p.X(x0), p.Y(y0), (x1 - x0) * u, (y1 - y0) * u, c);
+        OvBox(p.X(x0), p.Y(y0), (x1 - x0) * p.s, max(1.0f, (y1 - y0) * p.s), c);
     };
     const bool failed = PageKind() == 2;
-    OvBox(0, 0, (float)W, (float)H, failed ? 0x38000000 : 0x90000000);  // the red of a failed mission stays
-    box(0, 0, 680, 22, 0xFF4A4A4A);
-    OvBox(p.x0, p.y0, 680 * u, one, 0xFF7A7979);
-    box(0, 22, 680, 368, 0xE6070707);
-    OvBox(p.x0, p.y0, one, 368 * u, 0xFF646464);
-    box(6, 7.5f, 13, 14.5f, failed ? 0xFFE01212 : 0xFFA9A8A7);
-    put(18, 11, failed ? "Mission failed" : "Game menu", 1.1f, C_WHITE);
-    if (failed) put(668, 11, g_failSays, .95f, 0xFFE44646, 1, 470);
+    OvFrame(p.x, p.y, 640 * p.s, 480 * p.s, p.s, 23, 23);
+    p.put(25, 10.75f, failed ? "Mission failed" : "Game menu", C_WHITE, 0, F_HEADER);
     const int by = !failed && g_pauseBy >= 1 && g_pauseBy <= g_n ? g_pauseBy : 0;
-    const D3DCOLOR mine = failed ? 0xFFECECEC : ColourOf(max(1, by));
     if (by && g_n > 1) {
         char t[100];
         sprintf_s(t, "Paused by %s", Who(by));
-        put(668, 11, t, .95f, mine, 1, 400);
+        p.put(615, 10.75f, t, ColourOf(by), 2, F_MENU, 380);
     }
     int e[PE_N];
     const int n = PauseList(e);
@@ -261,80 +244,85 @@ static void PausePanel(int W, int H) {
                                             "Save game",   "Quit" };
     static const char* const PATH[PE_N] = { "Buttons/ResumeGame", "Options/Options",   0,         "Buttons/Restart",
                                             "SaveLoad/LoadGame",  "SaveLoad/SaveGame", "QuitGame" };
+    const float first = PauseFirst();
+    if (first > 47) p.put(25, 46.5f, g_failSays, C_WHITE, 0, F_MENU, PP_RULE - 35);
+    const D3DCOLOR breath = (u32)(170 + 85 * cosf((now - g_pp.since) * 0.0063f)) << 24 | 0xFFFFFF;  // as in ownmenu.h
     for (int k = 0; k < n; k++) {
-        const float y = 34 + k * p.step;
-        const bool on = k == g_pp.row, off = PauseOff(e[k]);
-        if (on) box(1, y, 214, y + 22, 0xFF4A4A4A), box(1, y, 3.6f, y + 22, mine);
         char t[100];
         if (!PATH[e[k]] || !LocText(PATH[e[k]], t, sizeof t)) strcpy_s(t, WORD[e[k]]);  // the game's own words, in its language
-        put(18, y + 11, t, 1.05f, off ? 0xFF6E7174 : on ? 0xFFFFFFFF : 0xFFB4B6B6, 0, 192);
+        p.put(25, first + k * PP_STEP, t,
+              PauseOff(e[k])  ? 0xFF6E7174
+              : k == g_pp.row ? breath
+                              : C_WHITE,
+              0, F_MENU, PP_RULE - 35);
     }
-    OvBox(p.X(226), p.Y(30), one, 302 * u, 0xFF505050);
+    box(PP_RULE, 36, PP_RULE + 1, 444, WIN_RULE), box(PP_RULE + 1, 36, PP_RULE + 2, 444, 0xFF4A4949);
     static const char* rank[MAXP + 1];
     static bool top[MAXP + 1];
     static DWORD at;
     const bool fresh = now - at > 500 || g_pp.since == now;
     if (fresh) at = now;
     const int all = max(1, g_n);
+    const float x = 325, v = 405, right = 615;  // names and words in front, what they say, the right edge
     for (int i = 1; i <= all; i++) {
         u8* g = g_n > 1 ? P[i].geom : (u8*)Current().ptr;
         if (!g) continue;
         if (fresh || !rank[i]) rank[i] = RankOf(all > 1 ? i : 0, &top[i]);
-        const float y = 32 + (i - 1) * 72.0f, x = 240;
-        const D3DCOLOR c = ColourOf(i);
+        const float y = 46.5f + (i - 1) * 102, one = y + 24, two = y + 45;
         const bool dead = g_n > 1 ? Gone(i) : Health(g) <= 0 || (failed && g_failDead), down = g[0x13F4] && !dead;
-        box(x, y, 668, y + 64, 0xF2222324);
-        box(x, y, x + 3, y + 64, c);
-        put(x + 14, y + 13, Who(i), 1.1f, c, 0, 330);
+        p.put(x, y, Who(i), ColourOf(i), 0, F_MENU, 150);
         if (failed) {
             const auto& f = g_fallen[i];
             const bool fell = g_n > 1 && g_fallenOf == g_changes && f.on;
-            const bool out = dead || down || fell;
             const bool how = fell && *f.how && strcmp(f.how, "Died");  // what did it is known
-            put(x + 14, y + 34, how ? "Died" : "Status", .68f, 0xFF969C9E);
-            put(x + 62, y + 34,
-                how            ? f.how
-                : dead || fell ? "Dead"
-                : down         ? "Down"
-                               : "Alive",
-                .78f, out ? 0xFFE1E2E2 : 0xFF6ECD6E, 0, 350);
-            const char* const room = fell ? f.place : "";
-            if (*room) put(x + 14, y + 51, "Where", .68f, 0xFF969C9E), put(x + 62, y + 51, room, .78f, 0xFFE1E2E2, 0, 230);
-            put(660, y + 51, rank[i], .68f, 0xFFA6ACAE, 1, 150);
+            p.put(right, y, rank[i], label, 2, F_MENU, 135);
+            p.put(x, one, how ? "Died" : "Status", label);
+            p.put(v, one,
+                  how            ? f.how
+                  : dead || fell ? "Dead"
+                  : down         ? "Down"
+                                 : "Alive",
+                  how || dead || fell || down ? C_WHITE : good, 0, F_MENU, right - v);
+            if (fell && *f.place) p.put(x, two, "Where", label), p.put(v, two, f.place, C_WHITE, 0, F_MENU, right - v);
             continue;
         }
         const float h = dead ? 0 : max(0.0f, min(1.0f, Health(g) / 100));
-        put(x + 14, y + 34, "Health", .68f, 0xFF969C9E);
-        box(x + 62, y + 30.5f, x + 182, y + 37.5f, 0xFF3C3E40);
-        box(x + 62, y + 30.5f, x + 62 + 120 * h, y + 37.5f, 0xFFD61616);
-        put(x + 14, y + 51, dead || down ? "Status" : "Rank", .68f, 0xFF969C9E);
-        put(x + 62, y + 51,
-            dead   ? "Dead"
-            : down ? "Down"
-                   : rank[i],
-            .78f,
-            dead || down ? 0xFFE44646
-            : top[i]     ? 0xFF6ECD6E
-                         : 0xFFE1E2E2,
-            0, 170);
+        p.put(x, one, "Health", label);
+        box(v, one - 3, v + 120, one + 3, 0xFF545353);
+        if (h > 0) box(v, one - 3, v + 120 * h, one + 3, 0xFFD61616);
         const int hand = HandOf(i);
         const bool none = i > 1 && g_dev[i] < 0 && Ini("make", -1) < 0;
-        static const char* const KIND[] = { "Keyboard and mouse", "Xbox controller", "PlayStation controller",
-                                            "Nintendo controller" };
-        put(660, y + 51, none ? "No controller" : KIND[hand], .68f, none ? 0xFFE4B446 : 0xFFB4B8B8, 1, 180);
-        if (hand && !none && ButtonsReady()) ButtonAt(hand, 4, p.X(649), p.Y(y + 23), 21 * u, 0xFFFFFFFF);
+        static const char* const KIND[] = { "Keyboard", "Xbox", "PlayStation", "Nintendo" };
+        const float wide = p.put(right, two, none ? "No controller" : KIND[hand], none ? 0xFFE4B446 : label, 2);
+        p.put(x, two, dead || down ? "Status" : "Rank", label);
+        p.put(v, two,
+              dead   ? "Dead"
+              : down ? "Down"
+                     : rank[i],
+              dead || down ? bad
+              : top[i]     ? good
+                           : C_WHITE,
+              0, F_MENU, right - v - wide - 8);
+        if (none || !ButtonsReady()) continue;  // his button for "yes"
+        if (hand)
+            ButtonAt(hand, 4, p.X(right - 7.5f), p.Y(y), 15 * p.s, 0xFFFFFFFF);
+        else
+            KeyAt("ENTER", p.X(right) - KeyWidth("ENTER", 14 * p.s), p.Y(y), 14 * p.s, 0xFFFFFFFF);
     }
-    OvBox(p.X(1), p.Y(346), 679 * u, one, 0xFF505050);
     const int hand = HandOf(max(1, by));
-    float x = 12;
-    if (ButtonsReady())
-        for (int k = 0; k < (failed ? 1 : 2); k++) {
+    g_pp.foot[0] = g_pp.foot[1] = 0;
+    if (!failed) {
+        float at_ = 25;
+        const float mid = 467.75f;
+        if (ButtonsReady()) {
             if (hand)
-                ButtonAt(hand, k ? 5 : 4, p.X(x + 7), p.Y(357.5f), 14 * u, 0xFFFFFFFF), x += 14;
+                ButtonAt(hand, 5, p.X(at_ + 7.5f), p.Y(mid), 15 * p.s, 0xFFFFFFFF), at_ += 19;
             else
-                x += KeyAt(k ? "ESC" : "ENTER", p.X(x), p.Y(357.5f), 13 * u, 0xFFFFFFFF) / u;
-            x += 6 + put(x + 6, 357.5f, k ? "Back" : "Select", .85f, 0xFFD2D4D4) + 20;
+                at_ += KeyAt("ESC", p.X(at_), p.Y(mid), 14 * p.s, 0xFFFFFFFF) / p.s + 5;
         }
+        at_ += p.put(at_, mid, Word("Buttons/Back", "Back"), C_WHITE);
+        g_pp.foot[0] = p.X(15), g_pp.foot[1] = p.X(at_ + 10);
+    }
     if (PauseLeads() < 2) MouseDraw(H, hand == 0);
     g_pp.shown = true;
 }

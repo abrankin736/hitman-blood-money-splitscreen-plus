@@ -359,7 +359,7 @@ static int LoadRows(int i, const std::vector<LoadPart>*& list, int& type) {
     return list ? (int)list->size() : 0;
 }
 
-static int LoadFit(bool gear) { return gear ? 8 : 6; }  // so many rows are in sight
+static int LoadFit() { return 9; }  // so many rows are in sight
 
 struct LoadState {
     bool on, bought, open, worse;
@@ -562,6 +562,18 @@ static void LoadClick() {
     }
 }
 
+static void LoadHover() {  // what the mouse is on is the chosen one, as on all our pages
+    auto& g = g_kitPage;
+    auto& c = g.col[g.mine];
+    for (auto h = g.hit.rbegin(); h != g.hit.rend(); ++h) {
+        if (g.mouse[0] < h->x0 || g.mouse[0] > h->x1 || g.mouse[1] < h->y0 || g.mouse[1] > h->y1) continue;
+        if (h->player != g.mine || c.ready) return;
+        if (h->what == LH_ROW && c.list && c.row != h->at) c.row = h->at, c.ask = false, MenuSound(4);
+        if (h->what <= LH_RIGHT && !c.list && c.field != h->at) c.field = h->at, MenuSound(4);
+        return;
+    }
+}
+
 static int LoadKey(int i) {
     Pad& q = PadOf(i);
     int key = 0;
@@ -593,6 +605,8 @@ static void LoadFrame() {
     }
     int key[MAXP + 1] = {}, any = 0;
     for (int i = 1; i <= g_want; i++) any |= key[i] = LoadKey(i);
+    if (!key[1] && !g_nameEnds && g.hand[1].key != 1)
+        if (const int w = WheelTurn()) key[1] = w > 0 ? LK_UP : LK_DOWN, g.hand[1].key = 0;
     if (g_nameEnds) {
         if (!key[1]) g_naming = 0, g_nameEnds = false, g_ownClose = 6;
         return;
@@ -602,8 +616,9 @@ static void LoadFrame() {
         float at[2];
         ((void(__fastcall*)(void*, void*, float*))(*(void***)g_windows)[0x29C / 4])(g_windows, 0, at);
         static u32 steps;
-        if (MouseStep(steps)) g.moved = now;
+        const bool moved = MouseStep(steps);
         g.mouse[0] = at[0], g.mouse[1] = at[1];
+        if (moved) g.moved = now, LoadHover();
         if (!key[1] && g_windows[0x1DD]) key[1] = LK_CLICK, g.moved = now;
     }
     for (int i = 1; i <= g_want; i++) {
@@ -631,8 +646,7 @@ static void LoadFrame() {
         auto& c = g.col[i];
         if (i != 1 && LoadHasPad(i) && g.mine == i) g.mine = 1;  // he has a controller now
         all &= c.ready || (!LoadHasPad(i) && g.mine != i);
-        const int fit = LoadFit(c.field == 3);
-        c.top = max(c.row - fit + 1, min(c.top, c.row));
+        c.top = max(c.row - LoadFit() + 1, min(c.top, c.row));
     }
     if (g.mine != 1) all = false;
     if (!all) g.go = 0;
@@ -682,7 +696,7 @@ static int LoadSign(int up) {  // guide: GetUpgradeCatagory, the small pictures:
 static void LoadPicture(const Pane& a, const LoadPic& p, float cx, float cy, float w, float h, D3DCOLOR c) {
     IDirect3DTexture9* t = Sign(p.id);
     if (!t) return;
-    const float k = min(w / (p.x1 - p.x0), h / (p.y1 - p.y0)), x = a.W / 2 + (cx - 320) * a.s, y = a.H / 2 + (cy - 240) * a.s,
+    const float k = min(w / (p.x1 - p.x0), h / (p.y1 - p.y0)), x = a.W / 2 + (cx - a.mx) * a.s, y = a.H / 2 + (cy - a.my) * a.s,
                 x2 = (p.x1 - p.x0) * k * a.s / 2, y2 = (p.y1 - p.y0) * k * a.s / 2;
     OvTex(t);
     OvQuad(x - x2, y - y2, x + x2, y + y2, p.x0 / p.w, p.y0 / p.h, p.x1 / p.w, p.y1 / p.h, c);
@@ -702,7 +716,10 @@ static bool GunSign(int type, float cx, float cy, float w, float h, D3DCOLOR c) 
     return true;
 }
 
-static const D3DCOLOR LC_LABEL = 0xFF969CA0, LC_DIM = 0xFF6E7174;
+// The look of the game's own page, "Weapons Select" (owner: "more like it", 28 December), measured on it in dots of 1280 x 720:
+// dark plate, four corners, blue-green words, white for what is chosen, between two thin lines that run out; the dotted field for
+// lists. Everything below is counted in these dots.
+static const D3DCOLOR LC_WORD = 0xFF99B8B8, LC_DIM = 0xFF607070, LC_LATER = 0xFF768A8A, LC_EDGE = 0xFF879A9A, LC_ODD = 0xFFC792FF;
 
 static void LoadHitAdd(const Pane& a, float x0, float y0, float x1, float y1, int player, int what, int at) {
     g_kitPage.hit.push_back({ a.X(x0), a.Y(y0), a.X(x1), a.Y(y1), player, what, at });
@@ -713,98 +730,167 @@ static void LoadBorder(const Pane& a, float x0, float y0, float x1, float y1, D3
     a.box(x0, y0 + t, x0 + t, y1 - t, c), a.box(x1 - t, y0 + t, x1, y1 - t, c);
 }
 
+static void LoadLine(const Pane& a, float x0, float x1, float y) {  // above and below what is chosen: runs out at both ends
+    const float w = (x1 - x0) * 0.45f, at[4] = { a.X(x0), a.X(x0 + w), a.X(x1 - w), a.X(x1) }, up = a.Y(y),
+                high = max(1.0f, floorf(1.4f * a.s + .5f));
+    OvTex(0);
+    for (int k = 0; k < 3; k++) {
+        const D3DCOLOR l = k ? 0xFFFFFFFF : 0x00FFFFFF, r = k < 2 ? 0xFFFFFFFF : 0x00FFFFFF;
+        const Vert q[4] = { { at[k] - .5f, up - .5f, 0, 1, l, 0, 0 },
+                            { at[k + 1] - .5f, up - .5f, 0, 1, r, 0, 0 },
+                            { at[k] - .5f, up + high - .5f, 0, 1, l, 0, 0 },
+                            { at[k + 1] - .5f, up + high - .5f, 0, 1, r, 0, 0 } };
+        for (int j : { 0, 1, 2, 2, 1, 3 }) g_vert.push_back(q[j]);
+    }
+}
+
+// the light bars between the parts of the plate; flat: `to` is where it ends on the right, otherwise below
+static void LoadBar(const Pane& a, float x0, float y0, float to, bool flat) {
+    static const D3DCOLOR DOWN[6] = { 0xFF383D40, 0xFF606568, 0xFF8A8F92, 0xFF767B7E, 0xFF545A5C, 0xFF3B4244 },
+                          FLAT[5] = { 0xFF3B3F40, 0xFF8A9091, 0xFF767B7E, 0xFF525A5C, 0xFF3B4244 };
+    if (flat)
+        for (int k = 0; k < 5; k++) a.box(x0, y0 + k, to, y0 + k + 1, FLAT[k]);
+    else
+        for (int k = 0; k < 6; k++) a.box(x0 + k, y0, x0 + k + 1, to, DOWN[k]);
+}
+
+static IDirect3DTexture9* LoadDots() {  // 64 x 64 of the soft dots, 6.27 apart
+    static IDirect3DTexture9* t;
+    static IDirect3DDevice9* of;
+    if (of == g_ovDev) return t;
+    of = g_ovDev;
+    const int N = 512;
+    std::vector<Pixels> d(1);
+    d[0].w = d[0].h = N;
+    d[0].at.resize(N * N);
+    float f[8];
+    for (int k = 0; k < 8; k++) f[k] = .5f - .5f * cosf((k + .5f) / 8 * 6.2831853f);
+    for (int y = 0; y < N; y++)
+        for (int x = 0; x < N; x++) {
+            const float m = f[x & 7] * f[y & 7];
+            d[0].at[y * N + x] = 0xFF000000 | (u32)(37 + 44 * m) << 16 | (u32)(47 + 48 * m) << 8 | (u32)(48 + 48 * m);
+        }
+    while (d.back().w > 1) d.push_back(Half(d.back()));
+    return t = DotsTex(g_ovDev, d);
+}
+
+static void LoadPanel(const Pane& a, float x0, float y0, float x1, float y1) {
+    if (IDirect3DTexture9* t = LoadDots()) {
+        OvTex(t);
+        OvQuad(a.X(x0), a.Y(y0), a.X(x1), a.Y(y1), 0, 0, min(1.0f, (x1 - x0) / 401.3f), min(1.0f, (y1 - y0) / 401.3f),
+               0xFFFFFFFF);
+    } else
+        a.box(x0, y0, x1, y1, 0xFF252F30);
+    LoadBorder(a, x0 - 3, y0 - 3, x1 + 3, y1 + 3, LC_EDGE, 3);
+}
+
+static const float LOAD_TOP = 158, LOAD_STEP = 114;  // the four fields of a column
+
 static void LoadField(const Pane& a, int i, int f, float x0, float x1, bool chosen) {
     static const char* const WHAT[4] = { "Pistol", "Submachine gun", "Large weapon", "Equipment" };
     auto& g = g_kitPage;
-    const float y = 126 + 70.0f * f, h = f == 3 ? 50.0f : 66.0f, m = (x0 + x1) / 2, wide = x1 - x0;
+    const float y = LOAD_TOP + LOAD_STEP * f, m = (x0 + x1) / 2, wide = x1 - x0;
+    const D3DCOLOR c = chosen ? C_WHITE : LC_WORD;
     Pack& p = g_pack[i];
-    a.box(x0, y, x1, y + h, chosen ? 0xFF000000 : 0xD2000000);
-    LoadBorder(a, x0, y, x1, y + h, chosen ? 0xFFECECEC : 0xB45C5E61, chosen ? 1.1f : 0.7f);
-    LoadHitAdd(a, x0, y, x1, y + h, i, LH_FIELD, f);
-    a.put(x0 + 6, y + 10.5f, WHAT[f], 0.6f, LC_LABEL, 0);
-    std::vector<int> signs;
-    int type = 0;
+    LoadHitAdd(a, x0, y, x1, y + (f == 3 ? 122 : LOAD_STEP), i, LH_FIELD, f);
+    a.at(x0 + 16, y + 10, WHAT[f], 0.93f, LC_DIM);
+    float low = 66;
     if (f == 3) {
+        std::vector<int> signs;
         const u32 on = GearOn(LoadGear(), p.away);
         for (auto& e : GEAR)
             if (on >> e.bit & 1) signs.push_back(e.sign);
-    } else if ((type = LoadTaken(p, f)) != 0) {
+        const int n = (int)signs.size(), rows = n > 9 ? 2 : 1, each = (n + rows - 1) / rows;
+        const float step = min(rows > 1 ? 30.0f : 34.0f, (wide - 40) / max(1, each));
+        for (int k = 0; k < n; k++) {
+            const int row = k / max(1, each), in = min(each, n - row * each);
+            LoadSmall(a, signs[k], m + (k - row * each - (in - 1) / 2.0f) * step, y + (rows > 1 ? 40 + row * 32 : 52),
+                      min(36.0f, step * 1.06f), 0xFFFFFFFF);
+        }
+        if (!n) a.at(m, y + 44, "Nothing", 1.42f, chosen ? C_WHITE : LC_DIM, 1);
+        low = 83;
+    } else if (const int type = LoadTaken(p, f)) {
+        std::vector<const char*> fitted;
         const int own = LoadOwn(type);
         const u64* fit = LoadMask(p, type);
         if (own >= 0 && fit)
             for (auto& q : g.part[own])
                 if (q.up < 64 && *fit >> q.up & 1 && (q.up < 24 || q.up > 27) && (q.up < 32 || q.up > 36))
-                    signs.push_back(LoadSign(q.up));
+                    fitted.push_back(q.name);
         if (const u64* own_ = PlusGun(type) >= 0 ? LoadPlus(p, type) : 0)
             for (int k = 0; k < PLUSES; k++)
-                if (PlusStep(*own_, k)) signs.push_back(PLUS[k].sign);
-        LoadPicture(a, LoadGun(type), m, y + 26, wide * 0.42f, 23, 0xFFFFFFFF);
-        a.put(m, y + 48.5f, LoadName(type), 0.8f, C_WHITE, 1, wide - 12);
-        if (f == 2 && type != 4) a.put(x1 - 6, y + 10.5f, "In the ICA crate", 0.5f, LC_LABEL, 2, wide * 0.45f);
+                if (PlusStep(*own_, k)) fitted.push_back(PLUS[k].name);
+        LoadPicture(a, LoadGun(type), m, y + 42, wide * 0.42f, 32, c);
+        a.at(m, y + 70, LoadName(type), 1.42f, c, 1, wide - 60);
+        // what is fitted, by name, as many as there is room for
+        std::string note = f == 2 && type != 4 ? "In the ICA crate" : "";
+        for (size_t k = 0; k < fitted.size(); k++) {
+            char more[40];
+            const std::string next = note + (note.empty() ? "" : ", ") + fitted[k];
+            sprintf_s(more, k + 1 < fitted.size() ? " and %d more" : "", (int)(fitted.size() - k - 1));
+            if (k && ((next + more).size() > 58 || OvWidth(F_MENU, Pane::Upper((next + more).c_str()), 0.9f) > wide - 28)) {
+                sprintf_s(more, " and %d more", (int)(fitted.size() - k));
+                note += more;
+                break;
+            }
+            note = next;
+        }
+        if (!note.empty()) a.at(m, y + 97, note.c_str(), 0.9f, LC_DIM, 1, wide - 28);
+        low = 83;
     } else
-        a.put(m, y + 39, "Nothing", 0.75f, LC_DIM, 1);
-    const int n = (int)signs.size(), rows = f == 3 && n > 8 ? 2 : 1, each = (n + rows - 1) / rows;
-    const float step = min(15.5f, (wide - 16) / max(1, each)), at = f == 3 ? y + (rows > 1 ? 24.5f : 30) : y + 57.5f,
-                size = f == 3 && rows == 1 ? 17.0f : 13.0f;
-    for (int k = 0; k < n; k++) {
-        const int row = k / max(1, each), in = min(each, n - row * each);
-        LoadSmall(a, signs[k], m + (k - row * each - (in - 1) / 2.0f) * step, at + row * 14.5f, size, 0xFFFFFFFF);
-    }
-    if (!n && f == 3) a.put(m, y + 33, "Nothing", 0.75f, LC_DIM, 1);
-    if (!n && type && PlusGun(type) >= 0) a.put(m, y + 60, "No upgrades fitted", 0.5f, LC_DIM, 1);
-    if (!chosen || f == 3) return;
-    LoadPicture(a, { 302, 128, 128, 35, 35, 97, 101 }, x0 + 10, y + 33, 5, 6, 0xFFFFFFFF);
-    LoadPicture(a, { 301, 128, 128, 40, 35, 96, 100 }, x1 - 10, y + 33, 5, 6, 0xFFFFFFFF);
-    LoadHitAdd(a, x0, y + 14, x0 + 22, y + h, i, LH_LEFT, f);
-    LoadHitAdd(a, x1 - 22, y + 14, x1, y + h, i, LH_RIGHT, f);
+        a.at(m, y + 44, "Nothing", 1.42f, chosen ? C_WHITE : LC_DIM, 1);
+    if (!chosen) return;
+    LoadLine(a, x0 + 18, x1 - 18, y + 20), LoadLine(a, x0 + 18, x1 - 18, y + low);
+    if (f == 3) return;
+    LoadPicture(a, { 302, 128, 128, 35, 35, 97, 101 }, x0 + 22, y + 44, 9, 11, C_WHITE);
+    LoadPicture(a, { 301, 128, 128, 40, 35, 96, 100 }, x1 - 22, y + 44, 9, 11, C_WHITE);
+    LoadHitAdd(a, x0, y + 20, x0 + 40, y + 90, i, LH_LEFT, f);
+    LoadHitAdd(a, x1 - 40, y + 20, x1, y + 90, i, LH_RIGHT, f);
 }
 
 static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say, char* buf, int size) {
     auto& c = g_kitPage.col[i];
     const std::vector<LoadPart>* list;
     int type, n = LoadRows(i, list, type);
-    const float m = (x0 + x1) / 2, wide = x1 - x0;
-    a.box(x0, 126, x1, 386, 0xFF000000);
-    LoadBorder(a, x0, 126, x1, 386, 0xFFECECEC, 1.1f);
-    a.put(x0 + 6, 136.5f, type ? "Upgrades" : "Equipment", 0.6f, LC_LABEL, 0);
+    const float m = (x0 + x1) / 2, wide = x1 - x0, y0 = 240, step = 29, foot = 506;
     if (type) {
-        LoadPicture(a, LoadGun(type), m, 155, wide * 0.42f, 27, 0xFFFFFFFF);
-        a.put(m, 180, LoadName(type), 0.8f, C_WHITE, 1, wide - 12);
-    }
-    const int fit = LoadFit(!type);
-    const float y0 = type ? 188.0f : 143.0f, step = 21.5f, foot = 319;
+        LoadPicture(a, LoadGun(type), m, 182, wide * 0.42f, 32, LC_WORD);
+        a.at(m, 212, LoadName(type), 1.42f, LC_WORD, 1, wide - 32);
+    } else
+        a.at(m, 198, "Equipment", 1.42f, LC_WORD, 1, wide - 32);
+    LoadPanel(a, x0 + 16, 234, x1 - 16, 600);
+    const int fit = LoadFit();
     for (int r = c.top; r < min(n, c.top + fit); r++) {
         const LoadPart& p = (*list)[r];
         const LoadState s = LoadLook(i, type, p);
-        const float y = y0 + (r - c.top) * step;
+        const float y = y0 + (r - c.top) * step, mid = y + step / 2;
         const bool at = r == c.row, dim = !s.bought;
-        if (at) a.box(x0 + 3, y, x1 - 3, y + step - 1, 0xE6464A4E);
+        if (at) LoadLine(a, x0 + 20, x1 - 20, y + 1), LoadLine(a, x0 + 20, x1 - 20, y + step - 1);
         const bool plus = type && p.up >= LOAD_PLUS, wacky = !type && p.up >= LOAD_WACKY;
         int sign = plus ? PLUS[p.up - LOAD_PLUS].sign : type ? LoadSign(p.up) : 335;
         for (auto& e : GEAR)
             if (!type && e.bit == p.up) sign = e.sign;
         if (wacky) sign = WACKY[p.up - LOAD_WACKY].sign;
-        LoadSmall(a, sign, x0 + 14, y + 10.3f, 13, dim || s.worse ? 0x50FFFFFF : wacky ? 0xFFC792FF : 0xFFFFFFFF);
-        const D3DCOLOR col = wacky ? 0xFFC792FF : dim || s.worse ? (at ? 0xFFA0A4A8 : LC_DIM) : C_WHITE;
+        LoadSmall(a, sign, x0 + 34, mid, 22, dim || s.worse ? 0x73FFFFFF : wacky ? LC_ODD : 0xFFFFFFFF);
+        const D3DCOLOR col = at ? C_WHITE : wacky ? LC_ODD : dim || s.worse ? LC_LATER : LC_WORD;
         char price[32] = "";
         if (dim) s.open ? MoneyText(s.cost, price, sizeof price) : (void)strcpy_s(price, "Later");
-        const bool narrow = wide < 160;  // four on a 4:3 screen: the price stands under the list only
-        const float right = plus ? 34 : !dim ? 26 : narrow ? 6 : 12 + OvWidth(F_MENU, price, 0.6f);
-        a.put(x0 + 25, y + 14, p.name, 0.66f, col, 0, wide - 25 - right);
+        const bool narrow = wide < 240;  // four on a 4:3 screen: the price stands under the list only
+        const float right = plus ? 66 : !dim ? 52 : narrow ? 26 : 34 + OvWidth(F_MENU, Pane::Upper(price), 0.93f);
+        a.at(x0 + 50, mid, p.name, 1.14f, col, 0, wide - 50 - right);
         if (plus)  // three squares: fitted, bought, still to be bought
             for (int k = 0, many = PLUS[p.up - LOAD_PLUS].steps; k < many; k++) {
-                const float x = x1 - 31 + (3 - many + k) * 8.5f;
-                const D3DCOLOR q = k < s.fit ? 0xFFF0C846 : k < s.has ? C_WHITE : 0xFF55595D;
-                LoadBorder(a, x, y + 7, x + 6.5f, y + 13.5f, q, 0.8f);
-                if (k < s.fit) a.box(x + 1.6f, y + 8.6f, x + 4.9f, y + 11.9f, q);
+                const float x = x1 - 60 + (3 - many + k) * 13;
+                LoadBorder(a, x, mid - 5, x + 10, mid + 5, k < s.has ? col : 0xFF4E5A5A, 1);
+                if (k < s.fit) a.box(x + 2.5f, mid - 2.5f, x + 7.5f, mid + 2.5f, C_WHITE);
             }
         else if (dim && !narrow)
-            a.put(x1 - 7, y + 13.7f, price, 0.6f, col, 2);
+            a.at(x1 - 24, mid, price, 0.93f, col, 2);
         if (!dim && !plus) {
-            LoadBorder(a, x1 - 17, y + 5.8f, x1 - 8, y + 14.8f, col, 0.8f);
-            if (s.on) a.box(x1 - 15, y + 7.8f, x1 - 10, y + 12.8f, 0xFFF0C846);
+            LoadBorder(a, x1 - 41, mid - 7, x1 - 27, mid + 7, col, 1);
+            if (s.on) a.box(x1 - 38, mid - 4, x1 - 30, mid + 4, C_WHITE);
         }
-        LoadHitAdd(a, x0 + 3, y, x1 - 3, y + step, i, LH_ROW, r);
+        LoadHitAdd(a, x0 + 16, y, x1 - 16, y + step, i, LH_ROW, r);
         if (!at) continue;
         MoneyText(s.cost, price, sizeof price);
         if (c.ask)
@@ -822,32 +908,33 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         else if (s.worse)
             say = "The better one counts";
         // what it does, in the game's words, and what has to be bought with it
-        a.box(x0 + 6, foot, x1 - 6, foot + 0.7f, 0xB45C5E61);
-        float line = foot + 14;
+        a.box(x0 + 20, foot, x1 - 20, foot + 1, LC_EDGE);
+        float line = foot + 15;
         auto tell = [&](const char* w, D3DCOLOR k) {
-            a.box(x0 + 9, line - 5, x0 + 12, line - 2, k);
-            a.put(x0 + 17, line, w, 0.62f, k, 0, wide - 24);
-            line += 12.5f;
+            if (line > 596) return;
+            a.box(x0 + 28, line - 2, x0 + 32, line + 2, k);
+            a.at(x0 + 40, line, w, 1, k, 0, wide - 64);
+            line += 17;
         };
         for (auto& w : p.info)
-            if (*w) tell(w, 0xFFD2D6DA);
+            if (*w) tell(w, LC_WORD);
         if (plus) {
             const PlusKind& q = PLUS[p.up - LOAD_PLUS];
             char now[60], next[100];
             PlusSays(now, sizeof now, q, max(0, s.fit - 1));
-            if (s.fit) tell(now, 0xFFD2D6DA);
+            if (s.fit) tell(now, LC_WORD);
             for (int k = s.fit; k < q.steps; k++) {
                 PlusSays(now, sizeof now, q, k);
                 if (q.steps == 1)
                     sprintf_s(next, k == s.has ? "%s, %s" : "%s", now, s.open ? price : "later");
                 else
                     sprintf_s(next, k == s.has ? "Step %d: %s, %s" : "Step %d: %s", k + 1, now, s.open ? price : "later");
-                tell(next, k < s.has ? 0xFFD2D6DA : k == s.has ? 0xFFF0C846 : LC_DIM);
+                tell(next, k < s.has ? LC_WORD : k == s.has ? C_WHITE : LC_LATER);
             }
             continue;
         }
         const int own = LoadOwn(type);
-        if (dim) tell(s.open ? price : "Later", 0xFFF0C846);
+        if (dim) tell(s.open ? price : "Later", C_WHITE);
         if (own < 0) continue;
         std::string with;
         u64 seen = 0;
@@ -855,55 +942,77 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         for (auto& q : *list)
             if (q.up != p.up && q.up < 64 && seen >> q.up & 1)
                 with += (with.empty() ? "Comes with " : ", ") + std::string(q.name);
-        if (!with.empty()) tell(with.c_str(), 0xFFF0C846);
+        if (!with.empty()) tell(with.c_str(), C_WHITE);
     }
-    if (c.top) LoadPicture(a, { 304, 128, 128, 44, 41, 84, 86 }, m, y0 - 4, 5, 5, 0xFFFFFFFF);
-    if (c.top + fit < n) LoadPicture(a, { 303, 128, 128, 44, 40, 84, 88 }, m, foot - 2.5f, 5, 4, 0xFFFFFFFF);
+    if (c.top) LoadPicture(a, { 304, 128, 128, 44, 41, 84, 86 }, m, y0 - 1, 8, 8, C_WHITE);
+    if (c.top + fit < n) LoadPicture(a, { 303, 128, 128, 44, 40, 84, 88 }, m, foot - 2, 8, 7, C_WHITE);
+}
+
+// the plate with its four corners; l, r: its edges
+static void LoadPlate(const Pane& a, float l, float r) {
+    static const D3DCOLOR CORNER[5] = { 0xFFC1C5C5, 0xFFB9BFBF, 0xFF99A0A0, 0xFF889190, 0xFF767B7B },
+                          EDGE[4] = { 0xFFB7BCBC, 0xFF9CA2A2, 0xFF888D8E, 0xFF797D7D };
+    a.box(l, 86, r, 676, 0xFF202425), a.box(l, 86, r, 110, 0xFF404649);
+    const float x[2] = { l - 13, r + 13 }, y[2] = { 41, 687 };
+    for (int k = 0; k < 4; k++)
+        a.box(x[0] + 30, 41.0f + k, x[1] - 30, 42.0f + k, EDGE[k]), a.box(x[0] + 30, 683.0f + k, x[1] - 30, 684.0f + k, EDGE[k]);
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 2; j++)
+            for (int k = 0; k < 5; k++) {
+                const float h = j ? y[1] - k - 1 : y[0] + k, v = i ? x[1] - k - 1 : x[0] + k;
+                a.box(i ? x[1] - 32 : x[0], h, i ? x[1] : x[0] + 32, h + 1, CORNER[k]);
+                a.box(v, j ? y[1] - 29 : y[0] + k, v + 1, j ? y[1] - k : y[0] + 29, CORNER[k]);
+            }
+    LoadBar(a, l, 116, r, true), LoadBar(a, l, 640, r, true);
 }
 
 static void LoadText(int W, int H) {
     if (g_nameEnds) return;
     auto& g = g_kitPage;
-    const Pane a(W, H, LoadoutScale(), true);
-    const float side = g_brief.on ? max(0.0f, (W / a.s - 640) / 2) : 0, room = 595 + 2 * side - 8,
-                each = min(250.0f, room / g_want), from = 319.5f - each * g_want / 2;
+    const Pane a(W, H, LoadoutScale() * 2 / 3, true);
+    const float room = W / a.s - 126, each = min(375.0f, room / g_want), inner = each * g_want,
+                plate = max(inner, min(1154.0f, room)), l = 640 - plate / 2, r = 640 + plate / 2, from = 640 - inner / 2;
     g.hit.clear();
     OvFlush();
     g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
-    a.put(320, 57, "Loadout", 1.8f, C_WHITE, 1);
-    const float edge = 319.5f - room / 2;
-    a.put(107, 88.4f, g.title, 0.95f, C_WHITE, 0, 205);  // in the frame's black bar, behind its small square
+    OvBox(0, 0, (float)W, (float)H, 0xFF000000);
+    LoadPlate(a, l, r);
+    const float big = 1.68f * a.s, tx = a.X(l + plate * 0.1326f), ty = a.Y(66) - 7.25f * big;
+    OvLine(F_HEADER, tx + big, ty + big, big, "LOADOUT", 0xFF000000);
+    OvLine(F_HEADER, tx, ty, big, "LOADOUT", C_WHITE);
     char t[100], sum[32];
     MoneyText(Account(), sum, sizeof sum);
     std::string funds = g.funds;
     size_t cut = funds.find("%i");
     if (cut != funds.npos) funds.replace(cut, 2, sum);
-    a.put(552, 88.4f, funds.c_str(), 0.95f, C_WHITE, 2, 225);
+    const float square = l + plate * 0.318f, money = min(plate * 0.36f, OvWidth(F_MENU, Pane::Upper(funds.c_str()), 1.42f));
+    a.box(square, 92, square + 12, 104, C_WHITE);
+    a.at(square + 24, 98, g.title, 1.42f, LC_WORD, 0, r - 21 - money - 20 - square - 24);
+    a.at(r - 21, 98, funds.c_str(), 1.42f, LC_WORD, 2, plate * 0.36f);
     for (int i = 1; i <= g_want; i++) {
         auto& c = g.col[i];
-        const float x0 = from + (i - 1) * each + 4, x1 = x0 + each - 8, m = (x0 + x1) / 2;
+        const float x0 = from + (i - 1) * each, x1 = x0 + each, m = (x0 + x1) / 2, bar = i > 1 || inner < plate - 2 ? 4.0f : 0.0f;
         const D3DCOLOR own = ColourOf(i);
-        const u32 dark = 0xF0000000 | ((own >> 16 & 255) * 2 / 5) << 16 | ((own >> 8 & 255) * 2 / 5) << 8 | (own & 255) * 2 / 5;
         const bool has = LoadHasPad(i) || g.mine == i, busy = has && (i != 1 || g.mine == 1);
-        a.box(x0, 102, x1, 405, 0xEB1E1F21);
-        LoadHitAdd(a, x0, 102, x1, 405, i, LH_COLUMN, 0);
-        a.box(x0, 102, x1, 120, dark), a.box(x0, 120, x1, 121.2f, own);
-        a.put(m, 116, Who(i), 1, C_WHITE, 1, each - 24);
+        LoadHitAdd(a, x0, 121, x1, 640, i, LH_COLUMN, 0);
+        a.box(x0 + bar, 126, x1 - 4, 151, 0xFF3A4C4E);
+        a.box(x0 + 16, 132, x0 + 28, 144, own);
+        a.at(x0 + 38, 138.5f, Who(i), 1.42f, own, 0, each - 50);
+        if (bar) LoadBar(a, x0 - 3, 121, 640, false);
         const char* say = 0;
         if (c.list)
-            LoadList(a, i, x0 + 5, x1 - 5, say, t, sizeof t);
+            LoadList(a, i, x0, x1, say, t, sizeof t);
         else
-            for (int f = 0; f < 4; f++) LoadField(a, i, f, x0 + 5, x1 - 5, busy && !c.ready && c.field == f);
+            for (int f = 0; f < 4; f++) LoadField(a, i, f, x0, x1, busy && !c.ready && c.field == f);
         if (say && *say)
-            a.put(m, 399, say, 0.62f, 0xFFC8CCD0, 1, each - 20);
+            a.at(m, 622, say, 1.1f, C_WHITE, 1, each - 24);
         else if (c.ready)
-            a.put(m, 399, "Ready", 0.72f, 0xFF6ED26E, 1);
+            a.at(m, 622, "Ready", 1.42f, C_WHITE, 1);
         else
-            a.put(m, 399, has ? "Choosing" : "As last time", 0.72f, 0xFF969696, 1);
+            a.at(m, 622, has ? "Choosing" : "As last time", 1.42f, LC_DIM, 1);
     }
-    // the foot, for player 1
-    const bool pad = PadOf(1).on;
-    const char* const* btn = BTN_NAME[g_dev[1] >= 0 ? min(2, (int)g_make[g_dev[1]]) : 0];
+    if (inner < plate - 2) LoadBar(a, from + inner - 3, 121, 640, false);
+    // the foot, for player 1: the button or the key, and what it does
     auto& c = g.col[g.mine];
     const std::vector<LoadPart>* list;
     int type, n = LoadRows(g.mine, list, type);
@@ -918,42 +1027,50 @@ static void LoadText(int W, int H) {
         open = type ? "Upgrades" : "Equipment";
 
     const struct {
-        const char *with, *what;
+        int button;  // its place for ButtonAt; 11: start
+        const char *key, *what;
         int does;
-    } FOOT[4] = { { pad ? btn[5] : "Esc", "Back", LH_BACK },
-                  { pad ? btn[4] : "Enter", open, LH_OPEN },
-                  { pad ? "Start" : "Space", c.ready ? "Not ready" : "Ready", LH_READY },
-                  { pad ? "Hold start" : "Hold space", "Start mission", LH_START } };
+    } FOOT[4] = { { 5, "ESC", "Back", LH_BACK },
+                  { 4, "ENTER", open, LH_OPEN },
+                  { 11, "SPACE", c.ready ? "Not ready" : "Ready", LH_READY },
+                  { 11, "SPACE", "Hold: start mission", LH_START } };
 
-    char word[4][60];
-    float w[4] = {}, sum_ = 0;
-    int shown = 0;
-    for (int k = 0; k < 4; k++) {
-        if (!FOOT[k].what) continue;
-        sprintf_s(word[k], "%s: %s", FOOT[k].with, FOOT[k].what);
-        _strupr_s(word[k]);
-        sum_ += w[k] = OvWidth(F_MENU, word[k], 1), shown++;
-    }
-    // evenly over the bar, smaller where it is short
-    const float lo = max(edge + 6, 50 - side), hi = min(633 - edge, 589 + side), z = min(0.85f, (hi - lo - 14 * shown) / sum_),
-                gap = (hi - lo - sum_ * z) / max(1, shown - 1);
-    float x = lo;
+    const int hand = HandOf(1);
+    const bool signs = ButtonsReady();
+    auto wide = [&](int button, const char* key) { return !signs ? 0 : hand ? 26.0f : KeyWidth(key, 21 * a.s) / a.s + 7; };
+    auto sign = [&](float x, float mid, int button, const char* key) {
+        if (!signs) return;
+        if (hand)
+            ButtonAt(hand, button, a.X(x + 10), a.Y(mid), 22 * a.s, 0xFFFFFFFF);
+        else
+            KeyAt(key, a.X(x), a.Y(mid), 21 * a.s, 0xFFFFFFFF);
+    };
+    float w[4] = {}, all = 0, fixed = 0;
+    for (int k = 0; k < 4; k++)
+        if (FOOT[k].what)
+            all += w[k] = OvWidth(F_MENU, Pane::Upper(FOOT[k].what), 1), fixed += wide(FOOT[k].button, FOOT[k].key) + 36;
+    const float z = min(1.42f, (plate - 42 - fixed + 36) / all);  // smaller where the plate is short
+    float x = l + 21;
     for (int k = 0; k < 4; k++) {
         if (!w[k]) continue;
-        a.put(x, 434.5f, word[k], z, C_WHITE, 0);
-        LoadHitAdd(a, x - 4, 420, x + w[k] * z + 4, 442, 0, FOOT[k].does, 0);
-        x += w[k] * z + gap;
+        const float in = wide(FOOT[k].button, FOOT[k].key);
+        sign(x, 658, FOOT[k].button, FOOT[k].key);
+        a.at(x + in, 658, FOOT[k].what, z, C_WHITE);
+        LoadHitAdd(a, x - 8, 646, x + in + w[k] * z + 8, 676, 0, FOOT[k].does, 0);
+        x += in + w[k] * z + 36;
     }
     bool alone = false;
     for (int i = 2; i <= g_want; i++) alone |= !LoadHasPad(i);
     if (alone) {
-        sprintf_s(t, "%s: columns without a controller", pad ? btn[3] : "Tab");
-        a.put(320, 470, t, 0.7f, C_BLUE, 1);
+        const char* what = "Columns without a controller";
+        const float in = wide(3, "TAB"), whole = in + OvWidth(F_MENU, Pane::Upper(what), 1);
+        sign(640 - whole / 2, 704, 3, "TAB");
+        a.at(640 - whole / 2 + in, 704, what, 1, LC_WORD);
     }
     MouseDraw(H, false);
 }
 
-// The game's page: its picture is the frame, its words and its list go out of sight (menu.h, hParse)
+// The game's page stays open underneath: its words and its list go out of sight, ours covers the rest (menu.h, hParse)
 static bool LoadPageMenu(std::string& s) {
     auto& g = g_kitPage;
     size_t at = s.find("<Window Name=\"WeaponSelectMenu\"");
@@ -965,7 +1082,6 @@ static bool LoadPageMenu(std::string& s) {
     for (at = 0; (at = t.find("<Window Name=\"WeaponSelectMenu\"", at)) != t.npos; at++) {
         size_t end = t.find("</Window>", at), pic = t.find("\"WSBackground\"", at);
         if (end == t.npos || pic == t.npos || pic > end) return false;
-        t.replace(pic, 14, "\"CWBackground\"");
         for (size_t x = at; (x = t.find(" X=\"", x)) != t.npos && x < t.find("</Window>", at); x += 4) {
             size_t e = t.find('"', x + 4);
             t.replace(x + 4, e - x - 4, "-4000"), moved++;

@@ -194,12 +194,62 @@ static void MaskCopy(Player& p, bool save) {
         }
 }
 
+static u8* ScopeCam();
+static bool ShapesOn();
+static bool Stacked();
+static float g_maskBlack[2];  // how far the mask's own black reaches from the middle, in halves of the width; 0: far enough
+
+static const struct {
+    const char* name;
+    float w, h, z;  // the opening: half as wide, half as high, how far behind the middle
+    float bw, bh, bz;  // its black, the same way
+} SCOPE_FIT[] = {
+
+#include "scopefit.inc"
+};
+
+// The game sizes masks by the width of the picture: angle +0x40, eye at +0x198 (m_fOverlayDistance, -495), a scope (type 1) moves
+// 25 nearer (UpdateOverlayEaseIn). So a view that is lower or narrower than a whole screen cuts off a scope or the binoculars
+// (2).
+// There the eye goes back until as much of the opening is seen as on a screen of 16:9. What is seen of an opening is its half
+// size
+// / (eye + place); all numbers are those of the level files and of the camera. How much further away.
+// Not where a second camera shows the enlarged picture: its place is fixed.
+static float MaskFit(u8* m) {
+    g_maskBlack[0] = g_maskBlack[1] = 0;
+    const float w = (float)*(int*)(*(u8**)0x81F820 + 0x84), h = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+    const float angle = *(float*)(m + 0x40), t = tanf(angle / 2);
+    const int type = *(int*)(m + 0x1D8);
+    const bool half = g_two && g_views == 2, second = ScopeCam() && *(u32*)(ScopeCam() + 0x2C) & 0x20;
+    if (w < 1 || h < 1 || !(angle > .1f && angle < 3) || (type != 2 && (type != 1 || second)) || !ShapesOn()) return 0;
+    const char* name = GeomName(*(u8**)(m + 0x190));
+    for (auto& f : SCOPE_FIT) {
+        if (strcmp(f.name, name)) continue;
+        const float eye = fabsf(*(float*)(m + 0x198)) - (type == 1 ? 25 : 0), from = eye + f.z;
+        const float seenX = half && !Stacked() ? t / 2 : t, seenY = t * h / w * (half && Stacked() ? .5f : 1);
+        const float x = min(f.w * 1.02f / from, t), y = min(f.h * 1.02f / from, t * 9 / 16);  // and a little of the rim
+        const float to = max(1.0f, max(x / seenX, y / seenY)) * from - f.z;
+        if (to <= eye + .5f) return 0;
+        g_maskBlack[0] = f.bw * .95f / (to + f.bz) / t, g_maskBlack[1] = f.bh * .95f / (to + f.bz) / t;
+        static const bool tell = Ini("scopelog", 0) != 0;
+        static int said;
+        if (tell && said++ % 120 == 0) Log("scope: '%s' seen from %.1f instead of %.1f", name, to, eye);
+        return to - eye;
+    }
+    return 0;
+}
+
 typedef void(__fastcall* MaskUpdate_t)(void*, void*);
 static MaskUpdate_t oMaskUpdate;
 
 // with several players it runs before each view (MaskView)
 static void __fastcall hMaskUpdate(void* t, void* e) {
-    if (g_n < 2) oMaskUpdate(t, e);
+    if (g_n > 1) return;
+    float& away = *(float*)((u8*)t + 0x198);
+    const float was = away;
+    if (*(u32*)((u8*)t + 0x190)) away -= MaskFit((u8*)t);
+    oMaskUpdate(t, e);
+    away = was;
 }
 
 // The game takes the mask camera out of the window's list when one player puts his scope away. With several players it stays
@@ -254,7 +304,11 @@ static bool MaskView(int side) {  // side 0: after the view
     void* group = *(void**)(m + 0x190);
     ((void(__fastcall*)(void*, void*, u32))(*(u32**)m)[0x244 / 4])(m, 0, ((u32(__fastcall*)(void*, void*))0x4E50F0)(group, 0));
     Digits(m, true);
+    float& away = *(float*)(m + 0x198);
+    const float was = away;
+    away -= MaskFit(m);
     oMaskUpdate(m, 0);
+    away = was;
     return true;
 }
 

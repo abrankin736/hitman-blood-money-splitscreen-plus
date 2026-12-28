@@ -119,3 +119,5 @@ in as "dsound.dll" or "winmm.dll" by itself, and both can stay. If you
 add such a mod later, let it replace the file and run "Install split
 screen.bat" again.
 Uses SDL 3 and DXVK, see the licences in the folder "files".
+Everything else this mod uses or learned from: docs/CREDITS.md on its
+GitHub page.

@@ -20,6 +20,7 @@
 233 RCDATA "../art/load/upgrade-16x9.jpg"
 234 RCDATA "../art/load/upgrade-21x9.jpg"
 235 RCDATA "../art/load/upgrade-32x9.jpg"
+250 RCDATA "../art/profile47.jpg"
 // the letters (art/letters.py), one for each of the pictures 502 to 510 of a level
 241 RCDATA "../art/letters/502.png"
 242 RCDATA "../art/letters/503.png"
@@ -48,6 +49,13 @@
 415 RCDATA "../art/hud/pointer.png"
 416 RCDATA "../art/hud/dial.png"
 417 RCDATA "../art/hud/title.png"
+418 RCDATA "../art/hud/gamelogo.png"
+419 RCDATA "../art/hud/mapsigns.png"
+420 RCDATA "../art/hud/mapframe.png"
+425 RCDATA "../art/hud/scope-word.png"
+426 RCDATA "../art/hud/scope-digits.png"
+427 RCDATA "../art/hud/news-words.png"
+428 RCDATA "../art/hud/mapplan.png"
 // the small pictures of the pages for weapons (art/signs.py, art/signtable.py)
 301 RCDATA "../art/signs/arrow-right.png"
 302 RCDATA "../art/signs/arrow-left.png"

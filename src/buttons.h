@@ -99,9 +99,8 @@ static void BtnFrame() {
 
 static void BtnAsk(int W, int H) {
     if (g_nameEnds) return;
-    char t[200];
-    sprintf_s(t, "%s\n%s: press the new button\n \nStart or Esc: cancel", g_opt[O_BTN + g_btnRow].text, Who(BtnPlayer()));
-    RECT r = { W / 5, H * 2 / 5, W * 4 / 5, H };
-    OvBox(0, 0, (float)W, (float)H, 0x90000000);
-    OvNotice(r, OvScale(H) * 1.3f, t, C_WHITE);
+    const int i = BtnPlayer();
+    const Pop p(W, H, 350, 150, g_opt[O_BTN + g_btnRow].text, Who(i), ColourOf(i));
+    p.put(175, 75, "Press the new button", C_WHITE, 1, F_MENU, 320);
+    p.put(14, 138.5f, "Start or Esc: cancel", C_WHITE, 0, F_MENU);
 }

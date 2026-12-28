@@ -113,18 +113,18 @@ static void SwapFrame() {  // once a frame while the screen is open
 }
 
 static void SwapAsk(int W, int H) {
-    char t[700];
-    int k = sprintf_s(t, "Assign controllers\n \n");
-    for (int p = 1; p <= g_askN; p++)
-        k += p < g_askAt
-                 ? sprintf_s(t + k, sizeof t - k, "%s: %s\n", Who(p), g_dev[p] >= 0 ? PadKind(g_dev[p]) : "keyboard and mouse")
-             : p == g_askAt ? sprintf_s(t + k, sizeof t - k, "%s: press any button%s\n", Who(p),
-                                        p == 1 ? " (Enter: keyboard and mouse)" : "")
-                            : sprintf_s(t + k, sizeof t - k, "%s\n", Who(p));
-    sprintf_s(t + k, sizeof t - k, " \nBack or Esc: done");
-    RECT r = { W / 6, H * 3 / 10, W * 5 / 6, H };
-    OvBox(0, 0, (float)W, (float)H, 0x90000000);
-    OvNotice(r, OvScale(H) * 1.3f, t, C_WHITE);
+    const float row = 30, high = 23 + 20 + row * g_askN + 26 + 23;
+    const Pop p(W, H, 560, high, "Assign controllers");
+    for (int i = 1; i <= g_askN; i++) {
+        const float mid = 23 + 28 + (i - 1) * row;
+        const bool now = i == g_askAt;
+        if (now) OvBox(p.X(3), p.Y(mid - 13), (p.w / p.s - 3) * p.s, 26 * p.s, WIN_ROW);
+        p.put(25, mid, Who(i), ColourOf(i), 0, F_MENU, 170);
+        const char* w = i < g_askAt ? g_dev[i] >= 0 ? PadKind(g_dev[i]) : "Keyboard and mouse" : now ? "Press any button" : "";
+        if (*w) p.put(215, mid, w, i < g_askAt ? C_BLUE : C_WHITE, 0, F_MENU, 330);
+    }
+    if (g_askAt == 1) p.put(215, high - 36, "Enter: keyboard and mouse", WIN_DIM, 0, F_MENU);
+    p.put(14, high - 11.5f, "Back or Esc: done", C_WHITE, 0, F_MENU);
 }
 
 static void SwapWatch() {  // once a frame

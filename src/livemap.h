@@ -21,7 +21,15 @@ static bool LiveShut() {
     return is;
 }
 
-static bool LiveWanted() { return g_n == 3 && g_want == 3 && OptNum(O_LIVEMAP) == 1 && !Special(SR_BLACKOUT); }
+static bool LiveAlways() { return g_n == 3 && g_want == 3 && OptNum(O_LIVEMAP) == 1 && !Special(SR_BLACKOUT); }
+
+static bool LiveShown() { return g_live == 2 && LiveAlways(); }  // in the fourth view; else it is only open for cornermap.h
+
+static bool CornerWaits(), CornerFrame(), MapPlayers(float* lo, float* hi, u32 plan, bool marks);
+static float MapSizeFor(const float* lo, const float* hi, float least);
+static void CornerWatch(int, int), OwnMapStays();
+
+static bool LiveWanted() { return LiveAlways() || CornerWaits(); }
 
 // before the window closes for good
 static void LiveEnd() {
@@ -62,6 +70,7 @@ static void LiveTick(bool busy) {  // once a frame
     static DWORD calm, wait = 1500;
     static LONG tried, had = -1;  // had: the level in which it was open already
     DWORD now = GetTickCount();
+    Extra(X_CORNER, CornerWatch);
     if (!LiveWanted()) {
         if (g_live == 2) MapClose();
         return;
@@ -74,7 +83,7 @@ static void LiveTick(bool busy) {  // once a frame
         return;
     }
     bool film = FilmOf() == 1;
-    if (g_live == 2 && !film && !busy && !Paused() && g_two) {
+    if (g_live == 2 && !film && !busy && !Paused() && (g_two || g_n < 2)) {
         if (!g_mapOf) {
             g_live = 0;
             calm = now;
@@ -82,7 +91,7 @@ static void LiveTick(bool busy) {  // once a frame
         had = g_changes;
         return;
     }
-    bool quiet = !busy && !Paused() && !FilmCount() && !FilmOf() && g_two;
+    bool quiet = !busy && !Paused() && !FilmCount() && !FilmOf() && (g_two || g_n < 2);
     if (!quiet) {
         calm = now;
         // A menu puts it away (one can save there), and it is back as soon as the menu is closed (report 80)
@@ -173,6 +182,12 @@ static void LiveFrame() {  // the reader's turn: everybody in the picture
     AsReader(1, [&] {
         MapLoad(0);
         g_map[0x2A0] = g_map[0x2A1] = 0;
+        if (CornerFrame()) {  // the live map's picture stands still meanwhile
+            OwnMapStays();
+            oMapFrame(g_map, 0);
+            MapSave(0);
+            return;
+        }
         u32* floors[MAXP + 1] = {};
         u32* most = 0;
         int votes = 0;
@@ -198,6 +213,8 @@ static void LiveFrame() {  // the reader's turn: everybody in the picture
         if (hi[0] >= lo[0]) {
             static float each = (float)Ini("livesize", 30) / 10;
             float size = max(7000.0f, max((hi[0] - lo[0]) * 0.6f, hi[1] - lo[1]) * each);
+            // the frame takes less room, the marks count too
+            if (MapNew() && MapPlayers(lo, hi, 0, true)) size = MapSizeFor(lo, hi, 5500);
             // A new size is a zoom for the game: it plays the sound and brings out the zoom frame, a large see-through sheet,
             // that is only put away when the zoom ends (guide: UpdateMapPosition, PositionUpdate). Here the next step came
             // first, so it stayed and the map flickered between blue and olive (report 74). So the size is set beforehand,
@@ -213,6 +230,7 @@ static void LiveFrame() {  // the reader's turn: everybody in the picture
         }
         oMapFrame(g_map, 0);
         MapSave(0);
+        if (MapNew()) Extra(X_MAP, MapTake, 0);
     });
     g_mapQuiet = false;
     if (g_mapOf) g_mapOf = was;

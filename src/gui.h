@@ -60,7 +60,8 @@ static void __fastcall hGui(u8* t, void* e) {
         MapClose();
     }
     Extra(
-        X_LIVE, [](int b, int) { LiveTick(b != 0); }, busy);
+        X_LIVE, [](int b, int) { LiveTick(b != 0); },
+        g_n < 2 ? (*(unsigned short*)(t + 0x50) & 0x135) || t[0x4C] || *(float*)(t + 0x48) != 0 : busy);
     if (!busy)
         for (int i = 2; i <= g_n; i++)
             if (UiMake(i)) {

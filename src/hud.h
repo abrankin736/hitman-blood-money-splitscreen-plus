@@ -67,6 +67,14 @@ static float KeyAt(const char* name, float x, float cy, float u, D3DCOLOR c) {
     return w;
 }
 
+static float FootSign(const Pop& p, float at, float mid, int button, const char* key) {
+    const int make = HandOf(1);
+    if (!ButtonsReady() || (!make && !key)) return 0;
+    if (!make) return KeyAt(key, p.X(at), p.Y(mid), 15 * p.s, 0xFFFFFFFF) / p.s + 5;
+    ButtonAt(make, button, p.X(at + 8), p.Y(mid), 17 * p.s, 0xFFFFFFFF);
+    return 21;
+}
+
 static bool ButtonsOn() {
     if (!HudNew()) return false;
     for (int v = 1; v <= MAXP; v++)

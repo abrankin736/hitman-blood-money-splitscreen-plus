@@ -88,7 +88,10 @@ typedef void(__fastcall* MovieOpen_t)(u8*, void*);
 static MovieOpen_t oMovieOpen;
 
 static void __fastcall hMovieOpen(u8* t, void* e) {
-    if (!OptNum(O_FILMS)) return oMovieOpen(t, e);
+    // the logos and the intro have an option of their own; the level of the main menu has only these two films
+    const bool start =
+        OptNum(O_STARTUP) && (strstr((const char*)t + 0xAC, "gfxlogo") || strstr((const char*)t + 0xAC, "Intro_bi"));
+    if (!OptNum(O_FILMS) && !start) return oMovieOpen(t, e);
     *(u8**)0x9ABB40 = t;  // as the original notes it down before it looks for the file
     t[0x1B2] = 1;
     Log("film: '%.100s' is left out", (const char*)t + 0xAC);

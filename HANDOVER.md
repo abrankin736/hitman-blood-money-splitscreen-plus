@@ -21,6 +21,8 @@ From the owner, and from AGENTS.md in github.com/cranebeaker/coop-anything, whic
   Work only in the test copy. Back up a file before changing it.
 - The installer is run by the owner. By us on the real game only when the owner asks for it, each time anew.
 - Other sessions work on the same PC: one heavy job (build, game, timing) at a time. Ask them first, tell them when it is over.
+- **Every page works with mouse, with keyboard and with controller, each alone** (owner, 28 December; rules in `docs/DECISIONS.md`).
+- **Credit everything that is used, borrowed or looked at** (owner, 28 December: "make it a point to credit everything we use/borrow or look at"): `docs/CREDITS.md`, at once, also when nothing of it ends up in the mod.
 - Ask the owner before installing software, large downloads, writing outside the project folders, using accounts or publishing.
 - Do not strip or fake the Steam ownership check.
 - Test with the built-in bot, not with the owner. Verify, then claim. Keep observed, derived and guessed apart.
@@ -87,8 +89,9 @@ Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DE
 2. **Not reproduced:** everybody teleported when one jumps a balcony on the riverboat (66), notoriety not cleared for all four (68).
 3. **Built, but never seen working in a run:** tables in the notes, column "Shown by" or "Seen", and the list "What a run has not shown" there.
 4. **Only people can test:** vibration, unplugging real controllers, holding to throw, keyboard and mouse on the loadout page, a long session with four.
-5. **In work:** the binoculars (a real picture of them from the game is still needed, then a draft). Crosshair, pointer, scopes, "Mission failed", loading screen and security camera are published.
-   **After them, as agreed:** main menu, difficulty, mission list, options and questions, our own map, a test mode without a picture, cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
+5. **New display and menus: all built** (owner, 28 December: "maybe just do the rest then test all in one go"). What was seen in which run is in the
+   last sections of `docs/NOTES.md`. The wardrobe and the keyhole are the game's own (owner: "Take out the keyhole and wardrobe please").
+   **Afterwards, as agreed:** a test mode without a picture, then cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
 6. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
 ## 6. Dead ends worth knowing

@@ -447,6 +447,8 @@ game's, or only the own. Look at how the game does it before building.
   dark edge so that it can be seen on bright ground. White and red, cross and ring. Comes with the version after the one being checked now.
 - Scopes (owner, 28 December: "yes, build the scopes like the draft"): truly round rims and soft edges, made from the game's own shapes; place,
   sway, recoil, blur, reflections and colours stay the game's.
+- Binoculars (owner, 28 December: "Yes looks fine. Don't do any checks yet"): the same shape made of two true circles, notch and corners rounded, soft
+  edge, one straight line under the distance. Written, not built or tested until the owner says so.
 - Mouse pointer, "Mission failed", loading screen, security camera (owner, 28 December: "yes, build them, camera with the finer grain"). Pointer:
   the original's arrow, smooth, with a thin dark edge. "Mission failed": like the pause page, a box for each player with how and where he died
   and his rank. Camera: the same green, finer grain that does not repeat, no picture lines (draft A).
@@ -456,5 +458,180 @@ game's, or only the own. Look at how the game does it before building.
   Letters and numbers there (owner: "The wording/font can be cleaned up. It looks a bit rounded", "The Q and apostrophes need cleaned up",
   "And the B"): every letter drawn from corners and fitted to the original, numbers in a font with straight ends and a 1 with a foot.
 - Main menu of our own, when its turn comes (owner, 28 December: "we'll probably want to make our own main menu"): without "Eidos Online", whose
-  service is gone. "Credits" stays unless the owner says otherwise. The entries come from `menu/frontend.xml` in `HitmanBloodMoney.ZIP`, a
+  service is gone. "Credits" stays (owner, 28 December: "yes keep Credits"). Drafts A (words on the picture) and B (like the pause page) for main
+  menu, difficulty and mission list are with the owner: `out/drafts/main_draft.py`. Owner: "closer to the original. Like draft a bit without
+  the vignette/dark part at the side". Second round `main_draft2.py`: words at the original's places, no shade; A1 chosen entry grey as in the original, A2 with a bar. Owner: **"A1 and without the player bar."**
+  Missions not yet unlocked stay hidden, as in the original. Logo: owner, "can probably look online"; reference is the clear logo
+  of 1920x518 dots from gamesdb.launchbox-app.com (game 5099), to be drawn after, not to be put into the repository. The emblem: owner, 28 December, "could be cleaned up", "just look online for high quality line art of it", "it has a sort of gold bar texture": outline after the line art of worldvectorlogo.com (hitman-1), laid over the game's own, with the grain of cast gold. Written in `src/mainmenu.h` (28 December, not compiled yet). The entries come from `menu/frontend.xml` in `HitmanBloodMoney.ZIP`, a
   text like the ones `menu.h` already changes while the game reads them.
+
+**Order of work (owner, 28 December):** "just do the rest then test all in one go while the other projects are ongoing": the remaining pages are drafted and written first (option pages, questions, saving, loading, profiles, bribe page, own map, keyhole edges, "Dist."), then binoculars, main menu and all of these are built and tested together. The main menu without the players at the bottom (said twice).
+Drafts of the option pages, questions, saving, profiles, name entry and bribes sent on 28 December (`out/drafts/opt_draft.py`), not yet approved. Their style: from the main menu like draft A1, in a mission and for questions the frame of the pause page, bribes like the results pages with the points the original names (civilians 15, police 40, new identity all).
+
+**Every page for mouse, keyboard and controller (owner, 28 December: "keep in mind these will be used on both mouse and keyboard and controller").** For all pages of ours, also those already built (pause, "Mission failed", loadout, results, option pages):
+- everything that can be chosen can be clicked, the signs at the lower edge too; what the mouse is on becomes the chosen entry;
+- values have an arrow on each side to click, sliders can be dragged, long lists turn with the wheel;
+- the signs follow what was used last (controller: its own buttons; else Enter and Esc); the pointer is seen only while the mouse is used;
+- everything can be reached by keyboard alone and by controller alone; names are typed on a keyboard, chosen letter by letter with a controller or the mouse.
+Draft with both side by side: `out/drafts/opt_draft2.py`. In the test each page is gone through all three ways.
+Owner on the second round: "make them closer visually to how the originals look too". Third round `out/drafts/opt_draft3.py` (sent 28 December, not yet approved): the game's own windows with their measured tones (title bar 74 with a light upper edge, body 7, lower strip 39; profiles body 44, title bar 80), one column at the original's places, red sliders with a white marker, chosen word grey instead of a bar, "Accept" and "Cancel" in the lower strip, bribes in the original's order. New are only the larger sharp letters, the signs in front of "Back"/"Cancel", arrows beside values and the letters to choose from for a name. No sign in front of an entry that is not the chosen one ("A" stands for the chosen one).
+
+Owner on the third round: "Visually a lot better", but "I don't think all the in-game menus are black though". Right: measured in kept test pictures (`runs/i1/shot_25`, `f5/shot_47`, `f7/shot_100`). Large windows in a mission ("IngameBackground": options, load, save, quit, restart) have the body 45,42,42 and the bar 80,79,79, a little seen through, first row 29 page units below the upper edge, rows 18 apart. Only the small question on top ("SaveLoadDialog") is black (7) with a strip of 39, and the window behind it is shown at half brightness. "Quit?" and "Restart?" stand in the large grey window with "Yes No" under the text and "Back" below. "No" is chosen first in the original, so ours does the same (this answers the open question). Fourth round: `out/drafts/opt_draft4.py`, `draft_options4.png` (sent 28 December, not yet approved). Proposed with it: the same grey for our pause and "Mission failed" pages.
+
+Owner, 28 December: "Looks better now. Yes update the rest of the pages to fit/match". The fourth round is approved, and with it the game's own grey for our pause, "Mission failed" and all other pages of ours that stand in a window. Still nothing compiled before the big test.
+
+Chosen while writing (to be confirmed): the inventory stays black, because the original's is; on the page of bribes the notoriety is shown before and after ("45 > 30/100") while something is ticked, as the original changes its bar then; a profile's name is written with A, X deletes, Y creates it; "&" stands among the letters instead of ".", which the game does not allow there.
+
+## Map of our own: drafts sent, waiting for an answer (28 December 2026)
+
+Drawn from the game's own floor plans; ground, grid, frame and signs measured on the original. Drafts: quarter view, whole
+screen, three players with the live map, sheet of signs. Not built.
+
+- The frame fills the view instead of 4:3; all players are kept in the picture.
+- A player on another floor is faint, with an arrow and the name of the floor; the list of floors shows a dot per player.
+- Legend opened and closed with a button (Y or L), signs along the lower edge follow what was used last.
+- Mark: one per player, in their colour, on every map. Proposed as well: seen in the views with the distance.
+- Corner map: option, off at first, lower right. To settle: it is where the weapon box appears.
+- Signs: the owner wanted them closer to the original, as they look in the game. Traced from its sheet dot by dot, and drawn as the game
+  does it (guide: CMapIconDraw): the colour is added to the ground as light, no dark edge; one size for all (38.7 of 853 units at the live
+  map's zoom), a quarter smaller for people, bodies, stairs, ICA, star; growing with the zoom to the power 0.35. Replaces "same size at
+  every zoom". Players in full size. The grid only beside the floors. The star has balls at its points, as a sheriff's badge (owner).
+- The floor plans are layers: streets and driveways (MAP_Streets, surface Map_WalkableArea_2) lie 50 above the ground. Surfaces and
+  their tones: WalkableArea .247, WalkableArea_2 .286, Bridge .376, NoWalk .576, BuildingsOutside .596; on the map they differ by just
+  that. Our map has to keep the game's own plans with their heights and tones, in every mission (owner missed the driveway of M05).
+- Event picture: the original's is a strip, a third of the view along the right side or the lower edge, with a bar on its inner side
+  5 % as wide as the strip (guide: UpdateViewportSize, UpdateBorder). It keeps that place; the bar becomes black with two thin light lines.
+  What the original's bar looks like is not known. The corner map moves beside the strip.
+
+## Wardrobe, keyhole, lettering of the scopes: drafts sent (28 December 2026)
+
+**Wardrobe and keyhole taken out again (owner, evening of 28 December):** "Why are you guessing?", "Take out the keyhole and wardrobe please",
+"Or at least use the games code to do it from openbloodmoney", "Or the game files". The game's own door and keyhole are shown. The reason for
+ours was wrong as well: a calculation said that the originals end within a wide screen; runs at 4:3, 16:9 and 3840x1612 show that they do not.
+**Rule, once more: sizes and places come from the guide, the level files or the running game. A picture only confirms them.**
+
+- Shapes from the level file (OverLay_ClosetDoor_01, OverLay_Keyhole_NoTrans_01). By calculation they end within the screen when it is
+  wider than 4:3, so that the room shows beside them; ours reach to the edge. Not seen in a run, neither is the light on them.
+- Wood and metal are made by calculation, in the tones of the original; its pictures are not used.
+- OverLay_ContainerLid_01 is in the file but no kind of view in the guide uses it: left alone.
+- "Dist.", "Zoom" and the digits are drawn anew after the original's outlines.
+
+## Check for untouched menus and signs (28 December 2026)
+
+All menu files (frontend, ingame, briefing, premiss, postmiss, saveandc, default), all interface pictures in every level file and the
+guide's display code gone through. Not redrawn or adapted yet (put to the owner, with a proposal each):
+
+- Second sheet of the map (Bitmaps/InGameMap/Legend_02_BIT, in M00, M08, M10, M13): wide stairs, a quarter circle. Goes with the map.
+- Newspaper: frame round it (Newspaper/NewspaperViewerFrame_01) and its letters (BPM, VIRG, VII, VIB, more of Square 721). Its photos stay.
+- Credits (main menu, end of the game), the copyright text at the start.
+- Training window in Death of a Showman (TrainingBriefing). "!" and tick at the messages of a mission.
+- Messages with one answer or two that are not Yes/No (Ok, Cancel, Retry, Continue, Delete), "press new button": no signs yet.
+- Pages of saveandcontinue (SaveOptionsMenu, SaveCompleteMenu), seen only with saving by itself off.
+- Not on PC: AdjustScreenMenu, ControllerLossMenu, memory card pages. Eidos Online stays out.
+
+Owner's answer about the newspaper (28 December 2026): "Can do the newspaper menu but not the newspaper itself". So only the frame and
+the signs/buttons round it are redrawn; the paper, its photos and its own letters (BPM, VIRG, VII, VIB) stay the game's.
+
+Drafts of the newspaper page and the two marks sent (28 December 2026, waiting for an answer; build folder, out/drafts/news_draft.py):
+
+- Page: near-black with a fine grain, two thin green lines of light at 44.6 and 1236.6 of 1280, soft light round the paper; the paper as
+  it is. "Press [A or Enter] to continue" where the original has its words (74, 404 of 853 x 480), the button as a sign in the line.
+  Under it, new: right stick / drag "Move", left stick / wheel "Zoom". Both sticks and dragging are the game's own (guide:
+  ZStatisticsTest), the wheel would be new; a click zooming in and a right click zooming out stay.
+- Marks: tick and "!" in a ring, traced from the game's own 32x32 pictures (M01_main.TEX 1108, 1109; fit .97 and .98).
+- The three small faces in every level file (1141-1143) belong to the friends list of Eidos Online by order of names: left out.
+- Correction: tick and "!" were not untouched. They have been ours since 28 December (art/hud/done.png, look.png; `ringed()` in
+  art/hud.py), only drawn freely. The new tracing is closer, above all the tick, and is to take their place. The double arrows of the
+  briefing are done too (art/signs/more-up.png, more-down.png).
+- Owner: "The exclamation mark should be rounder." Now a teardrop with a round top and a round foot (`drop()` in news_draft.py, fit .98).
+
+## Rank, timer and contracts in the look of the redrawn display (28 December 2026)
+
+Owner: "make sure our rank tracker and timer are up to date with the redrawn UI too", "Also update the contracts in game UI to match
+this all too", then "All the drafts look good" (out/drafts/rank_draft.py, contract_draft.py). Newspaper page and the two marks
+approved with it ("yes looks better").
+
+- Rank and time: one more row on top of the health display, same ground, lines and fading. A small square has the player's colour; when
+  the rank has just changed the upper line has it for four seconds. The team's rank is a second row, the reason stands above it.
+- One time for all: a strip in the middle at the top that fades to both sides.
+- Contracts: strip at the top (whom, how, points with the colours), messages with a small heading. The same strip serves every
+  message of ours in a mission (down, reviving, waiting at the exit).
+- Nothing of this in the view of a player who watches a scene, as in the original.
+- Option "New display and menus" off: everything looks as before.
+
+## First clean up, then build (28 December 2026)
+
+Owner: "Let's leave those suggestions for now. I think now we just clean up what UI we have to try and match the original game as best
+we can before implementing it." Left for now: barcode, signs in the levels, bullet holes, blood. Next: every redrawn piece beside its
+original, measured; what differs is drawn closer. No further code until then.
+
+Done in this round (`art/signs.py`, `art/hud.py`; pictures in `art/signs`, `art/hud`; compared with `compare.py` in the build folder):
+- Explosives: the sign is dark rays and debris on yellow, not yellow rays on black. Drawn after the standard sign (owner's hint).
+- Health: the sword of Paracelsus with a snake (owner's hint). A plain silhouette: no eye and no mouth, as in the original (owner).
+- Fist with thin rays, eye with round ends and its large shadow, arrows, compass (short strokes), marker, the two thin lines without
+  shadow, the name Kruger & Schmidt (gold is brown in the depth; gold, steel and blue are a dot taller than silver; frame lines).
+- Symbols that sat a quarter to a whole dot beside their place were moved.
+- Words in the main menu and on the option pages: the game's own size (owner: "game's own size"). "Larger" in the size option stays.
+- Owner: "Instead of guessing just check the games code": places, fonts and sizes come from the guide and the game's own menu texts,
+  a picture only confirms them.
+- The rest of the pages beside the original (28 December):
+  - Fits already: results, bribes, inventory, briefing, map, loading screen (apart from the wider sides and the dial the owner wanted).
+  - Our small windows (controllers, colours, buttons, names): words in the game's small font too, only the title in the larger one.
+  - Pause and "Mission failed": too large, black, the chosen row a coloured bar. Draft in the game's own window of 640 x 480 dots with
+    its rows (`IngameMenu`, `MissionFailedMenu` in ingame.xml), players on the right (`draft_pause5.png`). **Owner: "That's more like it."** Written (`src/pause.h`), not compiled.
+  - Loadout: stood on the metal plate of the game's upgrade page. Draft in the look of its real loadout page, "Weapons select": dark
+    plate, corner brackets, blue-green words, dotted field, chosen one between two thin lines (`draft_loadout5.png`).
+    **Owner: "That's more like it."** Written (`src/loadout.h`), not compiled. Nine rows are in sight; the line under them sits a little higher
+    than in the draft so that all stages of an upgrade fit; what is fitted stands under a weapon by name instead of signs; the entry under
+    the mouse becomes the chosen one. The metal plate stays for nothing of ours.
+- Second look, asked for by the owner ("What about the rest of the UI pages? Like profile select and results etc."):
+  - Results did not fit as well as noted above. Measured on the original (picture of 1280 x 720): grey 103 everywhere, frame of one dot, a soft
+    dark glow round it, 4 dots of black inside, bars of 18 dots with black fields let into them, no stripes, noughts as white as the rest,
+    dotted dividers (`genericHorizontalDots`). Draft for all pages after a mission: `draft_results5.png`. The names of the groups go.
+    Owner, 28 December: "Yes". Written (`src/results.h`, all four pages, bribes and money too; "Restart", "Back" and "Continue" stand level
+    with the table and have their signs), not compiled.
+  - Profiles: page, letters and places are the game's own already; only signs are added.
+- **Picture behind the profiles (owner: "find higher quality versions of the art online", "By picture I mean the 47 render", "A02 is the one").**
+  Found on a press disc of the publisher (Germany, 2006, Internet Archive), `Cover_Back_Comp`, 2529 x 3500: the same 47 and the same sign. The
+  game mirrored him and tilted his head. Sign three times as fine as the game's, 47 a quarter finer; the sides are no longer cut off. Put
+  together again in the game's light: `out/picture47/comp.py`, `draft_profile.png`. It belongs to the publisher (see the end of this entry). Owner: "We don't have to match it exactly in this case. Just have it line up similarly": so the box picture stays in one
+  piece (not cut out, not mirrored), 47 on the left, the sign on the right (`out/picture47/whole.py`). Then: "Needs to match the original one more in colour", "zoom in closer", "B is a better match" (47 as large as in
+  the game). So: his size and the sign's place as in the game, joined behind the window; colours measured on the original (never brighter than
+  40 of 255, bright spots paler: r/g 1.29 to 1.19, b/g .45 to .64). `draft_profile3.png`. Then: "Anyway to mirror 47 himself?": mirrored, the tie in front of the town as in the game
+  (`mirror.py`, `draft_profile4.png`). "Looks good now. 47 still a bit too yellow though": brightness and colour of him alone taken from him in the
+  game, light spots pale, jacket darker (`draft_profile5.png`; the finished picture is `whole.png`, 2560 x 1440). **Part of the mod by the owner's word ("It's in the game so just include it"): `art/profile47.jpg`,
+  credited to IO Interactive and Eidos.** The other files of the disc stay out. Joining it with the game's own picture was tried once more and
+  turned down ("I think just the drafts you showed before were better", "No cutting up like you were trying"): it stays the approved one, one
+  whole picture as high as the screen, drawn by the first of the game's four pieces (`src/brief.h`, `FacePiece`). Under "New display and menus".
+- **Option "Skip start-up videos" (owner: "skip the bootup videos and splash screens"):** logos, intro and the five seconds of the copyright
+  page. An option of its own, off at first; "Skip cutscenes" already left out the two films, but not the page. Written, not compiled.
+  To see in the test: with it on, the profiles come at once; with it off, everything as before.
+
+## The map and the last pages, written (28 December 2026, owner: "yes, do the map next then the rest")
+
+Nothing of it compiled or run yet, by the owner's word ("Don't do any checks yet", "test all in one go").
+
+- **Our own map** (`src/ownmap.h`) after the approved drafts, on the game's own plans with their heights and tones. Controller: left stick
+  moves, triggers or right stick zoom, A marks, X or D-pad down/right next floor, D-pad up/left the one before, Y legend, B, LB or Start
+  close. Keyboard and mouse: W A S D or dragging, wheel (what is under the pointer stays there), + and -, right click or Space marks, Up
+  and Down floors, L legend, Esc or M close. W and S no longer zoom. Marks: one for each player, seen by all, on the maps and in the views.
+- **Small map in the corner** (`src/cornermap.h`, option "Small map in the corner", off at first). Each floor is photographed once when it is first
+  needed; for that one frame a view stands still.
+- **Bar of the event picture** (`src/eventbar.h`), **lettering of the scopes** (`art/scopeletters.py`)
+  as in the drafts.
+- **Newspaper page** (`src/news.h`, `art/newswords.py`): words with signs, "continue" can be clicked, sticks move and zoom. Found in the PC
+  program: the wheel, W A S D and dragging were there already, but a notch of the wheel was about 2 % and no stick was asked. A notch is now the
+  step of a click, 15 %. The two green lines and the light round the paper stay the game's: they are thin already, the draft only
+  had them a little sharper.
+- **Without a draft, in the same style:** signs in front of the chosen answer in every short message (Ok, Retry, Cancel, Delete, Continue; also after a
+  mission), of "Back" in the credits and in the words of Death of a Showman, of "Continue" after the last credits; second sheet of
+  the map (wide stairs, quarter circle) four times as fine.
+- **Left as they are, with the reason:** "Press a new button" (whatever is pressed next counts, Esc too, so there is nothing to show), the save
+  pages after a mission (same page, picture and letters as the profiles), the copyright text (already in our letters, "Skip start-up
+  videos" leaves it out).
+
+## A test version before the check (owner, 28 December 2026)
+
+"Can you publish it so I can test? We can do the checks when we're allowed": published without `tools/key.sh`, once, marked as a test version on
+GitHub (`UNCHECKED=<run>` for `tools/package.sh` and `tools/release.sh`), so nobody else is told to update to it. The check follows, and then an
+ordinary version. The rule "no package without a passed check" stays.

@@ -107,15 +107,18 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
             fl[i] = *(unsigned short*)(ent[i] + 0x30);
         }
     g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain;
-    g_views = g_two ? min(MAXP, max(g_n + (g_live == 2), MinViews())) : 1;
+    g_views = g_two ? min(MAXP, max(g_n + LiveShown(), MinViews())) : 1;
     g_side = g_two ? 1 : 0;
     double a = Ms();
     g_pass = 1;
-    bool mine = g_n > 1 && cam.geom;
+    bool mine = g_n > 1 && cam.geom, soloShot = false;
     if (mine)
         EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base);
     else if (cam.geom && g_n == 1) {
+        soloShot = CornerSoloReady();
+        g_liveView = soloShot;
         RedView(1);
+        MapView(1);
         SoloView(true);
     }
     Relight(draw, 1);
@@ -126,7 +129,9 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
         LeaveView();
     else if (cam.geom && g_n == 1) {
         SoloView(false);
+        MapView(0);
         RedView(0);
+        g_liveView = false;
     }
     g_pass = 0;
     double b = Ms();
@@ -140,6 +145,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
             Log("target %p %ux%u fmt %d ms %d, backbuffer %p, camera %s", rt, s.Width, s.Height, s.Format, s.MultiSampleType, bb,
                 cam.geom ? "yes" : "no");
         }
+        if (g_n == 1) CornerSolo(d, rt, s, soloShot);
         if (g_two && MakeViews(d, s, g_views)) {
             HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE);
             float keep[12];
@@ -148,7 +154,9 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
             b = Ms();
             for (int v = 1; v < g_views; v++) {
                 // dead: he is shown somebody else's view
-                const bool live = v == 3 && g_n == 3 && g_live == 2;
+                const bool pane = v == 3 && LiveShown(),
+                           floor = CornerReady() && (LiveShown() ? pane : v == g_views - 1),  // for the map in the corner
+                    live = pane || floor;
                 if (!live && g_watch[v % g_n + 1]) continue;
                 Cam c2 = MainCamera(draw, false);
                 if (c2.geom != cam.geom || !CamerasReady(draw)) {
@@ -207,7 +215,10 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                 LeaveView();
                 g_liveView = false;
                 g_pass = 0;
-                hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
+                if (floor)
+                    CornerTake(d, rt, s);
+                else if (!pane || !CornerWaits())
+                    hr |= d->StretchRect(rt, 0, g_view[v], 0, D3DTEXF_NONE);
             }
             CleanLate(draw);
             ArmsBack();

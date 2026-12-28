@@ -1664,3 +1664,75 @@ away while something still points at it: the owner of a sound (**fixed**, `hSoun
 | player 1's hearing while somebody else is in a scene | went into that scene (run g1: listener -833 164 136, his camera -2316 241 -1315). **Fixed**, `sceneear`: the scene is one more place to hear from |
 | after the gate scene of M00 everybody was fetched, also those far inside; those outside were in the scene and stayed out | **fixed**, `GateLate`: only who is outside, once he is free. The game itself puts "Hitman" behind the gate: now whoever the scene belongs to (`hGate00`), before always player 1 |
 | scenes that come with no data at all counted as everybody's | **fixed**, `FilmWho` |
+
+## The other pages (28 December 2026, written, neither compiled nor run)
+
+The game's own pages stay; only words, places and signs change. Read in the PC program and the guide, nothing of it seen in a run yet.
+
+| What | How | To look at in the test |
+|---|---|---|
+| words of options, saving, loading, questions, profiles, main menu | the game's own font, size and places again (owner, 28 December): the special case for larger letters (`WinOpens`, `hListRow`, `winbig`) is out | same as with the option off |
+| "Back", "Cancel", "No" | `WindowsMenu`, text of ingame.xml and frontend.xml: moved only where a sign needs room. From the game (guide `IWindowInterface::SetupGUIElements`, `IGUIElement`): font "Menu" unless one is named, lists always "Menu", next line = height of the letters + LineSpace, 5 dots between words side by side; middle of a word = Y - 5.25 | log line "windows:" |
+| signs in front of them, the button in front of the chosen "Yes" or "No" | `WinText`. In the large questions the height is counted from "Back" (`WinHigh`, element +0x68: **assumed**, no sign is drawn if it does not fit) | sign beside the right word, "No" chosen first |
+| "Paused by" in the bar of the window | `WinPausedBy` | not over the count of saves |
+| letters for the name of a profile | `WindowsFrame`, `NameSend` (0x687780), `NameMake` (0x6878A0); the page gets only "back" from controllers meanwhile (`g_gridPads`) | typing on the keyboard still works; no letter written by the button that opened the page |
+| letters for the players' names | `GridText`, `GridMouse` in `src/names.h` | the same, three ways |
+| bribes | `BribesWindow`, `BribesText`, `BribesFrame` in `src/results.h`. The boxes stay on the page, outside the picture; the notoriety afterwards is reckoned like `CalcNoterietyIndicator` | can the boxes still be reached with stick and keys; does "Continue" pay the same |
+| our option pages, pause, "Mission failed", colours, controllers, buttons, statistics | the game's grey (`OvFrame`, `Pop` in `src/overlay.h`) | long rows, signs clickable, slider dragged, wheel |
+| mouse wheel | `WheelRead` in `src/input.h`: the game has it as two buttons, ZW_MWHEELUP and ZW_MWHEELDOWN | direction, one row per notch |
+
+The inventory and the pick-up list stay black: the original's are ("StandardDialog").
+
+## Rank, timer, contracts, messages in the new look (28 December 2026, written, neither compiled nor run)
+
+- `OvFade`, `OvStrip`, `OvWord`, `OvMessage` (overlay.h) draw the strip; `FADE_LINE`/`FADE_BACK` are the values of art/hud.py.
+  `OvNotice` passes on to `OvMessage` when `HudNew()`.
+- `RankCorner`, `RankRow`, `ContractHead` (contracttext.h), `ClockOwn`, `ClockWords` (clock.h).
+- **Place of the health display (measured in 40 pictures of 1280x720, 1920x1080, 3840x1612; one, two, four views):** left edge 48,
+  upper line 100 above the lower edge of the view, both in the display's own dots (`HudDots()`: 1.0, 1.41, 0.80, 1.68 there).
+  Not measured: views on top of each other (two players), three players, sizes "large" and "largest".
+- Tick and "!" of the game's messages traced anew (art/hud.py `ringed`, `drop`), pictures written.
+- To look at in the test: rank row exactly on the health display's upper line in all layouts; two views on top of each other; long
+  target names (two lines) against the compass and the action list; four long names in the points row; message of someone who is down.
+
+## Profile picture, results, pause, loadout (28 December 2026, written, neither compiled nor run)
+
+| What | How | To look at in the test |
+|---|---|---|
+| 47 behind the profiles | `FacePiece`, `FaceTex` in `src/brief.h`, resource 250. Read in HitmanBloodMoney.PRM: a list of four pieces, 256/768 across, -256/-640 down; sums reckoned from the pictures 542 to 545 of the level's .TEX (the same in saveandcontinue). **Assumed:** each piece comes by itself, as with the briefing; the middle of the screen is worked out from the window's place | log "profiles: piece 1..4 ... known" and "ours in the middle of 512.0 -384.0"; every screen shape; letters for a name; saveandcontinue; no flash of the game's picture |
+| results, performance, money, bribes | `Pane` in `src/results.h`: `at`, `strip`, `field`, `rule`, `signs`; "Back"/"Restart"/"Continue" moved by the page's text | one and four players; four in a 4:3 picture; long mission with every row; signs beside the words, also in other languages |
+| pause, "Mission failed" | `PauseWhere`, `PausePanel` in `src/pause.h`, a `Pop` of 640 x 480 | places of the mouse, long names, "why" in one line |
+| loadout | `src/loadout.h` from `LC_WORD` on, counted in dots of 1280 x 720 (`Pane` with `mx`, `my`) | one to four players, 4:3 and very wide, the dotted field, mouse over the rows, names of what is fitted |
+
+## Map, corner map, event bar, scopes, newspaper, messages (28 December 2026)
+
+Settings for tests: `ownmap=0` the game's map, option `cornermap`. Extras (`break <name>`): "map", "corner map", "event bar", "newspaper".
+
+| What | How | To look at in the test |
+|---|---|---|
+| own map | `MapWant` (what is pressed), `MapTake` (what is shown), `MapPage` (drawing) in `src/ownmap.h`; the game's map object still draws the plan | every mission against the original; 1 to 4 players, both layouts, live map with 3; floors, legend, marks; closing with Esc, M, B, and that Esc does not open the pause menu; wheel, dragging; blackout round; end of a level with a map open |
+| corner map | one picture a floor, `CornerWatch` to `CornerTake` in `src/cornermap.h` | is the one still frame seen; wrong floor; scopes; beside the weapon box and the event picture; change of resolution |
+| event bar | `EventBar` in `src/eventbar.h`, place from `hPipPlace` | covers the original's bar on both sides |
+| scopes and binoculars in half a view | `MaskFit` in `src/camera.h`, numbers in `src/scopefit.inc` (written by `tools/scopes.py`) | seen: r1, r2, r4 (two players, both layouts), r5 (3840x1612) |
+| "Dist.", "Zoom", digits | 425 and 426, by the sum of the game's pictures | in the middle of their places, in scopes and binoculars |
+| second sheet of the map | 428, sum FCC00CB6, the same in M00, M08, M10, M13 | stairs on those maps |
+| newspaper | PC: input 0x65C720 (called at 0x65E08C), limits 0x65CB40, now +0x160, going to +0x154, time +0x16C, mouse down +0x150, dragged +0x151, group with the words +0x184. That level has no letters of the menus: `NewsOverlay` in `src/menu.h` draws without them | words in place and only once; click on them goes on and does not zoom; wheel; sticks: **up and left the right way round (from the code only)**; pointer; `newhud=0` as before |
+| short messages | `WIN_ANSWER`, `WindowsAsk`, `WinAnswer` in `src/windows.h`. "Cancel" beside "Retry" or "Delete" moved to 100, the others to 26 | sign beside the right word; words not over each other |
+| credits, words of Death of a Showman | `WinText` | sign beside "Back"; the window hangs 100 dots below the upper edge |
+
+**Found while writing:** nothing asked for our drawing when only one of the game's own windows was open, so the signs of `WinText` would not
+have been seen with one player or in the main menu. `WinsShown` asks for it now.
+
+**Masks (scope, binoculars, wardrobe, keyhole), measured in the running game and in the level files (28 December):** angle 1.1764 across
+(camera +0x40), so 960 dots of 1280 for each unit of size / distance. The eye is at -495 on the way one looks, with a scope at -470. The
+game sizes them by the **width**: at 4:3 more is seen above and below, nothing at the sides. The opening of a scope is the inner edge of its
+"Frame_Lens_Edge" ring: Sako 201.7 at 147.1, so 313.6 dots, 312 in the picture; Dragunov 168.3 at -3.8, 346.6 and 346. Half a view and
+screens wider than 16:9 cut them off; `MaskFit` moves the eye back until as much is seen as on 16:9, and `MaskSides` (`src/scopes.h`) fills
+what lies outside their own black. Scopes with a second camera (W2000, elephant rifle, pistols) are left alone. One view of up to 16:9: as in the
+original. Test: `scopelog=1`; step `peep 4` keyhole, `peep 5` wardrobe.
+
+**Seen in runs of 28 December, evening:** map and corner map with 1 to 4 players in both layouts, one grid; menus, options, profiles, credits,
+"Exit game", loading and saving, briefing, both loadout pages, pause, "Mission failed", results, newspaper, save after the mission; mouse on
+pause page, question and map; event picture with its bar (1024x768 and two players); contracts with the target strip, timer, corner map (2 and
+3 players, views on top of each other). The mouse on the map: the game puts its pointer to rest while a controller is used (+0x7B), so
+`MapPointer` sets g_windows +0x1DE while a map is open.

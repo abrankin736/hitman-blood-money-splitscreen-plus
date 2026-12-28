@@ -99,6 +99,9 @@ extern int g_live;
 extern bool g_liveView;
 static void LiveEnd(), LiveFrame(), FilmKeepsView();
 static bool LiveAsked(), LiveShut();
+// our own map (ownmap.h)
+static bool MapNew(), OwnMapCloses(int i);
+static void OwnMapOpen(int i), MapGround(bool on), MapWant(int i, int), MapTake(int i, int);
 
 static bool MapJoin(int i) {  // somebody reads it already
     // the second camera of a scope is switched off and on by the window itself
@@ -124,6 +127,7 @@ static bool MapJoin(int i) {  // somebody reads it already
     }
     g_mapOf = i;
     g_maps[i].open = true;
+    OwnMapOpen(i);
     AsReader(i, [&] {
         ((void(__fastcall*)(void*, void*))0x62DE60)(p + 0x7CC, 0);
         (*(void(__fastcall***)(void*, void*, u32))p)[0x650 / 4](p, 0, 1);
@@ -184,6 +188,7 @@ static bool __fastcall hMapOpen(void* t, void* e, u32 prev, u32 push) {
         memset(g_maps, 0, sizeof g_maps);
         g_mapMany = false;
         g_maps[g_mapOf].open = true;
+        OwnMapOpen(0);
         Log("player %d opens the map", g_mapOf);
         MapPeople(g_map);
     }
@@ -214,14 +219,23 @@ static bool __fastcall hMapDone(void* t, void* e, u32 prev, u32 pop) {
     return r;
 }
 
+static void MapPointer(bool on);  // mouse.h
+
 static void __fastcall hMapFrame(void* t, void* e) {  // +0x7B: "uses a controller", the map then listens to sticks
-    if (g_n < 2 || !g_mapOf) return oMapFrame(t, e);
+    if (!g_mapOf || (g_n < 2 && !MapNew() && !g_live)) return oMapFrame(t, e);
+    auto want = [] { g_mapTurn = MapNew() && Extra(X_MAP, MapWant, g_mapOf) ? OwnMapCloses(g_mapOf) ? 2 : 1 : 0; };
     auto frame = [&] {
         u8& pad = *(*(u8**)0x81F820 + 0x7B);
-        u8 was = pad;
-        if (PadOf(g_mapOf).on) pad = 1;
+        const u8 was = pad;
+        const int turn = g_mapTurn, who = g_mapOf;
+        if (turn || PadOf(g_mapOf).on) pad = 1;  // ours: the window's own mouse stays out of it
         oMapFrame(t, e);
         pad = was;
+        g_mapTurn = 0;
+        if (turn && g_mapOf) Extra(X_MAP, MapTake, who);
+        // With that mark set the game also puts the pointer to rest (0x551C00). Player 1's own map wants it moved; the game's
+        // arrow is not seen, its camera is off (MapView).
+        if (turn && who == 1) MapPointer(g_mapOf != 0);
     };
     // the game asks for these two only while player 1 plays
     if (HasMap(1))
@@ -232,7 +246,7 @@ static void __fastcall hMapFrame(void* t, void* e) {  // +0x7B: "uses a controll
                     if (PadButton(q, n)) MenuLater(n);
         }
     if (!g_mapMany) {
-        AsMapOwner(frame);
+        AsMapOwner([&] { want(), frame(); });
         return;
     }
     for (int i = g_n; i >= 1; i--) {
@@ -241,9 +255,10 @@ static void __fastcall hMapFrame(void* t, void* e) {  // +0x7B: "uses a controll
         g_mapOf = i;
         AsReader(i, [&] {
             MapLoad(i);
+            want();
             auto down = [&](u32 at) { return ((bool(__fastcall*)(void*, void*))0x44B020)(g_map + at, 0); };
             if (Maps() > 1 && (down(0xA8) || down(0xB4)))
-                gone = true;
+                gone = true, g_mapTurn = 0;
             else
                 frame();
         });
@@ -264,7 +279,7 @@ static ShowMap_t oShowMap;
 
 static void __fastcall hShowMap(void* t, void* e, u32 show) {
     if ((show & 255) && FilmAll()) return;
-    if (g_n > 1 && g_mapOf) {
+    if ((g_n > 1 || g_live == 2) && g_mapOf) {
         if (show & 255) {
             MapJoin(g_player);
             return;
@@ -301,6 +316,7 @@ static void MapView(int side) {  // side 0: after the view, everything as the ga
     for (int i = 0; i < n; i++) *(u32*)(c[i].cam + 0x2C) = (*(u32*)(c[i].cam + 0x2C) & ~0x20u) | c[i].on;
     if (n && o) o[0x12] = osd;
     n = 0;
+    MapGround(false);
     if (!side || !g_mapOf || !g_map || !o) return;
     osd = o[0x12];
     // Below, the player's camera is switched on for whoever reads no map. In a scene for everybody it would lie over the scene.
@@ -313,21 +329,24 @@ static void MapView(int side) {  // side 0: after the view, everything as the ga
     }
     bool mine = g_liveView || HasMap(side);
     const int reader = g_liveView ? 0 : side;
-    o[0x12] = !mine;
+    if (g_n > 1 || g_mapMany) o[0x12] = !mine;
     auto put = [&](u8* cam, bool on) {
         if (!cam || n > 7) return;
         u32& f = *(u32*)(cam + 0x2C);
         c[n++] = { cam, f & 0x20 };
         f = on ? f | 0x20 : f & ~0x20u;
     };
-    put(CamGeom(), !mine);
+    u8* const solo = SoloCam();
+    if (solo ? g_mapMany : g_cam != 0) put(solo ? *(u8**)(solo + 0x24) : CamGeom(), !mine);
     if (mine && g_mapMany) {
         MapLoad(reader);
         if (*(u32*)(g_map + 0x1AC)) put(MapCam(0xD4), !g_maps[reader].legend);
         ((void(__fastcall*)(void*, void*, float))0x666C90)(g_map, 0, g_maps[reader].size);
     }
     // title, compass and what the buttons do: nobody holds this map
-    if (g_liveView) {
+    const bool ours = mine && MapNew();
+    if (ours) put(MapCam(0xC8), false), put(MapCam(0xCC), false), MapGround(true);
+    if (g_liveView || ours) {
         u8* sys = ((u8 * (__fastcall*)(void*, void*))(*(u32**)g_map)[0x90 / 4])(g_map, 0);
         if (sys) put(*(u8**)(sys + 0x58), false);
     }
