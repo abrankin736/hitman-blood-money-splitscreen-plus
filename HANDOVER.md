@@ -91,7 +91,8 @@ Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DE
 4. **Only people can test:** vibration, unplugging real controllers, holding to throw, keyboard and mouse on the loadout page, a long session with four.
 5. **New display and menus: all built** (owner, 28 December: "maybe just do the rest then test all in one go"). What was seen in which run is in the
    last sections of `docs/NOTES.md`. The wardrobe and the keyhole are the game's own (owner: "Take out the keyhole and wardrobe please").
-   **Afterwards, as agreed:** a test mode without a picture, then cut content bit by bit with the owner (order in `docs/DECISIONS.md`).
+   **Next, as agreed:** (arrows beside the values of our option pages: done) cut content bit by bit with the owner, leaning out looked into, see "Leaning out" in `docs/NOTES.md`, waits for the word of the owner (order in `docs/DECISIONS.md`;
+   how it is to be done is shown to the owner first).
 6. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
 ## 6. Dead ends worth knowing

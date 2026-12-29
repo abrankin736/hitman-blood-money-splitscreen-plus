@@ -11,6 +11,9 @@ def other_game():      # 6860 is Blood Money itself: Steam still names it for so
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Valve\Steam') as k: return winreg.QueryValueEx(k, 'RunningAppID')[0] not in (0, 6860)
     except OSError: return False
 if name != 'manual' and other_game(): print('FAIL: not started, a game of Steam is open'); sys.exit(3)
+# BLIND=1 in the environment, or blind=1: nothing is drawn (src/test/blind.h), for runs of which only the log is read. Then there is nothing to photograph either.
+if os.environ.get('BLIND') and name != 'manual': kv.setdefault('blind', '1')
+if kv.get('blind') == '1': kv['shotMs'] = '0'
 out = os.path.join(R, 'out', 'runs', name); os.makedirs(out, exist_ok=True)
 for f in glob.glob(out + r'\shot_*.png') + glob.glob(out + r'\sheet.jpg'): os.remove(f)      # a repeated run starts clean
 for f in glob.glob(game + r'\shot_*.*') + glob.glob(game + r'\cam_*.bin') + glob.glob(game + r'\splitscreen.log'): os.remove(f)

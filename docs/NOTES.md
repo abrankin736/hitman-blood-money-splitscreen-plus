@@ -1770,3 +1770,45 @@ Test steps new: `wheel`, `mapkey` (`src/test/play.h`); keys `@03800196` and `#` 
 
 **Not shown by a run:** a real mouse, reassigned buttons in the corner, player 1 changing between keyboard and controller in the middle of it,
 a list too long for the corner, finishing "Assign controllers" from the pause page, red crosshair on bright ground.
+
+## Tests without a picture (29 December 2026)
+
+`blind=1` in the settings of a run, or `BLIND=1` before a tool (`src/test/blind.h`, `tools/run_test.py`, `tools/key.sh`). The game works out
+every view, guard and script as always. The orders to draw, clear and copy (IDirect3DDevice9 34, 35, 43, 81 to 84) return at once, `Present`
+too; what held the game at 60 pictures a second before is `BlindPace` (`blindfps=`). For tests only: none of the
+game's option pages has it.
+
+| M04, four players fighting, 1280x720 | with a picture (bl0) | without (bl1) |
+|---|---|---|
+| processor (1 = one core) | 0.96 to 1.43 | 0.53 to 0.80 |
+| graphics card as a whole (5 % without the game) | 26 to 30 % | 6 % |
+| pictures a second worked out | 60 | 60 |
+| memory | 440 to 463 MB | 405 MB |
+
+Windows' figure for one program (`GPU Engine`) also counts orders with nothing in them and showed 7 to 22 % without a picture: look at the
+whole card (`nvidia-smi`) instead. `tools/load.ps1 <seconds>` measures the running test game.
+
+**For what:** everything of which only the log is read. Not for looks, menus, speed on the card, or crashes in drawing. The full check before a
+package keeps its picture: with `BLIND=1`, `tools/key.sh` calls its runs `blind_*` and does not write `key_ok.txt`.
+
+**Passed without a picture (29 December):** save, restart, contracts, cards, extras, buttons, hit, scene, gate, oval. Cross-check in M03 that
+such a run still tells right from wrong: "keeps his own camera" 12 times (4scene), 0 times with `scenecam=0` (blind_off).
+
+## Arrows beside the sliders (29 December 2026)
+
+Option pages (`src/ownmenu.h`, `OwnArrow`): the chosen row has an arrow on each side of its slider, to click; faint where it goes no further.
+Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 2), ar4 (main menu, 1024x768, picture only).
+
+## Leaning out: what is left of it (29 December 2026, looked into, not built)
+
+- **Movements (observed, M04, ln2):** `anim:Hero/Hero#Lean_Out_Left` and `_Right` (numbers 60 and 61 there, 70 + 87 in their first fields, 25 a
+  second) are whole and 47 plays them with the game's own order for a movement (0x5EDEC0): bent far to the side, the pose is held. The names
+  stand in the animation file of all 13 missions. `/Cover/Out_Lean_*` belong to guards (back to a wall); they play on 47 as well.
+- **Finding a movement:** `GetAnim("...")` (table entry 0x1E0) finds nothing (guide: returns 0). Names with "/" go through 0x519040, all others
+  through the list itself: `Header::RefToPtr` = 0x588FA0, name at +0x3C. Test step: `anim Hero#Lean_Out_Left`.
+- **Controls:** LeanOutLeft/Right on Z and C are read each frame (guide: `zhitman3inputcontrol.cpp`), nobody asks for them.
+  47's own `ZHM3MovementPrimaryMove::CalcNewSpeed` replaces the engine's old one that knew leaning, so there is no switch to turn on.
+- **Guards (guide, read only):** a guard's sight is one line to one point, `GetVisionPos`: the head bone while 47 is drawn, else a fixed height
+  above his feet (`checkvisible.cpp`, `ZHitman3::GetVisionPos`). Leaning would therefore move what they see, by the game's own rule. To watch:
+  a player who is in nobody's draw list falls back to the fixed point.
+- **Controller:** LB is only a tap (map), so LB held is free in a mission.

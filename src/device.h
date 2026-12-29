@@ -26,6 +26,8 @@ static void DropViews() {
     g_viewDev = 0;
 }
 
+#include "test/blind.h"
+
 static HRESULT STDMETHODCALLTYPE hPresent(IDirect3DDevice9* d, const RECT* a, const RECT* b, HWND w, const RGNDATA* r) {
     if (g_shot) {
         IDirect3DSurface9* bb = 0;
@@ -36,6 +38,7 @@ static HRESULT STDMETHODCALLTYPE hPresent(IDirect3DDevice9* d, const RECT* a, co
         g_saved = g_shot = false;
         g_shotNo++;
     }
+    if (Blind()) return BlindPace(), D3D_OK;
     return oPresent(d, a, b, w, r);
 }
 
@@ -58,6 +61,7 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
         g_saved = g_shot = false;
         g_shotNo++;
     }
+    if (Blind()) return BlindPace(), D3D_OK;
     return oScPresent(c, a, b, w, r, f);
 }
 
@@ -98,6 +102,7 @@ static void HookDevice(IDirect3DDevice9* d) {
     oPresent = (Present_t)PatchSlot(&vt[17], hPresent);
     oReset = (Reset_t)PatchSlot(&vt[16], hReset);
     if (vt[82] != hShape) oShape = (Shape_t)PatchSlot(&vt[82], hShape);  // DrawIndexedPrimitive
+    if (Blind()) BlindHook(vt);
     Log("hooked device %p", d);
     IDirect3DSwapChain9* c = 0;
     if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) {

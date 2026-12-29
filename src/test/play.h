@@ -34,6 +34,7 @@
 //  arms           what every player's own weapons can do
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
 //  wheel 2        the mouse's wheel, two notches up; mapkey 16: right button on our map (4 L, 32 Esc), mapkey 0: let go
+//  anim NAME      he goes through this movement of the level's animation file
 //  peep 4         he looks as through a keyhole, peep 5: as out of a wardrobe
 //  picks 1        he counts as picking a lock (the game's own mark), picks 0: no longer
 //  laser 4        his own weapon of that number (4 the pistol) gets a laser, and with it everybody's of the same kind
@@ -953,6 +954,27 @@ static void Play() {
         }
         if (!strcmp(v, "mapkey")) {  // mapkey 16: the right button goes down on our map (bots.h: g_mouseTest), mapkey 0: up again
             g_mouseTest.keys = (u32)num(1, 0);
+            continue;
+        }
+        if (!strcmp(v, "anim")) {  // anim Lean_Out_Left: he goes through this movement (guide: GetAnim, StartActionPlayAnim)
+            u8* t = P[who].geom;
+            const char* w = c > 1 ? a[1] : "";
+            void* h = ((void*(__fastcall*)(void*, void*, const char*))0x519040)(t, 0, w);
+            // by its own name (guide: Header::RefToPtr, m_Name)
+            for (int i = 1; !h && i < 6000; i++) {
+                u8* q = ((u8 * (__cdecl*)(int))0x588FA0)(i);
+                if (!q || !Readable(q, 0x40)) break;
+                const char* m = *(const char**)(q + 0x3C);
+                if (Readable((void*)m, 8) && strstr(m, w)) h = q, Log("play: movement %d is '%s'", i, m);
+            }
+            Log("play: p%d movement '%s': %p", who, w, h);
+            if (h && Readable(h, 48)) {
+                char l[200];
+                int k = 0;
+                for (int i = 0; i < 12; i++) k += sprintf_s(l + k, sizeof l - k, " %08lX", ((u32*)h)[i]);
+                Log("play: %s", l);
+                AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, void*, int))0x5EDEC0)(t, 0, h, 0); });
+            }
             continue;
         }
         if (!strcmp(v, "peep")) {  // peep 4: his camera as at a keyhole, 5: as in a wardrobe (ZHM3Camera::PushCameraMode)

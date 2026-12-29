@@ -148,11 +148,16 @@ static OwnPlace OwnWhere(int W, int H) {
     p.room = (p.left ? 318 : 420) * p.s;
     p.top = p.my - (p.left ? 199 : 170) * p.s;
     p.step = 29 * p.s;
-    p.word = p.slide + 80 * p.s;
+    p.word = p.slide + 92 * p.s;
     // on a small screen with large menus the last line moves up
     p.last = min(p.last, 2 * p.my - 46 * p.s);
     p.rows = max(4, min(14, (int)((p.last - p.top - 8 * p.s) / p.step)));
     return p;
+}
+
+// an arrow on each side of the slider, to click (rule of the owner, 28 December): -1, 1, or 0 for none of them
+static int OwnArrow(const OwnPlace& p, float x) {
+    return x >= p.slide - 22 * p.s && x < p.slide - 2 * p.s ? -1 : x > p.slide + 74 * p.s && x <= p.slide + 91 * p.s ? 1 : 0;
 }
 
 static int g_ownW, g_ownH;
@@ -260,6 +265,8 @@ static void OwnFrame() {
                 MenuSound(5), OwnOpen(w.k);
             else if (!*o.steps)
                 OptSet(w.k, !o.on), MenuSound(5);
+            else if (key == CLICK && OwnArrow(p, g_ownMouse[0]))
+                OwnStep(w.k, OwnArrow(p, g_ownMouse[0]));
             else if (key == CLICK && OptSteps(o) > 1 && g_ownMouse[0] >= p.slide && g_ownMouse[0] <= p.slide + 74 * p.s) {
                 const int s = (int)((g_ownMouse[0] - p.slide) / (70 * p.s) * (OptSteps(o) - 1) + 0.5f);
                 OwnStep(w.k, min(s, OptSteps(o) - 1) - OptStep(o));
@@ -331,8 +338,12 @@ static void OwnText(int W, int H) {
         const float kx = p.slide + (all > 1 ? (70 - 8) * s * at / (all - 1) : 0);
         OvBox(p.slide, y + 4 * s, 70 * s, 8 * s, see(0xDC3232));
         OvBox(kx, y + 4 * s, 8 * s, 8 * s, see(0xFFFFFF));
+        if (on && all > 1) {  // faint where it goes no further
+            OvArrow(p.slide - 6 * s, y + 3 * s, -6 * s, 10 * s, see(C_WHITE, at > 0 ? 255 : 80));
+            OvArrow(p.slide + 76 * s, y + 3 * s, 6 * s, 10 * s, see(C_WHITE, at < all - 1 ? 255 : 80));
+        }
         OptWord(o, at, w, 40);
-        word(F_MENU, p.word, y, w, false, c, (p.left ? 178 : 330) * s);
+        word(F_MENU, p.word, y, w, false, c, (p.left ? 166 : 318) * s);
     }
     // more rows above or below
     auto arrow = [&](float y0, float y1) {
