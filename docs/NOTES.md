@@ -1867,3 +1867,18 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 - The converter is a draft (`out/drafts/port`), not in the repository yet.
 - **BMEdit** (read, not run): shows a level and its models, changes properties of objects, writes only a PRP file; no writing of models, and saving
   into the ZIP is switched off in its source.
+
+## Search for cut content with a tool of our own (29 December 2026; `tools/cut`)
+
+- `scan.py`, `scan2.py`: follow object -> model -> material -> texture in every level; `items.py` draws models with their textures.
+- **No model without an object and hardly a texture without a user in any level:** the developers' export left unused ones out. Two pictures of a
+  briefing film of mission 7 are still in use elsewhere (`Cutscenes/M07/M07_MissionBriefing/...` in M02, M03, M11).
+- **The hideout's file has the item list of the whole game. 36 things of it are in no mission** (names compared with all main levels; the special ones
+  also searched in all film scenes: nowhere). With a finished model and texts: helicopter key ("Key to helicopter that you can escape in"),
+  lounge pass, elevator keycard "To Heaven or Hell" ("FLeck please add details"), sheik's phone number, money (50000 dollars), gift box, diamonds.
+  Model, text says "NOT IN USE": mansion key, office key (M11), VIP heart, party mask (no texture). Model only or name only: pilot's helmet,
+  brothel pass, photo of a quarterback, DNA, cigar, fan of cards, chips, hats. Item numbers: table 0x8021E0 (helmet 143, helicopter key 156).
+- **"Remote bomb disarmed" is a fault of the original, not a cut scene.** The text's key is `AlbinoDisarmBomb`. In the last fight of M12 the
+  albino's script (guide: `M12_M12_Albinoassassin.c`, AttackHitmanState, on_perception) lets him run to a bomb he sees and pick it up. It asks
+  `IsWeaponRemoteBomb`, PC 0x6C7D70, and that compares the kind with 8 (knife, 0x6C7D95). Run kind1 (step `kinds`): bomb and detonator are kind 10,
+  answer 0. So he never does it, and would go for a knife instead. `DisplayBombHint` (PC 0x6C7D3x) has no caller. Not changed yet: proposed.

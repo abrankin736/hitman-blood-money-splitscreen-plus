@@ -655,3 +655,6 @@ check has not been run.
 - Files of the other games never go into the repository or the package; they are read from the player's own copy on the player's own PC, as with
   the music.
 - Still to be decided by the owner: how the katana gets into the game (own weapon in the loadout, or lying in missions).
+
+- Katana: "preferably own weapon with it's damage taken from silent assassin"; later, "for now let's go back to the cut content/original plan".
+- Tools of our own to look for cut content: wished ("Or even just write some tools ourselves to do it").

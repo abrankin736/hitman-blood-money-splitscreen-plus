@@ -32,6 +32,7 @@
 //      one of player 3, if everybody has his own)
 //  reach NAME     from how far behind this person the fiber wire finds them (have it in hand)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
+//  kinds          what kind of weapon the bomb and the mine are, and everything else he carries
 //  arms           what every player's own weapons can do
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
 //  wheel 2        the mouse's wheel, two notches up; mapkey 16: right button on our map (4 L, 32 Esc), mapkey 0: let go
@@ -1040,6 +1041,19 @@ static void Play() {
             if (menu && Carried(who, (int)num(1, 12))) *(int*)(menu + 0x194) = (int)num(1, 12);
             SwitchTo(was);
             next = now + 300;
+            return;
+        }
+        // what he carries: number, kind of weapon, and whether M12 takes it for a remote bomb (0x6C7D70)
+        if (!strcmp(v, "kinds")) {
+            for (int type = 1; type < 61; type++) {  // beyond that they are not weapons
+                u8* o = (u8*)Carried(who, type);
+                if (!o) continue;
+                u8* t = (*(u8 * (__fastcall***)(void*, void*)) o)[0x2E4 / 4](o, 0);
+                Log("play: p%d carries %s (%d), kind %d, a remote bomb for M12: %d", who,
+                    ((const char*(__cdecl*)(int))0x648CA0)(type), type,
+                    t ? (*(int(__fastcall***)(void*, void*))t)[0x2B4 / 4](t, 0) : -1,
+                    ((bool(__fastcall*)(void*, void*, u32))0x6C7D70)(0, 0, RefOf(o)));
+            }
             return;
         }
         if (!strcmp(v, "steps")) {  // steps HEX: every weapon from missions this player carries gets them, as from the loadout
