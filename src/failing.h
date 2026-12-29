@@ -16,7 +16,7 @@ static void CarryOn(const char* when) {
     u8* gd = GameData();
     if (void* gui = *(void**)(gd + 0xA50)) ((void(__fastcall*)(void*, void*))0x670CA0)(gui, 0);
     if (u8* lc = *(u8**)(gd + 0xA48)) *(float*)(lc + 0x30) = 0;
-    void* sys = *(void**)0x81F820;
+    void* sys = Sys();
     int down = 0;
     for (int i = 1; i <= g_n; i++) down += P[i].geom[0x13F4] && !Gone(i);
     if (((u8*)sys)[0xB2C] > down) ((void(__fastcall*)(void*, void*))0x443330)(sys, 0);

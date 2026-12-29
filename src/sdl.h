@@ -156,9 +156,8 @@ static void SdlRead(DWORD t) {
             if (known) continue;
             void* pad = SDL.OpenGamepad(ids[k]);
             if (!pad) continue;
-            // the same one that comes back gets the number it had, and so its player. Any other one, also of the same make, gets
-            // a
-            // number nobody has, and whoever wants it presses a button
+            // the same one that comes back gets the number it had, and so its player. Any other one, also of the same make,
+            // gets a number nobody has, and whoever wants it presses a button
             const WORD vid = SDL.GetGamepadVendor(pad), pid = SDL.GetGamepadProduct(pad);
             char mark[200];
             SdlMark(pad, ids[k], mark, sizeof mark);

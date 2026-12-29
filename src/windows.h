@@ -1,7 +1,6 @@
 // The game's own windows (option "New display and menus"; drafts of 28 December): options and their pages, saving and loading,
-// the
-// questions, the profiles. They stay the game's, with its font, size and places (owner); only room is made for signs.
-//  - the places: in the text of the menus (menu/ingame.xml, menu/frontend.xml), while it is read
+// the questions, the profiles. They stay the game's, with its font, size and places (owner); only room is made for signs. - the
+// places: in the text of the menus (menu/ingame.xml, menu/frontend.xml), while it is read
 //  - signs (button of the controller, or Esc and Enter), the letters for the name of a profile: drawn on top by us
 // From the game (guide: IWindowInterface::SetupGUIElements, IGUIElement): entries are in "Menu" unless they name a font, the next
 // line is the height of the letters + LineSpace further down, side by side there are 5 dots between them. The middle of a word

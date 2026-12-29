@@ -5,11 +5,9 @@
 // picture (window +0x50, 0x48BC70), and the film player does not get that far any more: lost for a moment means a still picture
 // for the whole film, and the sound, which Bink plays by itself, goes on.
 // And that code only takes the mark back after a reset. A device that is well again by itself (it said "lost" once, the next
-// question
-// was answered with "fine") keeps the mark for good; the game then runs, but no film moves any more.
-// So here: a device that says it is fine loses the mark, for any other the game's code is called until it is back.
-// Derived from the program; what sets the mark in their game is not known, so what the player does is written into the log.
-// moviefix=0: only the log.
+// question was answered with "fine") keeps the mark for good; the game then runs, but no film moves any more. So here: a device
+// that says it is fine loses the mark, for any other the game's code is called until it is back. Derived from the program; what
+// sets the mark in their game is not known, so what the player does is written into the log. moviefix=0: only the log.
 typedef void(__fastcall* MovieShow_t)(u8*, void*);
 static MovieShow_t oMovieShow;
 
@@ -65,7 +63,7 @@ static void __fastcall hMovieShow(u8* t, void* e) {
             if (state == D3D_OK && !*(bool*)0x909F05) {
                 lost = false;
             } else {
-                u8* win = *(u8**)(*(u8**)0x81F820 + 0x97C);
+                u8* win = Drawer();
                 ((void(__fastcall*)(void*, void*))(*(void***)win)[0x50 / 4])(win, 0);
             }
             if (g_movie.lost < 4 || !lost) Log("film: the device says %lx", state);

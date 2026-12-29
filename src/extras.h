@@ -38,13 +38,16 @@ static bool ExtrasOn() {
     return on != 0;
 }
 
+// off after a fault: until the next level, after the third until the game is started again
+static bool ExtraOff(int k) { return g_extra[k].faults >= 3 || (g_extra[k].faults && g_extra[k].until == g_changes); }
+
 static bool Extra(int k, void (*f)(int, int), int a, int b) {  // did it run to its end?
     auto& q = g_extra[k];
     if (!ExtrasOn()) {
         f(a, b);
         return true;
     }
-    if (q.faults >= 3 || (q.faults && q.until == g_changes)) return false;
+    if (ExtraOff(k)) return false;
     const bool several = g_n > 1;
     Cur cur = {};
     u8* first = 0;

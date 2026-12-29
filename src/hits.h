@@ -2,9 +2,8 @@
 
 // A round leaves a player's gun (guide: ZHM3WeaponsControl::WeaponRoundFire, his 47 at +4). The later rounds of a burst are fired
 // by the weapon itself, outside his turn. And a bullet hits somebody (guide: ZHM3Actor::OnProjectileDamage, SHitInfo: the
-// shooter's
-// reference is the fourth value): the game takes the camera of "the" 47 to decide which way the bullet pushes, so this has to be
-// about the shooter.
+// shooter's reference is the fourth value): the game takes the camera of "the" 47 to decide which way the bullet pushes, so
+// this has to be about the shooter.
 typedef void(__fastcall* Round_t)(u8*, void*, void*);
 static Round_t oRound, oHit;
 static void ShakeShot(int i, void* gun);
@@ -13,6 +12,7 @@ static void __fastcall hRound(u8* t, void* e, void* gun) {
     int i = IndexOf(*(void**)(t + 4));
     if (i) ShakeShot(i, gun);
     if (g_n < 2 || !i) {
+        if (i) g_loud = i, g_loudAt = GetTickCount();  // decoy rounds and quiet ammunition ask for it
         oRound(t, e, gun);
         return;
     }
@@ -155,11 +155,10 @@ static void __fastcall hBlast(u8* t, void* e, void* info) {
 }
 
 // Close combat (guide: ZHitmanActionCloseCombatHit, CallBack and ExecuteKillDamage; PC 0x60F020, 0x60F190) takes whoever is hit
-// for
-// an ordinary person and calls ZHM3Actor::OnZHM3Damage without asking. With one 47 that is always right. Another player is a 47:
-// the place and direction of the hit went into the middle of a list of texts of his (+0x980; the mark into +0xA3F), and when the
-// level ended and he was cleared away the game fell over (report 133: M00 could not be finished, crash at 0x44D310). A 47 has a
-// function of his own for it (0x6004C0, used by the game in M11). With friendly fire off nothing happens.
+// for an ordinary person and calls ZHM3Actor::OnZHM3Damage without asking. With one 47 that is always right. Another player is
+// a 47: the place and direction of the hit went into the middle of a list of texts of his (+0x980; the mark into +0xA3F), and
+// when the level ended and he was cleared away the game fell over (report 133: M00 could not be finished, crash at 0x44D310). A
+// 47 has a function of his own for it (0x6004C0, used by the game in M11). With friendly fire off nothing happens.
 template<class F> static void AsPlayer(int i, F f);  // talk.h
 
 static void __fastcall hMelee(u8* t, void* e, void* info) {

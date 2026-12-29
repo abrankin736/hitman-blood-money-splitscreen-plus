@@ -3,8 +3,7 @@
 // only".
 // The game's piece always goes on, only silent: missions wait for its end or ask which one plays (guide: StoppedCallback,
 // GetCurrentMusic). Every sound has two volumes that are multiplied (+0xE8, guide: m_fVolumeAttenuation[2]); the music's fades
-// use
-// the first, nobody the second, so that one is ours. Music that belongs to the place stays: the opera, radios, bars, clubs.
+// use the first, nobody the second, so that one is ours. Music that belongs to the place stays: the opera, radios, bars, clubs.
 static const char* const PIECE[63] = { "Silence",
                                        "C02_Lounge",
                                        "Exploration",
@@ -168,7 +167,7 @@ static void MineChoose(int mood, int piece) {
 }
 
 static void MineLoud() {  // the volume of the game's menu, and ours on top
-    u8* sys = *(u8**)0x81F820;
+    u8* sys = Sys();
     static LONG at;
     if (g_frame - at < 15 && at) return;
     at = g_frame;
@@ -266,8 +265,7 @@ static void MineMission(u8* c) {
 
 // The one piece of music that a menu has (guide: ZXMLGUISystem::UnPauseSpecificAudio, which lets it go on while a page stops all
 // other sounds): "TitleMusic" in the main menu, "PremissionAmbient" in the briefing and the loadout. The results have the main
-// theme on
-// an object of their own level, whose name is all there is to find it by.
+// theme on an object of their own level, whose name is all there is to find it by.
 static u8* MenuPiece(u8* com, const char** what) {
     static const char* const NAME[] = { "TitleMusic", "PremissionAmbient" };
     for (auto n : NAME) {
@@ -299,7 +297,7 @@ static u8* MenuPiece(u8* com, const char** what) {
 // ZTextBlockSpeech).
 static void MineMenu() {
     auto& g = g_mine;
-    u8* com = ((u8 * (__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+    u8* com = ((u8 * (__fastcall*)(void*, void*))0x45AE10)(Engine(), 0);
     const char* what = "";
     u8* geom = com ? MenuPiece(com, &what) : 0;
     u8* s = geom ? ((u8 * (__fastcall*)(void*, void*))0x4F9160)(geom, 0) : 0;
@@ -307,7 +305,9 @@ static void MineMenu() {
     const bool film = g_filmAt && GetTickCount() - g_filmAt < 700;
     const bool plays = s && !(*(u32*)(s + 0x84) & 0x40) && !film;
     const u32 id = geom ? (u32)geom ^ (u32)g_changes : 0;
-    if (!s) g.menu = 0;
+    static int howWas;
+    if (!s || how != howWas) g.menu = 0;  // "Mine only" after "Mixed" had taken the game's: chosen again
+    howWas = how;
     if (plays && how && g.menu != id) {
         g.menu = id;
         if (g.said < 300) Log("own music: in the place of '%s' (%.2f)", what, *(float*)(s + 0xE8));
@@ -341,7 +341,7 @@ static void MineFrame(int, int) {
     static float said = 1;
     if (g_slowLog && fabsf(rate - said) > 0.1f) Log("own music: speed %.2f", said = rate);
     g_mineRate = rate;
-    u8* t = *(u8**)(*(u8**)0x81F820 + 0xB0C);
+    u8* t = *(u8**)(Sys() + 0xB0C);
     g_mineHold = t && Readable(t + 0x509A, 1) && t[0x509A] != 0;
     // some pages of the menus stop all sounds but their music (MenuPiece): there its own mark decides
     if (!g_mission) g_mineHold = false;

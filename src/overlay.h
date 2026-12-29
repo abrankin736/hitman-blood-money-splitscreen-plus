@@ -276,8 +276,7 @@ static float OvWords(int font, float x, float top, float w, float s, float step,
 }
 
 // The ground and the lines of the display while playing (art/hud.py, BACK_X and LINE_X: measured on the original): how strong
-// each
-// is, by dots of the game's picture. Beyond 57 dots they fade out; a wider strip is the same with more in the middle.
+// each is, by dots of the game's picture. Beyond 57 dots they fade out; a wider strip is the same with more in the middle.
 static const float FADE_LINE[][2] = { { 0, 1 },      { 46, .98f }, { 54, .94f }, { 58, .86f }, { 61, .79f }, { 64, .69f },
                                       { 67, .565f }, { 70, .43f }, { 73, .30f }, { 76, .18f }, { 79, .09f }, { 84, 0 } };
 static const float FADE_BACK[][2] = { { 0, .425f },  { 12, .40f },  { 57, .392f }, { 63, .365f }, { 66, .34f }, { 68, .275f },
@@ -457,3 +456,7 @@ struct Pop {
 // last, or the key. Gives back the room it takes, 0: none is drawn
 static float FootSign(const Pop& p, float at, float mid, int button, const char* key);
 static int HandOf(int i);
+// The words in that strip by which a small page is left, for the mouse as well (mouse.h): drawn, and is the pointer on them?
+static void FootWords(const Pop& p, float mid, const char* t, int H);
+static bool FootOver();
+static bool FootDown();

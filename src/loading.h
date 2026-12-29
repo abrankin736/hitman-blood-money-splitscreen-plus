@@ -1,13 +1,11 @@
 // The loading screen (guide: ZLoader_Sequence_Player, PC:
 // engine\drawing\_wintel\renderd3d\loader_sequence_player_wintel_d3d.cpp).
 // The game pulls its 4:3 pictures over the whole window, so faces are too wide on 16:9, and shifts the red bar by dots of the
-// screen
-// instead of dots of the picture, so it starts half full there. With "New display and menus" the pictures keep their shape in the
-// middle, and beside them the dial goes on: ground in the picture's own colours, ticks and both rows of numbers
+// screen instead of dots of the picture, so it starts half full there. With "New display and menus" the pictures keep their
+// shape in the middle, and beside them the dial goes on: ground in the picture's own colours, ticks and both rows of numbers
 // (tools/loading.py).
 // Titles and names are drawn with letters of our own, fitted to the game's (art/title.py). All of it runs in the game's thread
-// for this screen;
-// the game stops that thread before it draws anything else.
+// for this screen; the game stops that thread before it draws anything else.
 #include "loading.inc"
 #include "loadtext.inc"
 
@@ -66,7 +64,7 @@ static IDirect3DDevice9* LoadDevice() {
 
 // the picture's scale and where its left edge is; false: the window is not wider than the picture
 static bool LoadPlace(float& k, float& left, float& w, float& h) {
-    u8* view = *(u8**)(*(u8**)0x81F820 + 0x97C);
+    u8* view = Drawer();
     if (!view) return false;
     typedef int(__fastcall * Size_t)(void*);
     w = (float)(*(Size_t**)view)[0xB8 / 4](view), h = (float)(*(Size_t**)view)[0xBC / 4](view);
@@ -275,7 +273,7 @@ static void __fastcall hLoadStart(void* t, void* e) {
     IDirect3DDevice9* d = LoadDevice();
     if (HudNew() && Ini("loadwide", 1) && d && LoadPlace(k, left, w, h)) {
         typedef const char*(__fastcall * Text_t)(void*);
-        const char* scene = ((Text_t)0x6F1AF0)(*(u8**)0x81F820 + 0x2BC);
+        const char* scene = ((Text_t)0x6F1AF0)(Sys() + 0x2BC);
         int level = -1;  // the hideout
         for (const char* c = scene; c && *c; c++)
             if ((*c == 'M' || *c == 'm') && isdigit((u8)c[1]) && isdigit((u8)c[2])) {

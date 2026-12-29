@@ -1,10 +1,9 @@
 // The main menu, the difficulty and the list of missions (option "New display and menus"; wish of the owner, 28 December: close
-// to
-// the original, only cleaner). They stay the game's own pages: only their text (menu/frontend.xml) is changed while it is read.
-//  - the words keep the game's own font, size and places (owner, 28 December). "Eidos Online" is gone, there is nothing behind it
-//    any more, and so is the line about uploading statistics; nine missions are seen at once instead of six
-//  - the name of the game drawn new (art/gamelogo.py). On screens wider than 16:9 its top was cut off: it stands lower there
-//  - the sign for "Back" in front of the word: the button of the controller player 1 holds, or Esc
+// to the original, only cleaner). They stay the game's own pages: only their text (menu/frontend.xml) is changed while it is
+// read. - the words keep the game's own font, size and places (owner, 28 December). "Eidos Online" is gone, there is nothing
+// behind it any more, and so is the line about uploading statistics; nine missions are seen at once instead of six - the name
+// of the game drawn new (art/gamelogo.py). On screens wider than 16:9 its top was cut off: it stands lower there - the sign for
+// "Back" in front of the word: the button of the controller player 1 holds, or Esc
 static char g_backWord[32] = "Back";
 
 // The page with the copyright stays for five seconds (guide: ZOpenWindowTimer, its own setting is "Time"). Option "Skip start-up
@@ -88,7 +87,7 @@ static void MainFrame() {
     if (level != g_changes) level = g_changes, tries = 0;
     if (tries > 40 || !InMainMenu() || !HudNew() || g_frame % 8) return;
     tries++;
-    const float W = (float)*(int*)(*(u8**)0x81F820 + 0x84), H = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+    const float W = (float)ScreenW(), H = (float)ScreenH();
     const float down = W > 0 ? 7.03f * (1 - 16 / 9.0f * H / W) * .778f : 0;
     if (down < .02f) {
         tries = 99;

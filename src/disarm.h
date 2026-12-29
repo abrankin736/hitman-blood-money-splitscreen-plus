@@ -45,7 +45,7 @@ static void Disarm(u8* t) {
     // as the original's DisplayBombHint, only asked for like every other message (there it is "M12/Info/"). The display shows its
     // exclamation mark for ten seconds, the words stand on the briefing's page of infos (guide: ZInfoDisplay::Add)
     u8* osd = *(u8**)(*(u8**)0x81F83C + 0xA4C);
-    void* texts = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98);
+    void* texts = *(void**)(Engine() + 0x98);
     if (!osd || !texts) return;
     const char* say =
         (*(const char*(__fastcall***)(void*, void*, const char*, const char*))texts)[0](texts, 0, "M12/Info", "AlbinoDisarmBomb");

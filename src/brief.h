@@ -61,7 +61,7 @@ static bool BriefLog() {
 }
 
 static void BriefScreen(int& w, int& h) {
-    int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    int* s = (int*)(Sys() + 0x84);
     w = s[0], h = s[1];
 }
 
@@ -101,8 +101,7 @@ static void LoadoutHoles(Pixels& d, float side) {
 }
 
 // one of ours: the briefing's as large as the screen, the others in their own shape at the screen's height, none larger than it
-// was
-// drawn. Unpacked by the thread of ahead.h
+// was drawn. Unpacked by the thread of ahead.h
 static struct {
     Later job;
     Pixels all;
@@ -230,8 +229,7 @@ static float g_loadoutX[2];  // the list of what is chosen, the right end of the
 static float g_loadoutBar[2];  // how much the bar of the weapons' page grows to the left and to the right (LoadoutMenu)
 
 // The bar above the list of weapons ("WSSeperator") and the line below it: three pieces, 256, 64 and 32 wide, as wide as the
-// list's
-// column. On a wide screen the column is wider: both ends go along; the small square and the words stay where they are
+// list's column. On a wide screen the column is wider: both ends go along; the small square and the words stay where they are
 static u8* LoadoutBar(const float* e, u32 mask) {
     static struct {
         u32 n, mask;
@@ -528,7 +526,7 @@ static IDirect3DTexture9* LogoTex(IDirect3DTexture9* like) {
     if (g_logoTex || g_logoBad) return g_logoTex;
     g_logoBad = true;
     const std::vector<Pixels>* d = SignDots(LOGO_PIC);
-    const int W = *(int*)(*(u8**)0x81F820 + 0x84);  // the picture is as wide there as 512 of 1280 dots
+    const int W = ScreenW();  // the picture is as wide there as 512 of 1280 dots
     const size_t k = W > 2560 ? 0 : W > 1280 ? 1 : 2;
     IDirect3DDevice9* dev = 0;
     like->GetDevice(&dev);
@@ -644,11 +642,10 @@ static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
 }
 
 // 47 behind the profiles (the owner's choice, 28 December). The game's is 1024x768 in four pieces, in the middle of the screen.
-// Ours
-// is one picture (art/profile47.jpg, the finer artwork of the game's box), as high as the screen: the first piece carries it, the
-// other three are left out. The curtain and the bright picture of the main menu lie in pieces of the same sizes, so a piece is
-// known when it is the only one of its kind in a frame and the faded picture was set in it. Until all four are known, and
-// whenever something fails, the game's own stays.
+// Ours is one picture (art/profile47.jpg, the finer artwork of the game's box), as high as the screen: the first piece carries
+// it, the other three are left out. The curtain and the bright picture of the main menu lie in pieces of the same sizes, so a
+// piece is known when it is the only one of its kind in a frame and the faded picture was set in it. Until all four are known,
+// and whenever something fails, the game's own stays.
 static const u32 FACE_SUM[4][2] = {  // blue or red first
     { 0xA373C792, 0xACB78BE6 },
     { 0x91FEC8D0, 0x3C6B5238 },

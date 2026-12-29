@@ -119,7 +119,7 @@ static void SuitFrame() {
     if (!g_suitIn) {
         if (key == UP) g_suitRowAt = (g_suitRowAt + SP_ROWS - 1) % SP_ROWS;
         if (key == DOWN) g_suitRowAt = (g_suitRowAt + 1) % SP_ROWS;
-        if (key == LEAVE) g_nameEnds = g_btnShow = true;
+        if (key == LEAVE) g_nameEnds = true;
         if (key != KEEP) return;
         g_suitWas = g_lookOwn[g_suitOf];
         g_suitWasColour = SuitColour(g_suitOf);
@@ -133,7 +133,6 @@ static void SuitFrame() {
         SuitTry();
         LookSave(g_suitOf);
         OptSet(O_SUIT + g_suitOf - 1, SuitColour(g_suitOf));
-        g_btnShow = true;
         g_suitIn = false;
         Log("suits: player %d now: %s", g_suitOf, LookWord(g_suitOf));
         return;

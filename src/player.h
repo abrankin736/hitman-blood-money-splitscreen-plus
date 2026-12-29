@@ -22,7 +22,8 @@ static struct Tune {
     float gain;  // 0: not measured yet
 } g_tune[TUNES];
 
-static volatile LONG g_tunes = -1;  // -1: the folders have not been read yet
+static volatile LONG g_tunes = -1;  // -1: the folders have not been read to their end yet
+static int g_tunesNew;  // so many while they are read
 
 static struct Deck {
     volatile LONG tune, ask, got;  // the game asks, the fetching thread has got it
@@ -214,7 +215,7 @@ static bool DeckFetch(Deck& d) {
 static const char* TuneName(int k) { return k >= 0 && k < g_tunes ? g_tune[k].name : "-"; }
 
 static bool TuneAdd(const wchar_t* file, int mood, int piece, float from, float to) {
-    int n = max(0, (int)g_tunes);
+    const int n = g_tunesNew;
     if (n >= TUNES) return false;
     Tune& t = g_tune[n];
     memset(&t, 0, sizeof t);
@@ -225,7 +226,7 @@ static bool TuneAdd(const wchar_t* file, int mood, int piece, float from, float 
     t.piece = piece;
     t.from = from;
     t.to = to;
-    g_tunes = n + 1;
+    g_tunesNew = n + 1;
     return true;
 }
 
@@ -323,9 +324,10 @@ static void TunesRead() {
         } while (FindNextFileW(h, &f));
         FindClose(h);
     }
-    if (g_tunes < 0) g_tunes = 0;
-    for (int i = 0; i < g_tunes; i++) of[g_tune[i].piece ? T_N : g_tune[i].mood]++;
+    for (int i = 0; i < g_tunesNew; i++) of[g_tune[i].piece ? T_N : g_tune[i].mood]++;
     Log("own music: %d calm, %d alarm, %d event, %d menu, %d for one piece of the game", of[0], of[1], of[2], of[3], of[4]);
+    MemoryBarrier();
+    g_tunes = g_tunesNew;  // now it counts, all at once
 }
 
 static void FetchWork() {

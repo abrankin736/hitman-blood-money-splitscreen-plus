@@ -23,7 +23,7 @@ static u8* g_films[32];
 static int g_filmN;
 static bool g_filmCamBack;
 
-static int& FilmCount() { return *(int*)(*(u8**)(*(u8**)0x81F820 + 0x97C) + 0x300); }
+static int& FilmCount() { return *(int*)(Drawer() + 0x300); }
 
 static bool FilmAll() { return g_n > 1 && FilmCount() > 0 && !g_film.cam; }
 
@@ -285,11 +285,10 @@ static void __fastcall hFilmFrame(u8* ev, void* e) {
 }
 
 // "Which is camera number 0?" (window, slot 0x98; guide: ZRender::GetCamera): during a scene that is the scene's own. The
-// original
-// asks it to move the camera along with its 47 (ZHitman3::SetGroupPos, PC 0x5F7DAC), for walking (ZPlayer::GetCamera, 0x527F4F)
-// and for aiming (0x6313CF, 0x631470; 0x65B38B), and does none of them during a scene, because its one 47 stands still. Here the
-// others play on: their cameras stayed where they were until the scene was over (report 132). They get the camera of the players.
-// scenecam=0: as before.
+// original asks it to move the camera along with its 47 (ZHitman3::SetGroupPos, PC 0x5F7DAC), for walking (ZPlayer::GetCamera,
+// 0x527F4F) and for aiming (0x6313CF, 0x631470; 0x65B38B), and does none of them during a scene, because its one 47 stands
+// still. Here the others play on: their cameras stayed where they were until the scene was over (report 132). They get the
+// camera of the players. scenecam=0: as before.
 typedef u32(__fastcall* CamNo_t)(void*, void*, int);
 static CamNo_t oCamNo;
 
@@ -324,9 +323,8 @@ static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
         FilmCount() = 1;
     }
     if (g_n < 2 || !g_cam || !(on ? g_filmWho != 0 : off && g_film.ev == ev)) {
-        // It sets the camera of the current 47 to "over the shoulder" and back again. It may start in anybody's turn, but it ends
-        // in
-        // nobody's, which is player 1's.
+        // It sets the camera of the current 47 to "over the shoulder" and back again. It may start in anybody's turn, but it
+        // ends in nobody's, which is player 1's.
         if (on && g_n > 1 && g_cam)
             AsPlayer(1, [&] { r = oFilmCam(ev, e, msg, data); });
         else
@@ -344,7 +342,7 @@ static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
         });
         return r;
     }
-    void* win = *(void**)(*(u8**)0x81F820 + 0x97C);
+    void* win = Drawer();
     FilmCamHook(win);
     void* tab = ((void*(__fastcall*)(void*, void*))(*(u32**)win)[0x7C / 4])(win, 0);
     u8* was[16];
@@ -365,7 +363,7 @@ static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
     g_film = { *(u8**)(ev + 0x24), ev, w, false };
     for (int i = 0; i < n; i++) *(u32*)(was[i] + 0x2C) |= 0x20;
     FilmTurn(g_player);
-    if (void* snd = *(void**)(*(u8**)0x81F820 + 0xB0C)) {
+    if (void* snd = *(void**)(Sys() + 0xB0C)) {
         u32* vt = *(u32**)snd;
         ((void(__fastcall*)(void*, void*, void*))vt[0xB8 / 4])(snd, 0, *(void**)(ev + 0xA8));
         ((void(__fastcall*)(void*, void*, void*))vt[0xC0 / 4])(snd, 0, CamGeom());

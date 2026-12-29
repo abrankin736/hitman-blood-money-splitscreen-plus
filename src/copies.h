@@ -366,9 +366,9 @@ static void TieStarted(u8* grp, u8* p2) {  // after setup and start: the wearer 
     }
 }
 
-// 47's helpers look up "the current 47" once, when they are made, and keep it (m_pHitman in the Open Blood Money sources). Player
-// 2's are
-// partly made while player 1 is current. Find them by comparing both bodies: same field, same class, both naming player 1.
+// 47's helpers look up "the current 47" once, when they are made, and keep it (m_pHitman in the Open Blood Money sources).
+// Player 2's are partly made while player 1 is current. Find them by comparing both bodies: same field, same class, both naming
+// player 1.
 static void Owners(u8* a, u8* b, bool fix) {
     int found = 0;
     for (int o = 0x10; o < 0x1400; o += 4) {

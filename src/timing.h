@@ -3,8 +3,7 @@
 // Some things of the original count frames instead of time. The faster the PC, the slower a disguise is seen through, the sooner
 // a lock gives way and a guard calms down, and the farther a throw goes. Option "Game timing" (Bug fixes): these things run as
 // they do at 30 or at 60 frames a second, whatever the PC manages. At exactly that rate nothing is different from the original.
-// The
-// places, each one read in the PC program:
+// The places, each one read in the PC program:
 //   0x5BD197  clothes checked ten times a second, but with the length of one frame as the step
 //   0x60EECD  picking a lock: one try per frame
 //   0x63DF7C  a guard's alarm fades by 0.0002 per frame
@@ -84,7 +83,7 @@ static void TimingFrame() {  // once a frame
     g_rate = RATE[max(0, min(2, OptNum(O_FIXTIME)))];
     for (auto& s : g_site) SiteTo(s, s.kind == 2 ? Opt(O_FIXBEST) : g_rate != 0);
     if (!g_rate) return;
-    float dt = *(float*)(*(u8**)0x81F820 + 0x50);
+    float dt = *(float*)(Sys() + 0x50);
     if (!(dt >= 0)) dt = 0;
     g_frames = min(4.0f, dt * g_rate);
     g_tick = 1.0f / g_rate;

@@ -11,7 +11,7 @@ static bool g_autoSaves, g_autoList;
 
 // guide: g_pEngineData->GetGlobalCom()->SetVal("bOpenLevelList", true), PC 0x68AD34
 static void OpenMissionList() {
-    void* com = ((void*(__fastcall*)(void*, void*))0x45AE00)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+    void* com = ((void*(__fastcall*)(void*, void*))0x45AE00)(Engine(), 0);
     ((void(__fastcall*)(void*, void*, const char*, u32, u32))(*(void***)com)[0x5C / 4])(com, 0, (const char*)0x7A3DFC, 1, 0);
     Log("autosave: the main menu opens at the list of missions");
 }
@@ -130,9 +130,8 @@ static int __fastcall hSaveProfile(void* t, void* e, bool check) {
 }
 
 // The newspaper goes on as soon as "Continue" is held (guide: ZStatisticsTest::FrameUpdate; PC 0x65E1B3). The press that ended
-// the
-// page before it still counted in its first frame, so nobody ever saw it (owner, 27 December; every run since as1: shown for 0
-// frames). Now the button has to be let go once, and the newspaper stays for a second at least.
+// the page before it still counted in its first frame, so nobody ever saw it (owner, 27 December; every run since as1: shown
+// for 0 frames). Now the button has to be let go once, and the newspaper stays for a second at least.
 static bool __fastcall hNewsGo(void* action, void* e) {
     static LONG of = -1;
     static DWORD at;

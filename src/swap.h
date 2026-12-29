@@ -25,8 +25,11 @@ static const char* PadKind(int d) {
     return g_make[d] == 1 ? "PlayStation controller" : g_make[d] == 2 ? "Nintendo controller" : "Xbox type controller";
 }
 
+static bool NewsOn();  // news.h
+
 static void SwapStart() {
     if (g_naming || g_want < 2) return;
+    if (ExtraOff(X_PANEL) || NewsOn()) return;  // it could not be seen, and everybody would wait
     g_naming = ASKPADS;
     g_nameEnds = false;
     g_askAt = 1;
@@ -72,7 +75,9 @@ static void SwapFrame() {  // once a frame while the screen is open
     DWORD t = GetTickCount();
     bool any = false, stop = false;
     auto down = [](int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; };
-    bool esc = KeysHere() && down(VK_ESCAPE), key = KeysHere() && (down(VK_RETURN) || down(VK_SPACE) || down(VK_LBUTTON));
+    const bool click = KeysHere() && down(VK_LBUTTON), foot = FootOver();
+    bool esc = (KeysHere() && down(VK_ESCAPE)) || FootDown(),
+         key = KeysHere() && (down(VK_RETURN) || down(VK_SPACE) || (click && !foot));
     for (int i = 0; i < DEVS; i++) {
         Raw r = RawOf(i);
         if (!r.ok || !r.b) {
@@ -102,7 +107,7 @@ static void SwapFrame() {  // once a frame while the screen is open
         return;
     }
     if (g_askKey) {
-        if (!esc && !key) g_askKey = false;
+        if (!esc && !key && !click) g_askKey = false;
     } else if (esc)
         stop = true;
     else if (key && g_askAt == 1) {
@@ -124,7 +129,7 @@ static void SwapAsk(int W, int H) {
         if (*w) p.put(215, mid, w, i < g_askAt ? C_BLUE : C_WHITE, 0, F_MENU, 330);
     }
     if (g_askAt == 1) p.put(215, high - 36, "Enter: keyboard and mouse", WIN_DIM, 0, F_MENU);
-    p.put(14, high - 11.5f, "Back or Esc: done", C_WHITE, 0, F_MENU);
+    FootWords(p, high - 11.5f, "Back or Esc: done", H);
 }
 
 static void SwapWatch() {  // once a frame

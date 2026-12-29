@@ -17,8 +17,7 @@ static void ShakeShot(int i, void* gun) {
 
 // Option "Vests work under disguises" (wish of the owner, 27 December). A hit asks whether he wears his own suit (guide:
 // ZHitman3::OnProjectileHit, m_pCurrentSuit and m_pHMAsHM); if not, only the flexible flak vest counts. With the option on that
-// jump
-// at 0x60044B is always taken, so every vest counts as it does in the suit.
+// jump at 0x60044B is always taken, so every vest counts as it does in the suit.
 static void VestRule() {
     u8* at = (u8*)0x60044B;
     const u8 want = Opt(O_VEST) ? 0xEB : 0x74;
@@ -123,16 +122,9 @@ static void ShakeFrame() {
         if (rise > 10) b.amp = 1;
         float a = b.amp;
         {
-            int m = 0;
-            if (g_n < 2) {
-                u8* c = *(u8**)(P[1].geom + 0xB50);
-                if (c && Readable(c, 0xD4)) m = *(int*)(c + 0xD0);
-            } else if (i == g_camOf)
-                m = g_cam ? *(int*)(g_cam + 0xD0) : 0;
-            else if (P[i].cam)
-                m = *(int*)(P[i].cam + 0xD0 - CAM_FROM);
+            const int m = CamMode(i);
             if (m == 3 || m == 4 || m == 5 || m == 9) a = 1;
-        } /* scope, keyhole, wardrobe, binoculars (guide: ZHM3OverlayCameraClass::ClassFrameUpdate); P[i].cam is a copy that begins at +0x28 */
+        } /* scope, keyhole, wardrobe, binoculars (guide: ZHM3OverlayCameraClass::ClassFrameUpdate) */
         if (*(u32*)(P[i].geom + 0x3D8) & 0x40000) a = 0;
         g_beat[i][0] = a * (b.beat <= .075f ? .5f : b.beat >= .2f && b.beat <= .275f ? .7f : 0);
         g_beat[i][1] = rise > 10 ? 1.0f : 0;

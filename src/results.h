@@ -251,10 +251,8 @@ static float ButtonAt(int make, int at, float cx, float cy, float u, D3DCOLOR c)
     KeyAt(const char* name, float x, float cy, float u, D3DCOLOR c);
 
 // Drawing in units of the page. The look is the game's own (measured on "genericBackgroundCenter", draft of 28 December): one
-// grey,
-// 103, for the frame, the bars and the empty boxes; the frame one dot wide with a soft shadow around it, sums in a black field
-// let
-// into the bar, dotted lines between the rows, all words white
+// grey, 103, for the frame, the bars and the empty boxes; the frame one dot wide with a soft shadow around it, sums in a black
+// field let into the bar, dotted lines between the rows, all words white
 static const D3DCOLOR R_GREY = 0xFF676767, R_FIELD = 0xFF060709;
 
 struct Pane {

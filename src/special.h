@@ -1,10 +1,8 @@
 // Contracts: special rounds (wish of the owner, 27 December). Every so many rounds, or after a random number of them, one with a
 // rule of its own. Each kind can be switched off (page "Special rounds").
 // Which one comes next is drawn while the round before is still shown (C_SHOW, rounds.h), otherwise when the mission loads
-// (hKitList,
-// kit.h: the weapons are handed out there, so it has to be known by then). A special round always has a fresh map and is followed
-// by
-// one, also with "Keep the map": zombies do not turn back.
+// (hKitList, kit.h: the weapons are handed out there, so it has to be known by then). A special round always has a fresh map
+// and is followed by one, also with "Keep the map": zombies do not turn back.
 static const struct {
     const char *name, *rule;
 } SPECIAL[SR_N] = { { "", "" },

@@ -27,9 +27,9 @@ static void LeftBefore(), LeftCopy(), LeftAfter();
 
 // The inside of a 47 where an ordinary person keeps his last hit is a list of 61 texts (+0x854, 12 bytes each, the first word is
 // memory that is given back when he goes: PC 0x6005B5, 0x4635C0). Whatever takes a 47 for an ordinary person and writes there
-// ends
-// the game only when the level does (report 133). So the list is looked at once a second and before he goes: an entry that is no
-// memory is written down, with what lies there, and emptied. A few bytes stay behind, nothing falls over. bodycheck=0: off.
+// ends the game only when the level does (report 133). So the list is looked at once a second and before he goes: an entry that
+// is no memory is written down, with what lies there, and emptied. A few bytes stay behind, nothing falls over. bodycheck=0:
+// off.
 static void BodyCheck(const char* when) {
     static int on = Ini("bodycheck", 1);
     static DWORD at;

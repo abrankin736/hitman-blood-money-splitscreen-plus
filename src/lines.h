@@ -27,11 +27,8 @@ static void PlayerLines() {  // once a second: where everybody and his camera is
         // twice in a row: two cameras can meet by chance (lv_M02b); in a cut scene (nobody is updated) there are no players'
         // cameras (fin5)
         k += sprintf_s(l + k, sizeof l - k, "%sp%d %.0f %.0f %.0f state %d cam %.0f away mode %d upd %d%s", i > 1 ? " | " : "", i,
-                       pos[i][0], pos[i][1], pos[i][2], State(P[i].geom), d,
-                       !g_cam         ? -1
-                       : i == g_camOf ? *(int*)(g_cam + 0xD0)
-                                      : *(int*)(P[i].cam + 0xD0 - CAM_FROM),
-                       P[i].updates, (odd[i] = bad && P[i].updates ? odd[i] + 1 : 0) > 1 ? " WRONG TARGET" : "");
+                       pos[i][0], pos[i][1], pos[i][2], State(P[i].geom), d, g_cam ? CamMode(i) : -1, P[i].updates,
+                       (odd[i] = bad && P[i].updates ? odd[i] + 1 : 0) > 1 ? " WRONG TARGET" : "");
         P[i].updates = 0;
     }
     Log("%s%s", l, fp == GetCurrentProcessId() ? "" : " | NOT IN FOCUS");

@@ -6,6 +6,22 @@ static void** VT_DrawFrame = (void**)(0x764F14 + 16 * 4);  // ZRenderDrawD3D[16]
 static void** VT_SetViewport = (void**)(0x7628EC + 65 * 4);  // ZRenderWintelD3D[65](x,y,w,h)
 static u32* P_DeviceHolder = (u32*)0x909F0C;  // -> object, device at +4
 
+// The objects everything hangs on, by the names of the guide
+static u8* Sys() { return *(u8**)0x81F820; }  // g_pSysInterface
+
+static int ScreenW() { return *(int*)(Sys() + 0x84); }  // the picture's size in dots
+
+static int ScreenH() { return *(int*)(Sys() + 0x88); }
+
+// the game's own time, 1024 a second, still in the pause (its results page reads it as 1000)
+static int GameMs() { return *(int*)(Sys() + 0x48); }
+
+static u8* Drawer() { return *(u8**)(Sys() + 0x97C); }  // what draws the picture
+
+static u8* Engine() { return *(u8**)(Sys() + 0xB8); }  // g_pEngineData
+
+static u8* RootGroup() { return *(u8**)(Engine() + 0x90); }  // m_pRoot: everything there is stands in it
+
 // Asking Windows is slow, and it is asked for every key of every player: 3 % of the time. A page that could be read counts as
 // readable for the rest of the same frame (and of the same 16 ms).
 static int g_abOld;  // test ab=: see AbTest

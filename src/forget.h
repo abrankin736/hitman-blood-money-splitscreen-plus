@@ -11,7 +11,6 @@ static void ForgetAll() {
     memset(g_guard, 0, sizeof g_guard);
     g_guards = 0;
     g_fights = 0;
-    RowsForget();
     memset(g_dragged, 0, sizeof g_dragged);
     g_danceWith = 0;
     g_danceFor = 0;

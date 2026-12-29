@@ -1,12 +1,9 @@
-// The scopes of our own upgrades have marks of their own (drafts approved by the owner on 29 December): "Scope" 1 three posts and
-// a
-// red dot, 2 a scale with figures, 3 a broken red ring and the distance, "Night-vision scope" an arrow head and a rubber
+// The scopes of our own upgrades have marks of their own (drafts approved by the owner on 29 December): "Scope" 1 three posts
+// and a red dot, 2 a scale with figures, 3 a broken red ring and the distance, "Night-vision scope" an arrow head and a rubber
 // eyepiece.
 // The tube, the glass, sway and zoom stay the game's. Its own lines (`aim` in scopes.inc) are left out while ours are drawn,
-// never one
-// without
-// the other: ReticleHide says so for each view while the game draws it, ReticleText draws ours on the same picture.
-// reticle=0: the game's lines as before. All sizes are those of the draft: the glass reaches from the middle to 327.
+// never one without the other: ReticleHide says so for each view while the game draws it, ReticleText draws ours on the same
+// picture. reticle=0: the game's lines as before. All sizes are those of the draft: the glass reaches from the middle to 327.
 static struct {
     LONG hid;  // the picture in which the game's lines were left out last
     DWORD at;  // the distance: when it was measured, in metres; below 0: nothing there
@@ -55,7 +52,7 @@ static float ReticleFar(int v) {
     const bool solid = (*(u32*)(base + 0x3C) & 2) != 0;
     typedef void(__fastcall * Control)(void*, void*, u32, u32);
     if (solid) ((Control)0x434030)(base, 0, 0, 2);
-    u8* const root = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90);
+    u8* const root = RootGroup();
     const bool hit = ((bool(__fastcall*)(void*, void*, Line*, int, u32, int, int, int))(*(void***)root)[0x264 / 4])(
         root, 0, &l, 0, 0x12, -1, 1, 1);
     if (solid) ((Control)0x434030)(base, 0, 2, 0);

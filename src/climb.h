@@ -1,8 +1,7 @@
 // Climbing, second line (report 66: everybody was pulled to the balcony one player jumped from). What a 47 climbs is one value
-// for the whole game (0x9AFB24; SwitchTo keeps one for each player). Every kind of climbing asks "do I want control?" (slot 15 of
-// its table,
-// guide: WantControl), and pipes, ladders and balconies say yes at once if that value names a place of their kind, however far
-// away it is. So it is checked here once more, for the 47 who is being asked (+0x38):
+// for the whole game (0x9AFB24; SwitchTo keeps one for each player). Every kind of climbing asks "do I want control?" (slot 15
+// of its table, guide: WantControl), and pipes, ladders and balconies say yes at once if that value names a place of their
+// kind, however far away it is. So it is checked here once more, for the 47 who is being asked (+0x38):
 //  it has to be his turn, and a place he did not go to himself does not count. A balcony is only ever entered through its own
 //      WantControl, after which he is in state 23 until the jump is over. climbnet=0: off.
 

@@ -1,9 +1,8 @@
 // The colour correction of areas (report 39). Every area with colours of its own has an event (guide: ZPostFilterBoxEvent; PC
 // table 0x778764), and all of them share one list of the areas of the level (Mardi Gras: 72 events, 72 areas). Every step the
-// first event with a free
-// place measures where the camera stands in the areas not yet taken, lets the colours come and go (at most +0.11 and -0.1 a step)
-// and sends up to four values to the one colour filter of the game. All of that existed once: the area player 1 was in coloured
-// every view, the areas of the others did nothing.
+// first event with a free place measures where the camera stands in the areas not yet taken, lets the colours come and go (at
+// most +0.11 and -0.1 a step) and sends up to four values to the one colour filter of the game. All of that existed once: the
+// area player 1 was in coloured every view, the areas of the others did nothing.
 // Now each player has his own values: worked out in his turn with his camera (0x538A60), handed to the filter before his view is
 // drawn. The first event called in a step works for the whole group; the others then have nothing left to do. An event without
 // areas is left out while one before it has a free place: it would find nothing.

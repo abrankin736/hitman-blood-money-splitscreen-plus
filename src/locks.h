@@ -1,10 +1,9 @@
 // Controls and menus of a player are locked and freed together (guide: ZHitman3::DisableControls, EnableControls; PC 0x5EEEC0,
 // 0x5EEEF0): the lock is counted in the 47, but "menus off" goes to the one interface there is (0x670C80, 0x670CA0: ZGui +0x4D,
-// the
-// small menus +0x4B). Scripts run with the player they are about as the current 47 (About), and then the interface of somebody
-// else is loaded, mostly player 1's: he could not use doors, things, people, inventory and weapons while another one was in a
-// scene, and whoever was loaded at the end was freed instead (report 88, Amendment XXV). Now both go to the 47 they are called
-// for. lockown=0: as before.
+// the small menus +0x4B). Scripts run with the player they are about as the current 47 (About), and then the interface of
+// somebody else is loaded, mostly player 1's: he could not use doors, things, people, inventory and weapons while another one
+// was in a scene, and whoever was loaded at the end was freed instead (report 88, Amendment XXV). Now both go to the 47 they
+// are called for. lockown=0: as before.
 typedef void(__fastcall* LockIt_t)(void*, void*, u32);
 static LockIt_t oLockIt;
 static Void1_t oFreeIt;

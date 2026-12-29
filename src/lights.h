@@ -36,7 +36,7 @@ static u32 __cdecl hLights(void* out, u8* base, u8* extra) {
         if (!old) {
             seen[said++] = base;
             u32 id = *(u32*)(base + 0x54) & 0xFFFFFF, c = 0;
-            void* m = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x52C4);
+            void* m = *(void**)(Engine() + 0x52C4);
             u8** l = m && id ? (*(u8 * *(__fastcall***)(void*, void*, u32*, u32)) m)[2](m, 0, &c, id) : 0;
             char b[1500] = "";
             int on = 0;

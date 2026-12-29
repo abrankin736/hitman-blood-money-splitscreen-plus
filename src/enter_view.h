@@ -170,8 +170,11 @@ static void LeaveView() {
 // = not in first person). While somebody else's view
 // was drawn in first person it bent player 1 with leftover values: long white shreds of his shirt across the picture. Now
 // everybody has his own switch.
-// whose view is being drawn (0 = none; one full view, as while a menu is open, is the base player's)
-static int Viewer() { return g_side ? g_side : g_pass ? g_base : 0; }
+// whose view is being drawn (0 = none; one full view, as while a menu is open, is the base player's
+// or of the one he watches)
+static int g_oneView;  // with one full view: whose it is (player 1 is dead and watches somebody)
+
+static int Viewer() { return g_side ? g_side : !g_pass ? 0 : g_oneView ? g_oneView : g_base; }
 
 // one player: nothing is swapped, only the wider picture (option "Field of view")
 static void SoloView(bool in) {

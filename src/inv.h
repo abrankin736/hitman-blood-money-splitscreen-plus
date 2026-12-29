@@ -40,7 +40,7 @@ static bool InvKey(const char* n, bool v) {  // from the button hook: while his 
 
 static int TypeOf(void* item) { return ((int(__cdecl*)(void*))0x64CA70)(item); }
 
-static void* Locale() { return *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98); }
+static void* Locale() { return *(void**)(Engine() + 0x98); }
 
 static bool LocText(const char* path, char* out, int size) {
     void* l = Locale();
@@ -442,10 +442,9 @@ static bool InvPanel(const RECT& r, float s, const Entry* e, int n, int at, u8* 
 // With one player the game's own window is seen, with its turning things (owner, 29 December: "Improve the original not
 // replace").
 // Their camera (guide: ZHM3InventoryMenu::UpdateItemView, PC 0x680AD0) stands at 0 50 140, looks at 0 (height - 448) / 30 - 5 0
-// and
-// sees 50 degrees from left to right. That is made for 4:3 and a window that keeps its size in dots: on wide screens the far side
-// of the ring is cut off at the top, and the more dots the lower everything sinks. So: the height the window is made for, and as
-// much from top to bottom as at 4:3.
+// and sees 50 degrees from left to right. That is made for 4:3 and a window that keeps its size in dots: on wide screens the
+// far side of the ring is cut off at the top, and the more dots the lower everything sinks. So: the height the window is made
+// for, and as much from top to bottom as at 4:3.
 typedef void(__fastcall* RingView_t)(u8*, void*);
 static RingView_t oRingView;
 
@@ -453,7 +452,7 @@ static void __fastcall hRingView(u8* t, void* e) {
     oRingView(t, e);
     u8* cam = *(u8**)(t + 0x1FC0);
     if (!cam || !HudNew()) return;
-    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    const int* s = (int*)(Sys() + 0x84);
     float at[3] = { 0, 50, 140 }, v[3] = { 0, (s[1] / UiScale() - 448) / 30 - 5 - 50, -140 }, m[9];
     const float n = sqrtf(v[1] * v[1] + v[2] * v[2]), wide = max(1.0f, s[0] * 3.0f / (s[1] * 4.0f));
     v[1] /= n, v[2] /= n;
@@ -469,9 +468,8 @@ static void InvHook() {
 }
 
 // Its window, drawn anew exactly as it is (owner, 29 December: "All we need to do is redraw what's already there"): the same
-// places,
-// colours and words, only sharp at every size. The words are read from the game's own text objects (guide: ZHM3InventoryMenu, PC
-// 0xA8
+// places, colours and words, only sharp at every size. The words are read from the game's own text objects (guide:
+// ZHM3InventoryMenu, PC 0xA8
 // further: headings of the seven numbers +0x13C, words +0x158, description +0x17C; the walk over a group of texts is that of
 // 0x55DB20). Measured at 1280x720 from the window's corner, which is 185 beside the middle and 175 above the lower edge.
 static bool g_invBad;

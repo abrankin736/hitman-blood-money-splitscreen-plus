@@ -71,8 +71,8 @@ static void MapPeople(u8* map) {
 }
 
 // Each player's own marker in his colour too (wish 76), so far they were all green. The game has one colour for each kind of
-// marker
-// (guide: s_aIconDefs, Hitman = 10: 0x215321) and writes it into the marker while drawing (guide: CMapIconDraw::DrawIcons, PC
+// marker (guide: s_aIconDefs, Hitman = 10: 0x215321) and writes it into the marker while drawing (guide:
+// CMapIconDraw::DrawIcons, PC
 // 0x663F36; esi+ebx+0x14 = kind, +0x18 = whose). It is that dark because the picture is drawn brighter than its colour: ours is
 // brought to the same strength. mapicons=0: all green.
 static u32 __cdecl IconColour(u32 kind, u32 ref, u32 usual) {

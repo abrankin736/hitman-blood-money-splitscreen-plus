@@ -66,174 +66,210 @@ static void ContractHead(const RECT& r, int v, const char* name, D3DCOLOR c, con
     if (*extra) OvWord(px, mid, z * fit, extra, 0xFFFFD060);
 }
 
+// what is shown of the race in the view of one player
+struct RaceView {
+    int v;
+    RECT r;
+    float s, w, h, x, y;
+    DWORD now;
+    bool flee, me, map, fresh;  // somebody is on the run; it is this player; his map is open; our own display
+    char t[300], head[300], seen[200];  // the new strip: whom, where last
+    const char* how;
+    D3DCOLOR headC;
+
+    void Mark();
+    void Words();
+    void Unseen();
+    void Points();
+    void News();
+};
+
+// the mark over the target, the exit or the one on the run, and how far it is
+void RaceView::Mark() {
+    float p[3], a[3], way = 0;
+    if (me)
+        way = NearestExit(v, p), p[1] -= 60;
+    else
+        WorldPos(flee ? P[g_c.marked].geom : g_c.target, p);
+    WorldPos(P[v].geom, a);
+    float d[3], f, rt, up,
+        *c = CamXf(v),
+        far_ = sqrtf((p[0] - a[0]) * (p[0] - a[0]) + (p[1] - a[1]) * (p[1] - a[1]) + (p[2] - a[2]) * (p[2] - a[2])) / 100;
+    for (int k = 0; k < 3; k++) d[k] = p[k] - c[9 + k] + (k == 1 ? 200 : 0);
+    FromCamera(v, d, f, rt, up);
+    float nx = rt > 0 ? 9.0f : -9.0f, ny = 0;
+    if (f > 1) Spot(v, f, rt, up, w, h, nx, ny);
+    // the mark: a red diamond over his head, seen through walls; beside or behind the player it becomes an arrow at the
+    // edge of his view (wish of the owner: the target must be easy to make out)
+    bool off = f <= 1 || fabsf(nx) > 0.92f || ny > 0.62f || ny < -0.8f;
+    float mx = x + w / 2 + max(-0.45f, min(0.45f, nx / 2)) * w, my = r.top + h / 2 - max(-0.36f, min(0.29f, ny / 2)) * h,
+          q = 9 * s;
+    auto shape = [&](float grow, D3DCOLOR col) {
+        float z = q + grow;
+        OvTex(0);
+        auto tri = [&](float ax, float ay, float bx, float by, float cx, float cy) {
+            float pt[3][2] = { { ax, ay }, { bx, by }, { cx, cy } };
+            for (auto& o : pt) g_vert.push_back({ o[0] - 0.5f, o[1] - 0.5f, 0, 1, col, 0, 0 });
+        };
+        if (off) {
+            float side = f <= 1 ? (rt > 0 ? 1.0f : -1.0f) : fabsf(nx) > 0.92f ? (nx > 0 ? 1.0f : -1.0f) : 0;
+            if (side != 0)
+                tri(mx + side * z, my, mx - side * z * 0.7f, my - z, mx - side * z * 0.7f, my + z);
+            else {
+                float d = ny > 0 ? -1.0f : 1.0f;
+                tri(mx, my + d * z, mx - z, my - d * z * 0.7f, mx + z, my - d * z * 0.7f);
+            }
+        } else {
+            tri(mx, my - z, mx + z * 0.75f, my, mx, my + z);
+            tri(mx, my - z, mx, my + z, mx - z * 0.75f, my);
+        }
+    };
+    float beat = off ? 0.5f + 0.5f * sinf(now * 0.006f) : 1;
+    shape(2.5f * s, 0xE0000000);
+    shape(0, me ? D3DCOLOR_ARGB(255, (int)(60 + 60 * (1 - beat)), 210, (int)(80 + 60 * (1 - beat)))
+                : D3DCOLOR_ARGB(255, 225, (int)(40 + 60 * (1 - beat)), (int)(35 + 60 * (1 - beat))));
+    char m[60];
+    if (me)
+        sprintf_s(m, "EXIT  %.0f m", way / 100);
+    else if (flee && !off)
+        sprintf_s(m, "%s  %.0f m", Who(g_c.marked), far_);
+    else
+        sprintf_s(m, far_ < 25 && !off ? "TARGET  %.0f m" : "%.0f m", far_);
+    if (flee || fresh) _strupr_s(m);
+    const float ms = fresh ? RankSize(HudDots()) : s;
+    float mw = OvWidth(F_MENU, m, ms), ml = max(x + 6 * s, min(x + w - mw - 6 * s, mx - mw / 2));
+    if (fresh)
+        OvWord(ml, my + 12 * s + OvCapital(F_MENU) * ms / 2, ms, m, me ? 0xFF60E070 : 0xFFFF5848);
+    else
+        OvLine(F_MENU, ml, my + 12 * s, s, m, me ? 0xFF60E070 : 0xFFFF6050);
+}
+
+// whom and how, at the top
+void RaceView::Words() {
+    // white walls: the words need something dark behind them
+    if (!fresh) OvBox(x + w * 0.29f, y - 4 * s, w * 0.42f, 54 * s, 0x78000000);
+    if (fresh && flee) {
+        sprintf_s(head, me ? "Reach the exit" : "Stop %s", Who(g_c.marked));
+        how = "Friendly fire on";
+        if (me) headC = 0xFF60E070;
+    } else if (fresh) {
+        const bool worn = g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes);
+        sprintf_s(head, worn ? "%s (%s)" : "%s", g_c.name, g_c.clothes);
+        how = CWAY[g_c.way].text;
+    } else if (flee) {
+        if (me)
+            strcpy_s(t, "Reach the exit");
+        else
+            sprintf_s(t, "Stop %s", Who(g_c.marked));
+        y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, me ? 0xFF60E070 : 0xFFFF5040, true);
+        y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, "Friendly fire on", C_WHITE, true);
+    } else {
+        sprintf_s(t, "%s%s%s%s", g_c.name, g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? " (" : "",
+                  g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? g_c.clothes : "",
+                  g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? ")" : "");
+        y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, 0xFFFF5040, true);
+        y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
+    }
+}
+
+// the same for an elusive target: no mark, only where it was seen last
+void RaceView::Unseen() {
+    bool worn = g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes);
+    sprintf_s(t, worn ? "%s (%s)" : "%s", g_c.name, g_c.clothes);
+    if (g_c.place[0]) sprintf_s(seen, "Last seen: %s", g_c.place);
+    if (fresh)
+        strcpy_s(head, t), how = CWAY[g_c.way].text;
+    else {
+        OvBox(x + w * 0.24f, y - 4 * s, w * 0.52f, (g_c.place[0] ? 70 : 54) * s, 0x78000000);
+        y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, 0xFFFF5040, true);
+        if (*seen) y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, seen, C_WHITE, true);
+        y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
+    }
+}
+
+void RaceView::Points() {
+    char k[200] = "";
+    for (int i = 1; i <= g_n; i++)
+        if (i != v && !*g_name[i])
+            sprintf_s(k + strlen(k), sizeof k - strlen(k), "P%d %d   ", i, g_c.points[i]);
+        else
+            sprintf_s(k + strlen(k), sizeof k - strlen(k), "%s %d   ", i == v ? "You" : Who(i), g_c.points[i]);
+    sprintf_s(k + strlen(k), sizeof k - strlen(k), "First to %d", PointsToWin());
+    if (int kind = SpecialNow()) sprintf_s(k + strlen(k), sizeof k - strlen(k), "   %s", SPECIAL[kind].name);
+    if (fresh && !map)
+        ContractHead(r, v, head, headC, seen, how);
+    else if (!map)
+        OvLine(F_MENU, x + (w - OvWidth(F_MENU, k, s * 0.85f)) / 2, y, s * 0.85f, k, C_BLUE);
+}
+
+// the big words in the middle, one at a time
+void RaceView::News() {
+    RECT m = r;
+    m.top += (LONG)(h * 0.3f);
+    if (g_c.out[v]) {
+        sprintf_s(t, "Respawn in %d", (int)(5 - min(4u, (now - g_c.out[v]) / 1000)));
+        OvNotice(m, s * 1.2f, t, 0xFFFF6050);
+    } else if (g_c.state == C_SHOW || g_c.state == C_OVER)
+        OvNotice(m, s * (g_c.state == C_OVER ? 1.8f : 1.4f), g_c.news, 0xFFFFD060);
+    else if (g_c.state == C_WAIT && SpecialNow() && !map) {
+        sprintf_s(t, "Special round: %s\n%s", SPECIAL[SpecialNow()].name, SPECIAL[SpecialNow()].rule);
+        if (fresh)
+            OvMessage(m, s * 1.3f, "Special round", SPECIAL[SpecialNow()].name, SPECIAL[SpecialNow()].rule, 0xFFFFD060);
+        else
+            OvNotice(m, s * 1.4f, t, 0xFFFFD060);
+    } else if (g_sp.noteFor == v && g_sp.noteAt && now - g_sp.noteAt < 4000)
+        OvNotice(m, s * 1.4f, g_sp.note, 0xFFFFD060);
+    else if (flee && now - g_c.at < 6000 && !InvOpen(v)) {
+        if (me)
+            strcpy_s(t, "You are marked\nReach the exit");
+        else
+            sprintf_s(t, "%s got the kill\nStop them", Who(g_c.marked));
+        if (fresh)
+            *strchr(t, '\n') = 0, OvMessage(m, s * 1.3f, 0, t, me ? "Reach the exit" : "Stop them", me ? 0xFF60E070 : 0xFFFFD060);
+        else
+            OvNotice(m, s * 1.4f, t, me ? 0xFF60E070 : 0xFFFFD060);
+    } else if (g_goalOf && !g_c.target && g_goalNoteAt && now - g_goalNoteAt < 6000 && !InvOpen(v))
+        OvNotice(m, s * 1.4f, g_goalNote, 0xFFFFD060);
+    else if (g_c.state == C_HUNT && g_c.target && now - (g_goalOf ? g_goalAt : g_c.at) < 6000 && !InvOpen(v)) {
+        if (Elusive())
+            sprintf_s(t, "Elusive target\n%s%s%s\n%s", g_c.name, g_c.place[0] ? "\n" : "", g_c.place, CWAY[g_c.way].text);
+        else
+            sprintf_s(t, g_goalOf ? "Your target: %s\n%s" : "New target: %s\n%s", g_c.name, CWAY[g_c.way].text);
+        if (fresh) {
+            sprintf_s(t, "%s%s%s", Elusive() ? g_c.place : "", Elusive() && g_c.place[0] ? "   " : "", CWAY[g_c.way].text);
+            OvMessage(m, s * 1.3f,
+                      Elusive()  ? "Elusive target"
+                      : g_goalOf ? "Your target"
+                                 : "New target",
+                      g_c.name, t, 0xFFFFD060);
+        } else
+            OvNotice(m, s * 1.4f, t, 0xFFFFD060);
+    }
+}
+
 static void ContractText(int W, int H) {
     if (!ContractOn() || g_n < 2 || Paused()) return;
-    float s = OvScale(H);
-    DWORD now = GetTickCount();
     for (int v = 1; v <= g_n; v++) {
         if (Watching(v) || (!HudTop(v) && !HasMap(v) && !g_c.out[v])) continue;
         GoalOf own(Own() && g_c.state == C_HUNT ? v : 0);
-        RECT r = PartOf(v, W, H);
-        float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top), x = (float)r.left, y = r.top + h * 0.035f;
-        char t[300] = "";
-        bool flee = g_c.state == C_FLEE && g_c.marked, me = flee && v == g_c.marked, map = HasMap(v);
-        const bool fresh = HudNew();
-        char head[300] = "", seen[200] = "";  // the new strip: whom, where last
-        const char* how = 0;
-        D3DCOLOR headC = 0xFFFF5848;
-        if (!map && !(g_c.state == C_HUNT && Elusive()) && ((g_c.state == C_HUNT && g_c.target) || flee)) {
-            float p[3], a[3], way = 0;
-            if (me)
-                way = NearestExit(v, p), p[1] -= 60;
-            else
-                WorldPos(flee ? P[g_c.marked].geom : g_c.target, p);
-            WorldPos(P[v].geom, a);
-            float d[3], f, rt, up,
-                *c = CamXf(v),
-                far_ = sqrtf((p[0] - a[0]) * (p[0] - a[0]) + (p[1] - a[1]) * (p[1] - a[1]) + (p[2] - a[2]) * (p[2] - a[2])) / 100;
-            for (int k = 0; k < 3; k++) d[k] = p[k] - c[9 + k] + (k == 1 ? 200 : 0);
-            FromCamera(v, d, f, rt, up);
-            float nx = rt > 0 ? 9.0f : -9.0f, ny = 0;
-            if (f > 1) Spot(v, f, rt, up, w, h, nx, ny);
-            // the mark: a red diamond over his head, seen through walls; beside or behind the player it becomes an arrow at the
-            // edge of his view (wish of the owner: the target must be easy to make out)
-            bool off = f <= 1 || fabsf(nx) > 0.92f || ny > 0.62f || ny < -0.8f;
-            float mx = x + w / 2 + max(-0.45f, min(0.45f, nx / 2)) * w, my = r.top + h / 2 - max(-0.36f, min(0.29f, ny / 2)) * h,
-                  q = 9 * s;
-            auto shape = [&](float grow, D3DCOLOR col) {
-                float z = q + grow;
-                OvTex(0);
-                auto tri = [&](float ax, float ay, float bx, float by, float cx, float cy) {
-                    float pt[3][2] = { { ax, ay }, { bx, by }, { cx, cy } };
-                    for (auto& o : pt) g_vert.push_back({ o[0] - 0.5f, o[1] - 0.5f, 0, 1, col, 0, 0 });
-                };
-                if (off) {
-                    float side = f <= 1 ? (rt > 0 ? 1.0f : -1.0f) : fabsf(nx) > 0.92f ? (nx > 0 ? 1.0f : -1.0f) : 0;
-                    if (side != 0)
-                        tri(mx + side * z, my, mx - side * z * 0.7f, my - z, mx - side * z * 0.7f, my + z);
-                    else {
-                        float d = ny > 0 ? -1.0f : 1.0f;
-                        tri(mx, my + d * z, mx - z, my - d * z * 0.7f, mx + z, my - d * z * 0.7f);
-                    }
-                } else {
-                    tri(mx, my - z, mx + z * 0.75f, my, mx, my + z);
-                    tri(mx, my - z, mx, my + z, mx - z * 0.75f, my);
-                }
-            };
-            float beat = off ? 0.5f + 0.5f * sinf(now * 0.006f) : 1;
-            shape(2.5f * s, 0xE0000000);
-            shape(0, me ? D3DCOLOR_ARGB(255, (int)(60 + 60 * (1 - beat)), 210, (int)(80 + 60 * (1 - beat)))
-                        : D3DCOLOR_ARGB(255, 225, (int)(40 + 60 * (1 - beat)), (int)(35 + 60 * (1 - beat))));
-            char m[60];
-            if (me)
-                sprintf_s(m, "EXIT  %.0f m", way / 100);
-            else if (flee && !off)
-                sprintf_s(m, "%s  %.0f m", Who(g_c.marked), far_);
-            else
-                sprintf_s(m, far_ < 25 && !off ? "TARGET  %.0f m" : "%.0f m", far_);
-            if (flee || fresh) _strupr_s(m);
-            const float ms = fresh ? RankSize(HudDots()) : s;
-            float mw = OvWidth(F_MENU, m, ms), ml = max(x + 6 * s, min(x + w - mw - 6 * s, mx - mw / 2));
-            if (fresh)
-                OvWord(ml, my + 12 * s + OvCapital(F_MENU) * ms / 2, ms, m, me ? 0xFF60E070 : 0xFFFF5848);
-            else
-                OvLine(F_MENU, ml, my + 12 * s, s, m, me ? 0xFF60E070 : 0xFFFF6050);
-            // white walls: the words need something dark behind them
-            if (!fresh) OvBox(x + w * 0.29f, y - 4 * s, w * 0.42f, 54 * s, 0x78000000);
-            if (fresh && flee) {
-                sprintf_s(head, me ? "Reach the exit" : "Stop %s", Who(g_c.marked));
-                how = "Friendly fire on";
-                if (me) headC = 0xFF60E070;
-            } else if (fresh) {
-                const bool worn = g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes);
-                sprintf_s(head, worn ? "%s (%s)" : "%s", g_c.name, g_c.clothes);
-                how = CWAY[g_c.way].text;
-            } else if (flee) {
-                if (me)
-                    strcpy_s(t, "Reach the exit");
-                else
-                    sprintf_s(t, "Stop %s", Who(g_c.marked));
-                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, me ? 0xFF60E070 : 0xFFFF5040, true);
-                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, "Friendly fire on", C_WHITE, true);
-            } else {
-                sprintf_s(t, "%s%s%s%s", g_c.name, g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? " (" : "",
-                          g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? g_c.clothes : "",
-                          g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes) ? ")" : "");
-                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, 0xFFFF5040, true);
-                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
-            }
+        RaceView c = {};
+        c.v = v;
+        c.s = OvScale(H);
+        c.now = GetTickCount();
+        c.r = PartOf(v, W, H);
+        c.w = (float)(c.r.right - c.r.left), c.h = (float)(c.r.bottom - c.r.top), c.x = (float)c.r.left,
+        c.y = c.r.top + c.h * 0.035f;
+        c.flee = g_c.state == C_FLEE && g_c.marked, c.me = c.flee && v == g_c.marked, c.map = HasMap(v);
+        c.fresh = HudNew();
+        c.headC = 0xFFFF5848;
+        if (!c.map && !(g_c.state == C_HUNT && Elusive()) && ((g_c.state == C_HUNT && g_c.target) || c.flee)) c.Mark(), c.Words();
+        if (!c.map && g_c.state == C_HUNT && Elusive() && g_c.target) c.Unseen();
+        if (c.map && Special(SR_BLACKOUT)) {  // he can open it, there is nothing on it
+            OvBox((float)c.r.left, (float)c.r.top, c.w, c.h, 0xFF000000);
+            OvNotice(c.r, c.s * 1.2f, "Blackout\nNo map in this round", C_WHITE);
         }
-        if (!map && g_c.state == C_HUNT && Elusive() && g_c.target) {
-            bool worn = g_c.clothes[0] && _stricmp(g_c.name, g_c.clothes);
-            sprintf_s(t, worn ? "%s (%s)" : "%s", g_c.name, g_c.clothes);
-            if (g_c.place[0]) sprintf_s(seen, "Last seen: %s", g_c.place);
-            if (fresh)
-                strcpy_s(head, t), how = CWAY[g_c.way].text;
-            else {
-                OvBox(x + w * 0.24f, y - 4 * s, w * 0.52f, (g_c.place[0] ? 70 : 54) * s, 0x78000000);
-                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s * 1.1f, 17 * s, t, 0xFFFF5040, true);
-                if (*seen) y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, seen, C_WHITE, true);
-                y = OvWords(F_MENU, x + w * 0.2f, y, w * 0.6f, s, 16 * s, CWAY[g_c.way].text, C_WHITE, true);
-            }
-        }
-        if (map && Special(SR_BLACKOUT)) {  // he can open it, there is nothing on it
-            OvBox((float)r.left, (float)r.top, w, h, 0xFF000000);
-            OvNotice(r, s * 1.2f, "Blackout\nNo map in this round", C_WHITE);
-        }
-        char k[200] = "";
-        for (int i = 1; i <= g_n; i++)
-            if (i != v && !*g_name[i])
-                sprintf_s(k + strlen(k), sizeof k - strlen(k), "P%d %d   ", i, g_c.points[i]);
-            else
-                sprintf_s(k + strlen(k), sizeof k - strlen(k), "%s %d   ", i == v ? "You" : Who(i), g_c.points[i]);
-        sprintf_s(k + strlen(k), sizeof k - strlen(k), "First to %d", PointsToWin());
-        if (int kind = SpecialNow()) sprintf_s(k + strlen(k), sizeof k - strlen(k), "   %s", SPECIAL[kind].name);
-        if (fresh && !map)
-            ContractHead(r, v, head, headC, seen, how);
-        else if (!map)
-            OvLine(F_MENU, x + (w - OvWidth(F_MENU, k, s * 0.85f)) / 2, y, s * 0.85f, k, C_BLUE);
-        RECT m = r;
-        m.top += (LONG)(h * 0.3f);
-        if (g_c.out[v]) {
-            sprintf_s(t, "Respawn in %d", (int)(5 - min(4u, (now - g_c.out[v]) / 1000)));
-            OvNotice(m, s * 1.2f, t, 0xFFFF6050);
-        } else if (g_c.state == C_SHOW || g_c.state == C_OVER)
-            OvNotice(m, s * (g_c.state == C_OVER ? 1.8f : 1.4f), g_c.news, 0xFFFFD060);
-        else if (g_c.state == C_WAIT && SpecialNow() && !map) {
-            sprintf_s(t, "Special round: %s\n%s", SPECIAL[SpecialNow()].name, SPECIAL[SpecialNow()].rule);
-            if (fresh)
-                OvMessage(m, s * 1.3f, "Special round", SPECIAL[SpecialNow()].name, SPECIAL[SpecialNow()].rule, 0xFFFFD060);
-            else
-                OvNotice(m, s * 1.4f, t, 0xFFFFD060);
-        } else if (g_sp.noteFor == v && g_sp.noteAt && now - g_sp.noteAt < 4000)
-            OvNotice(m, s * 1.4f, g_sp.note, 0xFFFFD060);
-        else if (flee && now - g_c.at < 6000 && !InvOpen(v)) {
-            if (me)
-                strcpy_s(t, "You are marked\nReach the exit");
-            else
-                sprintf_s(t, "%s got the kill\nStop them", Who(g_c.marked));
-            if (fresh)
-                *strchr(t, '\n') = 0,
-                           OvMessage(m, s * 1.3f, 0, t, me ? "Reach the exit" : "Stop them", me ? 0xFF60E070 : 0xFFFFD060);
-            else
-                OvNotice(m, s * 1.4f, t, me ? 0xFF60E070 : 0xFFFFD060);
-        } else if (g_goalOf && !g_c.target && g_goalNoteAt && now - g_goalNoteAt < 6000 && !InvOpen(v))
-            OvNotice(m, s * 1.4f, g_goalNote, 0xFFFFD060);
-        else if (g_c.state == C_HUNT && g_c.target && now - (g_goalOf ? g_goalAt : g_c.at) < 6000 && !InvOpen(v)) {
-            if (Elusive())
-                sprintf_s(t, "Elusive target\n%s%s%s\n%s", g_c.name, g_c.place[0] ? "\n" : "", g_c.place, CWAY[g_c.way].text);
-            else
-                sprintf_s(t, g_goalOf ? "Your target: %s\n%s" : "New target: %s\n%s", g_c.name, CWAY[g_c.way].text);
-            if (fresh) {
-                sprintf_s(t, "%s%s%s", Elusive() ? g_c.place : "", Elusive() && g_c.place[0] ? "   " : "", CWAY[g_c.way].text);
-                OvMessage(m, s * 1.3f,
-                          Elusive()  ? "Elusive target"
-                          : g_goalOf ? "Your target"
-                                     : "New target",
-                          g_c.name, t, 0xFFFFD060);
-            } else
-                OvNotice(m, s * 1.4f, t, 0xFFFFD060);
-        }
+        c.Points();
+        c.News();
     }
 }
 

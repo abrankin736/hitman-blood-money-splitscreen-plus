@@ -124,7 +124,7 @@ static int g_coinsMade;
 
 // a thing gets a push of its own, the way a throw ends (guide: ZHitmanActionThrowItem::ReleaseItem, PC 0x60EA00)
 static u32 MsgOf(const char* name) {
-    u8* eng = *(u8**)(*(u8**)0x81F820 + 0xB8);
+    u8* eng = Engine();
     return ((u32(__fastcall*)(void*, void*, const char*, int, const char*, int))(*(void***)eng)[0x78 / 4])(eng, 0, name, 0,
                                                                                                            "wacky.h", 1) &
            0xFFFF;

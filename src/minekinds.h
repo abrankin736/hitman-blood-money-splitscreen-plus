@@ -94,7 +94,7 @@ static void __fastcall hPlaceMine(u8* h, void* e, u8* bomb) {
 }
 
 static void WireOff(u8* bomb) {  // whoever takes it off the wall takes the wire with it
-    u8* eng = *(u8**)(*(u8**)0x81F820 + 0xB8);
+    u8* eng = Engine();
     const u32 msg = ((u32(__fastcall*)(void*, void*, const char*, int, const char*, int))(*(void***)eng)[0x78 / 4])(
                         eng, 0, "RemoveTriggerLine", 0, "minekinds.h", 1) &
                     0xFFFF;

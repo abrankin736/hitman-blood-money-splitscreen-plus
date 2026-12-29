@@ -4,7 +4,7 @@
 static bool ClockOn() { return OptNum(O_CLOCK) && (g_n > 1 || Solo()); }
 
 static void ClockWords(char* t, int size) {
-    const u32 now = *(u32*)(*(u8**)0x81F820 + 0x48) / 1000;
+    const u32 now = (u32)GameMs() / 1000;
     if (now >= 3600)
         sprintf_s(t, size, "%u:%02u:%02u", now / 3600, now / 60 % 60, now % 60);
     else
@@ -22,7 +22,7 @@ static const char* ClockOwn() {
 static void ClockText(int W, int H) {
     int how = OptNum(O_CLOCK);
     if (!ClockOn() || Paused()) return;
-    u32 now = *(u32*)(*(u8**)0x81F820 + 0x48) / 1000;
+    u32 now = (u32)GameMs() / 1000;
     static u32 said = ~0u;
     if (now / 30 != said) said = now / 30, Log("clock: %u s", now);
     char t[20];

@@ -34,8 +34,7 @@ static bool Dying(int i) { return P[i].geom[0x13F4] && !(*(u32*)(P[i].geom + 0x3
 static float DyingLeft(int i) {
     u8* g = P[i].geom;
     float speed = *(float*)(g + 0x1404);
-    return (*(int*)(g + 0x13F8) / 1024.0f + *(float*)(g + 0x1408) - *(int*)(*(u8**)0x81F820 + 0x48) / 1024.0f) /
-           (speed > 0 ? speed : 1);
+    return (*(int*)(g + 0x13F8) / 1024.0f + *(float*)(g + 0x1408) - GameMs() / 1024.0f) / (speed > 0 ? speed : 1);
 }
 
 static bool Fit(int i) { return Health(P[i].geom) > 0 && !P[i].geom[0x13F4] && !(*(u32*)(P[i].geom + 0x3D8) & 0x40000); }
@@ -124,7 +123,7 @@ static void RedFrame() {
     else if (was)
         rate = fps;
     if (on != was && on) {
-        float since = (*(int*)(*(u8**)0x81F820 + 0x48) - *(int*)(P[first].geom + 0x13F8)) / 1024.0f - 0.5f;
+        float since = (GameMs() - *(int*)(P[first].geom + 0x13F8)) / 1024.0f - 0.5f;
         ((void(__fastcall*)(void*, void*, float))0x537B00)(a, 0, max(0.0f, since));
         Log("red picture: player %d, %.1f s in, speed %.1f of %.1f", first, since, rate, fps);
     }
@@ -137,7 +136,7 @@ static void DyingFrame() {  // once a frame
     float dt = min(0.1f, (now - last) / 1000.0f);
     last = now;
     static int clock;
-    int tick = *(int*)(*(u8**)0x81F820 + 0x48), passed = tick - clock;
+    int tick = GameMs(), passed = tick - clock;
     clock = tick;
     if (passed < 0 || passed > 1024) passed = 0;
     WatchFrame();
@@ -166,11 +165,7 @@ static void DyingFrame() {  // once a frame
                 Fell(i);
             else if (Fit(i))
                 StandsAgain(i);
-            Log("player %d %s (game speed %.2f)", i,
-                is       ? "is dying"
-                : Fit(i) ? "lives on"
-                         : "is dead",
-                *(float*)(*(u8**)0x81F820 + 0xB28));
+            Log("player %d %s (game speed %.2f)", i, is ? "is dying" : Fit(i) ? "lives on" : "is dead", *(float*)(Sys() + 0xB28));
         }
         if (!g[0x13F4]) {
             bool slow = Opt(O_SLOW);
@@ -213,7 +208,7 @@ static void DyingFrame() {  // once a frame
             });
             *(int*)(P[i].geom + 0x140C) = 0;
             Log("player %d has saved player %d (%d left): health %.0f, game speed %.2f", by, i, RevivesLeft(i), Health(P[i].geom),
-                *(float*)(*(u8**)0x81F820 + 0xB28));
+                *(float*)(Sys() + 0xB28));
         }
     }
     RedFrame();

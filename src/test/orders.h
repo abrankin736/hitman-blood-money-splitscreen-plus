@@ -95,7 +95,7 @@ static void TestOrders() {
     }
     if (restart && times && s >= restart) {
         times--;
-        u8* en = *(u8**)(*(u8**)0x81F820 + 0xB8);
+        u8* en = Engine();
         u8* sc = *(u8**)(en + 0x24);
         Log("test: level restarts ('%.60s')", (char*)sc + 2);
         *(int*)(en + 0xB8) = 2;

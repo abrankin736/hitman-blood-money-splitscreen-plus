@@ -5,9 +5,8 @@ static bool Any47() {
 }
 
 // A place for a bomb or a case (guide: hitman3/background/placebomb.cpp; PC table 0x78B164) remembers one thing for everybody,
-// the
-// one of whoever was asked last whether he can put something down there. With two players beside it the bomb of the other one was
-// taken, or none at all, which is a crash. So the player who does it is asked again first.
+// the one of whoever was asked last whether he can put something down there. With two players beside it the bomb of the other
+// one was taken, or none at all, which is a crash. So the player who does it is asked again first.
 typedef int(__fastcall* Place_t)(u8*, void*, u32, void*);
 static Place_t oPlaceBomb, oPlaceItem;
 
@@ -24,8 +23,7 @@ static int __fastcall hPlaceBomb(u8* t, void* e, u32 msg, void* data) {
 }
 
 // The same for a place that takes one kind of thing (placeitemtopos.cpp; table 0x78B814): +0x58 the thing, +0x5C its kind. The
-// thing
-// of the first player stayed noted. If this player has not got that very thing, it is looked for in his hands anew.
+// thing of the first player stayed noted. If this player has not got that very thing, it is looked for in his hands anew.
 static int __fastcall hPlaceItem(u8* t, void* e, u32 msg, void* data) {
     u32 &thing = *(u32*)(t + 0x58), &kind = *(u32*)(t + 0x5C);
     if (Any47() && (msg & 0xFFFF) == *(u32*)0x9AEDFC && thing && kind) {
@@ -72,8 +70,7 @@ static void __cdecl hFallForward() {
 }
 
 // Guards ask where somebody who is climbing will come out (guide: Getclosestexitposforclimbinghitman, m_pActiveGuide 0x9AFB24):
-// the
-// pipe or ledge was the one of whoever is loaded, mostly player 1's.
+// the pipe or ledge was the one of whoever is loaded, mostly player 1's.
 typedef u8(__cdecl* ClimbExit_t)(float, float, float, float*);
 static ClimbExit_t oClimbExit;
 
@@ -109,12 +106,10 @@ static void __fastcall hShieldPose(u8* t, void* e) {
 
 // "Is Hitman near enough now?", "has he gone?": a person's script asks how far he is from the one 47 it knows (guide:
 // Zgeom__Getdistancetoobject and Scene__Getdistancebetweenobjects, about 100 places). The guard at the gate of M00 waits like
-// that
-// before he starts the talk and the scene (M00_M00_Gateguard, 400): he had dealt with a player who was through the gate already
-// (swap coin), and those who stood in front of him waited for ever (players, 28 December). If the one he deals with is further
-// than
-// 400 away and somebody else less than half as far, he turns to that one, unless he talks or fights (AskWho). waitnear=0: as
-// before.
+// that before he starts the talk and the scene (M00_M00_Gateguard, 400): he had dealt with a player who was through the gate
+// already (swap coin), and those who stood in front of him waited for ever (players, 28 December). If the one he deals with is
+// further than 400 away and somebody else less than half as far, he turns to that one, unless he talks or fights (AskWho).
+// waitnear=0: as before.
 typedef float(__cdecl* Apart_t)(u32, u32);
 static Apart_t oApart, oNear;
 
@@ -185,9 +180,8 @@ static float __cdecl hNear(u32 a, u32 b) {
 }
 
 // The same asked by the script of a thing (guide: Useable_Playanim and Riflestandguard, IsHitmanNearAndVisible: he breaks off
-// what he
-// is doing there when 47 comes near): from the player he deals with, the same one "is Hitman in sight" answers about, not from
-// player 1.
+// what he is doing there when 47 comes near): from the player he deals with, the same one "is Hitman in sight" answers about,
+// not from player 1.
 static float __cdecl hApart(u32 a, u32 b) {
     if (Any47() && a && b && b == Current().ref) {
         Guard* g = GuardOf(GeomOf(a));

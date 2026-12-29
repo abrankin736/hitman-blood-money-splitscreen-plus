@@ -1,7 +1,6 @@
-// Upgrades of our own for 47's five weapons, in three steps each (wishes of the owner, 27 December). The first eight are numbers
-// only: the
-// original's parts change the same values (guide: ZHM3WeaponUpgradeProperty), and every player's weapon has a set of its own
-// (arms.h). Step k of a kind opens and costs like a part of the original's step k + 1.
+// Upgrades of our own for 47's five weapons, in three steps each (wishes of the owner, 27 December). The first eight are
+// numbers only: the original's parts change the same values (guide: ZHM3WeaponUpgradeProperty), and every player's weapon has a
+// set of its own (arms.h). Step k of a kind opens and costs like a part of the original's step k + 1.
 // What is bought is shared like the original's parts, but the profile has no room for it: it stands in upgrades.txt, one line per
 // profile, written when the game writes the profile, so that money and purchase are kept or lost together:
 //     profile|kind:steps 0:equipment     steps: two bits for each of PLUS, hexadecimal; equipment: one bit each (packs.h)

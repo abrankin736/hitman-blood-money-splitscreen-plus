@@ -11,7 +11,7 @@
 // back to player 1. ambient=0: player 1 only, as before.
 static int g_ambient = 1;
 
-static u8* SoundDll() { return *(u8**)(*(u8**)0x81F820 + 0xB0C); }
+static u8* SoundDll() { return *(u8**)(Sys() + 0xB0C); }
 
 struct Listen {
     u8 **at, *was;

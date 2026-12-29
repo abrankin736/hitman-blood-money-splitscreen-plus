@@ -1,13 +1,10 @@
 // Cheat "Zombies" (wish of the owner, 27 December): the Easter egg of Death on the Mississippi, in any mission and at any time.
 // It is not part of that mission: every person of every mission has it in his script (guide: Alllevels_Human_on_cheatzombie,
-// states
-// Zombie, DrunkStand, PunchTarget, ZombieRise). Only what sets it off is there: its level control sends everybody the message
-// CheatZombie (0x952; guide: ZHM3LevelControlM08::Command, PC 0x6C0CC0), and that is all that is done here.
-// What they do is the original's: let go of what they hold, stagger towards a 47 who is less than 10 m away and hit him; shot
-// down
+// states Zombie, DrunkStand, PunchTarget, ZombieRise). Only what sets it off is there: its level control sends everybody the
+// message CheatZombie (0x952; guide: ZHM3LevelControlM08::Command, PC 0x6C0CC0), and that is all that is done here. What they
+// do is the original's: let go of what they hold, stagger towards a 47 who is less than 10 m away and hit him; shot down
 // they get up again after some seconds, unless it was the head. They neither see nor hear, so nobody raises an alarm any more,
-// and
-// what the mission wanted of them no longer happens. There is no way back but a restart.
+// and what the mission wanted of them no longer happens. There is no way back but a restart.
 // Ours: with several players each of them goes for the nearest one.
 static struct {
     LONG of;

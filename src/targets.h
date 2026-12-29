@@ -14,10 +14,9 @@ static u8* MapIcon(u32 ref) {
 }
 
 // On the harder difficulties the map leaves people out: guards from the third on, civilians on the hardest, only the targets of
-// the
-// mission always have an icon (guide: CIngameMap::AddIcon, s_aIconDefs; PC 0x663390, limits at 0x79F3A9, 0x14 apart). An icon is
-// how we know that somebody really belongs to the mission, so on "Professional" only its own targets were ever drawn (report 85).
-// Whoever is refused gets one that is not shown. hideicons=0: as before.
+// the mission always have an icon (guide: CIngameMap::AddIcon, s_aIconDefs; PC 0x663390, limits at 0x79F3A9, 0x14 apart). An
+// icon is how we know that somebody really belongs to the mission, so on "Professional" only its own targets were ever drawn
+// (report 85). Whoever is refused gets one that is not shown. hideicons=0: as before.
 struct Icon {
     u32 ref;
     u8 seen, pad[3];
@@ -200,7 +199,7 @@ static std::string PlaceWord(const std::string& w, int mission) {
 static bool Place(u8* g, char* out, int size) {
     u8* b = *(u8**)(g + 4);
     u8* r = b && Readable(b + 0x3C, 4) ? ((u8 * (__fastcall*)(void*, void*))0x432900)(b, 0) : 0;
-    if (!r || !Readable(r, 8) || r == *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90)) return false;
+    if (!r || !Readable(r, 8) || r == RootGroup()) return false;
     std::string t = GeomName(r), all, part;
     if (Ini("contractlist", 0)) {
         static std::vector<std::string> said;
@@ -308,7 +307,7 @@ static bool CanBeTarget(u8* g, u32 ref) {
     u8 *up = *(u8**)(*(u8**)(g + 4) + 0x50), *pg = up ? *(u8**)(up + 0x60) : 0;
     if (pg && !Readable(pg, 8)) pg = 0;
     sprintf_s(full, "%s!%s", pg ? WhoIs(pg) : "", pg ? GeomName(pg) : GeomName(g));
-    u8* sc = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x24);
+    u8* sc = *(u8**)(Engine() + 0x24);
     for (auto& n : NO)
         if (strstr(full, n.name) && (!n.level[0] || strstr((char*)sc + 2, n.level))) return false;
     return true;

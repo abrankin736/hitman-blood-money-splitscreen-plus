@@ -5,8 +5,7 @@
 // in that list has the hip of the standing pose, 97.5 above his feet: he climbed 22 with every picture, out of the level (run
 // fs9:
 // number in the list 0 from the first of these pictures on). In the original the mission is over by then. Now he stays where he
-// is
-// for as long as he is not in the list. Off: bodyrest=0.
+// is for as long as he is not in the list. Off: bodyrest=0.
 typedef void(__fastcall* DeadMove_t)(u8*, void*, float*, float*, float*, float*, float*);
 static DeadMove_t oDeadMove;
 

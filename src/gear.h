@@ -1,8 +1,6 @@
 // What our own equipment does (rows and prices: GEAR in packs.h; agreed with the owner, 27 December; none has a drawback). What
-// is
-// bought is shared and stands in upgrades.txt (plus.h); each player can leave it at home. Everything works through the place
-// where
-// the original does its own sums:
+// is bought is shared and stands in upgrades.txt (plus.h); each player can leave it at home. Everything works through the place
+// where the original does its own sums:
 //   lock picks     CDoorBase::RequestPickLock (0x5B5860): 47's own multiplier +0xFC4 counts there, after the game's picks
 //   quiet pick     the mark "is picking a lock" people see (0x100000 in +0xB7C, made by 0x5F7580 from +0x1038)
 //   vests          the damage a hit hands on (0x60047F), the damage of a fall (movement +0x4E0, set at 0x61F44A)
@@ -18,7 +16,7 @@ static bool GearHas(int i, int bit) {
 }
 
 static float GameSeconds() {
-    u8* sys = *(u8**)0x81F820;
+    u8* sys = Sys();
     return *(int*)(sys + 0x48) * *(float*)0x756108;
 }
 
@@ -177,9 +175,11 @@ static struct {
 
 static int g_coinsKnown;
 
-static void CoinIs(void* coin, int who) {  // inv.h: every player's ten coins are noted once
+static void CoinIs(void* coin, int who) {  // inv.h, CoinsLook: every player's ten coins are noted once
     static LONG in = -1;
     if (in != g_changes) in = g_changes, g_coinsKnown = 0;
+    for (int k = 0; k < g_coinsKnown; k++)
+        if (g_coinOf[k].coin == coin) return (void)(g_coinOf[k].who = who);
     if (g_coinsKnown < (int)(sizeof g_coinOf / sizeof *g_coinOf)) g_coinOf[g_coinsKnown++] = { coin, who };
 }
 
@@ -226,11 +226,25 @@ static void __fastcall hSound(u8* t, void* e, void* list) {
     for (int k = 0; k < n; k++) out[k]->what = what[k];
 }
 
+// whose coins there are, when no list of our own goes through everybody's things ("Inventory without pausing" off, or alone)
+static void CoinsLook() {
+    static DWORD at;
+    static LONG in = -1;
+    if ((g_n > 1 && Opt(O_INV)) || (in == g_changes && GetTickCount() - at < 10000)) return;
+    at = GetTickCount(), in = g_changes;
+    EachItem([](u8*, u8* o, int who) {
+        if (TypeOf(o) == 300) CoinIs(o, who);
+    });
+    static int said;
+    if (said++ < 10) Log("equipment: %d coins of players are known", g_coinsKnown);
+}
+
 static void GearFrame() {  // once a frame
     bool any = false;
     for (int i = 1; i <= g_n; i++) any |= GearHas(i, OG_COIN);
     for (float* f : HEAR)
         if (*f == 6 || *f == 12) *f = any ? 12.0f : 6.0f;
+    if (any && g_mission) CoinsLook();
 }
 
 // ---- searches

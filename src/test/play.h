@@ -286,8 +286,7 @@ static void PlaySay(const char* text) {
         u8* room = *(u8**)(p + 0x12D0);
         void* h = InHand(i);
         Log("play %s: p%d at %.0f %.0f %.0f, state %d, health %.0f, camera %d, lift '%s'%s, room '%s', hand '%s'%s, offered %s",
-            text, i, w[0], w[1], w[2], State(p), Health(p),
-            i == g_camOf || g_want == 1 ? *(int*)(BotCam() + 0xD0) : *(int*)(P[i].cam + 0xD0), lg ? GeomName(lg) : "-",
+            text, i, w[0], w[1], w[2], State(p), Health(p), CamMode(i), lg ? GeomName(lg) : "-",
             p[0x137C] ? " (on its roof)" : "", room && Readable(room, 8) ? GeomName(room) : "-", h ? GeomName((u8*)h) : "-",
             InvBusy(i) ? ", BUSY" : "", o);
     }
@@ -903,7 +902,7 @@ static void Play() {
             if (!g) g = Named(c > 1 ? a[1] : "", false, 0);
             // the level's own, whatever its name
             if (c > 1 && !strcmp(a[1], "level")) g = *(u8**)(*(u8**)(GameData() + 0xA48) + 0x24);
-            void* sys = *(void**)(*(u8**)0x81F820 + 0xB8);
+            void* sys = Engine();
             if (g && c > 2) {
                 u32 m = (*(u32(__fastcall***)(void*, void*, const char*, int, const char*, int))sys)[0x78 / 4](
                             sys, 0, _strdup(a[2]), 0, "", 0) &
@@ -1008,8 +1007,7 @@ static void Play() {
                     if (!Blocked(mid, f[0] * 300, 0, f[1] * 300, 0x40, hit)) continue;
                     tried++;
                     // 60 before the wall, every 8 along it: upright (160 high) nobody 300 ahead is seen, bent to one side (40
-                    // over,
-                    // 130 high) he is, bent to the other he is not. Steady: the same 6 further on either side
+                    // over, 130 high) he is, bent to the other he is not. Steady: the same 6 further on either side
                     const float at[3] = { hit[0] - f[0] * 60, mid[1], hit[2] - f[1] * 60 };
                     for (int k = -60; k < 60 && !side; k++) {
                         float to[3] = { at[0] + l[0] * k * 8, at[1] - 148, at[2] + l[1] * k * 8 };
@@ -1048,8 +1046,7 @@ static void Play() {
         }
         if (!strcmp(v, "past")) {
             // the point of him a guard's sight goes to (guide: GetVisionPos, table entry 0x3F0): is the way from there to
-            // somebody
-            // that far beyond the corner free?
+            // somebody that far beyond the corner free?
             float see[3], hit[3];
             u8* t = P[who].geom;
             (*(void(__fastcall***)(void*, void*, float*))t)[0x3F0 / 4](t, 0, see);
@@ -1419,7 +1416,7 @@ static void Play() {
             return;
         }
         if (!strcmp(v, "tell")) {  // the game's own numbers for messages, as in WireOff
-            u8* eng = *(u8**)(*(u8**)0x81F820 + 0xB8);
+            u8* eng = Engine();
             const u32 msg = ((u32(__fastcall*)(void*, void*, const char*, int, const char*, int))(*(void***)eng)[0x78 / 4])(
                                 eng, 0, c > 2 ? a[2] : "", 0, "play.h", 1) &
                             0xFFFF;
@@ -1458,7 +1455,7 @@ static void Play() {
             };
             where("before");
             int was = SwitchTo(who);
-            u8* sys = *(u8**)0x81F820;
+            u8* sys = Sys();
             bool locked = sys[0x953] != 0;
             if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0);
             u8* o = ((u8 * (__fastcall*)(void*, void*, u32))0x5C4C00)(InventoryOf(who), 0, IdOf(*(u8**)(g + 4)));

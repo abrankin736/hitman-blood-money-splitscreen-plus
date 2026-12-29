@@ -37,13 +37,13 @@ static void __fastcall hGui(u8* t, void* e) {
     // a big menu is open, being faded, or the game is paused
     u8* o[6];
     bool busy = g_n < 2 || !g_uiOn || !UiObjs(o) || o[0] != t || (*(unsigned short*)(t + 0x50) & 0x135) || t[0x4C] ||
-                *(float*)(t + 0x48) != 0 || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC);
+                *(float*)(t + 0x48) != 0 || *(u8*)(Engine() + 0xBC);
     FailTick();
     if (g_base != 1) {  // he stays the current 47 until his inventory is closed and the game runs again
         static int idle;
         oGui(t, e);
         g_invOpen = *(unsigned short*)(t + 0x50) & 1;
-        if (g_invOpen || *(u8*)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0xBC))
+        if (g_invOpen || *(u8*)(Engine() + 0xBC))
             idle = 0;
         else if (++idle > 5) {
             idle = 0;

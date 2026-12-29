@@ -7,12 +7,10 @@
 // (turn4b); one player alone: at most 0.2 s (turn1). So each player brings the game's own amount along.
 // 16 queues, one for each priority. In one round the first queue that is not empty gets 256 shares, the next one 128 and so on,
 // in whole numbers (guide: DoesPriorityRun; PC 0x466610, share at scheduler +0x68, saved up in +0x44, 256 = one turn). So from
-// the
-// TENTH queue on that is not empty the share is 0, and whoever is in there waits until a queue above him is empty. With one
-// player that is seldom and short (again1p: 1.3 to 3.3 s), with four players the people are spread over up to 12 queues: 12 to 16
-// s
-// (again0, cway). With several players each of these queues therefore gets one turn in every frame. One player alone: untouched.
-// Entry: +0x14 priority (low 4 bits), +0x18 next run (0 = as soon as possible).
+// the TENTH queue on that is not empty the share is 0, and whoever is in there waits until a queue above him is empty. With one
+// player that is seldom and short (again1p: 1.3 to 3.3 s), with four players the people are spread over up to 12 queues: 12 to
+// 16 s (again0, cway). With several players each of these queues therefore gets one turn in every frame. One player alone:
+// untouched. Entry: +0x14 priority (low 4 bits), +0x18 next run (0 = as soon as possible).
 // processor cycles in a millisecond
 static u32& TurnCycles() { return *(u32*)0x7F4DD0; }
 

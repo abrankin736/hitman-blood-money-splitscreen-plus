@@ -7,7 +7,7 @@ static u8* TemplateOf(int type) {
     if (!name || !*name) return 0;
     static const u32 GROUPS[] = { 0x7893D4, 0x7893C8, 0x7893B8, 0x793138 };
     for (u32 g : GROUPS) {
-        void* all = ((void*(__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+        void* all = ((void*(__fastcall*)(void*, void*))0x45AE10)(Engine(), 0);
         u32 ref = 0;
         (*(void(__fastcall***)(void*, void*, u32, u32*))all)[0x7C / 4](all, 0, g, &ref);
         u8* in = GeomOf(ref);
@@ -18,7 +18,7 @@ static u8* TemplateOf(int type) {
 }
 
 static u8* MakeThing(u8* tmpl, const float* at) {
-    u8* root = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90);
+    u8* root = RootGroup();
     u8* c = (*(u8 * (__fastcall***)(void*, void*, void*, u32, int, int)) tmpl)[0x24C / 4](tmpl, 0, root, 0x4954454D, 0, 0);
     if (!c) return 0;
     (*(void(__fastcall***)(void*, void*, int, int))c)[0x25C / 4](c, 0, 2, 0);  // as at 0x5C4E23
@@ -202,7 +202,7 @@ static DWORD g_slowUntil;
 static const float SLOW = 0.25f;
 
 static void SlowTime(bool on) {  // guide: Set_TimeMultiplier; does nothing while the last stand holds it (0x443320)
-    ((float(__fastcall*)(void*, void*, float))0x4432F0)(*(u8**)0x81F820, 0, on ? SLOW : 1);
+    ((float(__fastcall*)(void*, void*, float))0x4432F0)(Sys(), 0, on ? SLOW : 1);
     g_slowUntil = on ? GetTickCount() + 1500 : 0;
 }
 
@@ -372,9 +372,8 @@ static void GiantCoin(int i, u8* coin) {
     Log("wacky: the giant coin of player %d knocks out %d", i, n);
 }
 
-// At once when it touches the ground (wish of the owner, 28 December: "I want it instantly"), not only when it has come to rest:
-// a
-// floor close under it while it comes down, or a bounce. Where nobody could stand it may roll on until it lies still.
+// At once when it touches the ground (wish of the owner, 28 December: "I want it instantly"), not only when it has come to
+// rest: a floor close under it while it comes down, or a bounce. Where nobody could stand it may roll on until it lies still.
 static void CoinsLand() {
     const float now = GameSeconds();
     for (auto& l : g_landing) {

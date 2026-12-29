@@ -112,12 +112,10 @@ static void NameStart(int i) {
     Log("name of player %d is being changed", i);
 }
 
-static void SuitFrame(), SuitAsk(int W, int H), SwapFrame(), SwapAsk(int W, int H), BtnFrame(), BtnShown(), BtnAsk(int W, int H);
-static bool g_btnNew;
+static void SuitFrame(), SuitAsk(int W, int H), SwapFrame(), SwapAsk(int W, int H), BtnFrame(), BtnAsk(int W, int H);
 static void OwnFrame(), OwnText(int W, int H), LoadFrame(), LoadText(int W, int H);
 static bool OwnAgain(), PauseAgain();
 static void PauseFrame();
-static void NameShown(int i);
 
 static void NameEnd(bool keep) {
     int i = g_naming;
@@ -131,13 +129,11 @@ static void NameEnd(bool keep) {
         sprintf_s(k, "name%d", i);
         WritePrivateProfileStringA("options", k, *g_name[i] ? g_name[i] : 0, p);
     }
-    NameShown(i);
     Log("player %d is called %s", i, Who(i));
 }
 
-// The letters to choose from, for whoever has no keyboard at hand: with a controller, the arrow keys or the mouse. For our names
-// and
-// for the game's profiles (windows.h). The last place of the third row is the space.
+// The letters to choose from, for whoever has no keyboard at hand: with a controller, the arrow keys or the mouse. For our
+// names and for the game's profiles (windows.h). The last place of the third row is the space.
 static const char GRID[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-_& 1234567890";
 
 enum { GRID_WIDE = 10, GRID_N = sizeof GRID - 1, GRID_BACK = 100, GRID_LESS, GRID_DONE };
@@ -200,10 +196,6 @@ static void GridFoot(int k, float x0, float y0, float x1, float y1) {
 
 // once a frame while a name is being changed; the menu gets no buttons meanwhile, and none before everything is let go of
 static void NameFrame() {
-    if (g_btnShow || g_btnNew) {
-        g_btnShow = g_btnNew = false;
-        BtnShown();
-    }
     if (!g_naming && !OwnAgain() && !PauseAgain()) return;
     if (g_naming == -7) {
         PauseFrame();

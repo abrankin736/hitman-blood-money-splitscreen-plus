@@ -1,8 +1,7 @@
 // Our pictures and letters are made ready before they are needed (report 120): a thread of its own, below the game in priority,
 // unpacks and draws them in memory while the game starts or a level loads. The game itself only copies the finished dots into a
 // texture, which takes a few ms instead of up to 600. What is not ready when it is needed is waited for, or the game's own
-// letters
-// stay until then.
+// letters stay until then.
 // hitchlog=1 (test): every frame that took longer than 60 ms is written down
 #include <wincodec.h>
 #include <functional>

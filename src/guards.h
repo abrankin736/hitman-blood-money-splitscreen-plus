@@ -120,6 +120,8 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
     }
     Guard* g = g_n > 1 && g_guardFix ? GuardOf((u8*)t) : 0;
     if (!g) {
+        if (g_n == 1 && (msg == 0x808 || msg == 0x809) && data && ByRef(data[0]) == 1 && WackyHas(1, W_ARMED))
+            if (Guard* one = GuardOf((u8*)t)) one->sees = msg == 0x808 ? one->sees | 2 : one->sees & ~2;  // EverybodyArmed
         static int alone;
         if (msg == 0x921 && data && alone < 60) alone++, Log("guard %p is hurt (%lu), one player", t, data[6]);
         return oSend(t, e, msg, data, sender);
@@ -236,9 +238,8 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
     }
     // A guard who searches somebody finishes that first. When any player walked out of the gate's area the game told "the guard
     // who is searching" (+0x69A0) to stop (0x84E, guide: StopFollowFriskTarget), also while he was searching another one: that
-    // one was
-    // never searched again and counted as an intruder further on. The same if somebody in the wrong clothes came along. He now
-    // waits: the gate asks again (mark 0x10 off). gateturn=0: the old fault back.
+    // one was never searched again and counted as an intruder further on. The same if somebody in the wrong clothes came along.
+    // He now waits: the gate asks again (mark 0x10 off). gateturn=0: the old fault back.
     if (g_atGate && g_searchOf && g_searchOf <= g_n && g_searchOf != g_atGate && g_searchBy == t && Searching(t) &&
         !Gone(g_searchOf)) {
         static int told;

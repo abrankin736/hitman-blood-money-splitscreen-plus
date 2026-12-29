@@ -1,9 +1,7 @@
 // The page round the newspaper after a mission (draft approved on 28 December; the paper itself stays the game's): the words with
 // the signs of what was used last, "continue" can be clicked, the wheel zooms by the step the game has for a click, and the
-// sticks
-// move and zoom as on the consoles (guide: ZStatisticsTest; on the PC 0x65C720 only asks for keys, and a notch of the wheel was
-// two
-// parts in a hundred). This page has no letters of the menus: the words are a picture (art/newswords.py).
+// sticks move and zoom as on the consoles (guide: ZStatisticsTest; on the PC 0x65C720 only asks for keys, and a notch of the
+// wheel was two parts in a hundred). This page has no letters of the menus: the words are a picture (art/newswords.py).
 static const int NEWS_PIC = 427;
 
 static struct {

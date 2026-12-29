@@ -356,7 +356,7 @@ static void Everybody(const char* when) {
         bool pk;
         if (!OffersHere(i, w, pk)) strcpy_s(w, "nothing");
         sprintf_s(t + strlen(t), sizeof t - strlen(t), " | p%d wears '%s', state %d, camera mode %d, offered %s", i, Suit(i),
-                  State(P[i].geom), i == g_camOf || g_want == 1 ? *(int*)(BotCam() + 0xD0) : *(int*)(P[i].cam + 0xD0), w);
+                  State(P[i].geom), CamMode(i), w);
     }
     Log("errand %s%s", when, t);
 }

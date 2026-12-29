@@ -60,12 +60,8 @@ static Void1_t oBombFrame;
 static void __fastcall hBombFrame(u8* t, void* e) {
     MineTurn(t);
     Disarm(t);
-    if (g_n < 2) {
-        oBombFrame(t, e);
-        return;
-    }
     int who = BombOf(t);
-    if (who && !t[0x15E] && !t[0x15C]) {
+    if (g_n > 1 && who && !t[0x15E] && !t[0x15C]) {
         int by = IndexOf(((void*(__fastcall*)(void*, void*))(*(void***)t)[0x280 / 4])(t, 0));
         if (by && by != who && OutOfList(who, t)) {
             Log("bomb %p: picked up by player %d, no longer player %d's", t, by, who);
@@ -76,15 +72,17 @@ static void __fastcall hBombFrame(u8* t, void* e) {
     }
     if (t[0x15D]) {
         static u8* told;
-        if (told != t) {
-            told = t;
+        static LONG in;
+        const bool again = told == t && g_frame - in < 60;  // later it is another one in the same place of memory
+        told = t, in = g_frame;
+        if (!again) {
             Log("bomb %p explodes, placed by player %d", t, who);
             // what it sets off in turn is his as well (hBlast): a gas bottle it blew up was nobody's (report 84)
             if (who) g_loud = who, g_loudAt = GetTickCount();
             ChainFrom(who, t);
         }
     }
-    About a(who);
+    About a(g_n < 2 ? 0 : who);
     oBombFrame(t, e);
 }
 

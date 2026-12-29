@@ -1,7 +1,6 @@
 // The game's letters, clean at every size. The game has them as small pictures, which get soft when they are drawn larger. Ours
-// are
-// drawn new as shapes, fitted to the originals (art/letters.py; pictures in art/letters, one for each of the game's nine): same
-// look, same place, no line of text moves. Letters not drawn there stay the game's own.
+// are drawn new as shapes, fitted to the originals (art/letters.py; pictures in art/letters, one for each of the game's nine):
+// same look, same place, no line of text moves. Letters not drawn there stay the game's own.
 static const int SH_W = 1024, SH_H = 2048, SH_UP = 4, SH_PAD = 2;  // SH_PAD: empty dots of the game's picture around each letter
 static IDirect3DDevice9* g_sharpDev;
 
@@ -71,10 +70,9 @@ static float Cubic(float a, float b, float c, float d, float t) {
     return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
-// The letter in box b, up times larger: put(x, y, how much of the dot it covers), x and y from the corner of the box. Ours if it
-// is
-// drawn, or else the game's, enlarged smoothly and nothing more: that is how it looks without us. Nothing next to the box comes
-// in
+// The letter in box b, up times larger: put(x, y, how much of the dot it covers), x and y from the corner of the box. Ours if
+// it is drawn, or else the game's, enlarged smoothly and nothing more: that is how it looks without us. Nothing next to the box
+// comes in
 template<class F> static bool LetterPut(const float (*a)[128], const std::vector<u8>& ours, const SheetBox& b, int up, F put) {
     const int N = 128 * DRAWN, w = b.x1 - b.x0, h = b.y1 - b.y0;
     bool drawn = false;

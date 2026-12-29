@@ -28,9 +28,21 @@ static void RecAdd(int i, int what, int n) {
     WritePrivateProfileStringA(who, REC[what], t, p);
 }
 
+// alone nothing is shared out: the game's own figures are his
+static int RecOf(int i, int kind) {
+    if (g_statOf) return g_stat[i][kind];
+    int n = 0;
+    for (auto& c : COUNTER)
+        if (i == 1 && c.kind == kind) n += *(int*)(0x9B2538 + c.at);
+    return n;
+}
+
+static int RecPlayers() { return max(1, g_statOf); }
+
 // a loaded game brings its old figures along: those are in the file already
 static void RecStart() {
-    memcpy(g_recBase, g_stat, sizeof g_recBase);
+    for (int i = 0; i <= MAXP; i++)
+        for (int k = 0; k < S_N; k++) g_recBase[i][k] = RecOf(i, k);
     g_recOpen = true;
     g_cheated = false;
     g_recMission = false;
@@ -46,11 +58,11 @@ static void RecKeep() {  // the level is left
               { S_HIT, R_HIT },     { S_CLOSE, R_CLOSE }, { S_ACCIDENT, R_ACCIDENT } };
 
     char b[300] = "";
-    for (int i = 1; i <= g_statOf; i++) {
-        for (auto& m : M) RecAdd(i, m.to, g_stat[i][m.from] - g_recBase[i][m.from]);
+    for (int i = 1; i <= RecPlayers(); i++) {
+        for (auto& m : M) RecAdd(i, m.to, RecOf(i, m.from) - g_recBase[i][m.from]);
         sprintf_s(b + strlen(b), sizeof b - strlen(b), " | %s: %d kills, %d of %d shots", Who(i),
-                  g_stat[i][S_KILLS] - g_recBase[i][S_KILLS], g_stat[i][S_HIT] - g_recBase[i][S_HIT],
-                  g_stat[i][S_FIRED] - g_recBase[i][S_FIRED]);
+                  RecOf(i, S_KILLS) - g_recBase[i][S_KILLS], RecOf(i, S_HIT) - g_recBase[i][S_HIT],
+                  RecOf(i, S_FIRED) - g_recBase[i][S_FIRED]);
     }
     Log("records: kept%s", b);
 }
@@ -59,8 +71,8 @@ static void RecKeep() {  // the level is left
 static void RecMission() {
     if (g_recMission) return;
     g_recMission = true;
-    for (int i = 1; i <= g_statOf; i++) RecAdd(i, R_MISSIONS, 1);
-    Log("records: a mission for %d players", g_statOf);
+    for (int i = 1; i <= RecPlayers(); i++) RecAdd(i, R_MISSIONS, 1);
+    Log("records: a mission for %d players", RecPlayers());
 }
 
 static void RecRace(int winner) {

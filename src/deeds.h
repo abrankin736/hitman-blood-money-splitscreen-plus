@@ -151,7 +151,7 @@ static int PointsToWin() {
 }
 
 static void LevelAgain() {
-    u8* en = *(u8**)(*(u8**)0x81F820 + 0xB8);
+    u8* en = Engine();
     u8* sc = *(u8**)(en + 0x24);
     Log("level starts again: a player could not be made");
     *(int*)(en + 0xB8) = 2;
@@ -159,7 +159,7 @@ static void LevelAgain() {
 }
 
 static void MapAgain() {
-    u8* en = *(u8**)(*(u8**)0x81F820 + 0xB8);
+    u8* en = Engine();
     u8* sc = *(u8**)(en + 0x24);
     Log("contract: the map starts again ('%.60s')", (char*)sc + 2);
     *(int*)(en + 0xB8) = 2;
@@ -171,7 +171,7 @@ static void MapAgain() {
 
 // not in the training, the funeral and the hideout (guide: levels.lua leaves them out too)
 static bool RaceLevel() {
-    u8* en = *(u8**)(*(u8**)0x81F820 + 0xB8);
+    u8* en = Engine();
     u8* sc = en ? *(u8**)(en + 0x24) : 0;
     if (!sc) return false;
     const char* n = (char*)sc + 2;
@@ -362,9 +362,10 @@ static bool LosesPoint(int i, int worth) {
     return true;
 }
 
-static void WinsNow(int i, const char* before) {  // has he won with that?
+static void WinsNow(int i, const char* before, DWORD now) {  // has he won with that?
     if (g_c.points[i] < PointsToWin()) return;
     g_c.state = C_OVER;
+    g_c.at = now;  // it is read for 15 seconds from here on
     g_c.winner = i;
     RecRace(i);
     sprintf_s(g_c.news, "%s%s wins!", before, Who(i));
@@ -427,5 +428,5 @@ static void Settle(u8* t, int mine, DWORD now) {
         sprintf_s(g_c.news, "%s: %s\n%s, no points", Who(by), no ? no : "wrong method", how);
     g_c.state = C_SHOW;
     g_c.at = now;
-    if (ok) WinsNow(by, "");
+    if (ok) WinsNow(by, "", now);
 }

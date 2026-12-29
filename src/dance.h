@@ -36,7 +36,7 @@ static bool Moves(int i) {
 }
 
 static void Dance6(u8* t) {
-    int now = *(int*)(*(u8**)0x81F820 + 0x48);
+    int now = GameMs();
     if (g_d6.of == t && g_d6.level == g_changes) return;
     memset(&g_d6, 0, sizeof g_d6);
     g_d6.of = t;
@@ -79,7 +79,7 @@ static void __fastcall hFrame06(u8* t, void* e) {
     oFrame06(t, e);
     if (!DanceOn()) return;
     Dance6(t);
-    int now = *(int*)(*(u8**)0x81F820 + 0x48), cur = IndexOf(Current().ptr);
+    int now = GameMs(), cur = IndexOf(Current().ptr);
     static int soon = Ini("dancesoon", 0);
     static u8* told;
     if (soon && told != t) {

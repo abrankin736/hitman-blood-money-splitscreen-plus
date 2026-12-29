@@ -1,6 +1,6 @@
 // The signs of the buttons beside "pick up", "use" and "drop", drawn by us (pictures: art/hud.py). The game decides where they
-// are
-// and how bright (HudButton, display.h); which sign it is comes from the controller the player holds and from his own buttons.
+// are and how bright (HudButton, display.h); which sign it is comes from the controller the player holds and from his own
+// buttons.
 static const int BUTTONS_PIC = 412, CELL = 128, BUTTONS_W = 16 * CELL, BUTTONS_H = 4 * CELL;
 
 // 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo. Player 1 may use both: what he touched last counts

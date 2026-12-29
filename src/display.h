@@ -19,9 +19,8 @@ static Sprites_t oSprites;
 static void* __fastcall hSprites(void*, void*, u32, void*, const float*, const float*, u32, u32, u32);
 
 // The signs beside "pick up", "use" and "drop" are drawn by us (hud.h): here is noted where the game would have put them, as a
-// part
-// of the view, and how bright (guide: ZActionMenuBase::Draw, ZDropDisplay::Draw; PC: small frame +0x38, wide one +0x3C, letters
-// +0x40 and +0x44 of the list; a thing's colour +0x10). The letters are the key's name.
+// part of the view, and how bright (guide: ZActionMenuBase::Draw, ZDropDisplay::Draw; PC: small frame +0x38, wide one +0x3C,
+// letters +0x40 and +0x44 of the list; a thing's colour +0x10). The letters are the key's name.
 struct HudBtn {
     LONG at;
     float x0, y0, x1, y1;
@@ -48,7 +47,7 @@ static bool HudButton(u8* t, const float* pos) {
         if (!m) continue;
         if (t == *(u8**)(m + 0x40) || t == *(u8**)(m + 0x44)) return true;
         if (t != *(u8**)(m + 0x38) && t != *(u8**)(m + 0x3C)) continue;
-        const float W = (float)*(int*)(*(u8**)0x81F820 + 0x84), H = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+        const float W = (float)ScreenW(), H = (float)ScreenH();
         const bool stack = g_two && g_side && Stacked();
         const float ex = g_inHud ? .5f : 1, ey = stack ? .5f : 1;
         HudBtn& b = g_hudBtn[g_side ? g_side : 1][k];
@@ -75,7 +74,7 @@ static bool HudButton(u8* t, const float* pos) {
 static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float* pos) {
     float q[3], w = 0;
     if (g_inHud && !g_drawDepth && pos) {
-        w = (float)*(int*)(*(u8**)0x81F820 + 0x84);
+        w = (float)ScreenW();
         memcpy(q, pos, 12);
         if (q[0] < w / 4)
             q[0] += w / 4;
@@ -84,7 +83,7 @@ static void __fastcall hDraw(void* t, void* e, void* a, void* b, void* c, float*
         pos = q;
     }
     if (g_inHudY && !g_drawDepth && pos) {
-        w = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+        w = (float)ScreenH();
         memcpy(q, pos, 12);
         if (q[1] < w / 4)
             q[1] += w / 4;
@@ -139,7 +138,7 @@ static void BoxTexts(u8* o, int i) {
     };
     char path[256], n[32];
     sprintf_s(path, "AllLevels/Items/%s/Shortname", ItemName(g_boxType[i]));
-    void* res = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98);
+    void* res = *(void**)(Engine() + 0x98);
     typedef const char*(__fastcall * Res_t)(void*, void*, const char*, const char*);
     if (const char* name = (**(Res_t**)res)(res, 0, "", path)) put(0x30, name);
     if (wd[0xA1]) {
@@ -150,9 +149,8 @@ static void BoxTexts(u8* o, int i) {
 
 // The keys beside "pick up", "do" and "drop" (OSD +0x1C0, +0x1E8, +0x1D4; guide: m_rButtonSymbolChar_PcOnly) are plain texts:
 // +0x40, outline +0x44, +0x48 = needs the wide frame. The game writes the keyboard's names (0x66D9E0). Who plays with a
-// controller
-// sees the button of his own make there. Written at the start of a view, like the weapon's name, and only if the last view had
-// other ones.
+// controller sees the button of his own make there. Written at the start of a view, like the weapon's name, and only if the
+// last view had other ones.
 static int HandOf(int i);  // hud.h: 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo
 
 static void KeyLabels(u8* o, int i) {
@@ -201,9 +199,8 @@ static void KeyLabels(u8* o, int i) {
 
 // In the 2x2 grid every picture is halved, letters are then 7 dots high at 1920x1080. Everything on the display goes through one
 // function of the draw buffer (slot 4, guide: ZDrawBuffer::DrawSpriteArray) with a size matrix and a place in front of the
-// camera;
-// there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The picture's edges at
-// depth +0x8C4: +0x8BC, +0x8C0 of the display.
+// camera; there it is made bigger (hud= in the ini, percent), each thing towards the edge or corner it belongs to. The
+// picture's edges at depth +0x8C4: +0x8BC, +0x8C0 of the display.
 static float* g_edge;
 
 static bool InvOurs(), PauseOurs();
@@ -244,11 +241,10 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
         if (k > 1) {
             float q[3] = { p[0] * k, p[1] * k, p[2] }, b[9];
             if (const int side = MenuHangs()) {
-                // the edge stays where it is; the inventory lies in the little scene with the turning things, so half the height
-                // of
-                // the screen is measured in the piece's own units
+                // the edge stays where it is; the inventory lies in the little scene with the turning things, so half the
+                // height of the screen is measured in the piece's own units
                 const float unit = sqrtf(m[3] * m[3] + m[4] * m[4] + m[5] * m[5]);
-                q[1] += side * (k - 1) * unit * *(int*)(*(u8**)0x81F820 + 0x88) / 2.0f;
+                q[1] += side * (k - 1) * unit * ScreenH() / 2.0f;
                 static int said;
                 if (said++ < 3)
                     Log("window at the edge: piece at %.3f %.3f goes to %.3f %.3f, unit %.5f", p[0], p[1], q[0], q[1], unit);
@@ -306,10 +302,9 @@ static void HudSeen(u8* o, int v) {
 }
 
 // Where the picture's edges lie the display works out once, at its first picture (guide: ZOSD::DrawBufferViewUpdate,
-// m_bFirstDraw;
-// PC +0x10, edges +0x8BC from 0x439D40), and keeps. The camera of a scene has another lens: made bigger from the wrong edges its
-// subtitle could end up outside the picture (report 77), and so would the display with another field of view. So they are worked
-// out again whenever the lens is another one. edges=0: as before.
+// m_bFirstDraw; PC +0x10, edges +0x8BC from 0x439D40), and keeps. The camera of a scene has another lens: made bigger from the
+// wrong edges its subtitle could end up outside the picture (report 77), and so would the display with another field of view.
+// So they are worked out again whenever the lens is another one. edges=0: as before.
 static void FreshEdges(u8* o, void* cam) {
     static int said;
     if (!cam || o[0x10]) return;
@@ -369,9 +364,8 @@ static float HudDots() {
 }
 
 // The compass turns in steps of a 64th of half a circle (guide: ZOSD::UpdateCompass, both numbers are cut off). The same once
-// more
-// with the steps as small as a dot of the screen: which part of the picture is seen (+0x454, +0x45C, +0x464, +0x46C), the four
-// letters (+0xEC, their shadows +0xFC, places +0x10C, the first one's +0x13C) and how bright they are.
+// more with the steps as small as a dot of the screen: which part of the picture is seen (+0x454, +0x45C, +0x464, +0x46C), the
+// four letters (+0xEC, their shadows +0xFC, places +0x10C, the first one's +0x13C) and how bright they are.
 static Void1_t oCompass;
 
 static void __fastcall hCompass(void* t, void* e) {
@@ -426,15 +420,14 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     }
     u8* o = (u8*)t;
     P[g_side].huds++;
-    int W = *(int*)(*(u8**)0x81F820 + 0x84);
+    int W = ScreenW();
     bool two = g_two && g_side, stack = two && Stacked(), crop = two && g_views == 2 && !stack;
     static float hud = Ini("hud", 160) / 100.0f;
     float big = HudScale() * (two && !crop && !stack ? hud : 1);
     bool grid = big > 1;
     int want = crop ? (int)((W / 2 - 96) / big) : grid ? (int)(W / big) - 64 : W - 48;
     // Subtitles: they start 48 from the left, made bigger as well, so the line has to end that much earlier. The game sets its
-    // own
-    // width again at times (guide: ZOSD::InitElementPositions), so the text itself is asked (ZLINEOBJ::m_iWidth, PC +0xA4).
+    // own width again at times (guide: ZOSD::InitElementPositions), so the text itself is asked (ZLINEOBJ::m_iWidth, PC +0xA4).
     for (int k : { 0x54, 0x58 })
         if (u8* text = *(u8**)(o + k)) {
             typedef void(__fastcall * Width_t)(void*, void*, int);
@@ -521,7 +514,7 @@ static u32 __fastcall hMouse(void* t, void* e, float* v) {
     if (MouseOurs(t, v, (u32)_ReturnAddress())) return 0;
     float k = v && MenuUp() ? UiScale() : 1;
     if (k <= 1) return oMouse(t, e, v);
-    int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    int* s = (int*)(Sys() + 0x84);
     float q[2];
     for (int i = 0; i < 2; i++) {
         float m = s[i] / 2.0f, r = m / k;

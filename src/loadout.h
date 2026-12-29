@@ -326,7 +326,7 @@ static void LoadBegin(u8* win) {
     }
     for (int i = 1; i <= g_want; i++) LoadCheck(i);
     LoadFirst();
-    if (g_extra[X_PANEL].faults) return LoadLeave(true);  // the page cannot be shown: with what was chosen last
+    if (ExtraOff(X_PANEL)) return LoadLeave(true);  // the page cannot be shown: with what was chosen last
     memset(g.col, 0, sizeof g.col);
     memset(g.hand, 0, sizeof g.hand);
     for (auto& q : g.hand) q.key = 1;
@@ -399,8 +399,7 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
 }
 
 // One of our own: up a step, down a step, or (0) the button: what is bought is fitted, then the next step is bought, and when
-// there
-// is none left it comes off
+// there is none left it comes off
 static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
     auto& c = g_kitPage.col[i];
     const LoadState s = LoadLook(i, type, p);
@@ -768,10 +767,8 @@ static void LoadBar(const Pane& a, float x0, float y0, float to, bool flat) {
 }
 
 // The upgrades of a column have the look of the game's own page for them (owner, 29 December: "our old layout was better. Just
-// need
-// to make it more visually like the old one"): metal, black windows in a light rim, signs grey, yellow or red. The parts are in
-// one
-// picture of 1024 x 1024 (art/column.py), four dots for one of ours.
+// need to make it more visually like the old one"): metal, black windows in a light rim, signs grey, yellow or red. The parts
+// are in one picture of 1024 x 1024 (art/column.py), four dots for one of ours.
 static const int COLUMN_PIC = 371;
 
 static void LoadPart9(const Pane& a, float x0, float y0, float x1, float y1, float u, float v, float w, float h, float cu,

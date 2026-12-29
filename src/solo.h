@@ -303,7 +303,7 @@ static u8* PartIn(u8* group, const char* name) {
 }
 
 static u8* PartsOf(int gun) {  // the group with the parts of a weapon of 47's
-    void* scene = ((void*(__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+    void* scene = ((void*(__fastcall*)(void*, void*))0x45AE10)(Engine(), 0);
     u32 ref = 0;
     if (scene)
         (*(void(__fastcall***)(void*, void*, const char*, u32*))scene)[0x7C / 4](scene, 0,

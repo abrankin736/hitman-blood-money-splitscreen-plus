@@ -1,10 +1,8 @@
 // The mouse on our own pages (options, loadout, pause, "Mission failed"). The game's windows are enlarged around the middle of
-// the
-// screen, so hMouse (display.h) keeps the pointer in the part of its plane that is seen then, and hSprites enlarges what is drawn
-// of it. Our pages are as wide as the screen: there the pointer could not leave the place of the game's window and stood
-// somewhere
-// else than it was seen (report 144). While one of them is open it has the whole screen, the game's arrow is put away, ours is
-// drawn on top, and the game's window below gets neither pointer nor clicks. mousewide=0: as before.
+// the screen, so hMouse (display.h) keeps the pointer in the part of its plane that is seen then, and hSprites enlarges what is
+// drawn of it. Our pages are as wide as the screen: there the pointer could not leave the place of the game's window and stood
+// somewhere else than it was seen (report 144). While one of them is open it has the whole screen, the game's arrow is put
+// away, ours is drawn on top, and the game's window below gets neither pointer nor clicks. mousewide=0: as before.
 static const int OWNMENU = -5, LOADOUT = -6, PAUSEPAGE = -7;  // g_naming: this page is open. The game gets no buttons meanwhile
 static bool g_mouseFull;  // the pointer is ours
 static u8* g_mouseOf;  // the window system this holds for: each level has its own
@@ -16,7 +14,7 @@ static bool MouseHere() { return g_windows && (g_mouseTest.on || KeysHere()); }
 // where something of the game's plane is seen on the screen, or the other way round
 static void MousePlane(float* at, bool seen) {
     const float k = MenuUp() ? UiScale() : 1;
-    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    const int* s = (int*)(Sys() + 0x84);
     if (k <= 1) return;
     for (int i = 0; i < 2; i++) {
         const float m = s[i] / 2.0f, c = i ? m + MenuHangs() * (m - m / k) : m;
@@ -31,7 +29,7 @@ static void MouseAt(float* at) {  // on the screen, also while the game has it
 
 static void MouseGo(float x, float y) {
     float* at = (float*)(g_windows + 0x60);
-    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    const int* s = (int*)(Sys() + 0x84);
     x = max(0.0f, min(s[0] - 1.0f, x)), y = max(0.0f, min(s[1] - 1.0f, y));
     if (x != at[0] || y != at[1]) g_mouseMoved = GetTickCount(), g_mouseSteps++;
     at[0] = x, at[1] = y;
@@ -55,8 +53,9 @@ static void MouseFrame() {  // once a frame, after our pages
     static int on = Ini("mousewide", 1);
     if (g_mouseOf != g_windows) g_mouseOf = g_windows, g_mouseFull = false;
     if (!g_windows || !on) return;
-    const bool page =
-        (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE || g_naming == -4 || g_naming > 0) && !g_nameEnds;
+    const bool page = (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE || g_naming == -4 || g_naming == -2 ||
+                       g_naming == ASKPADS || g_naming > 0) &&
+                      !g_nameEnds;
     // the button that closed the page is not for the game's window either
     const bool want = page || (g_mouseFull && g_windows[0x1DD]);
     if (want == g_mouseFull) return;
@@ -64,7 +63,7 @@ static void MouseFrame() {  // once a frame, after our pages
     MousePlane(at, want);
     g_mouseFull = want;
     if (want) {
-        const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+        const int* s = (int*)(Sys() + 0x84);
         for (int i = 0; i < 2; i++) at[i] = max(0.0f, min(s[i] - 1.0f, at[i]));
         g_mouseMoved = 0;
         if (u8* arrow = GeomOf(*(u32*)(g_windows + 0x5C))) {
@@ -104,6 +103,27 @@ static void MouseDraw(int H, bool always) {
     if (MouseHere() && g_mouseFull && (always || (g_mouseMoved && GetTickCount() - g_mouseMoved < 4000)))
         MouseArrow((float*)(g_windows + 0x60), H);
 }
+
+static struct {
+    float at[4];
+    LONG drawn;
+} g_foot;
+
+static void FootWords(const Pop& p, float mid, const char* t, int H) {
+    const float wide = p.put(14, mid, t, FootOver() ? 0xFFFFD060 : C_WHITE, 0, F_MENU);
+    const float at[4] = { p.X(4), p.Y(mid - 11), p.X(24 + wide), p.Y(mid + 11) };
+    memcpy(g_foot.at, at, sizeof at);
+    g_foot.drawn = g_frame;
+    MouseDraw(H, false);
+}
+
+static bool FootOver() {
+    if (!MouseHere() || !g_mouseFull || g_frame - g_foot.drawn > 2) return false;
+    const float *at = (float*)(g_windows + 0x60), *f = g_foot.at;
+    return at[0] >= f[0] && at[0] < f[2] && at[1] >= f[1] && at[1] < f[3];
+}
+
+static bool FootDown() { return FootOver() && g_windows[0x1DD]; }
 
 static bool WinAsks();  // windows.h
 

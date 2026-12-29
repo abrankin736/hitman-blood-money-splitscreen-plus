@@ -374,9 +374,8 @@ static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
         }
     }
     // Somebody took a thing a person looks after (guide: ZItemWatch::OnPutdown, message 0x823 with the thing and 0; the painter
-    // and
-    // the carpenter in M03, the captain and the guard with the key in M08, the tourist in M12): if he sees "Hitman" he goes for
-    // him. That was the player he dealt with, who may have been standing beside it innocently. Off: thief=0.
+    // and the carpenter in M03, the captain and the guard with the key in M08, the tourist in M12): if he sees "Hitman" he goes
+    // for him. That was the player he dealt with, who may have been standing beside it innocently. Off: thief=0.
     if (person && (msg & 0xFFFF) == 0x823 && data && Readable(data, 8) && !((u32*)data)[1]) {
         int i = IndexOf(Current().ptr);
         Guard* g = i ? GuardOf(man) : 0;
@@ -432,7 +431,7 @@ static int __fastcall hSched(void* t, void* e) {
     u8* const of = *(u8**)((u8*)t + 0x24);
     Acting acting(of && *(u32*)of == 0x795334 ? of : 0);
     static bool stage = Ini("bot", 0) == 13;
-    if (stage && g_n == 1) WhoseScript(t);
+    if (g_n == 1 && (stage || WackyHas(1, W_ARMED))) WhoseScript(t);  // who is a civilian (EverybodyArmed)
     if (g_n < 2 || !g_guardFix) {
         int r = oSched(t, e);
         StateLog(t, 0);

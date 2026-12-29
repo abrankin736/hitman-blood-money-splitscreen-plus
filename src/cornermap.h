@@ -3,8 +3,7 @@
 // The floors come from the game's own window: when somebody comes to a floor for the first time, the window is opened for nobody
 // as for the live map (livemap.h), shows that floor as a whole, and its picture is kept. The view it is drawn in stands still for
 // that one picture; with one player the picture before is shown once more. Then the window closes. So nothing is drawn twice
-// while
-// playing.
+// while playing.
 struct CornerPic {
     LONG level, used;
     u32 plan;
@@ -63,7 +62,7 @@ static bool CornerFrame() {
     if (*(MapFloor**)(g_map + 0x2AC) != g_corner.want)
         ((void(__fastcall*)(void*, void*, void*, u32))0x6673E0)(g_map, 0, g_corner.want, 0), g_corner.ready = 0;
     const float *lo = (float*)(g_map + 0x234), *hi = (float*)(g_map + 0x240), see = 16 * tanf(MapAngle() / 2);
-    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    const int* s = (int*)(Sys() + 0x84);
     MapGo((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, max(hi[0] - lo[0], (hi[2] - lo[2]) * s[0] / max(1, s[1])) * 1.1f / see);
     g_corner.ready++;
     return true;

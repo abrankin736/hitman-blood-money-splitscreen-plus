@@ -35,8 +35,7 @@ static const char* const PAGE[PG_N] = { "Split screen",
                                         "Coins and tools",
                                         "On the player",
                                         "Whole game" };
-// opened from which page (-1: from the game's own options), in this order below the page's own rows. At most eight boxes on one
-// page is what was tried: the game has only so many pictures of them (menu.h, hPicture)
+// opened from which page (-1: from the game's own options), in this order below the page's own rows.
 static const int UNDER[PG_N] = { -1,        -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA,
                                  PG_EXTRA,  PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE,  PG_EXTRA,
                                  PG_CHEATS, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY };
@@ -205,8 +204,6 @@ static bool Picked(const Option& o) { return &o >= g_opt + O_SUIT && &o <= g_opt
 
 static bool Row(const Option& o) { return *o.steps == '*' || *o.steps == '!' || *o.steps == '?'; }  // no value of its own
 
-static bool g_btnShow;  // the rows with buttons are to be written again
-
 static bool Opt(int k) { return g_opt[k].on != 0; }
 
 static int OptNum(int k) { return g_opt[k].on; }
@@ -291,7 +288,6 @@ static void OptSet(int k, int v) {
     sprintf_s(t, "%d", v);
     WritePrivateProfileStringA("options", g_opt[k].key, t, p);
     OptSay(g_opt[k]);
-    if (k == O_BPLAYER) g_btnShow = true;
     if (k >= O_SHAKE && k <= O_SHAKELAST && v) Shake(k - O_SHAKE + 1, 12, true);
     if (k == O_PLAYERS && g_n < 1)
         PlayersWant();

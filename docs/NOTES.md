@@ -1182,7 +1182,7 @@ Films are set off by the step `film N` for player 2, 3 and 4 (`skip=0`: full len
 
 ## 27 December, morning: our own option pages (report 99)
 
-- **`src/ownmenu.h`** draws the pages from the table of options (`g_opt`, `PAGE`, `UNDER`). The game opens an empty page for each of the three entries (`menu.h`, `SplitScreen_Open<A..>`), so background, fades and frame stay its own. When ours is done, the empty page is left with a "B" of our own (`g_ownClose`). While it is open `g_naming` is -5; names, colours, buttons and statistics open over it and come back to it (`OwnAgain`). Off: `ownmenu=0`, then the pages are built from the game's parts as before.
+- **`src/ownmenu.h`** draws the pages from the table of options (`g_opt`, `PAGE`, `UNDER`). The game opens an empty page for each of the three entries (`menu.h`, `SplitScreen_Open<A..>`), so background, fades and frame stay its own. When ours is done, the empty page is left with a "B" of our own (`g_ownClose`). While it is open `g_naming` is -5; names, colours, buttons and statistics open over it and come back to it (`OwnAgain`). (`ownmenu=0`, the pages built from the game's parts, was taken out on 29 December.)
 - **Places**, in dots of the game's page from the middle of the screen (measured at 1280x720): main menu: words end at -138, title -247, first row -170, step 29, slider -110 (70 x 8), its word 80 further, last line 234. Pause menu: words begin at -295, title -236, first row -199, slider 35, last line 222, "Cancel" ends at 293.
 - **Window system** (guide `ZWINDOWS`): table 0x77C484, fields 4 further than on the PS2: mouse +0x60, left button down +0x1DD. SetMousePos slot 0x298, GetMousePos 0x29C. Taken from the menu's root window in `hGroups`.
 - **Menu sounds:** 0x4C3130 on `*0x81F83C + 0xA34`; 4 next row, 5 chosen, 13 back.
@@ -2107,8 +2107,9 @@ looked at again before anything was changed. "Run" names the run that shows the 
 split (`FrameLine`, `AbFrame`, `FlagsKeep`, `FlagsBack`, `PutViews`).
 
 Seen on the way:
-- The option pages in the game's own drawing (`ownmenu=0`, only in the ini) are now too many for the game: its table of menu
-  resources holds 1024 (0x563D5F, checks at 0x563A4A and 0x563DA8). Open; the pages we draw ourselves are not concerned (h2 against h1, h3).
+- The option pages in the game's own drawing (`ownmenu=0`, only in the ini) were too many for the game: its table of menu
+  resources holds 1024 (0x563D5F, checks at 0x563A4A and 0x563DA8; h2 against h1, h3). Taken out with the tidying after it: if our
+  own page fails, the empty page is left at once until the next level.
 - Pause > "Load game" in a mission started directly by a test stops at "Searching for save games" with the check 0x6880D0
   (`ZLoadGameCheck`: no profile is loaded). Also with the game's own look; with a profile `key_save` covers saving and loading.
 
@@ -2128,3 +2129,39 @@ lies under it. M4 or W2000 scope with the game's own distance: ours is left out 
 player's own view; one above the other it ran into the neighbour's. Seen: r6 (one player, all kinds), r8 (the game's nine scopes, `glass=1`), rd (four players, pause), ra, rb (two,
 both layouts), rc (`newhud=0`: the game's own). In red dot sights ours do not show, and night vision tints a little of the arched sight's inner rim.
 Bullets do not drop: `ZProjectile::FrameUpdate` moves them straight along their axis, `m_fMetersPerSecond` fast; only `ZProjectileBallistic` has gravity.
+
+## Seventh audit and tidying (29 December 2026, afternoon)
+The whole code (164 files) was read by four readers who only read (players and drawing; guards, scripts and saves; upgrades and contracts; menus, map and
+music); every finding was looked at again in the code before anything was changed. "Read" means from the code only, otherwise the run is named.
+
+| Place | What went wrong | Now | Seen |
+|---|---|---|---|
+| `xray.h` ThroughScope | all 47s share one camera object, and its mode was asked for everybody: players 2 to 4 had x-ray and night vision only while player 1 looked through a scope too | `CamMode(i)` (`camera.h`): the one place that knows each player's mode | read |
+| `camera.h` FovBy | the mode of players 2 to 4 was read 0x28 beside its place: with "Field of view" names and marks stood too far from the middle in their views | `CamMode` | read |
+| `camera.h` hCamUpdate | one player with a controller: the scope did not sway (`g_cam` is 0 then) | `SoloCam` counts too | read |
+| `keep.h`, `camera.h` RedView | the picture of the live or corner map got a dying player's last picture and redness | the map is left out | read |
+| `enter_view.h` Viewer | paused while player 1 is dead and watches somebody in first person: that one's arms hung in the ordinary pose | `g_oneView` | read |
+| `device.h` | another device: night vision's small picture and the kept pictures stayed the old one's | `DeviceDrop`, the same as before a reset | read |
+| `saves.h` hSave | a save made alone and loaded by several: what several had once saved in that slot came back; in M10 the casino stayed asleep | `KeptAlone` | read |
+| `asleep.h` | M11: the crowd's state was not kept with a save | `g_crowdKept` | read |
+| `rounds.h`, `deeds.h` WinsNow | a race won in "Open season" ended at once, "X wins!" was never read | the 15 s count from the win | read |
+| `rounds.h` | own targets for each and nobody left: nothing happened any more | "No targets left", the map starts again | read |
+| `kit.h` KitWanted | "Random loadout: Contracts only" worked for one player too, who has no contracts | only with several | read |
+| `hits.h`, `bombs.h`, `guards.h`, `scripts.h` | alone, decoy rounds, chain mines and "Everybody armed" did nothing | the marks they need are set for one player as well | read |
+| `gear.h` | "Heavier coin" knew whose coin it is only from our own inventory list | `CoinsLook`, every ten seconds where that list is not used | read |
+| `records.h` | "Player statistics" counted nothing for somebody who plays alone | the game's own figures | read |
+| `buttons.h`, `swap.h` | "Press the new button" and "Assign controllers" could not be left with the mouse | the words in the lower strip can be clicked (`FootWords`) | read |
+| `swap.h` | "Assign controllers" opened unseen on the newspaper and after a fault of our pages | not opened there | read |
+| `loadout.h` | after one fault of our pages the loadout page stayed away until the game was started again | until the next level, like the others (`ExtraOff`) | read |
+| `mine.h` | "Mixed" to "Mine only" in the main menu left the game's title music on | chosen anew when the option changes | read |
+| `player.h` | the list of music counted as ready with its first file: own menu music could be missing for a whole visit | counts when all folders are read | read |
+| `menu.h` | after a fault on the page for a profile's name controllers could only go back | the letters give the controllers back | read |
+| `bombs.h` | a mine at the same place in memory as the one that went off last counted as already dealt with | by the time as well | read |
+
+**No fault after all:** the mission clock divides the game's time by 1000 although it runs at 1024 a second: the original's results page reads it that way
+too (0x6AEEE2). A text too long for its place does not end the game (`TextTooLong` in `crash.h`).
+
+**Tidied, nothing plays differently:** the game's main objects have a name each (`Sys`, `Engine`, `Drawer`, `RootGroup`, `ScreenW`, `ScreenH`, `GameMs`;
+0x81F820 was written out about 90 times); `scopes.h` is three files (`scopeshapes.h`, `binoculars.h`, `scopes.h`); `ContractFrame` and `ContractText` are
+split into their steps (compared mechanically: only the frames of the functions changed); the option pages made of the game's own parts are gone
+(`ownmenu=0`); 110 comments torn by the formatter were mended.

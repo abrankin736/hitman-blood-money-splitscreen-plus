@@ -2,9 +2,8 @@
 
 // ---- a camera per player ----
 // 47's camera is one event object (47+0xB50) with eight camera modes of fixed size hanging off it. The game object always holds
-// the contents of the
-// player whose turn it is; the others' are kept in P[].cam. SwitchTo changes the turn: who "the current 47" is, whose controller
-// is read, whose camera is in place.
+// the contents of the player whose turn it is; the others' are kept in P[].cam. SwitchTo changes the turn: who "the current 47"
+// is, whose controller is read, whose camera is in place.
 static const struct {
     u32 at, size;
 } MODES[] = { { 0x9C, 0x84 }, { 0xA0, 0x24 },  { 0xA4, 0x1D0 }, { 0xA8, 0x64 },
@@ -50,6 +49,17 @@ static u8* SoloCam() {
     return c && Readable(c, 0xD4) && *(u32*)c == 0x78C99C ? c : 0;
 }
 
+// The mode a player's camera is in (guide: ZHM3Camera; 1 over the shoulder, 2 his own eyes, 3 scope, 4 keyhole, 5 out of a
+// closet,
+// 9 binoculars). All 47s share one camera object, which holds the values of g_camOf; what the others have is put away in
+// P[].cam, which begins at CAM_FROM.
+static int CamMode(int i) {
+    if (i < 1 || i > MAXP || !P[i].geom) return 0;
+    if (g_cam && i != g_camOf && P[i].own) return *(int*)(P[i].cam + 0xD0 - CAM_FROM);
+    u8* const c = g_cam ? g_cam : *(u8**)(P[i].geom + 0xB50);
+    return c && Readable(c, 0xD4) ? *(int*)(c + 0xD0) : 0;
+}
+
 static u8* BotCam() { return g_cam ? g_cam : g_want == 1 ? SoloCam() : 0; }  // for the test bot; it leaves g_cam as it is
 
 // Option "Field of view", as in the guide's port (fieldofviewsdl.cpp): only what 47 sees over his shoulder (camera mode 1) and
@@ -59,9 +69,7 @@ static float FovBy(int who) {
     static const float FOVS[] = { 0, 70, 80, 90, 95, 100, 105, 110 };
     const int k = OptNum(O_FOV);
     if (k < 1 || k > 7) return 1;
-    u8 *solo = SoloCam(), *c = solo ? solo : who < 1 || who > MAXP ? 0 : who == g_camOf ? g_cam : P[who].cam;
-    if (!c) return 1;
-    const int mode = *(int*)(c + 0xD0);
+    const int mode = CamMode(who);
     if (mode != 1 && mode != 2) return 1;
     return tanf(FOVS[k] * 3.14159265f / 360) / tanf(.75f);
 }
@@ -218,12 +226,11 @@ static const struct {
 // 25 nearer (UpdateOverlayEaseIn). So a view that is lower or narrower than a whole screen cuts off a scope or the binoculars
 // (2).
 // There the eye goes back until as much of the opening is seen as on a screen of 16:9. What is seen of an opening is its half
-// size
-// / (eye + place); all numbers are those of the level files and of the camera. How much further away.
-// Not where a second camera shows the enlarged picture: its place is fixed.
+// size / (eye + place); all numbers are those of the level files and of the camera. How much further away. Not where a second
+// camera shows the enlarged picture: its place is fixed.
 static float MaskFit(u8* m) {
     g_maskBlack[0] = g_maskBlack[1] = 0;
-    const float w = (float)*(int*)(*(u8**)0x81F820 + 0x84), h = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+    const float w = (float)ScreenW(), h = (float)ScreenH();
     const float angle = *(float*)(m + 0x40), t = tanf(angle / 2);
     const int type = *(int*)(m + 0x1D8);
     const bool half = g_two && g_views == 2, second = ScopeCam() && *(u32*)(ScopeCam() + 0x2C) & 0x20;
@@ -319,7 +326,7 @@ static bool MaskView(int side) {  // side 0: after the view
     }
     // AddCamera: nothing happens if it is there already
     f |= 0x20;
-    void* win = *(void**)(*(u8**)0x81F820 + 0x97C);
+    void* win = Drawer();
     ((void(__fastcall*)(void*, void*, void*, u32, float))(*(u32**)win)[0x90 / 4])(win, 0, m, 0, 1200.0f);
     void* group = *(void**)(m + 0x190);
     ((void(__fastcall*)(void*, void*, u32))(*(u32**)m)[0x244 / 4])(m, 0, RefOf(group));
@@ -461,14 +468,16 @@ static bool Red(int i) {
 
 // side 0: after the view. Only while somebody is dying; other uses of the filter (waking up in the last mission) stay in every
 // view
+extern bool g_liveView;  // a picture of the map, not of somebody's eyes (draw.h)
+
 static void RedView(int side) {
     static u8* off;
     static float keep[2];
-    u8* a = g_n > 1 || (g_n == 1 && (!Opt(O_RED) || off)) ? *(u8**)(P[1].geom + 0x1414) : 0;
+    u8* a = g_n > 1 || (g_n == 1 && (!Opt(O_RED) || off || g_liveView)) ? *(u8**)(P[1].geom + 0x1414) : 0;
     bool any = false;
     for (int i = 1; i <= g_n; i++) any |= Red(i);
     if (a != off && off) off = 0;
-    bool hide = a && any && side && (!Red(side) || !Opt(O_RED));
+    bool hide = a && any && side && (!Red(side) || !Opt(O_RED) || g_liveView);
     if (!a || hide == (off != 0)) return;
     float *x = (float*)(a + 0x30), *y = (float*)(a + 0x5C);
     if (hide) {
@@ -635,7 +644,7 @@ static void __fastcall hCamUpdate(void* t, void* e) {
         bool far_ = fabsf(p.rx) > 0.7f || fabsf(p.ry) > 0.7f;
         if (far_ || i > 1) *(float*)0x9AFB2C = *(float*)0x9AFB30 = far_ ? 100.0f : 0.0f;
     };
-    if (g_n > 0 && g_cam && t == g_cam) swing(g_base);
+    if (g_n > 0 && t && t == (g_cam ? g_cam : SoloCam())) swing(g_base);
     oCamUpdate(t, e);
     if (!g_cam || t != g_cam || g_player != g_base) return;
     // his own display while somebody reads the map: "is the map open" kept the others from putting scope and binoculars away

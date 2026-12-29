@@ -128,8 +128,8 @@ static void __fastcall hLeanMove(u8* t, void* e, const float* m0, const float* p
     float a = atan2f(-c[2], -c[0]) - atan2f(m1[2], m1[0]);
     while (a > 3.14159265f) a -= 6.2831853f;
     while (a < -3.14159265f) a += 6.2831853f;
-    const float most = 12 * max(0.0f, min(0.1f, (*(int*)(*(u8**)0x81F820 + 0x48) - L.time) / 1024.0f)),
-                turn = max(-most, min(most, a)), co = cosf(turn), si = sinf(turn);
+    const float most = 12 * max(0.0f, min(0.1f, (GameMs() - L.time) / 1024.0f)), turn = max(-most, min(most, a)), co = cosf(turn),
+                si = sinf(turn);
     L.off = a - turn;
     for (int k = 0; k < 9; k += 3) {
         const float x = m1[k], z = m1[k + 2];
@@ -150,7 +150,7 @@ static float __fastcall hPose(u8* t, void* e, u8** anim, const float* m0, const 
     if (!i) return r;
     LeanFind();
     auto& L = g_lean[i];
-    const int now = *(int*)(*(u8**)0x81F820 + 0x48);
+    const int now = GameMs();
     const float dt = max(0.0f, min(0.1f, (now - L.time) / 1024.0f));
     if (g_frame - L.frame > 3) L.u = 0;  // he did something else meanwhile
     L.frame = g_frame;

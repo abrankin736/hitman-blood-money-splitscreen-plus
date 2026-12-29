@@ -44,7 +44,7 @@ static void __fastcall hCamera(u8* osd, void* e, void* to) {
     float* const box = (float*)(osd + 0x8E0);  // left, top, right, bottom
     static int test = Ini("camview", 0);  // test: the whole picture is a security camera's
     if (test && g_mission) {
-        const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+        const int* s = (int*)(Sys() + 0x84);
         box[0] = box[1] = 0, box[2] = (float)s[0], box[3] = (float)s[1];
     }
     int* const size = *(int**)(osd + 0x2DC) ? (int*)(*(u8**)(osd + 0x2DC) + 0x88) : 0;

@@ -1,8 +1,7 @@
 // The way out. Option "together" (wish of the owner): the mission can only be left when everybody is there. Nearly every way out
-// is an action called "Escape" on something at the exit (guide: ZAction::Run, table slot 38, PC 0x52ADA0; the mission's own code
-// does the rest),
-// so this is the one place to ask. Everybody has to be within 10 m of the one who presses it and on the same floor; somebody who
-// is dying has to be saved first. The distance is ours, the game has no rule for it.
+// is an action called "Escape" on something at the exit (guide: ZAction::Run, table slot 38, PC 0x52ADA0; the mission's own
+// code does the rest), so this is the one place to ask. Everybody has to be within 10 m of the one who presses it and on the
+// same floor; somebody who is dying has to be saved first. The distance is ours, the game has no rule for it.
 static const float EXIT_NEAR = 1000, EXIT_FLOOR = 300;
 
 static struct {

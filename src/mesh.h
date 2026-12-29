@@ -1,11 +1,10 @@
 // The templates all models are built from (points, corners, bones) lie in ordinary memory; the game names every piece by a number
 // (table 0x8C2E08, 0xA000 entries, filled in 0x469200; the first [0x8EAE0C] are from the file and never change, the rest are made
-// while playing: lamps, paths, sounds). Reported by the owner: a thin line from the mouth of every 47 at once, always in the same
-// direction,
-// not from anybody else: one point of a shared template pulled far away would look just like that. So a copy of all of it is made
-// when the players appear, and a thread of our own compares it round and round, about 40 MB a second.
-// meshwatch=0: off, 1 (usual): says what changed, 2: also puts it back. meshtest=1: changes one number after 12 s, to see that it
-// is noticed.
+// while playing: lamps, paths, sounds). Reported by the owner: a thin line from the mouth of every 47 at once, always in the
+// same direction, not from anybody else: one point of a shared template pulled far away would look just like that. So a copy of
+// all of it is made when the players appear, and a thread of our own compares it round and round, about 40 MB a second.
+// meshwatch=0: off, 1 (usual): says what changed, 2: also puts it back. meshtest=1: changes one number after 12 s, to see that
+// it is noticed.
 static const u32 PIECES = 0xA000;
 
 static struct Span {

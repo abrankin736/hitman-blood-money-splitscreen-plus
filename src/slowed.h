@@ -20,13 +20,13 @@ static SlowEnd_t oSlowGone;
 static Void1_t oSlowInit, oSlowUpdate, oSlowOff;
 
 static u8* SlowGroup(u8* it) {
-    u8* s = *(u8**)(*(u8**)0x81F820 + 0xB0C);
+    u8* s = *(u8**)(Sys() + 0xB0C);
     return s ? ((u8 * (__fastcall*)(void*, void*, u32))(*(void***)s)[0x58 / 4])(s, 0, *(u32*)(*(u8**)(it + 8) + 0x1C)) : 0;
 }
 
 // it is fading out or over
 static bool SlowGoing(u8* it) {
-    return *(int*)(it + 0x40) != 1 && !(*(int*)(it + 0x40) == 2 && *(float*)(it + 0x30) * 1024 > *(int*)(*(u8**)0x81F820 + 0x48));
+    return *(int*)(it + 0x40) != 1 && !(*(int*)(it + 0x40) == 2 && *(float*)(it + 0x30) * 1024 > GameMs());
 }
 
 static Slowed* SlowOther(u8* it, u8* group, bool works) {

@@ -1,15 +1,13 @@
 // People who are put to sleep (report 67: in A House of Cards everybody on the ground floor froze when one player went up). Three
-// levels save work that way (guide: M02, M10 and M11 Levelcontrol, "pausescript" / "unpausescript"): a trigger stops everybody in
-// a box
-// (Actorcommunication__Sendeventtoactorsinbox2, PC 0x6A9B80 -> 0x654AA0) and wakes them later. M10: 'CasinoPauseTrigger' around
-// the upper floors stops 'CasinoPause' when Hitman ENTERS it. For one player nobody is left to see it. A trigger counts the team
-// as inside from the first
+// levels save work that way (guide: M02, M10 and M11 Levelcontrol, "pausescript" / "unpausescript"): a trigger stops everybody
+// in a box (Actorcommunication__Sendeventtoactorsinbox2, PC 0x6A9B80 -> 0x654AA0) and wakes them later. M10:
+// 'CasinoPauseTrigger' around the upper floors stops 'CasinoPause' when Hitman ENTERS it. For one player nobody is left to see
+// it. A trigger counts the team as inside from the first
 // who enters until the last has left (zones.h), so one player upstairs was enough. Now such a box sleeps only while every living
 // player is inside that trigger, which is the original's rule asked of each. Boxes that are stopped when somebody LEAVES (M02,
-// M11) were right already
-// (nobody of the team is inside any more); there only a player who stands in the box himself keeps them awake. M11 also stops the
-// crowd of "Hell" when somebody enters "Heaven" (0x6AB570 -> 0x6C5FC0): only while Hell itself is asleep. sleepers=0: as the
-// original.
+// M11) were right already (nobody of the team is inside any more); there only a player who stands in the box himself keeps them
+// awake. M11 also stops the crowd of "Hell" when somebody enters "Heaven" (0x6AB570 -> 0x6C5FC0): only while Hell itself is
+// asleep. sleepers=0: as the original.
 static const u32 MSG_SLEEP = 0x812, MSG_WAKE = 0x813;  // seen in M10
 typedef void(__cdecl* BoxEvent_t)(u32, u32, void*);
 static BoxEvent_t oBoxEvent = (BoxEvent_t)0x654AA0;
@@ -28,7 +26,7 @@ static u32 g_woken;
 static struct {
     bool want, is;
     u32 up;
-} g_crowdOff;
+} g_crowdOff, g_crowdKept[8];
 
 static bool InBox(u8* g, int i, float more) {
     float p[3] = {};
@@ -55,7 +53,10 @@ static void SleepForget() {
     memset(&g_crowdOff, 0, sizeof g_crowdOff);
 }
 
-static void SleepKeep(int slot) { memcpy(g_sleepKept[slot], g_sleep, sizeof g_sleep); }
+static void SleepKeep(int slot) {
+    memcpy(g_sleepKept[slot], g_sleep, sizeof g_sleep);
+    g_crowdKept[slot] = g_crowdOff;
+}
 
 static void SleepStart(int slot) {
     if (slot < 0 || slot > 7) return;
@@ -66,6 +67,12 @@ static void SleepStart(int slot) {
         g_sleep[k] = b;
         Log("sleepers '%s': in the save %s", b.name, b.is ? "stopped" : "awake");
     }
+    const auto& c = g_crowdKept[slot];
+    void* lc = c.want || c.is ? *(void**)(GameData() + 0xA48) : 0;
+    if (!lc || !GeomOf(c.up)) return;
+    g_crowdOff = c;
+    oCrowd(lc, 0, c.is);  // saying it once more does no harm (guide: ZGEOM::DisableClassCall)
+    Log("sleepers: the crowd is %s in the save", c.is ? "stopped" : "moving");
 }
 
 static void SleepNow(SleepBox& b) {
@@ -130,23 +137,24 @@ static void __cdecl hBoxEvent(u32 ref, u32 msg, void* data) {
     }
     // the level's own messages at its start come before players 2-4 are there
     b->want = msg == MSG_SLEEP;
+    if (b->want) b->trig = g_trigNow && g_trigIn ? RefOf(*(u8**)(g_trigNow + 0x24)) : 0;
     if (g_n < 2) {
         b->is = b->want;
         oBoxEvent(ref, msg, data);
         return;
     }
-    if (b->want) b->trig = g_trigNow && g_trigIn ? RefOf(*(u8**)(g_trigNow + 0x24)) : 0;
     if (!b->want && !b->is) oBoxEvent(ref, msg, data);
     SleepNow(*b);
     if (b->want && !b->is) Log("sleepers '%s': not everybody is away, they stay awake", b->name);
 }
 
 static void __fastcall hCrowd(void* lc, void* e, u32 off) {
+    g_crowdOff.want = (off & 0xFF) != 0;
     if (!SleepOn()) {
+        g_crowdOff.is = g_crowdOff.want, g_crowdOff.up = g_woken;
         oCrowd(lc, 0, off);
         return;
     }
-    g_crowdOff.want = (off & 0xFF) != 0;
     if (g_crowdOff.want)
         g_crowdOff.up = g_woken;
     else if (!g_crowdOff.is)

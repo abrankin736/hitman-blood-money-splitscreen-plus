@@ -272,9 +272,8 @@ static void VbHook() {
 }
 
 // Fair comparison: no two fights are alike, so ab=n (bits: 1 locks, 2 people, 4 holes, 8 memory check, 16 all of them, 32 detail
-// levels, 64 a no in WhoseScript) switches between the old and the new way every abms= ms (1000) within one run. The first 200 ms
-// after a change do not
-// count.
+// levels, 64 a no in WhoseScript) switches between the old and the new way every abms= ms (1000) within one run. The first 200
+// ms after a change do not count.
 static void AbTest() {
     static int bits = Ini("ab", 0), every = Ini("abms", 1000);
     if (!bits || g_views < 2) return;

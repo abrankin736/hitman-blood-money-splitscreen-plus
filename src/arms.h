@@ -191,8 +191,7 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
 }
 
 // A weapon found in a mission, which he takes along with steps of ours: called for every weapon he gets at the start (PC
-// 0x5FEEB9,
-// guide: ZHitman3::InitializeLevelLinking)
+// 0x5FEEB9, guide: ZHitman3::InitializeLevelLinking)
 static void ArmPlain(u8* w, int who) {
     u8* t = g_armsOn && w && who >= 1 && who <= MAXP ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
     if (!t || *(u32*)t != 0x798F54) return;
@@ -334,7 +333,7 @@ static bool __fastcall hReload(u8* a, void* e) {
     Arm* m = t ? ArmOf(t) : 0;
     const int step = m && m->set[m->now].on ? PlusStep(m->set[m->now].plus, PLUS_HANDS) : 0;
     if (step) {
-        u8* sys = *(u8**)0x81F820;
+        u8* sys = Sys();
         const float now = *(int*)(sys + 0x48) * *(float*)0x756108,
                     more = *(float*)(sys + 0x50) * PLUS[PLUS_HANDS].pct[step - 1] / 100;
         float *begin = (float*)(a + 0x30), single = *(float*)(a + 0x38);

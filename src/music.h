@@ -60,7 +60,7 @@ static u32 MusicRoom(u8* geom) {
     u8* b = geom && Readable(geom + 4, 4) ? *(u8**)(geom + 4) : 0;
     if (!b || !Readable(b + 0x3C, 4)) return ~0u;
     u8* room = ((u8 * (__fastcall*)(void*, void*))0x432900)(b, 0);
-    return !room || room == *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90) ? ~0u : *(u32*)(room + 0x10C);
+    return !room || room == RootGroup() ? ~0u : *(u32*)(room + 0x10C);
 }
 
 static u8* MusicFollows(u8* c) {  // whose room counts; 0: leave it
@@ -129,10 +129,9 @@ static void __fastcall hMusic(u8* c, void* e) {
 
 // The Murder of Crows: while a piece of the mission plays (the targets' own, for example), the three bars have no music of their
 // own, and in the rock bar no alarm music is allowed. The makers changed both in the new edition of 2024 (guide:
-// docs/development/
-// reprisal-differences/gameplay-rules.md, FixM06BarMusicPriority; here the same way, only the piece starts from its beginning
-// again). The guide says the piece is lost in the bar: not so on the PC, it plays on (run mus0). Callback for the places of the
-// mission: 0x6BFBF0. Option "Bars keep their music".
+// docs/development/ reprisal-differences/gameplay-rules.md, FixM06BarMusicPriority; here the same way, only the piece starts
+// from its beginning again). The guide says the piece is lost in the bar: not so on the PC, it plays on (run mus0). Callback
+// for the places of the mission: 0x6BFBF0. Option "Bars keep their music".
 typedef int(__cdecl* Place06_t)(u8*, u32);
 static Place06_t oPlace06;
 

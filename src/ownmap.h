@@ -110,7 +110,7 @@ static void MapGround(bool on) {
     }
     u8* c = on ? MapCam(0xC0) : 0;
     if (!c) return;
-    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    const int* s = (int*)(Sys() + 0x84);
     const float half = min(.889f, .68f * s[0] / max(1, s[1]));
     of = c, was = *(float*)(c + 0x40);
     *(float*)(c + 0x40) = 2 * atanf(half);
@@ -222,7 +222,7 @@ static float MapAxis(const char* n) {
 }
 
 static float MapSizeFor(const float* lo, const float* hi, float least) {  // so that all this lies well inside the view
-    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    const int* s = (int*)(Sys() + 0x84);
     const float see = 16 * tanf(MapAngle() / 2), x = g_two && g_views == 2 && !Stacked() ? .5f : 1, y = Stacked() ? .5f : 1;
     return max(least, max((hi[0] - lo[0]) / (see * x * .72f), (hi[1] - lo[1]) / (see * y * .66f * s[1] / s[0])));
 }

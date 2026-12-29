@@ -1,8 +1,7 @@
 // What is kept per player, how the screen is divided, size of the display.
 
 // ---- camera record (ZRenderEntryCameraD3D): flags +0x30 (0x100 = drawing), 3x3 camera-to-world +0x48, position +0x6C, y is up
-// ----
-// g_turn: the ZCAMERA whose transform is changed during the second pass
+// ---- g_turn: the ZCAMERA whose transform is changed during the second pass
 static int g_ab;
 static float g_yaw;
 static void* g_turn;
@@ -131,7 +130,7 @@ static bool g_mission;
 
 // options: 0 the game's own size, 1 fits the screen, 2 and 3 larger still (wish of the players)
 static float FitScale() {
-    int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    int* s = (int*)(Sys() + 0x84);
     return max(1.0f, min(s[0] / 1024.0f, s[1] / 768.0f));
 }
 

@@ -7,7 +7,6 @@ static const char* const BTN_NAME[3][BTN_N] = { { "RT", "RB", "LT", "LB", "A", "
                                                 { "R2", "R1", "L2", "L1", "Cross", "Circle", "Square", "Triangle", "L3", "R3" },
                                                 { "ZR", "R", "ZL", "L", "B", "A", "Y", "X", "Left stick", "Right stick" } };
 static int g_btnRow;
-static u8* g_btnAt[BTN_N];
 
 static int BtnPlayer() { return max(1, min(MAXP, OptNum(O_BPLAYER))); }
 
@@ -42,7 +41,6 @@ static void BtnSave(int i) {
     OptFile(p);
     sprintf_s(k, "buttons%d", i);
     WritePrivateProfileStringA("options", k, own ? v : 0, p);
-    g_btnNew = true;
     Log("buttons of player %d: %s", i, own ? v : "standard");
 }
 
@@ -81,7 +79,7 @@ static void BtnFrame() {
         if (!any) g_naming = 0, g_nameEnds = false;
         return;
     }
-    if (esc || (b & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK))) {
+    if (esc || FootDown() || (b & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK))) {
         g_nameEnds = true;
         return;
     }
@@ -102,5 +100,5 @@ static void BtnAsk(int W, int H) {
     const int i = BtnPlayer();
     const Pop p(W, H, 350, 150, g_opt[O_BTN + g_btnRow].text, Who(i), ColourOf(i));
     p.put(175, 75, "Press the new button", C_WHITE, 1, F_MENU, 320);
-    p.put(14, 138.5f, "Start or Esc: cancel", C_WHITE, 0, F_MENU);
+    FootWords(p, 138.5f, "Start or Esc: cancel", H);
 }

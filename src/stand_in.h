@@ -1,8 +1,7 @@
-// Under which file name the mod is loaded (wish 75). Windows takes these three from the folder of the game first, so one of them
-// has
-// to be ours: dinput8.dll as always, or, if another mod already sits there, dsound.dll or winmm.dll (the game asks for the first,
-// binkw32.dll for the second). It is one and the same file, only its name decides. Whatever is asked of it goes on to the Windows
-// file of that name.
+// Under which file name the mod is loaded (wish 75). Windows takes these three from the folder of the game first, so one of
+// them has to be ours: dinput8.dll as always, or, if another mod already sits there, dsound.dll or winmm.dll (the game asks for
+// the first, binkw32.dll for the second). It is one and the same file, only its name decides. Whatever is asked of it goes on
+// to the Windows file of that name.
 // As dinput8.dll the mod starts when the game asks for DirectInput. Under another name that question goes to somebody else, so it
 // is caught in the game itself: the one call at 0x44F1A6 (0x6D4462 leads to whichever dinput8.dll there is). Two copies of the
 // mod in one folder: the first to start wins.

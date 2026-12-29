@@ -169,24 +169,23 @@ static void __fastcall hUnlock(u8* t, void* e) {
 }
 
 // The small extra picture when something happens (bomb, body, security camera; guide: ZHM3CameraEventCameraClass, PC table
-// 0x78DD24, game data +0x6974). It takes the right or lower third of the picture. Every view is a whole picture of its own, so it
-// is
-// in each player's view; but of two views side by side only the middle half is shown: there it moves in. SetViewPort (0x5E7B00)
-// puts it in place.
+// 0x78DD24, game data +0x6974). It takes the right or lower third of the picture. Every view is a whole picture of its own, so
+// it is in each player's view; but of two views side by side only the middle half is shown: there it moves in. SetViewPort
+// (0x5E7B00) puts it in place.
 static float g_pipAt[4];  // where in the whole picture, 0 to 1
 
 static void __fastcall hPipPlace(u8* t, void* e, float x0, float y0, float x1, float y1) {
     {
-        const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+        const int* s = (int*)(Sys() + 0x84);
         const float q[4] = { x0 / max(1, s[0]), y0 / max(1, s[1]), x1 / max(1, s[0]), y1 / max(1, s[1]) };
         memcpy(g_pipAt, q, sizeof q);
     }
     if (Stacked()) {
-        float H = (float)*(int*)(*(u8**)0x81F820 + 0x88);
+        float H = (float)ScreenH();
         y0 = H / 4 + y0 / 2;
         y1 = H / 4 + y1 / 2;
     } else if (g_n == 2 && g_views == 2) {
-        void* w = *(void**)(*(u8**)0x81F820 + 0x97C);
+        void* w = Drawer();
         float W = (float)((int(__fastcall*)(void*, void*))(*(void***)w)[0xB8 / 4])(w, 0);
         x0 = W / 4 + x0 / 2;
         x1 = W / 4 + x1 / 2;

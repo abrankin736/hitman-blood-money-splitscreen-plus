@@ -67,12 +67,16 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
 
 static void OvDrop(), NightDrop(), CornerDrop(), SideDrop();
 
-static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) {
+static void DeviceDrop() {  // all that belongs to the device, before it is reset or when there is another
     DropViews();
     OvDrop();
     NightDrop();
     CornerDrop();
     SideDrop();
+}
+
+static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) {
+    DeviceDrop();
     HRESULT h = oReset(d, p);
     Log("device reset: %lx", h);
     return h;
@@ -105,7 +109,7 @@ static void HookDevice(IDirect3DDevice9* d) {
     if (Blind()) BlindHook(vt);
     Log("hooked device %p", d);
     static IDirect3DDevice9* last;
-    if (last && last != d) CornerDrop(), SideDrop();  // they belong to the old one
+    if (last && last != d) DeviceDrop();
     last = d;
     IDirect3DSwapChain9* c = 0;
     if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) {

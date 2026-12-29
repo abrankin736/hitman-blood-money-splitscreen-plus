@@ -277,7 +277,7 @@ static bool Known(Guard* g, int i) { return g_memory && g->known[i] && g->known[
 
 static bool Gone(int i) { return (*(u32*)(P[i].geom + 0x3D8) & 0x40000) != 0; }  // dead (not: dying)
 
-static int Ticks() { return *(int*)(*(u8**)0x81F820 + 0x48); }
+static int Ticks() { return GameMs(); }
 
 static Track TrackOf(u8* a) {
     Track t;

@@ -1,8 +1,7 @@
 // Detail levels in small views. The game picks how finely a thing is drawn from a table by distance (guide: ZRender::SetLOD,
 // m_LODTableBackground and m_LODTableCharacters; FindVisibleAndAddResourcesToView). PC: tables of 256 bytes at +0x10 (things,
-// read at 0x4767EC)
-// and +0x110 (people, read at 0x478BF9) of the render object [0x81F820]+0x97C, place in the table = distance * a factor of the
-// camera, at most 255.
+// read at 0x4767EC) and +0x110 (people, read at 0x478BF9) of the render object [0x81F820]+0x97C, place in the table = distance
+// * a factor of the camera, at most 255.
 // In the 2x2 grid everything is half as large as on a full screen, so it looks as if it stood twice as far away. So the table is
 // read at twice the distance while such a view is drawn. What is close enough for the finest level keeps it, and whoever zooms in
 // gets the usual table.
@@ -13,7 +12,7 @@ static bool g_lodIn;
 
 static void LodView(int side) {
     int how = OptNum(O_LOD) ? max(3, Ini("lod", 3)) : 0;
-    u8* sys = *(u8**)0x81F820;
+    u8* sys = Sys();
     u8* r = sys ? *(u8**)(sys + 0x97C) : 0;
     if (!r) return;
     if (!side) {

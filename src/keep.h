@@ -25,6 +25,10 @@ static void __fastcall hKept(u8* f, void* e) {
     float s = *(float*)(f + 0x18);
     static int mixed[MAXP + 1];
     static DWORD at;
+    if (g_liveView) {  // the map: nobody's last picture belongs into it, and it is not to be kept as one
+        none = 1;
+        return;
+    }
     if (!Opt(O_RED)) {
         none = 1;
         if (v) g_lastPic[v].none = 1;

@@ -181,8 +181,9 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     double a = Ms();
     g_pass = 1;
     bool mine = g_n > 1 && cam.geom, soloShot = false;
+    g_oneView = g_base == 1 && mine && g_watch[1] ? g_watch[1] : g_base;
     if (mine)
-        EnterView(g_two ? 1 : g_base == 1 && g_watch[1] ? g_watch[1] : g_base);
+        EnterView(g_two ? 1 : g_oneView);
     else if (cam.geom && g_n == 1) {
         soloShot = CornerSoloReady();
         g_liveView = soloShot;

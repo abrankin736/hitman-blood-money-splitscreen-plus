@@ -187,7 +187,7 @@ static void FindExits() {
         Log("contract: way out '%s' at %.0f %.0f %.0f, %.0f wide", GeomName(g), x.w[0], x.w[1], x.w[2], x.half);
         g_exitN++;
     }
-    u8* sc = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x24);
+    u8* sc = *(u8**)(Engine() + 0x24);
     if (strstr((char*)sc + 2, "M10")) {
         g_exits[0] = { { -3389, -598, 518 }, 0 };
         g_exitN = 1;
@@ -214,11 +214,10 @@ static float NearestExit(int i, float* to) {  // how far it still is; -1: there 
 static const float EXIT_THERE = 250;  // ours: that close to it (and at most 3 m above or below) he is out
 
 // One player's own rating by the game's own rule (0x6CFE80, guide: ZRatingSystem::CalculateRating). The game keeps one table for
-// all (0x9B2538), so a copy gets his own deeds: killed and wounded people, failed searches, covers blown (stats.h). Witnesses are
-// only counted
-// at the end of a mission (guide: MissionCompleted2): here those of them who are alive. Bodies that were found count for him as
-// far as he has killed others than the target. A camera's tape counts for the one who is on it (left.h).
-// The original's witnesses (0x6AC280, guide: ZHM3LevelControl::AddWitness): whoever sees a 47 attack, drag a body, pick a lock,
+// all (0x9B2538), so a copy gets his own deeds: killed and wounded people, failed searches, covers blown (stats.h). Witnesses
+// are only counted at the end of a mission (guide: MissionCompleted2): here those of them who are alive. Bodies that were found
+// count for him as far as he has killed others than the target. A camera's tape counts for the one who is on it (left.h). The
+// original's witnesses (0x6AC280, guide: ZHM3LevelControl::AddWitness): whoever sees a 47 attack, drag a body, pick a lock,
 // hold somebody or carry a visible weapon, and whoever sees through his clothes. Noted for the player who is the current one at
 // that moment.
 static struct {

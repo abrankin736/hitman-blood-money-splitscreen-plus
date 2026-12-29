@@ -2,13 +2,12 @@
 // Nothing of the other game is in our files: out\ported\katana.bin is made on the player's own PC from what is installed there.
 // The weapon: every mission but M10 knows the blood-stained tools that take the place of a clean one after a blow. Of one whose
 // clean one is not in the mission the pattern becomes the sword cane's: number (+0x160), hands (+0x4C), size (+0x50), sound
-// (+0xA4),
-// force (+0xD4). So 47 holds and swings it as the original's sword cane, or as a knife where the cane's movements are not there.
-// The model: table 0x8C2E08 (mesh.h), filled by 0x469200 while a level loads. An object: 0x00070100, +0x14 number of parts, +0x18
-// the piece with their numbers, +0x20 the box. A part: +0x28 -> a piece with one number -> { points, piece of points, a hint for
-// drawing, piece of corners }. A point has 40 bytes: place, normal (blue first), colour, place in the picture, the picture's two
-// directions, 0. Corners: 1, how many, the numbers. The tool's own part of blood, which nothing else uses, becomes the katana,
-// with
+// (+0xA4), force (+0xD4). So 47 holds and swings it as the original's sword cane, or as a knife where the cane's movements are
+// not there. The model: table 0x8C2E08 (mesh.h), filled by 0x469200 while a level loads. An object: 0x00070100, +0x14 number of
+// parts, +0x18 the piece with their numbers, +0x20 the box. A part: +0x28 -> a piece with one number -> { points, piece of
+// points, a hint for drawing, piece of corners }. A point has 40 bytes: place, normal (blue first), colour, place in the
+// picture, the picture's two directions, 0. Corners: 1, how many, the numbers. The tool's own part of blood, which nothing else
+// uses, becomes the katana, with
 // the material of the hammer (three pictures like the cane's); its pictures are set only for this one drawing.
 struct PortHead {
     char mark[4];

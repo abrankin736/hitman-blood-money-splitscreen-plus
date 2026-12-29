@@ -107,7 +107,7 @@ static void FilmStop(u8* ev, int w) {
         list = (*(u32(__fastcall***)(void*, void*, int))tab)[0x34 / 4](tab, 0, now);
     }
     static u32 end;
-    void* sys = *(void**)(*(u8**)0x81F820 + 0xB8);
+    void* sys = Engine();
     // "CutSequence_End"
     if (!end)
         end = (*(u32(__fastcall***)(void*, void*, const char*, int, const char*, int))sys)[0x78 / 4](
@@ -167,8 +167,7 @@ SubsKeep::SubsKeep(u8* osd, int v) : o(0) {
 }
 
 // The map and the end of a conversation wipe the subtitle (guide: CIngameMap::OnWindowOpen, DeactivateCurrentCameraMode): with
-// one
-// 47 it is always his own. Now nobody wipes that of another player's scene, and the live map wipes none.
+// one 47 it is always his own. Now nobody wipes that of another player's scene, and the live map wipes none.
 static void __fastcall hSubWipe(void* osd, void* e) {
     if (g_mapMute) return;
     int i = g_n > 1 ? IndexOf(Current().ptr) : 0;

@@ -42,7 +42,7 @@ static void EarsBack(void* pool) {
 static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, void* sus) {
     static int mute = Ini("mute", 0);
     if (mute) *(float*)(t + 0x50B4) = 0, *(int*)(t + 0x5088) = 0;
-    void* pool = *(void**)(*(u8**)0x81F820 + 0xB8);
+    void* pool = Engine();
     if (g_shifts) EarsBack(pool);
     if (g_n < 2 || !g_two || !src) {
         oAud(t, e, src, pre, aud, sus);
@@ -59,8 +59,8 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
         return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
     };
     // A scene takes the listener away from player 1's camera (guide: ZCutSequenceCamera, SetCameraListener): he heard the scene
-    // of
-    // somebody else and nothing of what was around him. Then the scene is one more place to hear from (0), and he keeps his own.
+    // of somebody else and nothing of what was around him. Then the scene is one more place to hear from (0), and he keeps his
+    // own.
     static int own = Ini("sceneear", 1);
     const int home = own && dist(L, CamXf(1) + 9) > 150 ? 0 : 1;
     memcpy(ear[0], L, 12);
@@ -138,10 +138,9 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
 }
 
 // A sound that ends tells the thing that played it (PC 0x547DB0, called back from 0x4F9834). Once in the players' log (28
-// December,
-// M00) that thing had been cleared away and its place used for something else: where its body should be stood 0xA. "It has no
-// sound"
-// is an answer the game copes with (0x547DC5). An observed fault of the callback, why nobody took it off the list is not known.
+// December, M00) that thing had been cleared away and its place used for something else: where its body should be stood 0xA.
+// "It has no sound" is an answer the game copes with (0x547DC5). An observed fault of the callback, why nobody took it off the
+// list is not known.
 typedef void*(__fastcall* SoundOf_t)(u8*, void*);
 
 static void* __fastcall hSoundOf(u8* body, void* e) {
@@ -168,7 +167,7 @@ static void EarsLine() {
     DWORD now = GetTickCount();
     if (!on || now - at < 5000) return;
     at = now;
-    u8* t = *(u8**)(*(u8**)0x81F820 + 0xB0C);
+    u8* t = *(u8**)(Sys() + 0xB0C);
     if (!t || !Readable(t + 0x5038, 0x90)) {
         Log("earslog: no sound engine (%p)", t);
         return;

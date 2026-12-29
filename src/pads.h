@@ -345,8 +345,7 @@ static void ClaimPads() {
         for (int k = 0; k < DEVS; k++)
             if (k != i && g_claimed[k] && t - g_claimed[k] < 250) twin = k;
         // the same with one that has its player already: after a reconnection Steam's copy would go to somebody else. The copy
-        // can
-        // come first, so a free one waits a moment
+        // can come first, so a free one waits a moment
         if (!first[i]) first[i] = t, ask[i] = r.b;
         for (int p = 1; p < 5 && twin < 0; p++) {
             const int k = g_dev[p];

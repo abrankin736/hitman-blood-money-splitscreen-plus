@@ -378,7 +378,7 @@ static void Share(int i) {
     one.items = n;
     if (!n) return;
     int was = SwitchTo(i);
-    u8* sys = *(u8**)0x81F820;
+    u8* sys = Sys();
     bool locked = sys[0x953] != 0;
     if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0);
     int given = Hand(i, one);
@@ -514,7 +514,7 @@ static void GiveBack(int i, Kept& k) {
     u8* p = P[i].geom;
     *(float*)(p + 0xFA4) = max(1.0f, k.health);
     SyringesBack(k.syringe);
-    u8* sys = *(u8**)0x81F820;
+    u8* sys = Sys();
     bool locked = sys[0x953] != 0;
     if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0xC / 4])(sys, 0);
     // Clothes. He was copied from player 1, whose hat must not be taken off through him.
@@ -611,11 +611,15 @@ typedef bool(__fastcall* Save_t)(void*, void*, void*, void*);
 static Save_t oSave;  // 0x45E770 ZEngineDataBase::SaveGame
 
 static void MinesKeep(int slot), MinesBack(int slot);  // minekinds.h
+static void KeptAlone(int slot);  // left.h
 
 static bool __fastcall hSave(void* t, void* e, void* a, void* b) {
     if (g_slot >= 0 && g_slot < 8) MinesKeep(g_slot);
     if (g_n < 2 || !Ini("saves", 1)) {
-        if (g_slot >= 0 && g_slot < 8) memset(g_kept[g_slot], 0, sizeof g_kept[0]), g_statKept[g_slot].on = false;
+        if (g_slot >= 0 && g_slot < 8) {
+            memset(g_kept[g_slot], 0, sizeof g_kept[0]), g_statKept[g_slot].on = false;
+            KeptAlone(g_slot);
+        }
         return oSave(t, e, a, b);
     }
     int was = SwitchTo(1);
@@ -693,9 +697,8 @@ static void SaveBack() {
             g_stat[3][S_KILLS], g_stat[4][S_KILLS], g_stat[1][S_FIRED], g_stat[2][S_FIRED], g_stat[3][S_FIRED],
             g_stat[4][S_FIRED]);
     }
-    // The save has his health and whether he is dead, but not that his last stand is running (guide: hm3properties): saved while
-    // he
-    // was down, player 1 came back standing with no health, neither alive nor dead.
+    // The save has his health and whether he is dead, but not that his last stand is running (guide: hm3properties): saved
+    // while he was down, player 1 came back standing with no health, neither alive nor dead.
     float& one = *(float*)(P[1].geom + 0xFA4);
     Log("load: player 1 has health %.0f%s, controls locked %d times", one, Gone(1) ? ", dead" : "", *(int*)(P[1].geom + 0x5A0));
     if (!Gone(1) && one < 1) one = 1;

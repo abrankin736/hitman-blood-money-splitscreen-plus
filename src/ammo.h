@@ -200,9 +200,8 @@ static void MarkText(int W, int H) {
     }
 }
 
-// ---- night vision: what the scope shows is green, and brighter the darker it is (up to six times). How dark it is, a small copy
-// of
-// the picture tells, four times a second.
+// ---- night vision: what the scope shows is green, and brighter the darker it is (up to six times). How dark it is, a small
+// copy of the picture tells, four times a second.
 static IDirect3DSurface9* g_dim[2];
 
 static void NightDrop() {  // before the device is reset

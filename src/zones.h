@@ -380,7 +380,7 @@ static bool __fastcall hFlowDraw(u8* t, void* e, void* a, void* b) {
     if (g_pass >= 0 && g_pass <= MAXP && GetTickCount() - at[g_pass] > 1000) {
         at[g_pass] = GetTickCount();
         Log("crowd view %d: figures %lu -> %lu of %lu, skeletons %lu -> %lu of %lu, drawn %d, frame %lu", g_pass, n,
-            *(u32*)(t + 0x14), *(u32*)(t + 0x10), k, *(u32*)(t + 0x20), *(u32*)(t + 0x1C), r, *(u32*)(*(u8**)0x81F820 + 0x44));
+            *(u32*)(t + 0x14), *(u32*)(t + 0x10), k, *(u32*)(t + 0x20), *(u32*)(t + 0x1C), r, *(u32*)(Sys() + 0x44));
     }
     return r;
 }

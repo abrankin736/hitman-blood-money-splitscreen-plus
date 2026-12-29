@@ -49,6 +49,16 @@ static void DeedsKeep(int slot) {
     k.taped = g_tapedOf == g_changes ? g_taped : 0;
 }
 
+// One player saves: what an earlier save of several had in this slot must not come back when several load this one. Who sleeps
+// in the level is noted as always, for they may be several then.
+static void KeptAlone(int slot) {
+    g_deedsKept[slot].on = false;
+    memset(&g_wornKept[slot], 0, sizeof g_wornKept[0]);
+    g_armKept[slot].on = false;
+    g_lyingKept[slot].n = 0;
+    SleepKeep(slot);
+}
+
 static void DeedsStart(int slot) {  // everybody is there and has his things; slot: the save this comes from, or -1
     g_shareAll = -1;
     g_tapedOf = g_changes;
@@ -180,8 +190,7 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
     }
     // whole numbers that add up: the largest remainders are rounded up
     // A weapon out of the crate belongs to no player: it was missing in everybody's figure, and the team's 5 could not be
-    // explained
-    // (report 84)
+    // explained (report 84)
     rest[0xF4 / 4] = on && left > 0 && !owned;
     raw[0] = Lost(rest);
     sum += raw[0];

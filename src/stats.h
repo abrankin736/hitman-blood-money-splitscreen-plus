@@ -242,7 +242,7 @@ static void __fastcall hRow(u8* t, void* e) {
             g_moneyPage = g_pageNow;
             Log("results: %s %s", SUM[k], text);
         }
-    if (g_statOf < 2 && is("txtTotalKills")) g_statPage = g_pageNow;
+    if (g_statOf < 2 && is("txtTotalKills")) g_statPage = g_pageNow, RecMission();
     if (g_statOf < 2) return;
     char b[100] = "";
     for (auto& r : STATROW)

@@ -1,8 +1,7 @@
 // Our own option pages, drawn by us and made to look like the game's: the same letters, places, distances, sliders and boxes
 // (measured on the game's pages: menu/frontend.xml, menu/ingame.xml and pictures of them). The game opens an empty page for each
-// of
-// ours (menu.h), so its moving background, its fades and its way back stay; what is on the page is ours. Off: ownmenu=0, then the
-// pages are built from the game's own parts as before. Numbers are in the dots of the game's 1024x768 page, from its middle.
+// of ours (menu.h), so its moving background, its fades and its way back stay; what is on the page is ours. Numbers are in the
+// dots of the game's 1024x768 page, from its middle.
 
 static bool g_ownUp;
 static int g_ownPages[6], g_ownDeep, g_ownRow, g_ownTop, g_ownKey, g_ownClose, g_ownRows[6], g_ownWas[6][O_N];
@@ -14,11 +13,6 @@ enum { OW_OPT, OW_PAGE, OW_ACCEPT, OW_CANCEL };
 struct OwnItem {
     int kind, k;
 };
-
-static bool OwnMenus() {
-    static int on = Ini("ownmenu", 1);
-    return on && !g_extra[X_PANEL].faults;
-}
 
 // the same order as on the game's page: the options, then the pages below, then "Accept" and "Cancel"
 static int OwnItems(int page, OwnItem* it) {
@@ -48,8 +42,7 @@ static void OwnEnter(int page) {
 
 static void OwnStart(int page) {
     if (g_naming || g_ownUp || g_ownClose) return;
-    const auto& x = g_extra[X_PANEL];
-    if (x.faults >= 3 || (x.faults && x.until == g_changes)) {  // switched off after a fault: the empty page is left at once
+    if (ExtraOff(X_PANEL)) {  // switched off after a fault: the empty page is left at once
         g_ownClose = 30;
         return;
     }

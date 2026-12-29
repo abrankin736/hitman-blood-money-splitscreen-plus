@@ -73,7 +73,7 @@ static void MapLoad(int i) {
     if (m.legend != g_legendNow) {
         g_legendNow = m.legend;
         if (u8* b = MapCam(0xF4)) {
-            void* words = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98);
+            void* words = *(void**)(Engine() + 0x98);
             const char* t = (**(const char*(__fastcall***)(void*, void*, const char*, const char*))words)(
                 words, 0, (const char*)0x79FDC0, (const char*)(m.legend ? 0x79FDDC : 0x79FDD0));
             ((void(__cdecl*)(void*, const char*))0x6672D0)(b, t);
@@ -104,7 +104,7 @@ static void OwnMapOpen(int i), MapGround(bool on), MapWant(int i, int), MapTake(
 // "Map updated": for some seconds the map opens at what has changed (guide: CIngameMap::OnWindowOpen, m_rHintObject)
 static u8* MapHint() {
     const u32 ref = *(u32*)(g_map + 0x2BC);
-    return ref && *(int*)(*(u8**)0x81F820 + 0x48) < *(int*)(g_map + 0x2C0) ? GeomOf(ref) : 0;
+    return ref && GameMs() < *(int*)(g_map + 0x2C0) ? GeomOf(ref) : 0;
 }
 
 static bool MapJoin(int i) {  // somebody reads it already
@@ -112,7 +112,7 @@ static bool MapJoin(int i) {  // somebody reads it already
     u8* p = P[i].geom;
     if (!g_map || g_maps[i].open || !p) return false;
     for (int k = 1; k <= g_n; k++)
-        if ((k == i || g_maps[k].open) && Looking(P[k].geom) == 3) {
+        if ((k == i || g_maps[k].open) && CamMode(k) == 3) {
             Log("map: player %d has to wait, player %d looks through a scope", i, k);
             return false;
         }
@@ -239,7 +239,7 @@ static void __fastcall hMapFrame(void* t, void* e) {  // +0x7B: "uses a controll
     if (!g_mapOf || (g_n < 2 && !MapNew() && !g_live)) return oMapFrame(t, e);
     auto want = [] { g_mapTurn = MapNew() && Extra(X_MAP, MapWant, g_mapOf) ? OwnMapCloses(g_mapOf) ? 2 : 1 : 0; };
     auto frame = [&] {
-        u8& pad = *(*(u8**)0x81F820 + 0x7B);
+        u8& pad = *(Sys() + 0x7B);
         const u8 was = pad;
         const int turn = g_mapTurn, who = g_mapOf;
         if (turn || PadOf(g_mapOf).on) pad = 1;  // ours: the window's own mouse stays out of it

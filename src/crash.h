@@ -158,9 +158,8 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* x) {
     return g_filterBefore ? g_filterBefore(x) : EXCEPTION_CONTINUE_SEARCH;
 }
 
-// A text too long for its place (strcpy_s, sprintf_s): without this the runtime ends the whole game at once and nobody is asked,
-// so
-// not even a report is left. With it the place stays empty, the log says where, and the game goes on.
+// A text too long for its place (strcpy_s, sprintf_s): without this the runtime ends the whole game at once and nobody is
+// asked, so not even a report is left. With it the place stays empty, the log says where, and the game goes on.
 static void __cdecl TextTooLong(const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) {
     static bool in;
     static int said;

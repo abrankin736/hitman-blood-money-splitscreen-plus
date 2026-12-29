@@ -1,8 +1,7 @@
 // Random loadout (wish of the owner, 27 December; option "Random loadout": off, contracts only, always). Every player gets a
 // main weapon, a pistol and something for close range of his own. The game itself does the handing out, with bullets and rifle
 // cases: ZHitman3::InitializeLevelLinking (0x5FEA50) runs once for each 47 and goes through the suitcase list in the profile.
-// Only
-// while it runs, the weapons in that list are other ones; the profile keeps what was chosen.
+// Only while it runs, the weapons in that list are other ones; the profile keeps what was chosen.
 //   main weapon   the same kind for all, so that it is fair: a machine pistol, or the sniper rifle in its case (47's own; the
 //                 other three have no case and end up in the weapon crate, run kit1)
 //   "All weapons in random loadout" (owner, 27 December): machine pistols, rifles, shotguns or sniper rifles, every pistol, and
@@ -58,7 +57,7 @@ static bool KitWanted() {  // asked once, when the mission loads
     int how = OptNum(O_KIT);
     bool here = strstr(s, "_MAIN") && !strstr(s, "HIDEOUT") && !strstr(s, "\\M00_") && !strstr(s, "\\M13_");
     SpecialLoad(here);
-    return here && (how == 2 || (how == 1 && Opt(O_CONTRACT)) || Special(SR_LUCKY));
+    return here && (how == 2 || (how == 1 && g_want > 1 && Opt(O_CONTRACT)) || Special(SR_LUCKY));
 }
 
 static bool KitGun(int type) { return type >= 2 && type <= 36 && type != 8 && type != 9; }

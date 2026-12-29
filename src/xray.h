@@ -1,11 +1,10 @@
 // Wacky upgrade "X-ray scope" (wish of the owner, 27 December): whoever aims through a scope sees the bones of everybody, through
 // walls as well. Drawn over the picture from the places of the bones (guide: ZLNKOBJ::GetBoneNrFromId, GetIKBoneMatPos; the
-// numbers
-// here are those of Animation::EBoneID, BoneAt turns them into eBoneID, which the question wants), so nobody behind a wall has to
-// be drawn himself. Armed people are orange, the others pale blue.
+// numbers here are those of Animation::EBoneID, BoneAt turns them into eBoneID, which the question wants), so nobody behind a
+// wall has to be drawn himself. Armed people are orange, the others pale blue.
 static bool ThroughScope(int v) {
     u8* const g = (u8*)P[v].geom;
-    if (!g || Looking(g) != 3) return false;  // maps.h
+    if (!g || CamMode(v) != 3) return false;
     // while he raises it and puts it away he still sees with his own eyes
     u8* const c = ScopeCam();
     if (c && (v == g_camOf || SoloCam() ? *(u32*)(c + 0x2C) & 0x20 : P[v].scopeOn)) return true;

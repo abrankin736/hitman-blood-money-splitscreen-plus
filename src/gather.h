@@ -15,7 +15,7 @@ static bool Blocked(const float* from, float x, float y, float z, u32 mask, floa
     l.dir[0] = x;
     l.dir[1] = y;
     l.dir[2] = z;
-    u8* root = *(u8**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x90);
+    u8* root = RootGroup();
     bool r = ((bool(__fastcall*)(void*, void*, Line*, int, u32, u32, int, int))(*(void***)root)[0x264 / 4])(root, 0, &l, 0, mask,
                                                                                                             0x200002, 1, 1);
     if (r && hit) memcpy(hit, l.hit, 12);
@@ -106,11 +106,10 @@ static void StoodFrame() {
     }
 }
 
-// Out of the level (players, 28 December: the swap coin put them behind the closed gate of M00, they fell without end and had to
-// be
-// called back by the rescue button). Whoever falls and has nothing at all below him, neither for a 47 nor for the eye, is put
-// back to
-// where he last stood firmly: for a second at the same height, so not on the floor that let him through. fallback=0: off.
+// Out of the level (players, 28 December: the swap coin put them behind the closed gate of M00, they fell without end and had
+// to be called back by the rescue button). Whoever falls and has nothing at all below him, neither for a 47 nor for the eye, is
+// put back to where he last stood firmly: for a second at the same height, so not on the floor that let him through.
+// fallback=0: off.
 static void FallBack() {
     static int on = Ini("fallback", 1);
 
