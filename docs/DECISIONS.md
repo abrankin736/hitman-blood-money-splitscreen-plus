@@ -648,3 +648,10 @@ check has not been run.
 - Leaning as proposed ("Sounds good though"): option under Enhancements, off at first, for all players; Z / C or LB held with the left stick;
   guards go by the game's own rule. Speed and distance are those of the original movement. Shooting while leaning: not built, not asked for.
 - Pointing: "Can you put the marking on clicking say the right stick in instead?" A short click still changes the camera, held in it points.
+
+## Things from Hitman 2: Silent Assassin (owner, 29 December 2026)
+
+- "Probably a single weapon to start and maybe look at that level editor to see what we can do with it." First weapon: the katana.
+- Files of the other games never go into the repository or the package; they are read from the player's own copy on the player's own PC, as with
+  the music.
+- Still to be decided by the owner: how the katana gets into the game (own weapon in the loadout, or lying in missions).

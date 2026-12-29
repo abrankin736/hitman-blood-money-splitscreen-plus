@@ -88,6 +88,7 @@ static bool HookInput() {
         CardHook();
         Audit26Hook();
         SuitsHook();
+        PortHook();
         BundleHook();
         ClimbHook();
         SleepHook();

@@ -1851,3 +1851,19 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
   game's own text objects (first child of the group +0x40, object +0x60, text +0x90, letters from +0xC). si8 to si10: descriptions, a weapon with
   all seven numbers, at 1280x720 and 1920x1080, compared with si1, si2 and si4.
 - **Pause and "Mission failed" with one player:** without the column on the right (si7). "Mission failed" alone was not run.
+
+## A model from Hitman 2 (trial, 29 December 2026; `src/port.h`, off unless `port=1`)
+
+- **Hitman 2, PRM:** header { ?, table, table, entries }. A part: +4 number of the texture (low half), +8 the next part, +0x16 points, +0x1C where they
+  are, +0x44 corners (strips: how many strips, then for each its length and numbers), +0x48 how many. 36 bytes a point: place, normal, colour,
+  place in the picture. An object in the GMS (inflated from byte 9): name in the BUF, +0xC its model.
+- **Blood Money, PRM:** numbered pieces, 16 bytes each in the table; described at the top of `src/port.h`. Same scale and same handedness.
+- The katana (C0-1, `CloseCombatSword`): 3 parts, 117 points, 135 faces; its three textures are put into one of 256x256. It is turned so that the
+  guard sits where the cane's grip ends and the edge points where the cleaver's does.
+- **Seen:** kat0 (cane), kat1 and kat2 (katana; M11, one and two players): in the hand, right way round, with its own texture, no crash.
+  **Not seen:** a blow with it, on the ground, in the inventory, in a picture of the shop, saving and loading. The relief is still the cane's.
+- The cane only exists in M09, M11 and M13. The item list (0x8021E0) still has 57 `CloseCombatSword` and 60 `CloseCombatKitchenKnife`, the names of
+  Hitman 2; whether the game can still make them is not checked.
+- The converter is a draft (`out/drafts/port`), not in the repository yet.
+- **BMEdit** (read, not run): shows a level and its models, changes properties of objects, writes only a PRP file; no writing of models, and saving
+  into the ZIP is switched off in its source.

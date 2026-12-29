@@ -51,6 +51,10 @@ All pictures in the mod except the one of 47 behind the profiles are our own dra
 | Ultimate ASI Loader | the idea of offering the mod under several file names |
 | [hitmanforum.com](https://www.hitmanforum.com), "Hitman Blood Money Unsolved Mysteries" | cut content |
 | [HHCHunter/Hitman-BloodMoney](https://github.com/HHCHunter/Hitman-BloodMoney), Hidden Palace | early versions of the game |
+| [BMEdit](https://github.com/ReGlacier/BMEdit) (ReGlacier, MIT) | how a Blood Money level names its objects and stores its models |
+| [io_scene_glacier](https://github.com/Dodylectable/io_scene_glacier) and the [file descriptions](https://github.com/Dodylectable/Research) by Dodylectable | how the files of Hitman 2, Contracts and Blood Money differ |
+| [io_scene_blood_money](https://github.com/glacier-modding/io_scene_blood_money) (2kpr), [Hitman-Blood-Money-Asset-Viewer](https://github.com/HHCHunter/Hitman-Blood-Money-Asset-Viewer), [47tools](https://github.com/AdrienTD/47tools) and [c47edit](https://github.com/AdrienTD/c47edit) (AdrienTD), [Freedom](https://github.com/minexew/Freedom) (minexew), [ReHitmanTools](https://github.com/ReGlacier/ReHitmanTools), [Glacier1AudioTool](https://github.com/Feldarian/Glacier1AudioTool), [HMC47](https://github.com/americusmaximus/HMC47), [re47](https://github.com/0danny/re47), [Blood Money VR](https://github.com/andreystashev/hitman-blood-money-vr) and [Contracts VR](https://github.com/andreystashev/hitman-contracts-vr) | which tools there are for the older games (descriptions only) |
+| [Classic Hitman Modding Thread](https://www.hitmanforum.com/t/classic-hitman-modding-thread/8878) | the same |
 
 ## Themes
 
