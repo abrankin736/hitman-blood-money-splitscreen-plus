@@ -1,5 +1,5 @@
 @echo off
-rem Takes the split screen mod out of your Hitman Blood Money again. It only deletes what the mod brought. Your saves and the copy of them stay where they are.
+rem Takes the split screen mod out of your Hitman Blood Money again. It only deletes what the mod brought. Your saves and any copy of them stay where they are.
 setlocal
 set "SELF=%~f0"
 set "GAME=%~1"
@@ -38,4 +38,4 @@ if (Test-Path -LiteralPath $music) {
 }
 foreach ($n in 'crash reports', 'records.ini', 'upgrades.txt', 'bought.txt') { if (Test-Path -LiteralPath (Join-Path $game $n)) { Write-Host "left there: $n (delete it yourself if you do not need it)" } }
 Write-Host ''; if ($left) { Write-Host 'Done, except for the file named above.' -ForegroundColor Yellow } else { Write-Host 'Done. The game is as it was before.' -ForegroundColor Green }
-Write-Host 'Your saves were not touched. The copy from before the mod is in your Documents folder, "Hitman Blood Money - copy before split screen ...".'
+Write-Host 'Your saves were not touched. If you had them copied, the copy is in your Documents folder: "Hitman Blood Money - copy before split screen ...".'

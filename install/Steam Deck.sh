@@ -1,6 +1,6 @@
 #!/bin/bash
 # Puts the split screen mod into Hitman Blood Money on a Steam Deck or another Linux PC (Steam with Proton), or takes it out again.
-# In desktop mode: double-click, "Execute". It only adds files, none of the game's own files is changed, and your saves are copied first.
+# In desktop mode: double-click, "Execute". It only adds files, none of the game's own files is changed, and it asks whether to copy your saves first.
 # From a terminal: bash "Steam Deck.sh" [install|remove] [game folder]
 if [ ! -t 1 ] && [ -z "$HBM_WINDOW" ]; then  # opened with a double-click: a window to read in
     export HBM_WINDOW=1
@@ -70,7 +70,11 @@ for saves in "${game%/common/*}/compatdata/$ID/pfx/drive_c/users/steamuser/"{Doc
     [ -d "$saves" ] || continue
     found=1; same=""
     for c in "$saves - copy before split screen "*; do [ -d "$c" ] && diff -rq "$saves" "$c" > /dev/null && same="$c"; done
-    if [ -n "$same" ]; then echo "Your saves are already in an earlier copy: $same"; else
+    a=""  # Enter means yes; also when nobody is there to answer
+    [ -n "$same" ] || [ ! -t 0 ] || read -rp "Make a copy of your saves first? Enter: yes. N and Enter: no. " a
+    if [ -n "$same" ]; then echo "Your saves are already in an earlier copy: $same"
+    elif [[ "$a" =~ ^[[:space:]]*[nN] ]]; then echo "Your saves were not copied. The mod does not change them by being installed."
+    else
         c="$saves - copy before split screen $(date '+%Y-%m-%d %H.%M.%S')"
         cp -a "$saves" "$c" && diff -rq "$saves" "$c" > /dev/null || no "Your saves could not be copied completely."
         echo "Your saves were copied to: $c"

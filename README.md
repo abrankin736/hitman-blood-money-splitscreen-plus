@@ -21,7 +21,7 @@ No networking. The game's own files are not changed, and you need your own copy 
 **Only for the Steam version** (app 6860, build `blood-build3-20060601-26089`). On any other build the mod does nothing.
 
 1. Download the zip from [Releases](https://github.com/abrankin736/hitman-blood-money-splitscreen-plus/releases/latest), unzip the whole folder and close the game.
-2. Double-click `Install split screen.bat`. It finds the game, copies your saves to a second folder in Documents and adds three files.
+2. Double-click `Install split screen.bat`. It finds the game, asks whether to copy your saves to a second folder in Documents first (Enter: yes), and adds three files.
 3. In Steam: the game > Properties > Controller > **Disable Steam Input**. Otherwise all controllers may move player 1.
 4. Start the game from Steam as always. Everything is chosen under Options, in the main menu or the pause menu.
 
@@ -34,8 +34,14 @@ The package needs a graphics driver with Vulkan 1.4, see [Problems](#problems). 
 **Not tried on a real Steam Deck yet.** The install script has been tested on Linux, the mod itself under Proton has not. Reports are welcome.
 
 1. Start the game once without the mod, so that Proton sets it up. Then change to desktop mode, download the zip there and extract the whole folder.
-2. Double-click `Steam Deck.sh` and choose **Execute**. It finds the game (SD card too), copies your saves and adds two files. The `.bat` files are for Windows only.
-3. In Steam: the game > Properties > General > Launch options, put in the line the script shows, normally `WINEDLLOVERRIDES="dinput8=n,b" %command%`. Without it the game runs without the mod.
+2. Double-click `Steam Deck.sh` and choose **Execute**. It finds the game (SD card too), asks whether to copy your saves first, and adds two files. The `.bat` files are for Windows only.
+3. In Steam: the game > Properties > General > Launch options, put in this line. Without it the game runs without the mod.
+
+   ```
+   WINEDLLOVERRIDES="dinput8=n,b" %command%
+   ```
+
+   If another mod already uses `dinput8.dll`, the script shows a slightly different line: use that one.
 4. Leave Steam Input **on** here: the Deck's own buttons need it. Choose the controller layout "Gamepad".
 
 To update, run the script of the new package. To take the mod out, run it once more, press R, and empty the launch options.

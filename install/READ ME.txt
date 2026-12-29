@@ -8,8 +8,9 @@ Install
      internet: "More info", then "Run anyway".
   1. Close the game.
   2. Double-click "Install split screen.bat". It finds the game by itself,
-     makes a copy of your saves and adds three files, and empty folders
-     for music of your own. None of the game's own files is changed.
+     asks whether to copy your saves first, and adds three files and
+     empty folders for music of your own. None of the game's own files
+     is changed.
   3. In Steam, right-click the game > Properties > Controller > "Disable
      Steam Input". Otherwise Steam may turn every controller into a
      keyboard and mouse, and then they all move player 1.
@@ -22,9 +23,12 @@ Steam Deck and Linux (not tried on a real Steam Deck yet)
      text instead: right-click > Properties > Permissions > "Is
      executable". The .bat files are for Windows only.
   3. In Steam, right-click the game > Properties > General > Launch
-     options, and put in the line the script shows. Normally it is
+     options, and put in this line:
+
        WINEDLLOVERRIDES="dinput8=n,b" %command%
-     Without it the game runs without the mod.
+
+     Without it the game runs without the mod. If the script shows another
+     line (when a second mod is installed), use that one.
   4. Leave Steam Input on (the Deck's own buttons need it) and choose the
      controller layout "Gamepad".
   To update or to take the mod out, run the script again.

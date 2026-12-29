@@ -761,3 +761,7 @@ with player 1's; switched off again, everything anybody has bought is for everyb
   and the theme with either other opening. "Main theme" and "Ave Maria" are rows on the listening page and can be switched off like the rest; with
   all four off, or the option off, the menu chooses as in the original.
 - The slow sniper loop ends when somebody aims through a scope, and the fast one follows. In the original this place plays its piece once.
+
+## Installer (29 December 2026)
+- Owner: "Maybe give the user an option to back up their saves instead of always doing it." Both installers ask; Enter means yes. No question when an identical
+  copy exists or nobody can answer ("nopause", no terminal: then it is copied).

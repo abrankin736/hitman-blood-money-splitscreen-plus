@@ -1,9 +1,10 @@
 @echo off
-rem Puts the split screen mod into your Hitman Blood Money (Steam). Double-click it. It only adds files, none of the game's own files is changed, and your saves are copied first.
+rem Puts the split screen mod into your Hitman Blood Money (Steam). Double-click it. It only adds files, none of the game's own files is changed, and it asks whether to copy your saves first.
 setlocal
 set "SELF=%~f0"
 set "HERE=%~dp0"
 set "GAME=%~1"
+set "NOASK=%~2"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:SELF); Invoke-Expression $t.Substring($t.IndexOf('#'+'START'))"
 if not "%~2"=="nopause" pause
 exit /b
@@ -41,7 +42,10 @@ if (Test-Path -LiteralPath $saves) {
     function Get-Sum($dir) { $top = (Get-Item -LiteralPath $dir).FullName.Length; (Get-ChildItem -LiteralPath $dir -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($top) + '|' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }) -join "`n" }
     $sum = Get-Sum $saves
     $same = Get-ChildItem -LiteralPath (Split-Path -Parent $saves) -Directory | Where-Object { $_.Name.StartsWith((Split-Path -Leaf $saves) + ' - copy before split screen ') -and (Get-Sum $_.FullName) -ceq $sum } | Select-Object -First 1
-    if ($same) { Write-Host "Your saves are already in an earlier copy: $($same.FullName)" } else {
+    if ($same) { Write-Host "Your saves are already in an earlier copy: $($same.FullName)" }
+    # Enter means yes. Started with "nopause" nobody is there to answer: then they are copied.
+    elseif (-not $env:NOASK -and (Read-Host 'Make a copy of your saves first? Enter: yes. N and Enter: no') -match '^\s*n') { Write-Host 'Your saves were not copied. The mod does not change them by being installed.' }
+    else {
         $copy = "$saves - copy before split screen " + (Get-Date -Format 'yyyy-MM-dd HH.mm.ss'); Copy-Item -LiteralPath $saves -Destination $copy -Recurse
         $n = @(Get-ChildItem -LiteralPath $saves -Recurse -File).Count; $m = @(Get-ChildItem -LiteralPath $copy -Recurse -File).Count
         if ($n -ne $m) { Stop-Here "Your saves could not be copied completely ($m of $n files)." }
