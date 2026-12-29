@@ -143,6 +143,7 @@
 #include "ownmap.h"           // our own map
 #include "cornermap.h"        // a small one in the corner while playing
 #include "pause.h"            // the pause page, a line for each player
+#include "reticle.h"          // upgrades of our own: the marks in their scopes
 #include "scopes.h"           // the scopes, round and smooth
 #include "news.h"             // the page round the newspaper
 #include "mainmenu.h"         // the main menu: larger words, the name of the game drawn new

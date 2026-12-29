@@ -47,7 +47,8 @@ THIN = ('CrossHair', 'Reticle', 'Red', 'Mesh02')  # lines and dots; the others a
 PARTS = ('Frame_', 'CrossHair', 'Cylinder', 'RedDotSight', 'RedDot', 'RedPoint')
 ARCH = {'Custom_Pistol_02, RedDotSight_01': '102.7f'}  # its opening is an arch: how high the middle of the bow lies
 OWN = {'Scope_Binoculars, Frame_01': 1, 'Scope_Binoculars, Mesh02': 2}  # made anew by src/scopes.h: their rim and the line under the distance
-LEAVE = ('Hilight', 'Counter', 'TextDist', 'Shutter', 'Seperator', 'LaserAim', 'RedDot_', 'Omni')
+LEAVE = ('Hilight', 'Counter', 'TextDist', 'Shutter', 'Seperator', 'LaserAim', 'Omni')
+AIM = ('CrossHair', 'Reticle', 'RedDot', 'RedPoint')  # what one aims with: left out where src/reticle.h draws its own; not the red dot sights
 
 
 def corners(model):
@@ -82,12 +83,12 @@ def level(path):
             group, start = name(w[0]), o; continue
         if not (group and group != 'Scope_10_Map' and o - start < 0xA00 and 0 < w[3] < count and w[5] >> 16 == 0x20 and w[2] < len(GEO) - 12): continue
         n = name(w[0]); reach(group, n, w)
-        own = OWN.get(f'{group}, {n}', 0)
+        own = 3 if n.startswith('RedDot_') else OWN.get(f'{group}, {n}', 0)  # 3: round already, only known
         if group == 'Scope_Binoculars' and not own: continue
         if not own and (any(s in n for s in LEAVE) or not n.startswith(PARTS)): continue
         far = 470 if struct.unpack_from('<3f', GEO, w[2])[2] > -150 else -203  # where the eye is, by the kind of scope (measured on pictures)
         try:
-            for nv, nt, s, m in shapes(w[3]): rows.setdefault(s, (nv, nt, 182 if own else far - struct.unpack_from('<3f', GEO, w[2])[2], f'{group[6:]}, {n}', m))  # 182: measured on a picture
+            for nv, nt, s, m in shapes(w[3]): rows.setdefault(s, (nv, nt, 182 if own in (1, 2) else far - struct.unpack_from('<3f', GEO, w[2])[2], f'{group[6:]}, {n}', m))  # 182: measured on a picture
         except (struct.error): pass
 
 
@@ -96,7 +97,7 @@ for path in sys.argv[1:]:
     before = len(rows); level(path); print(os.path.basename(path), len(rows) - before, 'new')
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'scopes.inc')
 num = lambda l, n: ', '.join(f'{x + 0:.{n}f}f' for x in l)
-line = lambda s, nv, nt, d, n, m: (f'{{ {nv}, {nt}, {max(d, 20):.0f}, {ARCH.get(n, 0)}, {'true' if any(t in n for t in THIN) else 'false'}, {OWN.get('Scope_' + n, 0)}, {{ {m[0][0]}, {m[0][1]}, {m[0][2]} }}, '
+line = lambda s, nv, nt, d, n, m: (f'{{ {nv}, {nt}, {max(d, 20):.0f}, {ARCH.get(n, 0)}, {'true' if any(t in n for t in THIN) else 'false'}, {3 if ', RedDot_' in n else OWN.get('Scope_' + n, 0)}, {'true' if any(t in n.split(', ')[1] for t in AIM) and 'Sight' not in n and 'SpecialDraw' not in n else 'false'}, {{ {m[0][0]}, {m[0][1]}, {m[0][2]} }}, '
                                    f'{{ {num(m[1], 3)} }}, {{ {num(m[2], 4)} }}, {{ {num(m[3], 6)} }} }},  // {s:08X} {n}\n')
 open(out, 'w', newline='\n').write('// written by tools/scopes.py\n' + ''.join(line(s, *q) for s, q in rows.items()))
 print(len(rows), 'shapes')

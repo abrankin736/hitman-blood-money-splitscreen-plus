@@ -44,6 +44,11 @@ static void Scopes() {
             const float x = v.p[0] * ca - v.p[1] * sa, y = v.p[0] * sa + v.p[1] * ca, z = v.p[2];
             v.p[0] = x + 310.5f, v.p[1] = y * cb - z * sb - 77.25f, v.p[2] = y * sb + z * cb + 12;
         }
+        if (SHAPES[is].own == 3) {  // a red dot: known where it is looked for, and nowhere else
+            Check(ShapeOff(is, (u8*)&put.v[0], sizeof(ShapeVert)) >= 0, "scope shape %d: the dot is not known", is);
+            Check(ShapeWhich((u8*)&put.v[0], sizeof(ShapeVert), nv, ni / 3, is) < 0, "scope shape %d: a dot is made anew", is);
+            continue;
+        }
         const int found = ShapeWhich((u8*)&put.v[0], sizeof(ShapeVert), nv, ni / 3, is ? is - 1 : 1);
         Check(found == is, "scope shape %d: taken for %d", is, found);
         const ShapeTurned turned = ShapePlace(is, put.v);

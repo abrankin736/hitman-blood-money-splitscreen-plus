@@ -712,4 +712,7 @@ check has not been run.
   upgrade's name, ours name a fitting one of the original's; of another weapon if this one has none (it goes back before the next is shown). Signs
   stay where nothing fits: recoil spring, heavy rounds, hollow points, marking rounds, bipod, soft soles, coin, wire, holster, first-aid kit.
 - **"And maybe for our own scopes their own scope graphic?"** Drafts sent (`scopes_own.py`): Scope 1 three posts and a red dot, 2 a scale with figures, 3 a
-  red ring with marks for far shots, night vision an arrow head and a rubber eyepiece. Not built before the owner has chosen.
+  red ring with marks for far shots, night vision an arrow head and a rubber eyepiece. Then found in the source: bullets fly straight and never drop, so
+  the marks for far shots would have been wrong. Second drafts (`scopes_own2.py`): Scope 3 shows the real distance instead, night vision has no figures.
+- **"yes, build the four scopes like the new drafts"** (29 December). `src/reticle.h`. They show on every weapon that has the upgrade fitted, also on one
+  with a scope of the game's: tube, glass, sway and zoom stay the game's. With Scope 3 and night vision together: night vision's marks and the distance.

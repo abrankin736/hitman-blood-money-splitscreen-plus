@@ -153,7 +153,8 @@ static bool WackySeen() {
     if (!g_mission || Paused()) return false;
     if (Opt(O_WSURPRISE) && GetTickCount() - g_botStart <= 10000) return true;
     for (int v = 1; v <= g_n; v++)
-        if (!Gone(v) && (HandStep(v, PLUS_NIGHT) || WackyHas(v, W_XRAY)) && ThroughScope(v)) return true;
+        if (!Gone(v) && (HandStep(v, PLUS_NIGHT) || HandStep(v, PLUS_SCOPE) || WackyHas(v, W_XRAY)) && ThroughScope(v))
+            return true;
     return false;
 }
 

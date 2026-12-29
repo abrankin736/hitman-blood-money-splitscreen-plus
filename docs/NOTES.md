@@ -2117,3 +2117,14 @@ in the group `Get3dGroup` names, PC 0x67D99D. The groups are called like the wea
 upgrades (`aUpgradeNames`). The part is hung to the preview camera and afterwards into the group of the page, so a borrowed one is put back first
 (AttachGeom 0x218, SetMat 0x8C). `partlog=1` lists what is shown. Seen: m1 (Silverballer, equipment), m2 (shotgun, sniper), n1 (M4, equipment), n2 (SMG). The original's previews were
 compared with those of the unmodified page (`newhud=0 moreupgrades=0`; v1, v2 against o1, o2): the same models; the rest by name in n1, n2.
+
+**Marks of our own scopes** (`reticle.h`, `reticle=0` turns them off): the game's lines are the shapes marked `aim` in `scopes.inc`, and the red dots (`own` 3); `ShapeDraw` leaves them
+out for a player whose weapon has "Scope" or "Night-vision scope", and only while ours were drawn in one of the last three pictures. Ours are drawn round
+the glass (`GlassOf`), after night vision's green. The distance is measured as by the better binoculars: UpdateDigits (PC 0x5E2A80) and
+ZCAMERA::GetScreenSelect (0x4E3DF0): a line from near + 25 along the view, mask 0x12, 47 himself left out (SetControl 0x434030), here for each player.
+The size comes from the glass of the second camera, or from the opening in the level files (`MaskOpen`). The red dot of a scope is a drawing of its own
+after the cross (`ShapeDot`); the dot of a red dot sight stays. The eyepiece of night vision is drawn just before the game's display (`ShapeRing`), so it
+lies under it. M4 or W2000 scope with the game's own distance: ours is left out (compared there: 006,7 and 7 M). Night vision's green is cut at the
+player's own view; one above the other it ran into the neighbour's. Seen: r6 (one player, all kinds), r8 (the game's nine scopes, `glass=1`), rd (four players, pause), ra, rb (two,
+both layouts), rc (`newhud=0`: the game's own). In red dot sights ours do not show, and night vision tints a little of the arched sight's inner rim.
+Bullets do not drop: `ZProjectile::FrameUpdate` moves them straight along their axis, `m_fMetersPerSecond` fast; only `ZProjectileBallistic` has gravity.

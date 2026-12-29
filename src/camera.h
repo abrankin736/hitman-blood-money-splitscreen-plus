@@ -245,6 +245,20 @@ static float MaskFit(u8* m) {
     return 0;
 }
 
+// How large the opening of the scope is in the view being drawn: from the middle, in halves of the (whole) width; 0: not known
+static float MaskOpen(u8* m) {
+    const char* name = m && *(u32*)(m + 0x190) ? GeomName(*(u8**)(m + 0x190)) : "";
+    const float t = m ? tanf(*(float*)(m + 0x40) / 2) : 0, black[2] = { g_maskBlack[0], g_maskBlack[1] };
+    for (auto& f : SCOPE_FIT) {
+        if (!(t > .05f) || strcmp(f.name, name)) continue;
+        const float* at = (float*)(m + 0x198);  // the eye; a shot throws it back, looking through it draws it near
+        const float eye = fabsf(at[0] + at[1] + at[2]) + MaskFit(m);
+        g_maskBlack[0] = black[0], g_maskBlack[1] = black[1];
+        return f.w / max(eye + f.z, 1.0f) / t;
+    }
+    return 0;
+}
+
 typedef void(__fastcall* MaskUpdate_t)(void*, void*);
 static MaskUpdate_t oMaskUpdate;
 

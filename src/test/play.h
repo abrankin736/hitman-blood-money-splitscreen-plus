@@ -1190,7 +1190,10 @@ static void Play() {
             for (int type = 10; type < 37; type++) {
                 u8* w = PlusGun(type) >= 0 ? (u8*)Carried(who, type) : 0;
                 if (!w || p.n >= 40) continue;
-                p.it[p.n++] = { type, true, 0, steps };
+                int at = 0;  // again with others: those from now on
+                while (at < p.n && p.it[at].type != type) at++;
+                p.it[at] = { type, true, 0, steps };
+                p.n = max(p.n, at + 1);
                 ArmPlain(w, who);
             }
             continue;

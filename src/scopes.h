@@ -21,7 +21,8 @@ static const struct {
     float eye;  // how far from the eye
     float mid;  // the middle of an arch
     bool thin;  // lines and dots; the others are rims and tints
-    int own;  // made anew: 1 the rim of the binoculars, 2 the line under their distance
+    int own;  // made anew: 1 the rim of the binoculars, 2 the line under their distance; 3: a red dot, never made anew
+    bool aim;  // what one aims with (reticle.h)
     int k[3];  // three corners,
     float dist[4];  // the distances 1-2, 1-3 and 2-3, and how far all corners are from the first on average;
     float at[3], way[9];  // where the first is in the level file, and the directions the three make there
@@ -72,7 +73,7 @@ static int ShapeWhich(const u8* c, u32 stride, int nv, int nt, int last) {
     int which = -1;
     float best = 0;
     for (int k = 0; k < SHAPE_N; k++) {
-        if (SHAPES[k].nv != nv || SHAPES[k].nt != nt) continue;
+        if (SHAPES[k].nv != nv || SHAPES[k].nt != nt || SHAPES[k].own == 3) continue;
         const float off = ShapeOff(k, c, stride);
         if (off < 0) continue;
         const bool same = which >= 0 && fabsf(off - best) < .02f;
@@ -674,6 +675,12 @@ static bool ShapeDraw(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start,
     const u32 at = off + (base + low) * stride;
     ShapeSeen* const of = stride == 40 || stride == sizeof(ShapeVert) ? ShapeKnown(v, at, stride, nv, nt) : 0;
     if (of && g_maskBlack[0] > 0) MaskSides(d);
+    if (of && SHAPES[of->shape].mid) g_ret[ReticleView()].arch = g_frame;
+    if (of && SHAPES[of->shape].aim && ReticleHide()) {  // reticle.h: ours instead
+        if (light) light->Release();
+        v->Release();
+        return hr = 0, true;
+    }
     if (of && SUCCEEDED(d->GetIndices(&i)) && i) {
         D3DVIEWPORT9 port;
         d->GetViewport(&port);
@@ -753,7 +760,7 @@ static std::vector<ShapePiece> ShapeSearch(IDirect3DVertexBuffer9* v, u32 at0, u
         int found = 0;
         for (int s = 0; s < SHAPE_N && !found; s++) {
             const int nv = SHAPES[s].nv, n = SHAPES[s].nt;
-            if (n > nt - from) continue;
+            if (n > nt - from || SHAPES[s].own == 3) continue;
             bool again = false;  // two shapes with the same numbers: once is enough
             for (int q = 0; q < s; q++) again = again || (SHAPES[q].nv == nv && SHAPES[q].nt == n);
             if (again) continue;
@@ -821,6 +828,63 @@ static bool ShapeTry(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start, 
     return false;
 }
 
+// The red dot of a scope whose cross has just been left out: the game draws it after the cross in the same picture. Its disc (48
+// corners, 64 triangles) and its glow (4, 2) may come in one go, at another place of the list each time. A red dot sight has no
+// cross: its dot stays.
+static bool ShapeDot(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 nt) {
+    IDirect3DVertexBuffer9* v = 0;
+    UINT off = 0, stride = 0;
+    if (FAILED(d->GetStreamSource(0, &v, &off, &stride)) || !v) return false;
+    v->Release();
+    if (stride != 40 && stride != sizeof(ShapeVert)) return false;
+    std::vector<u8> c(nv * stride);
+    if (!ShapeRead(v, off + (base + low) * stride, &c[0], nv * stride)) return false;
+    bool is = false;
+    for (int k = 0; k < SHAPE_N && !is; k++)
+        if (SHAPES[k].own == 3 && SHAPES[k].nt * 10 >= (int)nt * 9)
+            for (int from = 0; from + SHAPES[k].nv <= (int)nv && !is; from++) is = ShapeOff(k, &c[from * stride], stride) >= 0;
+    static int said;
+    if (is && said++ < 20) Log("scope: a red dot of %lu corners, left out", nv);
+    return is;
+}
+
+// The eyepiece of night vision, just before the game draws its display: that comes as flat pictures of 24 bytes a corner.
+static void ShapeRing(IDirect3DDevice9* d) {
+    if (g_ret[ReticleView()].rubber == g_frame) return;
+    IDirect3DVertexBuffer9* v = 0;
+    UINT off = 0, stride = 0;
+    if (FAILED(d->GetStreamSource(0, &v, &off, &stride)) || !v) return;
+    v->Release();
+    D3DVIEWPORT9 p;
+    if (stride != 24 || FAILED(d->GetViewport(&p))) return;
+    std::vector<Vert> q;
+    if (!ReticleRing((float)p.Width, (float)p.Height, q) || q.empty() || !SideKeep(d)) return;
+    for (Vert& c : q) c.x += p.X, c.y += p.Y;
+    SidePlain(d);
+    d->SetVertexShader(0), d->SetPixelShader(0), d->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1), d->SetTexture(0, 0);
+    for (auto s : { D3DTSS_COLOROP, D3DTSS_ALPHAOP })
+        d->SetTextureStageState(0, s, D3DTOP_SELECTARG1), d->SetTextureStageState(1, s, D3DTOP_DISABLE);
+    for (auto s : { D3DTSS_COLORARG1, D3DTSS_ALPHAARG1 }) d->SetTextureStageState(0, s, D3DTA_DIFFUSE);
+    d->DrawPrimitiveUP(D3DPT_TRIANGLELIST, (UINT)q.size() / 3, &q[0], sizeof q[0]);
+    g_sideState->Apply();
+}
+
+static void ShapeRingTry(IDirect3DDevice9* d) {
+    __try {
+        ShapeRing(d);
+    } __except (EXCEPTION_EXECUTE_HANDLER) { g_shapeBad = true, Log("scope: a fault, the original's shapes from now on"); }
+}
+
+static bool ShapeDotTry(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 nt) {
+    __try {
+        return ShapeDot(d, base, low, nv, nt);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        g_shapeBad = true;
+        Log("scope: a fault, the original's shapes from now on");
+    }
+    return false;
+}
+
 static bool ShapesOn() {
     static const bool on = Ini("scopes", 1) != 0;
     return on && !g_shapeBad && HudNew();
@@ -830,7 +894,7 @@ static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9* d, D3DPRIMITIVETYPE ty
                                         UINT nt) {
     static bool many[512];
     static const bool on = [] {
-        for (auto& s : SHAPES) many[s.nv] = true;
+        for (auto& s : SHAPES) many[s.nv] |= s.own != 3;
         return Ini("scopes", 1) != 0;
     }();
     HRESULT hr = 0;
@@ -848,7 +912,10 @@ static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9* d, D3DPRIMITIVETYPE ty
     if (g_shapeDev != d) g_shapeDev = d, ShapeForget(true);  // another device: its buffers are gone with it
     bool one = false;
     if (nv < 512 && many[nv])
-        for (auto& s : SHAPES) one = one || (s.nv == (int)nv && s.nt == (int)nt);
+        for (auto& s : SHAPES) one = one || (s.own != 3 && s.nv == (int)nv && s.nt == (int)nt);
+    if (ReticleHid()) ShapeRingTry(d);
+    if (((nv == 4 && nt == 2) || (nv < 60 && (nt == 64 || nt == 66))) && ReticleHid() && ShapeDotTry(d, base, low, nv, nt))
+        return hr;
     if (one && ShapeTry(d, base, low, nv, start, nt, hr, false)) return hr;
     if (!one && ShapeLooking() && ShapeTry(d, base, low, nv, start, nt, hr, true)) return hr;
     return oShape(d, type, base, low, nv, start, nt);

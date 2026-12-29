@@ -239,6 +239,9 @@ static float NightLight(const RECT& r) {  // 0 to 1, less than 0: not known
     return is;
 }
 
+static void ReticleText(int W, int H);  // reticle.h
+static bool ReticleArch(int v);
+
 static void NightText(int W, int H) {
     static bool was[MAXP + 1];
     static float gain[MAXP + 1], want[MAXP + 1];
@@ -271,11 +274,14 @@ static void NightText(int W, int H) {
             }
         }
         gain[v] += (want[v] - gain[v]) * 0.08f;
+        g_ovDev->SetScissorRect(&r);  // one view above the other: the glass is higher than the view
+        g_ovDev->SetRenderState(D3DRS_SCISSORTESTENABLE, 1);
         auto pass = [&](D3DBLEND from, D3DBLEND to, D3DCOLOR c) {
             g_ovDev->SetRenderState(D3DRS_SRCBLEND, from);
             g_ovDev->SetRenderState(D3DRS_DESTBLEND, to);
             OvTex(0);
-            for (int k = 0; k < 48; k++) {
+            if (ReticleArch(v)) OvQuad(x - o, y - o, x + o, y + o, 0, 0, 0, 0, c);  // its corners below; round it is only black
+            for (int k = 0; k < 48 && !ReticleArch(v); k++) {
                 const float a = k * 0.1309f, e = a + 0.1309f;
                 const float t[3][2] = { { x, y }, { x + cosf(a) * o, y + sinf(a) * o }, { x + cosf(e) * o, y + sinf(e) * o } };
                 for (auto& q : t) g_vert.push_back({ q[0] - 0.5f, q[1] - 0.5f, 0, 1, c, 0, 0 });
@@ -287,6 +293,7 @@ static void NightText(int W, int H) {
             pass(D3DBLEND_DESTCOLOR, D3DBLEND_ONE, 0xFF000000 | c << 16 | c << 8 | c);
         }
         pass(D3DBLEND_ZERO, D3DBLEND_SRCCOLOR, 0xFF48FF60);
+        g_ovDev->SetRenderState(D3DRS_SCISSORTESTENABLE, 0);
         g_ovDev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         g_ovDev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     }
@@ -295,6 +302,7 @@ static void NightText(int W, int H) {
 static void AmmoText(int W, int H) {
     if (!g_mission || Paused()) return;
     NightText(W, H);
+    ReticleText(W, H);
     MarkText(W, H);
 }
 

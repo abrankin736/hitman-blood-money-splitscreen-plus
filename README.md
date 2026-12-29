@@ -392,14 +392,14 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Tranquilliser rounds: people fall asleep after 2 seconds, nobody dies | yes | | | all |
   | Folding stock: fits under the suit like a pistol | yes | | | rifles, shotguns; not sniper rifles |
   | Silencer: how far away shots are heard, 20 m without one | 7 m | 3 m | nobody hears them | all |
-  | Scope: four zoom levels on any weapon; a weapon that has a scope keeps its own | yes | zooms in 50 % further | 100 % further | all |
-  | Night-vision scope: the darker it is, the brighter the picture in the scope | yes | | | all; needs a scope |
+  | Scope: four zoom levels on any weapon; a weapon that has a scope keeps its tube. Each step has marks of its own, the third shows the distance to what you aim at | yes | zooms in 50 % further | 100 % further | all |
+  | Night-vision scope: the darker it is, the brighter the picture in the scope. With its own marks and a rubber eyepiece | yes | | | all; needs a scope |
   | Spare magazines: more magazines at the start, on top of the game's own extra ammo | 3 | | | 47's own weapons |
   | Bipod: the scope sways less | 40 % | | | all except pistols; needs a scope |
 
   Weapons you brought home from missions, the TMP for example, can have these too, except the spare magazines. Guards who carry the same weapon are not affected.
 
-  ![Three players: the first looks through a scope on a pistol, the live map beside them](docs/pictures/scope-on-pistol.jpg)
+  ![Four players, four scopes: Scope 1, 2 and 3 and the night-vision scope](docs/pictures/scopes.jpg)
 
   They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. In splitscreen the three small squares show the steps: yellow is fitted, white is bought. Signs in the list are yellow when fitted, grey when not, red when the upgrade comes with later missions. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
   ![The upgrades of a weapon, with what the chosen one does](docs/pictures/upgrades.jpg)
