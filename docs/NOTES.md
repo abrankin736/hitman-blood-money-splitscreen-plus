@@ -1896,6 +1896,17 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
   - What is left has no name in a script or object, no number in an object and no voice. Open: M10 `KAFTC_01` has two hits by number in .BUF, perhaps chance;
     the bodyguards' script knows the car but has no speech for it. M12's First Lady has no reaction to a death. No speaker left: M06 music shop clerk.
   - A script says a line with `Zhm3Actor__Playlocaleresourceasspeech(who, "/M10/Oneliners/...")`: any actor, and the recording is already in the level.
+- **Music never played (29 December).** The program starts a piece by its number (`EType`, 63 of them) through `AddToPlayList` 0x6CC400; 137 places call it,
+  115 with a constant that can be read, and nobody there or in the guide asks for 20, 30, 32, 33, 40, 45, 50, 59, 61 (37 to 39, 42 and 43 are radio versions
+  and separate tracks of songs that are heard). None is placed as an object either, but for 20, the main theme, which the pages after a mission play. Compared by sound:
+  - **Never heard in any form: `Ethnic_Mix2` (45, 3:08) and `SniperLoop_Fast` (32, 0:50).** Both are in the sound list of all 13 missions, so the game can
+    play them itself. Only the slow sniper loop is used (M00). `Synth` (5.7 s, in no mission) was too short to compare.
+  - Other cuts: `Harp+End` is `Secret_invasion`, `SecretInvasion_Suspense+End` nearly so, `SuspenseSlow` is put together from `SuspenseFast` and
+    `Dark_Ambient`, `47menuBounce` is `Elevator_EQ` without the lift's sound, `Choir3` is close to `Choir5`, `Title_IntroV1` and `V2` are two other openings of
+    the main theme (36 s, in no mission).
+- **47 himself:** 83 spoken recordings. Never heard: `M09_WBHM_01`, `03` (the wedding line by line) and two without a subtitle, `M09_WBHM_05HM` and
+  `M11_BAC_03HM`, with the bartender's answer `M11_BAC_04BarAss`. Text only, never recorded: M00 `HitmanHidesBodies`, M13 `HMWakeup`. 38 sounds of his body are in no
+  mission (climbing, running, breathing, fainting, strangled, nail file). Not cut: "Maybe I better save this for the undercover guy" (M04, `HMSayNoToSyringe`).
 - **`pc_eng.str`:** table of 72 bytes a sound (place, size, head, name, mouth flag, length of a stretch in KB). Head: 3 = IMA ADPCM in blocks of 1024
   bytes, 4 = Ogg, 2 and 17 = plain. With mouth movements every stretch of sound has 4 KB of them (`LIP `) in front, not only the first.
 - **`tools/cut/guns.py`** counts how often a mission's objects point to a gun (`.PRP`: a list of names, then a stream of kind + value).
