@@ -2184,18 +2184,22 @@ A list was made of every function of the guide that asks for "Hitman", the first
 | missions: M00 ammunition, M02 exits, M03 rifle, M04 pick-ups and syringe, M05 dart gun and garage, M08 pick-ups, M09 alligators, M11 crate, M12 suitcase | run in the turn of the player who does it, or concern nobody | no fault, read |
 
 ### Own money, and when upgrades are for sale (29 December 2026)
-- `purse.h`: shares of the one account per player and difficulty, in `upgrades.txt` as kinds below zero (-10 - 10 * difficulty - player). `PurseShare` is
-  tested without the game (`dry.sh`, "own money"). Every page and every save reconciles the shares with the account, so the game's own places that pay or
-  take money (`IncMoney`: mission pay, hints, bribes, undoing a mission) needed no change.
-- p3: two players, 277000, each buys for 50000 from his own 138500. p4: four players on a 4:3 screen, player 3 buys, the others keep their 69250.
-  p6: player 2 spends 75000, the mission pays 150000: shares 213500 and 138500, written with the profile (autosave).
+- `purse.h`: a bank per player and difficulty. Player 1's is the account in the profile, the others' stand in `upgrades.txt` as kinds below zero
+  (-50 - 10 * difficulty - player; the shares of the version of 16:02 were -10..., they are not read any more). What the game takes out of the account
+  (`IncMoney`: hints, bribes) is seen at the next look, and the others give player 1 their part (`PurseLevel`, tested without the game in `dry.sh`).
+- `bought.h`: who has bought what, on top of the profile and `upgrades.txt`, which go on holding everything anybody has bought. A file of its own,
+  `bought.txt`: `profile|player|kind:bits` (1 to 36 our steps, 0 our equipment, 100 + 10 * difficulty the original's parts, + 9 its equipment). What is
+  bought but on nobody's list goes to all (`BoughtShare`). Asked through `PartsOf`, `StepsOf`, `GearNot`, which let everything through with the option off
+- Seen in runs (29 December): v3 player 2 buys a silencer, his pistol has it in M04 (parts 200, recoil 1.50 to -0.75), player 1 has nothing of it; v5 with
+  four players, it is still his alone before the next mission, player 1 still sees the price; r2 "Restart" on the results: 150000 taken back from everybody.
+  `packall` in a test puts bare weapons into the case and wipes bought parts: leave it out when parts are looked at
+- "Restart" on the first results page is chosen with left and A, Y does nothing there (r1, r2; also with the game's own page): the sign is gone
+- The bribes page needs `BribesShown()` in `OvAsk` (menu.h), the one place that decides whether there is anything to draw; without it the page stays empty
 - `AllForSale` (`cheats.h`): missions done are counted in `lCompletedLevelsFlags` (header +8), without bit 0, the training mission. The game's pages ask
   through `UnlockAllUpgrades`, ours through `LoadOpen`.
   p5: "From the start", "Extra ammo" could be bought although it said "Later" before (p2). The choices by number of missions: read only.
-- Mission pay (`PurseMission`, `PursePaid`, `PursePart`): each player's own table of the results (`g_result`, left.h) goes through the game's own functions:
+- Mission pay (`PurseMission`, `PursePaid`, `PurseOwn`): each player's own table of the results (`g_result`, left.h) goes through the game's own functions:
   bonus 0x6CFE50 (violence +8, noise +4, special +0xC), special rating 0x6D0130, costs 0x6CF300 (none on Rookie). The table of the mission is at 0x9B2538,
-  its sum at +0xA0. The money comes into the account after the rating is asked, so it is shared out when the level is let go. When a mission is played
-  again, only the bonus and what is better than last time comes in; then nobody pays costs of his own.
-  t2 (bonus by own rating, Expert): player 2 is heard and dies, 3 weapons left behind: the mission pays 60000 (bonus 75000, costs 15000), player 1 gets
-  50000, player 2 10000. t3: the money page with four players, all clean ("All by own rating": 37500 each). Different parts with "All by own rating" and
-  the shares when a mission is played again: rule tests only.
+  its sum at +0xA0. The money comes into the account after the rating is asked, so the banks follow when the level is let go. When a mission is played
+  again, the game pays the bonus and of the rest only what is better than last time; so do the banks, without costs of their own. "Restart" on the pages
+  after a mission takes the pay back (`PurseUndone`, by the mission's bit in `lCompletedLevelsFlags`).

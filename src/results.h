@@ -370,13 +370,13 @@ struct Pane {
     }
 
     // the signs in front of the game's words in the lower bar
-    void signs(int left) const {  // left: 5 back, 7 restart (no key of its own)
+    void signs(int left) const {  // left: 5 back; 0 none, "Restart" has no button of its own: left, then A
         if (!HudNew() || !ButtonsReady()) return;
         const float cy = Y(414.75f), x = lo + 40;
         const char* go = Word("LevelStats/LS_CONTINUE", "Continue");
         const float w = X(hi - 40) - OvWidth(F_MENU, Upper(go), 1) * s;
         if (const int make = HandOf(1)) {
-            ButtonAt(make, left, X(x) - 12 * s, cy, 15 * s, 0xFFFFFFFF);
+            if (left) ButtonAt(make, left, X(x) - 12 * s, cy, 15 * s, 0xFFFFFFFF);
             ButtonAt(make, 4, w - 12 * s, cy, 15 * s, 0xFFFFFFFF);
             return;
         }
@@ -488,7 +488,7 @@ static void ResultsFirst(int W, int H, int* team) {  // what everybody did
         y += h;
     }
     if (why) a.at(label, y + 7, g_shareWhy, 0.72f, R_SOFT, 0, a.hi - a.lo - 24);
-    a.signs(7);
+    a.signs(0);
     static LONG of = -1;
     static int lost;
     if (n == 1 && of != g_changes) {
@@ -559,6 +559,8 @@ static void ResultsSecond(int W, int H, int* team) {  // noise, violence and rat
     a.signs(5);
 }
 
+static int Purse(int i);  // purse.h
+
 static void ResultsThird(int W, int H, int* team) {  // the money
 
     static const struct {
@@ -572,9 +574,10 @@ static void ResultsThird(int W, int H, int* team) {  // the money
                 { "mbd/missionCustomWeapons", "Custom weapons retrieval", 4 },
                 { "TotalMissionEarnigs", "Total mission earnings", 5 } };
 
-    const float h = 21;  // the game's own distance
     const int own = g_pay.shown ? g_pay.players : 0;  // own money: what each has got of it
-    const Pane a(W, H, 62 + 7 * h + (own ? 4 + own * h : 0));
+    // the game's own distance; closer if "Back" would be covered
+    const float h = min(21.0f, (own ? 237.0f : 999.0f) / (8 + own));
+    const Pane a(W, H, 62 + 7 * h + (own ? 4 + (own + 1) * h : 0));
     char v[2][40], rank[40];
     TimeText(team[0x9C / 4], v[0], sizeof v[0]);
     MoneyText(Account(), v[1], sizeof v[1]);
@@ -587,11 +590,24 @@ static void ResultsThird(int W, int H, int* team) {  // the money
         a.at(l, y + h / 2, Word(ROW[k].word, ROW[k].ours), 1, 0xFFFFFFFF, 0, 250);
         a.at(r, y + h / 2, ROW[k].sum < 0 ? rank : g_money[ROW[k].sum], 1, 0xFFFFFFFF, 2, r - l - 160);
     }
-    if (own) a.rule(y + 1.5f), y += 4;
+    if (own) {
+        a.rule(y + 1.5f), y += 4;
+        a.at(l, y + h / 2, "Own pay and account", 1, C_BLUE, 0, r - l - 230);
+        a.at(r - 115, y + h / 2, "Earned", 1, C_BLUE, 2), a.at(r, y + h / 2, "Account", 1, C_BLUE, 2);
+        y += h;
+    }
     for (int i = 1; i <= own; i++, y += h) {
         MoneyText(g_pay.got[i], v[0], sizeof v[0]);
-        a.at(l, y + h / 2, Who(i), 1, ColourOf(i), 0, 250);
-        a.at(r, y + h / 2, v[0], 1, 0xFFFFFFFF, 2, r - l - 160);
+        a.at(l, y + h / 2, Who(i), 1, ColourOf(i), 0, r - l - 230);
+        a.at(r - 115, y + h / 2, v[0], 1, 0xFFFFFFFF, 2, 100);
+        MoneyText(Purse(i), v[0], sizeof v[0]);
+        a.at(r, y + h / 2, v[0], 1, 0xFFFFFFFF, 2, 100);
+    }
+    if (own) {
+        a.at(l, foot, OptNum(O_OWNPAY) ? "Everybody is paid the same" : "Everybody is paid by own rating", 1, 0xFFFFFFFF, 0,
+             r - l);
+        a.signs(5);
+        return;
     }
     a.at(l, foot, Word("TotalAccountBalance", "Total account balance"), 1, 0xFFFFFFFF, 0, r - l - 110);
     a.box(r - 100, a.bottom - 20.4f, r + 6, a.bottom - 5.6f, R_FIELD);

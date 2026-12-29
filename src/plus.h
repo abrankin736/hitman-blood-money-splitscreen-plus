@@ -64,13 +64,15 @@ static bool PlusFor(int type, int k) {
 static u64 g_plusHas[37];
 static u32 g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
 static char g_plusOf[65];
-static int g_purse[4][MAXP + 1];  // each player's share of the money, per difficulty (purse.h); -1: never had any
+static int g_purse[4][MAXP + 1];  // each player's bank, per difficulty (purse.h); -1: never had one
+static bool g_purseRest;  // a new profile is made: the account in memory is still the old one's
 static void PurseLook();
 
 static struct {  // a mission's pay, from the rating (left.h) to the moment the money is in the account
     bool wait, shown;
-    int players, before;
-    int bonus[MAXP + 1], cost[MAXP + 1], points[MAXP + 1];  // what the game would have given and taken for each alone
+    int players, before, came;
+    u32 done;  // the missions done, with this one
+    int bonus[MAXP + 1], cost[MAXP + 1];  // what the game would have given and taken for each alone
     int got[MAXP + 1];  // for the results page
 } g_pay;
 
@@ -78,10 +80,13 @@ static int PlusStep(u64 steps, int k) { return steps >> 2 * k & 3; }
 
 static u64 PlusWith(u64 steps, int k, int step) { return (steps & ~(3ull << 2 * k)) | (u64)step << 2 * k; }
 
-static u64 PlusMay(u64 want, int type) {  // no more than is bought
+static u64 StepsOf(int i, int type);  // bought.h: all that is bought, or what he has
+static void BoughtLoad(), BoughtLook(), BoughtSave();
+
+static u64 PlusMay(u64 want, int type, int who = 0) {  // no more than is bought
     u64 may = 0;
     for (int k = 0; k < PLUSES; k++)
-        if (PlusFor(type, k)) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(g_plusHas[PlusAt(type)], k)));
+        if (PlusFor(type, k)) may = PlusWith(may, k, min(PlusStep(want, k), PlusStep(StepsOf(who, type), k)));
     return may;
 }
 
@@ -106,6 +111,7 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
     memset(g_plusHas, 0, sizeof g_plusHas);
     memset(g_purse, -1, sizeof g_purse);
     g_gearOwn = 0;
+    BoughtLoad();
     if (PlusTest()) {  // test: everything is bought
         for (u64& has : g_plusHas)
             for (int k = 0; k < PLUSES; k++) has = PlusWith(has, k, PLUS[k].steps);
@@ -122,7 +128,7 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
         u64 has;
         while (sscanf_s(s, " %d:%llx%n", &type, &has, &used) == 2) {
             if (!type) g_gearOwn = (u32)has;
-            const int k = -type - 10;  // -10 - 10 * difficulty - player
+            const int k = -type - 50;  // -50 - 10 * difficulty - player
             if (k >= 0 && k < 40 && k % 10 && k % 10 <= MAXP) g_purse[k / 10][k % 10] = (int)has;
             if (type > 0 && PlusGun(type) >= 0) g_plusHas[PlusAt(type)] = has;
             s += used;
@@ -147,6 +153,8 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
         fclose(o);
     }
     PurseLook();
+    BoughtLook();
+    BoughtSave();
     bool any = g_gearOwn != 0;
     for (auto& of : g_purse)
         for (int m : of) any |= m >= 0;
@@ -158,7 +166,7 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
         if (g_gearOwn) sprintf_s(l, "0:%x ", g_gearOwn), all += l;
         for (int k = 0; k < 4; k++)
             for (int i = 1; i <= MAXP; i++)
-                if (g_purse[k][i] >= 0) sprintf_s(l, "%d:%x ", -10 - 10 * k - i, g_purse[k][i]), all += l;
+                if (g_purse[k][i] >= 0) sprintf_s(l, "%d:%x ", -50 - 10 * k - i, g_purse[k][i]), all += l;
         all += "\r\n";
     }
     if (all == was) return;

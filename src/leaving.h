@@ -51,7 +51,7 @@ static void BodyCheck(const char* when) {
     }
 }
 
-static void PurseLook();  // purse.h
+static void PurseLeave();  // purse.h
 
 static void LetGo(const char* why) {
     BodyCheck("when the level ends");
@@ -60,7 +60,7 @@ static void LetGo(const char* why) {
     PoolLine("when the level is left");
     PoolFirst();
     Log("%s: letting go of %d players", why, g_n);
-    PurseLook();
+    PurseLeave();
     if (g_n) CountFor(0, 0);
     RecKeep();
     if (g_uiOf != 1) UiSwap(1);

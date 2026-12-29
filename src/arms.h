@@ -174,7 +174,7 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
     }
     ((void(__fastcall*)(void*, void*, bool))0x64FEA0)(w, 0, effect);  // hApply puts the list right first
     if (effect) {
-        s.plus = PlusMay(PackPlus(who, PlusAt(a->type)), a->type);
+        s.plus = PlusMay(PackPlus(who, PlusAt(a->type)), a->type, who);
         PlusApply(t, ArmAmmo(t), a->type, s.plus);
     }
     ArmCopy(t, s, true);
@@ -196,7 +196,7 @@ static void ArmPlain(u8* w, int who) {
     u8* t = g_armsOn && w && who >= 1 && who <= MAXP ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
     if (!t || *(u32*)t != 0x798F54) return;
     const int type = (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0);
-    const u64 want = PlusMay(PackPlus(who, type), type);
+    const u64 want = PlusMay(PackPlus(who, type), type, who);
     if (!want) return;
     u8* const am = ArmAmmo(t);
     Arm* a = ArmOf(t);

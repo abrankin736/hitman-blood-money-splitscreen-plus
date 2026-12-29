@@ -151,7 +151,7 @@ static SaveProfile_t oLoadProfile, oNewProfile;  // guide: IHM3SaveInterface::Lo
 
 static int __fastcall hLoadProfile(void* t, void* e, bool check) {
     const int r = oLoadProfile(t, e, check);
-    if (!check) PlusForget(), Log("profile: loaded, our upgrades are read again");
+    if (!check) PlusForget(), g_pay.wait = g_pay.shown = false, Log("profile: loaded, our upgrades are read again");
     return r;
 }
 

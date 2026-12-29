@@ -12,7 +12,7 @@
 static bool GearHas(int i, int bit) {
     static int test[] = { 0, Ini("gear1", 0), Ini("gear2", 0), Ini("gear3", 0), Ini("gear4", 0) };  // test: without any menu
     if (i >= 1 && i <= 4 && test[i] >> bit & 1) return true;
-    return g_armsOn && !g_kitOn && i >= 1 && i <= MAXP && g_gearOwn >> bit & 1 && !(g_pack[i].away >> bit & 1);
+    return g_armsOn && !g_kitOn && i >= 1 && i <= MAXP && g_gearOwn >> bit & 1 && !(PackAway(i) >> bit & 1);
 }
 
 static float GameSeconds() {

@@ -204,49 +204,42 @@ static void Ranks() {
     }
 }
 
-static void Purses() {  // own money: the shares are always what is in the account, and nobody owes anything
+static void Purses() {  // own money (purse.h)
     int p[MAXP + 1];
-    auto is = [&](const char* what, int all, int n, int a, int b, int c, int d) {
-        PurseShare(p, all, n);
-        Check(p[1] == a && p[2] == b && p[3] == c && p[4] == d, "%s: %d %d %d %d", what, p[1], p[2], p[3], p[4]);
+    auto is = [&](const char* what, int account, int n, int back, int a, int b, int c, int d) {
+        const int got = PurseLevel(p, account, n);
+        Check(got == back && p[1] == a && p[2] == b && p[3] == c && p[4] == d, "%s: %d back, banks %d %d %d %d", what, got, p[1],
+              p[2], p[3], p[4]);
     };
     memset(p, -1, sizeof p);
-    is("a new profile, two players", 75000, 2, 37500, 37500, -1, -1);
-    p[1] -= 30000;
-    is("player 1 has bought", 45000, 2, 7500, 37500, -1, -1);
-    is("a mission's pay", 145000, 2, 57500, 87500, -1, -1);
-    is("a hint", 141500, 2, 55750, 85750, -1, -1);
-    is("a third one joins", 141500, 3, 37167, 57167, 47166, -1);
-    is("two again, a pay", 151500, 2, 42167, 62167, 47166, -1);
-    is("more than two have", 40000, 2, 0, 0, 40000, -1);
-    is("nothing left", 0, 4, 0, 0, 0, 0);
-    int got[MAXP + 1];
-    auto pay = [&](const char* what, int how, int sum, int bonus, int money, int cost, int a, int b, int c) {
-        static const int B[] = { 0, 150000, 50000, 0 }, C[] = { 0, 0, 5000, 15000 }, P_[] = { 0, 100, 60, 40 };
-        PursePart(how, sum, bonus, money, cost, B, C, P_, 3, got);
-        Check(got[1] == a && got[2] == b && got[3] == c, "%s: %d %d %d", what, got[1], got[2], got[3]);
-        Check(got[1] + got[2] + got[3] == sum, "%s: together %d, not %d", what, got[1] + got[2] + got[3], sum);
-    };
-    pay("evenly", 0, 280000, 100000, 280000, 20000, 93334, 93333, 93333);
-    pay("bonus by rating", 1, 280000, 100000, 280000, 20000, 141667, 86667, 51666);
-    pay("all by rating", 2, 280000, 100000, 280000, 20000, 175000, 80000, 25000);
-    pay("played again, nothing better", 1, 100000, 100000, 280000, 20000, 75000, 25000, 0);
-    pay("played again, nothing better, all", 2, 100000, 100000, 280000, 20000, 75000, 25000, 0);
-    pay("costs more than it brings", 1, -20000, 0, -20000, 20000, 0, -5000, -15000);
-    pay("nothing", 2, 0, 0, 0, 0, 0, 0, 0);
-    srand(1);
-    memset(p, -1, sizeof p);
-    int all = 75000, wrong = 0;
-    for (int k = 0; k < 20000; k++) {
-        const int n = 1 + rand() % MAXP;
-        all += rand() * 7 % 200000 - 100000;
-        if (all < 0) all = 0;
-        PurseShare(p, all, n);
-        int sum = 0;
-        for (int i = 1; i <= MAXP; i++) sum += max(0, p[i]), wrong += p[i] < -1 || (i <= n && p[i] < 0);
-        wrong += sum != all;
-    }
-    Check(!wrong, "own money: %d of 20000 times the shares do not add up", wrong);
+    is("a new profile, two players", 75000, 2, 0, 75000, 75000, -1, -1);
+    p[2] -= 50000;
+    is("player 2 has bought", 75000, 2, 0, 75000, 25000, -1, -1);
+    is("a hint", 71500, 2, 1750, 73250, 23250, -1, -1);
+    is("a third one joins", 73250, 3, 0, 73250, 23250, 73250, -1);
+    is("a bribe for more than player 2 has", 1250, 3, 47250, 48500, 0, 49250, -1);
+    is("player 1 got something", 60000, 4, 0, 60000, 0, 49250, 60000);
+    auto own = [&](const char* what, int is, int should) { Check(is == should, "%s: %d, not %d", what, is, should); };
+    // the team: objectives 200000, bonus 75000, costs 15000
+    own("clean", PurseOwn(260000, 75000, 15000, true, 150000, 0), 350000);
+    own("the one with the costs", PurseOwn(260000, 75000, 15000, true, 75000, 15000), 260000);
+    own("no bonus, costs", PurseOwn(260000, 75000, 15000, true, 0, 15000), 185000);
+    own("played again, nothing better", PurseOwn(75000, 75000, 15000, false, 150000, 5000), 150000);
+    own("played again, better", PurseOwn(95000, 75000, 15000, false, 50000, 5000), 70000);
+}
+
+static void Lists() {  // own upgrades (bought.h)
+    u64 one = 0b0011, two = 0b0101;
+    u64* of[MAXP] = { &one, &two };
+    BoughtShare(0b1111, of, MAXP, false);  // bit 3 is new and nobody's: for both; the others stay whose they are
+    Check(one == 0b1011 && two == 0b1101, "parts: %llx %llx", one, two);
+    BoughtShare(0b1111, of, MAXP, false);
+    Check(one == 0b1011 && two == 0b1101, "parts, once more: %llx %llx", one, two);
+    one = PlusWith(PlusWith(0, 0, 2), 1, 1), two = PlusWith(0, 0, 1);
+    const u64 all = PlusWith(PlusWith(PlusWith(0, 0, 3), 1, 1), 2, 2);  // kind 0 a step higher than anybody has, kind 2 new
+    BoughtShare(all, of, MAXP, true);
+    Check(one == all, "steps of the first: %llx", one);
+    Check(two == PlusWith(PlusWith(0, 0, 3), 2, 2), "steps of the second: %llx", two);
 }
 
 #include "dry_scopes.h"
@@ -272,7 +265,7 @@ int main(int argc, char** argv) {
         void (*f)();
         bool game;
     } ALL[] = { { "names", Names, false },       { "option pages", Options, false }, { "special rounds", Specials, false },
-                { "random loadout", Kit_, false }, { "ranks", Ranks, true }, { "own money", Purses, false },
+                { "random loadout", Kit_, false }, { "ranks", Ranks, true }, { "own money", Purses, false }, { "own upgrades", Lists, false },
                 { "scopes", Scopes, false } };
     for (auto& a : ALL) {
         int bad = g_bad, good = g_good;

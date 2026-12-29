@@ -60,16 +60,16 @@ static CaseThing* LoadHas(int type) {
     return 0;
 }
 
-static u64 LoadBought(int type) {
+static u64 LoadBought(int type, int i = 0) {  // i: only what he may use (bought.h)
     CaseThing* e = LoadHas(type);
-    return e ? e->bought | e->fitted : 0;
+    return e ? (e->bought | e->fitted) & PartsOf(i, type) : 0;
 }
 
-static u32 LoadGear() {
+static u32 LoadGear(int i = 0) {
     u32 all = 0;
     for (auto& g : GEAR)
         if (g.type) all |= (u32)LoadBought(g.type) & 1u << g.bit;
-    return all | g_gearOwn;
+    return (all | g_gearOwn) & ~GearNot(i);
 }
 
 static int LoadPrice(int tier) { return ((int(__fastcall*)(u8*, void*, int))0x6CF0D0)(*(u8**)(GameData() + 0x6984), 0, tier); }
@@ -227,15 +227,15 @@ static void LoadCheck(int i) {
         const int size = LoadSize(one.type);
         if (size < 0 || size > 2 || (one.in && full[size])) one.in = false;
         if (one.in) full[size] = true;
-        if (LoadOwn(one.type) >= 0) one.mask &= e->fitted | e->bought;
-        one.plus = PlusMay(one.plus, one.type);
+        if (LoadOwn(one.type) >= 0) one.mask &= LoadBought(one.type, i);
+        one.plus = PlusMay(one.plus, one.type, i);
         if (LoadOwn(one.type) < 0 && !one.in && !one.plus) continue;
         p.it[n++] = one;
     }
     p.n = n;
     for (int t : LOAD_OWN)
         if (CaseThing* e = LoadHas(t))
-            if (!LoadMask(p, t) && p.n < 40) p.it[p.n++] = { t, fresh && t == 2, e->fitted };
+            if (!LoadMask(p, t) && p.n < 40) p.it[p.n++] = { t, fresh && t == 2, e->fitted & PartsOf(i, t) };
 }
 
 // what player 1 takes is in the profile as well, as if he had chosen it on the game's page
@@ -300,6 +300,7 @@ static void LoadBegin(u8* win) {
     if (g_naming || !PackHead()) return;
     g.win = win, g.of = g_changes;
     PacksLoad();
+    BoughtLook();
     for (auto& c : g.can) c.assign(1, 0);
     u8* h = PackHead();
     for (int k = 0; k < *(int*)(h + 0x30) && k < 64; k++) {
@@ -375,7 +376,7 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
         return s;
     }
     if (!type) {
-        const u32 have = LoadGear(), on = GearOn(have, g_pack[i].away);
+        const u32 have = LoadGear(i), on = GearOn(have, g_pack[i].away);
         s.bought = have >> p.up & 1, s.on = on >> p.up & 1;
         s.worse = s.bought && !s.on && !(g_pack[i].away >> p.up & 1);
         s.cost = LoadPrice(p.tier);
@@ -385,12 +386,12 @@ static LoadState LoadLook(int i, int type, const LoadPart& p) {
     if (p.up >= LOAD_PLUS) {
         const int k = p.up - LOAD_PLUS;
         u64* f = LoadPlus(g_pack[i], type);
-        s.has = PlusStep(g_plusHas[PlusAt(type)], k), s.fit = f ? PlusStep(*f, k) : 0;
+        s.has = PlusStep(StepsOf(i, type), k), s.fit = f ? PlusStep(*f, k) : 0;
         s.bought = s.has > 0, s.on = s.fit > 0;
         s.open = LoadOpen(s.has + 1), s.cost = s.has < PLUS[k].steps ? LoadPrice(PLUS[k].steps == 1 ? 3 : s.has + 1) : 0;
         return s;
     }
-    const u64 has = LoadBought(type);
+    const u64 has = LoadBought(type, i);
     u64* m = LoadMask(g_pack[i], type);
     u64 seen = 0;
     s.bought = has >> p.up & 1, s.on = m && *m >> p.up & 1;
@@ -417,7 +418,8 @@ static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
             return MenuSound(4);
         }
         u64& has = g_plusHas[PlusAt(type)];
-        has = PlusWith(has, k, to);
+        BoughtAdd(i, 1, type, PlusWith(StepsOf(i, type), k, to));
+        if (to > PlusStep(has, k)) has = PlusWith(has, k, to);
         PursePay(i, s.cost);
         Log("loadout: player %d buys step %d of '%s' for %d, %d left", i, to, p.name, s.cost, Purse(i));
     }
@@ -441,6 +443,7 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
             return MenuSound(4);
         }
         if (!type) {
+            BoughtAdd(i, 2, 0, 1u << p.up);
             for (auto& g : GEAR)
                 if (g.bit == p.up && g.does)
                     g_gearOwn |= 1u << g.bit;
@@ -456,8 +459,9 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
                 }
         } else {
             u64 seen = 0;
-            LoadCost(LoadOwn(type), p.up, LoadBought(type), seen);
+            LoadCost(LoadOwn(type), p.up, LoadBought(type, i), seen);
             LoadHas(type)->bought |= seen;
+            BoughtAdd(i, 0, type, seen);
         }
         PursePay(i, s.cost);
         Log("loadout: player %d buys '%s' and what it needs for %d, %d left", i, p.name, s.cost, Purse(i));
@@ -472,7 +476,7 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
         else {
             away &= ~(1u << p.up);
             for (auto& g : GEAR)
-                if (g.bit == p.up) away |= g.better & LoadGear();
+                if (g.bit == p.up) away |= g.better & LoadGear(i);
         }
     } else if (u64* m = LoadMask(g_pack[i], type)) {
         if (s.on)
@@ -819,7 +823,7 @@ static void LoadField(const Pane& a, int i, int f, float x0, float x1, bool chos
     float low = 66;
     if (f == 3) {
         std::vector<int> signs;
-        const u32 on = GearOn(LoadGear(), p.away);
+        const u32 on = GearOn(LoadGear(i), p.away);
         for (auto& e : GEAR)
             if (on >> e.bit & 1) signs.push_back(e.sign);
         const int n = (int)signs.size(), rows = n > 9 ? 2 : 1, each = (n + rows - 1) / rows;
@@ -929,10 +933,10 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
                   : s.cost > Purse(i)                   ? "Not enough money"
                                                         : 0;
         else if (dim)
-            say = !type && p.needs && !(LoadGear() & (u32)p.needs) ? p.info[1]
-                  : !s.open                                        ? "Comes with later missions"
-                  : s.cost > Purse(i)                              ? "Not enough money"
-                                                                   : 0;
+            say = !type && p.needs && !(LoadGear(i) & (u32)p.needs) ? p.info[1]
+                  : !s.open                                         ? "Comes with later missions"
+                  : s.cost > Purse(i)                               ? "Not enough money"
+                                                                    : 0;
         else if (s.worse)
             say = "The better one counts";
         // what it does, in the game's words, and what has to be bought with it
@@ -970,7 +974,7 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         if (own < 0) continue;
         std::string with;
         u64 seen = 0;
-        if (!s.bought) LoadCost(own, p.up, LoadBought(type), seen);
+        if (!s.bought) LoadCost(own, p.up, LoadBought(type, i), seen);
         for (auto& q : *list)
             if (q.up != p.up && q.up < 64 && seen >> q.up & 1)
                 with += (with.empty() ? "Comes with " : ", ") + std::string(q.name);
@@ -1020,7 +1024,7 @@ static void LoadText(int W, int H) {
     const float square = l + plate * 0.318f, money = min(plate * 0.36f, OvWidth(F_MENU, Pane::Upper(funds.c_str()), 1.42f));
     a.box(square, 92, square + 12, 104, C_WHITE);
     a.at(square + 24, 98, g.title, 1.42f, LC_WORD, 0, r - 21 - money - 20 - square - 24);
-    a.at(r - 21, 98, funds.c_str(), 1.42f, LC_WORD, 2, plate * 0.36f);
+    if (!Opt(O_OWNMONEY)) a.at(r - 21, 98, funds.c_str(), 1.42f, LC_WORD, 2, plate * 0.36f);  // else each has his own
     for (int i = 1; i <= g_want; i++) {
         auto& c = g.col[i];
         const float x0 = from + (i - 1) * each, x1 = x0 + each, m = (x0 + x1) / 2, bar = i > 1 || inner < plate - 2 ? 4.0f : 0.0f;

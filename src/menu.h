@@ -279,10 +279,10 @@ static bool g_ovAny;
 
 // Is there anything to draw? The only place that decides it; whether it is for one player or several, each asks itself
 static void OvAsk(int, int) {
-    bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
-               FailShown() || PadsAsk() || WackySeen() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() ||
-               ClockOn() || ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown() ||
-               SoloShown() || SoloListShown() || SoloCustomShown();
+    bool any = PauseShown() || BribesShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() ||
+               PoorShown() || FailShown() || PadsAsk() || WackySeen() || TagsOn() || InvAny() || ExitWaits() || ContractOn() ||
+               RankOn() || ClockOn() || ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() ||
+               WinsShown() || SoloShown() || SoloListShown() || SoloCustomShown();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0 || MineInHand(i);  // he is dying
     g_ovAny = any;
 }

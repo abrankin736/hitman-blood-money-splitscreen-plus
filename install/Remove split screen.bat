@@ -36,6 +36,6 @@ if (Test-Path -LiteralPath $music) {
         if (-not (Get-ChildItem -LiteralPath $music -Force)) { Remove-Item -LiteralPath $music; Write-Host 'removed music (empty)' }
     }
 }
-foreach ($n in 'crash reports', 'records.ini', 'upgrades.txt') { if (Test-Path -LiteralPath (Join-Path $game $n)) { Write-Host "left there: $n (delete it yourself if you do not need it)" } }
+foreach ($n in 'crash reports', 'records.ini', 'upgrades.txt', 'bought.txt') { if (Test-Path -LiteralPath (Join-Path $game $n)) { Write-Host "left there: $n (delete it yourself if you do not need it)" } }
 Write-Host ''; if ($left) { Write-Host 'Done, except for the file named above.' -ForegroundColor Yellow } else { Write-Host 'Done. The game is as it was before.' -ForegroundColor Green }
 Write-Host 'Your saves were not touched. The copy from before the mod is in your Documents folder, "Hitman Blood Money - copy before split screen ...".'

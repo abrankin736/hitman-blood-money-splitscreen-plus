@@ -19,6 +19,9 @@ struct Pack {
 };
 
 static Pack g_pack[MAXP + 1];
+static u64 PartsOf(int i, int type);  // bought.h: what he may use of what is bought
+static u32 GearNot(int i);
+static void BoughtNone();
 
 // What can be bought for things that are no weapons (guide: ZItemUpgrades; the bits are IU_...). In the original everything
 // bought is worn; here it can be left at home. "better": if one of those comes along, this one does nothing.
@@ -175,7 +178,11 @@ static void PacksNew() {
     PlusForget();
     PlusLoad();
     memset(g_plusHas, 0, sizeof g_plusHas), g_gearOwn = 0;
+    memset(g_purse, -1, sizeof g_purse);
+    BoughtNone();
+    g_purseRest = true;
     PlusSave();
+    g_purseRest = false;
     PlusForget();
     memset(g_pack, 0, sizeof g_pack);
     PacksSave();
@@ -219,7 +226,8 @@ static void PackInto(u8* h, int i) {
             e[n].type = type, e[n].ammo = type == 3 || type == 2 ? 36 : 1, e[n++].bought = pistol;
         }
         u64 may = type == 2 || type == 3 ? pistol : e[k].fitted | e[k].bought;
-        if (e[k].type <= 7) e[k].fitted = p.it[j].mask & may;  // what was found in a mission has no parts to choose
+        // what was found in a mission has no parts to choose
+        if (e[k].type <= 7) e[k].fitted = p.it[j].mask & may & PartsOf(i, type);
         e[k].in = true;
     }
     in = 0;
@@ -234,14 +242,14 @@ static const int UP_CLIPX4 = 46;
 static void PackSpare(u8* h, int i) {
     for (int k = 0; k < *(int*)(h + 0x30); k++) {
         CaseThing& e = CaseList(h)[k];
-        if (!e.in || LoadOwn(e.type) < 0 || !PlusStep(PlusMay(PackPlus(i, PlusAt(e.type)), e.type), PLUS_SPARE)) continue;
+        if (!e.in || LoadOwn(e.type) < 0 || !PlusStep(PlusMay(PackPlus(i, PlusAt(e.type)), e.type, i), PLUS_SPARE)) continue;
         e.fitted |= 1ull << UP_CLIPX4;
         Log("spare magazines: player %d, %s", i, ItemName(e.type));
     }
 }
 
 // With one player the game's page stays (solo.h), and the original's equipment always comes along
-static u32 PackAway(int i) { return g_want > 1 ? g_pack[i].away : g_pack[i].away >> OG_PICK << OG_PICK; }
+static u32 PackAway(int i) { return g_want > 1 ? g_pack[i].away | GearNot(i) : g_pack[i].away >> OG_PICK << OG_PICK; }
 
 // Equipment player i leaves at home. The list is the one InitializeLevelLinking goes through for him
 static void PackGear(u8* h, int i) {

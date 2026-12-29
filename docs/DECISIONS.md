@@ -736,7 +736,15 @@ from the start; the training mission does not count, and they still cost money. 
 **Copies of the saves (29 December).** Owner: "do we need all those copies". The installer now makes a copy only if there is none yet of the same saves.
 It never deletes one.
 
-**How a mission's pay is shared out (29 December).** Owner: "What about per player ranking and a split of the overall? Obviously options for such of
-course." Built as "Own money: mission pay" with three ways: evenly (at first); the objectives evenly and the rating bonus by what the game would have given
-each player alone; or the objectives by rating too, by the points each has left of 100 (my choice, the game has no rule for that). In the last two, whoever
-caused costs (suit, weapons, damage control) pays them. The sum is always what the game pays. The money page after a mission shows what each has got.
+**Own money: a bank and a full pay for each player (29 December, evening).** The owner about sharing one pay out: "Don't think a split like that would
+work. All the upgrades cost more money than that. What I mean is that each persons bank is split but they all get different total mission earning depending
+on their ranking." So nothing is divided any more: everybody has a bank of his own and gets a whole mission's pay, worked out with the game's own rules from
+his own results (objectives, bonus for his own rating, less his own costs). Before that, on the same day, the pay was shared out evenly (published 16:02).
+"Obviously options for such": "Own money: mission pay" is "By own rating" (at first) or "The same for all". My choices: player 1's bank is the money in the
+profile, so the profile stays an ordinary one and everything is as before with the option off; the others begin with as much as player 1 has at that moment;
+hints and bribes are paid by all together; what is bought is still for everybody.
+
+**Own upgrades for each player, as an option (29 December, evening).** The owner: "Make upgrades per player and option too". "Own upgrades for each player"
+(Team rules, off at first, needs "Own loadout for each player"; works with or without own money): what somebody buys is theirs alone, the others see it
+with its price and pay for their own. My choices: what was bought before, or while the option was off, belongs to everybody; whoever has no list yet begins
+with player 1's; switched off again, everything anybody has bought is for everybody, so nothing is ever lost.
