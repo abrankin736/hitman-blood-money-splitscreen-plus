@@ -26,9 +26,9 @@ static const struct PlusKind {
              { "Marking rounds", "Shows who was hit for %d seconds", 359, { 30, 60, 120 } },
              { "Tranquilliser rounds", "Put people to sleep, nobody dies", 367, { 1 }, 1 },
              { "Folding stock", "Fits under the suit like a pistol", 369, { 1 }, 1, 8 | 16 },
-             { "Night-vision scope", "See in the dark through a scope", 335, { 1 }, 1 },
+             { "Night-vision scope", "See in the dark through a scope", 340, { 1 }, 1 },
              { "Silencer", "Shots are heard from %d m", 341, { 7, 3, 0 }, 3, 31, { 0, 0, "Nobody hears the shots" } },
-             { "Scope", "Zooms in %d %% further", 335, { 0, 50, 100 }, 3, 31, { "A scope with four zoom levels" } },
+             { "Scope", "Zooms in %d %% further", 340, { 0, 50, 100 }, 3, 31, { "A scope with four zoom levels" } },
              { "Spare magazines", "%d more magazines at the start", 362, { 3 }, 1, 31 | 32 },
              { "Bipod", "The scope sways %d %% less", 358, { 40 }, 1, 30 } };
 

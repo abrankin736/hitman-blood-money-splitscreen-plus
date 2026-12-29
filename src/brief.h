@@ -226,6 +226,7 @@ static void BriefLearn() {
     b.now = g_frame;
 }
 
+static float g_loadoutX[2];  // the list of what is chosen, the right end of the words below it (solo.h)
 static float g_loadoutBar[2];  // how much the bar of the weapons' page grows to the left and to the right (LoadoutMenu)
 
 // The bar above the list of weapons ("WSSeperator") and the line below it: three pieces, 256, 64 and 32 wide, as wide as the
@@ -580,7 +581,10 @@ static IDirect3DTexture9* HudTex(IDirect3DBaseTexture9* tex, u8* round) {
     return g_hudSigns.tex[c.sign + (*round > 1 && CornerWaits())];  // the small map gets the ground without its lines
 }
 
+static std::map<IDirect3DBaseTexture9*, bool> g_signPieces;  // the game's own small pictures, cut like the signs
+
 static void SignsDrop() {
+    g_signPieces.clear();
     for (auto& s : g_signs)
         if (s.second) s.second->Release();
     g_signs.clear();
@@ -623,7 +627,10 @@ static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
     if (!tex || !LoadoutOn() || tex->GetType() != D3DRTYPE_TEXTURE) return tex;
     if (level != g_changes) level = g_changes, SignsDrop();
     auto was = g_signs.find(tex);
-    if (was != g_signs.end()) return was->second ? was->second : tex;
+    if (was != g_signs.end()) {
+        if (!was->second && HudNew() && g_signPieces.count(tex)) *edge = 7;  // no lines where two pieces meet
+        return was->second ? was->second : tex;
+    }
     D3DSURFACE_DESC d;
     const u32 sum = PictureSum((IDirect3DTexture9*)tex, d);
     IDirect3DTexture9* ours = 0;
@@ -631,6 +638,8 @@ static IDirect3DBaseTexture9* SignTex(IDirect3DBaseTexture9* tex, int* edge) {
         if (sum && s.sum == sum && d.Width == (UINT)s.w && d.Height == (UINT)s.h) ours = SignMake(s, (IDirect3DTexture9*)tex);
     if (sum && BriefLog()) Log("signs: %ux%u format %u sum %08X %s", d.Width, d.Height, d.Format, sum, ours ? "ours" : "");
     g_signs[tex] = ours;
+    if (!ours && SUCCEEDED(((IDirect3DTexture9*)tex)->GetLevelDesc(0, &d)) && d.Width <= 128 && d.Height <= 128)
+        g_signPieces[tex] = true;
     return ours ? ours : tex;
 }
 
@@ -928,7 +937,8 @@ static bool LoadoutMenu(std::string& s) {
     g_brief.on = Opt(O_WIDEBRIEF);
     g_brief.select = false;
     g_loadoutBar[0] = g_loadoutBar[1] = 0;
-    if (!g_brief.on || Opt(O_OWNLOAD)) return false;  // our own page (loadout.h)
+    g_loadoutX[0] = 430, g_loadoutX[1] = 553;
+    if (!g_brief.on || (g_want > 1 && Opt(O_OWNLOAD))) return false;  // our own page (loadout.h)
     int w, h;
     BriefScreen(w, h);
     const float side = (w / LoadoutScale() - 640) / 2, own = (BACK_SHAPE[BriefShape(w, h)] * 480 - 640) / 2, t = min(own, 170.0f);
@@ -944,6 +954,7 @@ static bool LoadoutMenu(std::string& s) {
     };
     int places = BriefPuts(s, PUT, sizeof PUT / sizeof *PUT, "weapons");
     g_brief.select = places != 0;
+    if (places) g_loadoutX[0] += by(430, t * 0.25f), g_loadoutX[1] += by(553, t);
     const int list = by(41, -t * 0.375f);
     if (places) g_loadoutBar[0] = (float)(list - by(41, -t)), g_loadoutBar[1] = (float)(by(394, t * 0.25f) - list);
     Log("weapons: the page is %.0f wider on each side (%d places)", t, places);

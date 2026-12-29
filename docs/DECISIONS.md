@@ -697,3 +697,10 @@ check has not been run.
     bar with the weapon, black window in the grey frame, signs grey / yellow / red by state, the chosen row in the white frame, prices green.
   - Way to build it for one player: the original's row asks a small list for everything (guide: `IUpgradeInterface`: GetSize, GetTier, GetState,
     GetName, GetPrice, Select), so ours can be added at its end.
+- **"yes, build both like the drafts"** and "Doesn't look like all the text is fitting properly." Built (`src/solo.h`, `src/loadout.h`, `art/column.py`). Chosen on the way:
+  - New option "More upgrades" (Enhancements > Play, on): our upgrades and equipment for one player. "Own loadout for each player" counts with two or more only.
+  - Weapons from missions had no upgrades alone any more, because the original's page lists only 47's own five. Those that come along (up to three) now
+    have rows of their own there, above "Misc. equipment"; empty ones are not seen and passed over.
+  - Signs of buttons only where the button does something: Back and Buy / Unequip. X for "Details" was in the draft, but the PC version does not know it.
+  - More than ten rows (weapons from missions in the list): the original's narrower spacing and no small signs below the names; the names of what is
+    fitted stay on the right.

@@ -147,6 +147,7 @@
 #include "news.h"             // the page round the newspaper
 #include "mainmenu.h"         // the main menu: larger words, the name of the game drawn new
 #include "windows.h"          // the game's own windows: larger words, signs, letters for a name
+#include "solo.h"             // one player: our upgrades on the game's own pages
 #include "menu.h"             // our options in the game's own menus
 
 // The game itself: speed, sound, memory

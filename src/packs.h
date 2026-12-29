@@ -228,6 +228,9 @@ static void PackSpare(u8* h, int i) {
     }
 }
 
+// With one player the game's page stays (solo.h), and the original's equipment always comes along
+static u32 PackAway(int i) { return g_want > 1 ? g_pack[i].away : g_pack[i].away >> OG_PICK << OG_PICK; }
+
 // Equipment player i leaves at home. The list is the one InitializeLevelLinking goes through for him
 static void PackGear(u8* h, int i) {
     for (int k = 0; k < *(int*)(h + 0x30); k++) {
@@ -236,7 +239,7 @@ static void PackGear(u8* h, int i) {
         for (auto& g : GEAR)
             if (g.type == e.type) all |= 1u << g.bit;
         if (!all) continue;
-        const u32 on = GearOn(((u32)e.fitted & all) | g_gearOwn, g_pack[i].away) & all;
+        const u32 on = GearOn(((u32)e.fitted & all) | g_gearOwn, PackAway(i)) & all;
         e.fitted = (e.fitted & ~(u64)all) | on;
         if (e.in && !on && (e.type == 265 || e.type == 267 || e.type == 174)) e.in = false, --*(int*)(h + 0x2C);
     }
@@ -251,12 +254,12 @@ static Owned_t oOwned;
 
 static bool GearHide(CaseThing* e) {  // false: he has nothing of the kind with him
     if (!g_armsOn || !g_mission || !g_n || g_new || g_kitHead || g_player < 1 || g_player > MAXP) return true;
-    if (!g_pack[g_player].away && !g_gearOwn) return true;
+    if (!PackAway(g_player) && !g_gearOwn) return true;
     u32 all = 0;
     for (auto& g : GEAR)
         if (g.type == e->type) all |= 1u << g.bit;
     if (!((u32)e->fitted & all)) return true;
-    const u32 on = GearOn(((u32)e->fitted & all) | g_gearOwn, g_pack[g_player].away) & all;
+    const u32 on = GearOn(((u32)e->fitted & all) | g_gearOwn, PackAway(g_player)) & all;
     e->fitted = (e->fitted & ~(u64)all) | on;
     return on || (e->type != 265 && e->type != 267 && e->type != 174);  // a hit only asks whether there is a vest at all
 }
@@ -293,6 +296,9 @@ static void GearSay() {  // test step "arms": who has what equipment, and what t
     OwnGearSay();
 }
 
+// own choice for each player, or with one player our upgrades on the game's pages
+static bool LoadExtra() { return g_want > 1 ? Opt(O_OWNLOAD) : Opt(O_MOREUP); }
+
 static bool PackWants(int i) { return g_armsOn && i >= 2 && g_pack[i].on; }
 
 static int g_packOne[8], g_packOnes;  // what player 1 has from the loadout: not shared with the others (saves.h, Share)
@@ -317,14 +323,17 @@ static bool PackOwn(const char* name) {
 typedef void(__fastcall* Prims_t)(u8*, void*, int*, u32*);
 static Prims_t oPrims;
 
+static void SoloKeep(u8* h);  // solo.h
+
 static void __fastcall hPrims(u8* gd, void* e, int* count, u32* prims) {
     u8* h = PackHead();
-    if (!Opt(O_OWNLOAD) || !h || *(int*)(h + 0x30) > 62) return oPrims(gd, e, count, prims);
+    if (!LoadExtra() || !h || *(int*)(h + 0x30) > 62) return oPrims(gd, e, count, prims);
     static CaseThing was[64], all[64];
     int in = *(int*)(h + 0x2C), n = *(int*)(h + 0x30), m = n;
     memcpy(was, CaseList(h), sizeof was);
     memcpy(all, was, sizeof all);
     PacksLoad();
+    SoloKeep(h);
     for (int i = 2; i <= MAXP && g_want > 1; i++) {
         if (!g_pack[i].on) continue;
         PackInto(h, i);

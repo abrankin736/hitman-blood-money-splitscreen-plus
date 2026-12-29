@@ -66,8 +66,15 @@ static void RowsForget() {
 static const char* __fastcall hText(void* t, void* e, const char* where, const char* n) {
     if (!n || !strstr(n, "SplitScreen")) {
         if (const char* katana = PortName(where, n)) return katana;  // port.h
+        if (const char* own = SoloText(where, n)) return own;  // solo.h
+        if (const char* title = SoloTitle(where, n)) return title;
         const char* text = oText(t, e, where, n);
         const char* ours = n ? MainWords(n, text) : 0;
+        if (n && !strcmp(n, "Purchased") && text && SoloLooks()) {  // the only word of the page in small letters
+            static char big[40];
+            strncpy_s(big, text, _TRUNCATE);
+            return _strupr(big);
+        }
         return ours ? ours : text;
     }
     if (g_ownPagesIn && (strstr(n, "SplitScreen_Open") || strstr(n, "SplitScreenMenu"))) return "";
@@ -229,6 +236,7 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     mine |= BriefMenu(s);
     mine |= LoadoutMenu(s);
     mine |= LoadPageMenu(s);
+    mine |= SoloMenu(s);
     mine |= ResultsMenu(s);
     if (s.find("Name=\"OptionMenu\"") == s.npos) mine |= WindowsAsk(s, false) != 0;  // else further down, with our pages
     if (mine) return oParse(t, e, s.data(), (int)s.size(), last);
@@ -325,6 +333,7 @@ static void MenuHooks() {
     }
     LettersHook();
     LoadPageHook();
+    SoloHook();
     void** v = (void**)0x7A67F4;
     if ((u32)v[0] != 0x694C40 || (u32)v[1] != 0x6954A0) {
         Log("menu: the options look different, no page of our own");
@@ -422,7 +431,8 @@ static bool g_ovAny;
 static void OvAsk(int, int) {
     bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
                FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn() ||
-               ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown();
+               ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown() ||
+               SoloShown() || SoloListShown() || SoloCustomShown();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -449,7 +459,7 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
     if (!d || !rt ||
         (g_n < 2 && !g_naming && !ButtonsOn() && !InvOurs() && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() &&
          !VersionShown() && !UpdateShown() && !PoorShown() && !MainBack() && !MapsSeen() && !CornerSeen() && !EventsSeen() &&
-         !WinsShown()))
+         !WinsShown() && !SoloShown() && !SoloListShown() && !SoloCustomShown()))
         return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;
@@ -463,15 +473,16 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_EVENT, EventBar },        { X_CORNER, CornerText }, { X_MAP, MapText_ },
-                    { X_BUTTONS, ButtonsText },   { X_NAMES, TagsText },    { X_DYING, DyingText },
-                    { X_EXIT, ExitText },         { X_RANK, RankText },     { X_CLOCK, ClockText },
-                    { X_CONTRACT, ContractText }, { X_POINT, PointText },   { X_MINE, MineText },
-                    { X_WACKY, WackyText },       { X_PADS, PadsText },     { X_INV, InvText },
-                    { X_PANEL, NameText },        { X_PAUSE, PauseText },   { X_STATS, StatsText },
-                    { X_RESULTS, ResultsText },   { X_SHARE, ShareText },   { X_FAIL, FailText },
-                    { X_VERSION, VersionText },   { X_UPDATE, UpdateText }, { X_POOR, PoorText },
-                    { X_BUTTONS, MainBackText },  { X_WINDOWS, WinText } };
+        } ALL[] = { { X_EVENT, EventBar },        { X_CORNER, CornerText },     { X_MAP, MapText_ },
+                    { X_BUTTONS, ButtonsText },   { X_NAMES, TagsText },        { X_DYING, DyingText },
+                    { X_EXIT, ExitText },         { X_RANK, RankText },         { X_CLOCK, ClockText },
+                    { X_CONTRACT, ContractText }, { X_POINT, PointText },       { X_MINE, MineText },
+                    { X_WACKY, WackyText },       { X_PADS, PadsText },         { X_INV, InvText },
+                    { X_PANEL, NameText },        { X_PAUSE, PauseText },       { X_STATS, StatsText },
+                    { X_RESULTS, ResultsText },   { X_SHARE, ShareText },       { X_FAIL, FailText },
+                    { X_VERSION, VersionText },   { X_UPDATE, UpdateText },     { X_POOR, PoorText },
+                    { X_BUTTONS, MainBackText },  { X_WINDOWS, WinText },       { X_WINDOWS, SoloDraw },
+                    { X_WINDOWS, SoloListDraw },  { X_WINDOWS, SoloCustomDraw } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

@@ -50,7 +50,8 @@ enum {
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
-    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_N
+    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP,
+    O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -194,6 +195,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "cornermap", "Small map in the corner", 0, "" },      // cornermap.h; wish of the owner, 27 December
     { PG_PLAY, "lean", "Lean around corners", 0, "" },      // lean.h; cut content, wish of the owner, 29 December
     { PG_PLAY, "disarm", "The albino disarms bombs", 0, "" },      // disarm.h; the same
+    { PG_PLAY, "moreupgrades", "More upgrades", 1, "" },      // solo.h; wish of the owner, 29 December
 };
 
 // clang-format on

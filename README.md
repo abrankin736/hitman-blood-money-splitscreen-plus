@@ -219,6 +219,7 @@ The pause menu is for everybody and led by whoever paused:
 | All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
 | Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
+| More upgrades | on | playing alone: the new upgrades and equipment stand behind the game's own on its upgrade pages. In splitscreen "Own loadout for each player" decides |
 
 ![Four players lean to the left, each in his own view](docs/pictures/lean.jpg)
 
@@ -400,10 +401,13 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
   ![Three players: the first looks through a scope on a pistol, the live map beside them](docs/pictures/scope-on-pistol.jpg)
 
-  They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. The three small squares show the steps: yellow is fitted, white is bought. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
+  They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. In splitscreen the three small squares show the steps: yellow is fitted, white is bought. Signs in the list are yellow when fitted, grey when not, red when the upgrade comes with later missions. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
   ![The upgrades of a weapon, with what the chosen one does](docs/pictures/upgrades.jpg)
 
-- The page also works for one player, who gets a single column.
+- **Playing alone** you keep the game's own pages, sharper and wider. "Weapons select" has larger rows, a box that shows what comes along, and signs and names of what is fitted. The new upgrades stand in the same row as the game's own, and "Discard" takes them back like the rest. Weapons brought home from missions have a row on the page "Custom weapons" as soon as they are chosen. Options > Enhancements > Play > "More upgrades" (on) turns ours off.
+
+  ![Playing alone: an upgrade for a weapon brought home from a mission](docs/pictures/upgrades-alone.jpg)
+
 - Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home. There are thirteen new pieces, also without drawbacks:
 
   | Equipment | What it does |

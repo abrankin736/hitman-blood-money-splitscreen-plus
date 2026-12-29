@@ -127,3 +127,5 @@
 368 RCDATA "../art/signs/shoe-small.png"
 369 RCDATA "../art/signs/hidden-small.png"
 370 RCDATA "../art/signs/mine-small.png"
+// the metal parts of a column of upgrades (art/column.py)
+371 RCDATA "../art/signs/column.png"

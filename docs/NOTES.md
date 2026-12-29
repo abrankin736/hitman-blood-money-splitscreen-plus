@@ -2060,3 +2060,19 @@ How it gets into a mission that knows no sword:
   katana where the carrier can also come about by itself.
 - **Force:** as a sword the cane's (20), as a knife a kitchen knife's (4). The value of Hitman 2 was not found (its program is packed; two
   searches gave none).
+
+## The weapon pages with one player (29 December 2026)
+Guide: `weaponupgradeselector.h/.cpp`, `weaponselector.cpp`, `upgradeinfo.cpp`, `hm3navigators.cpp`. In the PC program:
+
+- **IUpgradeInterface**, fifteen functions: weapons 0x7A2ABC, equipment 0x7A2A7C. `src/solo.h` answers for the places behind the original's. State 0 to
+  buy, 1 a better one is fitted, 2 fitted, 3 not fitted, 4 not yet. The page asks up to one round too far on both sides.
+- **ZUpgradeSelector:** list +0x68, chosen place +0x2C8. Backup 0x67E450 (only when the page opens anew), Cancel 0x67E540, keys 0x67FAD0: "Details" by
+  button (0x80) is not read in the PC's branch (byte +0x7B of the engine data).
+- **ZOpenUpgradeScreen** 0x7A57DC, a row of "Custom weapons": item +0xB8, button +0x68, its picture +0x60, linked +0x8D; slot 3 Click, 8 Setup,
+  14 SetText. An `UpgradeType` the game does not know gives item 0. `Clear` 0x6B1B10 ignores weapons that are not 47's own, so we write the chosen one
+  to +0x18 of the upgrade utils (game data +0x69C8).
+- **Seen in runs** (so5 to so13, ld4 to ld8): one player at 1920x1080, 1280x720 and 1024x768; two players at 2560x1080, four at 1280x720 and 1024x768;
+  buying, "Discard" (what was bought is gone again), "Details" with a Desert Eagle, start of the mission with it (recoil 2.00 to 1.60), our equipment in
+  the row; `newhud=0` with `moreupgrades=0` is the original's page.
+- **Not seen:** a real mouse on these pages, two or three weapons from missions at once, our own equipment bought alone, a change from one to two
+  players between two missions.
