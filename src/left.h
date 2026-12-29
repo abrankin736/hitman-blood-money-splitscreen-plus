@@ -138,7 +138,10 @@ static void ResultsKeep() {
     g_result[0].suits = all.suits;
 }
 
+static void PurseMission(void* rating);  // purse.h
+
 static u32 __fastcall hRate(void* t, void* e, int* st) {
+    g_pay.wait = g_pay.shown = false;
     if (g_n < 2 || !GameData()) return ((Rate_t)0x6CFE80)(t, e, st);
     static int on = Ini("teamleft", 1);
     if (Ini("nobody", 0)) st[0x54 / 4]++;  // test: a policeman hurt by nobody
@@ -231,6 +234,7 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
         sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d %d (alone %.1f)", i, g_share[i], raw[i]);
     Log("rating: %.1f of 100 lost, noise %d, violence %d%s", all, st[4], st[5], b);
     ResultsKeep();
+    PurseMission(t);
     return r;
 }
 

@@ -220,6 +220,20 @@ static void Purses() {  // own money: the shares are always what is in the accou
     is("two again, a pay", 151500, 2, 42167, 62167, 47166, -1);
     is("more than two have", 40000, 2, 0, 0, 40000, -1);
     is("nothing left", 0, 4, 0, 0, 0, 0);
+    int got[MAXP + 1];
+    auto pay = [&](const char* what, int how, int sum, int bonus, int money, int cost, int a, int b, int c) {
+        static const int B[] = { 0, 150000, 50000, 0 }, C[] = { 0, 0, 5000, 15000 }, P_[] = { 0, 100, 60, 40 };
+        PursePart(how, sum, bonus, money, cost, B, C, P_, 3, got);
+        Check(got[1] == a && got[2] == b && got[3] == c, "%s: %d %d %d", what, got[1], got[2], got[3]);
+        Check(got[1] + got[2] + got[3] == sum, "%s: together %d, not %d", what, got[1] + got[2] + got[3], sum);
+    };
+    pay("evenly", 0, 280000, 100000, 280000, 20000, 93334, 93333, 93333);
+    pay("bonus by rating", 1, 280000, 100000, 280000, 20000, 141667, 86667, 51666);
+    pay("all by rating", 2, 280000, 100000, 280000, 20000, 175000, 80000, 25000);
+    pay("played again, nothing better", 1, 100000, 100000, 280000, 20000, 75000, 25000, 0);
+    pay("played again, nothing better, all", 2, 100000, 100000, 280000, 20000, 75000, 25000, 0);
+    pay("costs more than it brings", 1, -20000, 0, -20000, 20000, 0, -5000, -15000);
+    pay("nothing", 2, 0, 0, 0, 0, 0, 0, 0);
     srand(1);
     memset(p, -1, sizeof p);
     int all = 75000, wrong = 0;

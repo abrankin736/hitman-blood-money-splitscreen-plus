@@ -2192,3 +2192,10 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - `AllForSale` (`cheats.h`): missions done are counted in `lCompletedLevelsFlags` (header +8), without bit 0, the training mission. The game's pages ask
   through `UnlockAllUpgrades`, ours through `LoadOpen`.
   p5: "From the start", "Extra ammo" could be bought although it said "Later" before (p2). The choices by number of missions: read only.
+- Mission pay (`PurseMission`, `PursePaid`, `PursePart`): each player's own table of the results (`g_result`, left.h) goes through the game's own functions:
+  bonus 0x6CFE50 (violence +8, noise +4, special +0xC), special rating 0x6D0130, costs 0x6CF300 (none on Rookie). The table of the mission is at 0x9B2538,
+  its sum at +0xA0. The money comes into the account after the rating is asked, so it is shared out when the level is let go. When a mission is played
+  again, only the bonus and what is better than last time comes in; then nobody pays costs of his own.
+  t2 (bonus by own rating, Expert): player 2 is heard and dies, 3 weapons left behind: the mission pays 60000 (bonus 75000, costs 15000), player 1 gets
+  50000, player 2 10000. t3: the money page with four players, all clean ("All by own rating": 37500 each). Different parts with "All by own rating" and
+  the shares when a mission is played again: rule tests only.

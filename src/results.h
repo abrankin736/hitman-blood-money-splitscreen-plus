@@ -573,7 +573,8 @@ static void ResultsThird(int W, int H, int* team) {  // the money
                 { "TotalMissionEarnigs", "Total mission earnings", 5 } };
 
     const float h = 21;  // the game's own distance
-    const Pane a(W, H, 62 + 7 * h);
+    const int own = g_pay.shown ? g_pay.players : 0;  // own money: what each has got of it
+    const Pane a(W, H, 62 + 7 * h + (own ? 4 + own * h : 0));
     char v[2][40], rank[40];
     TimeText(team[0x9C / 4], v[0], sizeof v[0]);
     MoneyText(Account(), v[1], sizeof v[1]);
@@ -585,6 +586,12 @@ static void ResultsThird(int W, int H, int* team) {  // the money
         if (k == 1 || k == 6) a.rule(y + 1.5f), y += 4;
         a.at(l, y + h / 2, Word(ROW[k].word, ROW[k].ours), 1, 0xFFFFFFFF, 0, 250);
         a.at(r, y + h / 2, ROW[k].sum < 0 ? rank : g_money[ROW[k].sum], 1, 0xFFFFFFFF, 2, r - l - 160);
+    }
+    if (own) a.rule(y + 1.5f), y += 4;
+    for (int i = 1; i <= own; i++, y += h) {
+        MoneyText(g_pay.got[i], v[0], sizeof v[0]);
+        a.at(l, y + h / 2, Who(i), 1, ColourOf(i), 0, 250);
+        a.at(r, y + h / 2, v[0], 1, 0xFFFFFFFF, 2, r - l - 160);
     }
     a.at(l, foot, Word("TotalAccountBalance", "Total account balance"), 1, 0xFFFFFFFF, 0, r - l - 110);
     a.box(r - 100, a.bottom - 20.4f, r + 6, a.bottom - 5.6f, R_FIELD);

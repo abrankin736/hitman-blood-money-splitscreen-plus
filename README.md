@@ -99,6 +99,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | Friendly fire | on | off: the others' shots and explosions do nothing to a player; his own bomb still does |
 | Own loadout for each player | off | before a mission everybody chooses weapons, upgrades and equipment, all at once, see [Loadout](#loadout) |
 | Own money for each player | off | everybody buys with an own share of the money. A mission's pay is shared out evenly, hints and bribes are paid by all together, what is bought is for everybody. Needs "Own loadout for each player" |
+| Own money: mission pay | even split | how a mission's pay is shared out with own money. "Bonus by own rating": the objectives are shared evenly, the rating bonus goes by what the game would have given each player alone. "All by own rating": the objectives too, by the points each has left of 100. In both, whoever leaves a suit or weapon behind or kills bystanders or police pays for it. The sum is always what the game pays |
 | Players bump into each other | off | on: nobody walks through another player any more; a player who is down can still be reached |
 | One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split up | on | guards who fight spread over the players |

@@ -67,6 +67,13 @@ static char g_plusOf[65];
 static int g_purse[4][MAXP + 1];  // each player's share of the money, per difficulty (purse.h); -1: never had any
 static void PurseLook();
 
+static struct {  // a mission's pay, from the rating (left.h) to the moment the money is in the account
+    bool wait, shown;
+    int players, before;
+    int bonus[MAXP + 1], cost[MAXP + 1], points[MAXP + 1];  // what the game would have given and taken for each alone
+    int got[MAXP + 1];  // for the results page
+} g_pay;
+
 static int PlusStep(u64 steps, int k) { return steps >> 2 * k & 3; }
 
 static u64 PlusWith(u64 steps, int k, int step) { return (steps & ~(3ull << 2 * k)) | (u64)step << 2 * k; }

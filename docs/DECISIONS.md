@@ -735,3 +735,8 @@ from the start; the training mission does not count, and they still cost money. 
 
 **Copies of the saves (29 December).** Owner: "do we need all those copies". The installer now makes a copy only if there is none yet of the same saves.
 It never deletes one.
+
+**How a mission's pay is shared out (29 December).** Owner: "What about per player ranking and a split of the overall? Obviously options for such of
+course." Built as "Own money: mission pay" with three ways: evenly (at first); the objectives evenly and the rating bonus by what the game would have given
+each player alone; or the objectives by rating too, by the points each has left of 100 (my choice, the game has no rule for that). In the last two, whoever
+caused costs (suit, weapons, damage control) pays them. The sum is always what the game pays. The money page after a mission shows what each has got.
