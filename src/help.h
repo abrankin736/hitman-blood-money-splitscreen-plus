@@ -10,6 +10,7 @@ static const struct {
     { "slowmo", "Slows the game for everybody while a player goes down" },
     { "together", "Nobody can leave before all players are at the exit" },
     { "hurt", "Off: the other players' shots and explosions do nothing to you" },
+    { "bump", "Off: players walk through each other. Nobody bumps into someone who is down" },
     { "warn", "Each player who trespasses is told off by a guard of their own" },
     { "share", "Guards who fight spread over the players" },
     { "ownfilm", "A scene during a mission plays only for whoever sets it off" },

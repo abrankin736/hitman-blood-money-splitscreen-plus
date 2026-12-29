@@ -644,8 +644,19 @@ static void __fastcall hCamUpdate(void* t, void* e) {
         bool far_ = fabsf(p.rx) > 0.7f || fabsf(p.ry) > 0.7f;
         if (far_ || i > 1) *(float*)0x9AFB2C = *(float*)0x9AFB30 = far_ ? 100.0f : 0.0f;
     };
-    if (g_n > 0 && t && t == (g_cam ? g_cam : SoloCam())) swing(g_base);
+    auto tell = [&](int i) {  // test
+        static int log = Ini("swaylog", 0);
+        static DWORD at;
+        if (!log || *(int*)((u8*)t + 0xD0) != 3 || GetTickCount() - at <= 300) return;
+        at = GetTickCount();
+        u8* c = *(u8**)((u8*)t + 0x9C);
+        Log("sway: player %d, stick %.2f %.2f, sways %.4f", i, PadOf(i).rx, PadOf(i).ry,
+            c && Readable(c, 0x80) ? *(float*)(c + 0x58) : -1);
+    };
+    const bool first = t && t == (g_cam ? g_cam : SoloCam());
+    if (g_n > 0 && first) swing(g_base);
     oCamUpdate(t, e);
+    if (g_n > 0 && first) tell(g_base);
     if (!g_cam || t != g_cam || g_player != g_base) return;
     // his own display while somebody reads the map: "is the map open" kept the others from putting scope and binoculars away
     for (int i = 1; i <= g_n; i++)
@@ -655,16 +666,7 @@ static void __fastcall hCamUpdate(void* t, void* e) {
             int ui = g_uiOf;
             if (g_mapOf) UiSwap(i);
             oCamUpdate(t, e);
-            {
-                static int log = Ini("swaylog", 0);
-                static DWORD at;
-                if (log && *(int*)(g_cam + 0xD0) == 3 && GetTickCount() - at > 300) {
-                    at = GetTickCount();
-                    u8* c = *(u8**)(g_cam + 0x9C);
-                    Log("sway: player %d, stick %.2f %.2f, sways %.4f", i, PadOf(i).rx, PadOf(i).ry,
-                        c && Readable(c, 0x80) ? *(float*)(c + 0x58) : -1);
-                }
-            }
+            tell(i);
             if (g_uiOf != ui) UiSwap(ui);
             SwitchTo(g_base);
         }

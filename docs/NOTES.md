@@ -2136,20 +2136,20 @@ music); every finding was looked at again in the code before anything was change
 
 | Place | What went wrong | Now | Seen |
 |---|---|---|---|
-| `xray.h` ThroughScope | all 47s share one camera object, and its mode was asked for everybody: players 2 to 4 had x-ray and night vision only while player 1 looked through a scope too | `CamMode(i)` (`camera.h`): the one place that knows each player's mode | read |
+| `xray.h` ThroughScope | all 47s share one camera object, and its mode was asked for everybody: players 2 to 4 had x-ray and night vision only while player 1 looked through a scope too | `CamMode(i)` (`camera.h`): the one place that knows each player's mode | a1: player 2 alone with night vision, then player 3 alone with x-ray |
 | `camera.h` FovBy | the mode of players 2 to 4 was read 0x28 beside its place: with "Field of view" names and marks stood too far from the middle in their views | `CamMode` | read |
-| `camera.h` hCamUpdate | one player with a controller: the scope did not sway (`g_cam` is 0 then) | `SoloCam` counts too | read |
+| `camera.h` hCamUpdate | one player with a controller: the scope did not sway (`g_cam` is 0 then) | `SoloCam` counts too | a4: up to 10 at full stick, settles |
 | `keep.h`, `camera.h` RedView | the picture of the live or corner map got a dying player's last picture and redness | the map is left out | read |
 | `enter_view.h` Viewer | paused while player 1 is dead and watches somebody in first person: that one's arms hung in the ordinary pose | `g_oneView` | read |
 | `device.h` | another device: night vision's small picture and the kept pictures stayed the old one's | `DeviceDrop`, the same as before a reset | read |
 | `saves.h` hSave | a save made alone and loaded by several: what several had once saved in that slot came back; in M10 the casino stayed asleep | `KeptAlone` | read |
 | `asleep.h` | M11: the crowd's state was not kept with a save | `g_crowdKept` | read |
-| `rounds.h`, `deeds.h` WinsNow | a race won in "Open season" ended at once, "X wins!" was never read | the 15 s count from the win | read |
+| `rounds.h`, `deeds.h` WinsNow | a race won in "Open season" ended at once, "X wins!" was never read | the 15 s count from the win | e4: won at 30.1 s, the map starts again at 45.1 s |
 | `rounds.h` | own targets for each and nobody left: nothing happened any more | "No targets left", the map starts again | read |
 | `kit.h` KitWanted | "Random loadout: Contracts only" worked for one player too, who has no contracts | only with several | read |
-| `hits.h`, `bombs.h`, `guards.h`, `scripts.h` | alone, decoy rounds, chain mines and "Everybody armed" did nothing | the marks they need are set for one player as well | read |
+| `hits.h`, `bombs.h`, `guards.h`, `scripts.h` | alone, decoy rounds, chain mines and "Everybody armed" did nothing | the marks they need are set for one player as well | chain mines e1, decoy rounds d3 (needs the sound engine on: `DisableAudio=0 mute=1`); "Everybody armed" read |
 | `gear.h` | "Heavier coin" knew whose coin it is only from our own inventory list | `CoinsLook`, every ten seconds where that list is not used | read |
-| `records.h` | "Player statistics" counted nothing for somebody who plays alone | the game's own figures | read |
+| `records.h` | "Player statistics" counted nothing for somebody who plays alone | the game's own figures | a8: one player, "a mission for 1 players" |
 | `buttons.h`, `swap.h` | "Press the new button" and "Assign controllers" could not be left with the mouse | the words in the lower strip can be clicked (`FootWords`) | read |
 | `swap.h` | "Assign controllers" opened unseen on the newspaper and after a fault of our pages | not opened there | read |
 | `loadout.h` | after one fault of our pages the loadout page stayed away until the game was started again | until the next level, like the others (`ExtraOff`) | read |
@@ -2165,3 +2165,20 @@ too (0x6AEEE2). A text too long for its place does not end the game (`TextTooLon
 0x81F820 was written out about 90 times); `scopes.h` is three files (`scopeshapes.h`, `binoculars.h`, `scopes.h`); `ContractFrame` and `ContractText` are
 split into their steps (compared mechanically: only the frames of the functions changed); the option pages made of the game's own parts are gone
 (`ownmenu=0`); 110 comments torn by the formatter were mended.
+
+### Function by function against the guide (29 December 2026, while waiting for the PC)
+A list was made of every function of the guide that asks for "Hitman", the first player or the first camera and that neither our code nor these notes name:
+359 in 71 files. The ones that can run outside a player's own turn were read, then looked up in the PC program.
+
+| Place in the original | What goes wrong with 2 to 4 players | Result |
+|---|---|---|
+| `ZProjectile::PlayerBulletMissController` 0x53FDA0 | goes through four player slots, only the first is filled: the others never hear a bullet pass | fixed, `four.h`, `fourslots` |
+| `CRequestElevatorManager::PlaceHitmanRequest`, written at 0x5C4082 | one floor remembered: a second player's button wiped out the first one's | fixed, `four.h`, `liftqueue`; c1: three players, the third floor waits and is served |
+| `ZHM3Actor::PlayFootStep` 0x63D580 | steps match the ground, with dust, only near the current 47 | fixed, `four.h`, `stepsound`; d4 |
+| `ZHM3ClipParticleControl::SpawnClipAtMatPosSpeed` 0x64C7B0 | a guard's dropped magazine only within 2000 of the current 47 | fixed, `four.h`, `clipsnear` |
+| `ZMovementBase::CheckCollision` 0x525AE0 | pushes players apart who stand in each other, again for four slots: does nothing with one filled | an option, "Players bump into each other" (key `bump`, off at first; owner, 29 December), `four.h`: b4 without it: player 2 walks straight through player 1; f1 with it: he stops 92 before him |
+| (ours) `saves.h` SaveBack, `arms.h` | one player: our data about his weapons was not brought back with a save (a6: listed before, nothing after), so scope, night vision and special ammunition did nothing after loading; a save made alone and loaded by several switched them off for everybody | fixed: kept and brought back for one player too, `ArmsBackAlone` for the mixed case; f2: the rifle's set is there after loading |
+| `CDoorBase::BlockingObject` | only the last 47 in the way of a door is measured | left, two players in one doorway |
+| `CDoorBase::RequestOpen` 0x5B8B00 | "stop picking" goes to the first slot | no fault: nobody handles the message, 47 looks at the door himself |
+| camera and body, fight list, search boxes, metal detector, clothes list, losing sight, pushing, last position, net of paths, knife and shove counters | | handled already |
+| missions: M00 ammunition, M02 exits, M03 rifle, M04 pick-ups and syringe, M05 dart gun and garage, M08 pick-ups, M09 alligators, M11 crate, M12 suitcase | run in the turn of the player who does it, or concern nobody | no fault, read |

@@ -251,7 +251,7 @@ static void ArmsForget() {
 // With every save the sets are kept, in memory like everything else of the others (saves.h). The game's own save holds the record
 // as it is in player 1's turn.
 static struct {
-    bool on;
+    bool on, alone;  // alone: by one player
     int arms, items;
     Arm arm[16];
     ArmItem item[64];
@@ -259,7 +259,7 @@ static struct {
 
 static void ArmsKeep(int slot) {
     auto& k = g_armKept[slot];
-    k.on = g_armsOn;
+    k.on = g_armsOn, k.alone = g_n < 2;
     if (!g_armsOn) return;
     for (int j = 0; j < g_armN; j++) {
         Arm& a = g_arm[j];
@@ -272,8 +272,41 @@ static void ArmsKeep(int slot) {
     memcpy(k.item, g_armItem, sizeof g_armItem);
 }
 
+static void ArmsAgain(int who) {  // his values into the records at once, without waiting for his turn (one player has none)
+    ArmsLook(who);
+    for (int k = 0; k < g_armN; k++) ArmLoad(g_arm[k], g_armWho[who][k]);
+}
+
+// A save made by one player and loaded by several: the others have just been given their weapons, player 1's come on top.
+static void ArmsBackAlone(int slot) {
+    auto& k = g_armKept[slot];
+    int n = 0;
+    for (int j = 0; j < k.arms; j++) {
+        Arm& was = k.arm[j];
+        u8* t = GeomOf(was.ref);
+        if (!t || *(u32*)t != (was.plain ? 0x798F54 : 0x79930C)) continue;
+        Arm* a = ArmOf(t);
+        if (!a) {
+            if (g_armN == 16) break;
+            a = &g_arm[g_armN++];
+            *a = was, a->t = t;
+            if (a->plain) ArmCopy(t, a->set[0], false, true), a->now = 0;
+            for (int i = 1; i <= MAXP; i++) g_armWho[i][a - g_arm] = (short)(a->plain ? 0 : i);
+        } else
+            a->set[1] = was.set[1];
+        n++;
+    }
+    for (int j = 0; j < k.items; j++)
+        if (u8* it = GeomOf(k.item[j].ref)) ArmBelongs(it, k.item[j].set);
+    Log("load: own weapons of a save made alone: %d of %d kinds are back", n, k.arms);
+}
+
 static void ArmsBack(int slot) {
     auto& k = g_armKept[slot];
+    if (g_n > 1 && k.alone) {
+        if (k.on) ArmsBackAlone(slot);
+        return;
+    }
     ArmsForget();
     g_armsOn = k.on;
     if (!k.on) return;

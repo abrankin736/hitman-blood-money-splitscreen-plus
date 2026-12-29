@@ -110,6 +110,7 @@
 #include "rain.h"             // rain in every view
 #include "bombs.h"            // remote bombs
 #include "any47.h"            // more places that know of only one 47
+#include "four.h"             // bullets passing by, lifts and steps, for everybody
 #include "exits.h"            // the way out
 #include "inv.h"              // a player's own inventory
 #include "results.h"          // the results page: one table, a column for each player

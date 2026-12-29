@@ -10,7 +10,7 @@ static void *g_inHand[MAXP + 1], *g_hadLast[MAXP + 1];  // what each has in his 
 static void ContractFrame(), ContractHit(u8* who, u32* d);
 static bool ContractOn(), PlayersHurt();
 static void MapClose();
-static void ZonesForget();
+static void ZonesForget(), LiftsForget();
 static void BombsForget();
 static void BloodForget();
 static void GoalsOnMap(int side);
@@ -66,6 +66,7 @@ static void LetGo(const char* why) {
     g_invOpen = false;
     MapClose();
     ZonesForget();
+    LiftsForget();
     BombsForget();
     BloodForget();
     EarsForget();

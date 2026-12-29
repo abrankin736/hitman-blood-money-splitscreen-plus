@@ -716,3 +716,13 @@ check has not been run.
   the marks for far shots would have been wrong. Second drafts (`scopes_own2.py`): Scope 3 shows the real distance instead, night vision has no figures.
 - **"yes, build the four scopes like the new drafts"** (29 December). `src/reticle.h`. They show on every weapon that has the upgrade fitted, also on one
   with a scope of the game's: tube, glass, sway and zoom stay the game's. With Scope 3 and night vision together: night vision's marks and the distance.
+
+**Players bump into each other (29 December).** The original's own rule for four players, found while comparing: it was never active because only the
+first player's place was filled. Owner: "yes, add it as an option, off by default". Built as an option on the page of the rules. My choice: somebody who is
+down or dead does not block the way, so that he can be reached.
+
+**Own money for each player (29 December).** Owner: "Also can we add the separate money pools too". This changes "Money stays shared" of 27 December, as an
+option, off at first. My choices, to be looked at together: the profile keeps its one account and each player has a share of it, so the shares always add up
+to the money that is really there; what a mission pays is split evenly (owner, 27 December: "we all get the same payouts"); everybody buys with his own
+share, what is bought is still for all; bribes are paid by all together; whoever is not playing keeps his share. Only with "Own loadout for each player",
+because nowhere else can several players buy.

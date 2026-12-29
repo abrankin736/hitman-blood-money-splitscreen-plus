@@ -11,7 +11,7 @@ static int g_moreN;  // bundles.h
 // kind 1 ammunition, 2 weapon, 0 other; tmpl: the item's template in the mission (the same object after loading); real: the item
 // itself, if it is one of the mission's own
 static int ArmSetOf(u8* item);
-static void ArmBelongs(u8* item, int set), ArmsKeep(int slot), ArmsBack(int slot);  // arms.h
+static void ArmBelongs(u8* item, int set), ArmsKeep(int slot), ArmsBack(int slot), ArmsAgain(int who);  // arms.h
 
 struct Owned {
     u32 tmpl;
@@ -619,8 +619,11 @@ static bool __fastcall hSave(void* t, void* e, void* a, void* b) {
         if (g_slot >= 0 && g_slot < 8) {
             memset(g_kept[g_slot], 0, sizeof g_kept[0]), g_statKept[g_slot].on = false;
             KeptAlone(g_slot);
+            if (g_n == 1) ArmsKeep(g_slot);
         }
-        return oSave(t, e, a, b);
+        const bool ok = oSave(t, e, a, b);
+        if (g_n == 1) ArmsAgain(1);
+        return ok;
     }
     int was = SwitchTo(1);
     MarksFor(1);
@@ -674,9 +677,12 @@ static void SaveHooks() {
 // Called when all players are in the level.
 static void SaveBack() {
     LoadOver();
-    if (g_want < 2) return;
     int from = g_load;
     g_load = -1;
+    if (g_want < 2) {
+        if (from >= 0 && from < 8 && g_n == 1) ArmsBack(from), ArmsAgain(1);
+        return;
+    }
     SleepStart(from);
     LevelBack(from);
     __try {

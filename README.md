@@ -98,6 +98,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | All players needed at exit | off | nobody can leave until all are within 10 m of whoever presses "Escape" |
 | Friendly fire | on | off: the others' shots and explosions do nothing to a player; his own bomb still does |
 | Own loadout for each player | off | before a mission everybody chooses weapons, upgrades and equipment, all at once, see [Loadout](#loadout) |
+| Players bump into each other | off | on: nobody walks through another player any more; a player who is down can still be reached |
 | One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split up | on | guards who fight spread over the players |
 

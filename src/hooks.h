@@ -120,6 +120,7 @@ static bool HookInput() {
         BloodHook();
         RainHook();
         Any47Hook();
+        FourHook();
         AutoSaveHook();
         NewsHook();
         CheatHook();
