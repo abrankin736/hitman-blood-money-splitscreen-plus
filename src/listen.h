@@ -24,7 +24,8 @@ enum { L_UP = 1001, L_DOWN, L_LEFT, L_RIGHT, L_KEEP, L_LEAVE, L_CLICK, L_SWITCH,
 static bool Listening() { return g_naming == LISTEN || g_listen.plays >= 0; }
 
 static const char* ListenGroup(const Tune& t) {
-    return t.raw               ? "Unused"
+    return t.unused > UN_TITLE ? "Title"
+           : t.raw             ? "Unused"
            : t.piece           ? "One piece"
            : t.mood == T_CALM  ? "Calm"
            : t.mood == T_ALARM ? "Alarm"
@@ -228,7 +229,7 @@ static void ListenText(int W, int H) {
     // why a track that is on is not heard
     const char* why = 0;
     if (l.n && g_tune[l.row[l.at]].raw)
-        why = !Opt(O_UNHEARD)        ? "Only heard in the game while \"Unused music\" is on"
+        why = !Opt(O_UNHEARD)        ? "Counts only while \"Unused music\" is on"
               : g_tune[l.row[0]].raw ? "Tracks of your own go into the folder \"music\", in the game's folder"
                                      : 0;
     else if (l.n && !OptNum(O_MUSIC))

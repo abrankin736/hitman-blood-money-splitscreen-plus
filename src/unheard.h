@@ -72,16 +72,18 @@ static void UnheardMission(u8* c) {
     static DWORD since;
     u8* s = *(int*)(c + 0x170) == 1 && c[0x18A] ? MusicSound(c) : 0;
     if (!Opt(O_UNHEARD) || g_unusedOff[UN_SNIPER] || !s || *(int*)(c + 0x1ABC) != SNIPER_SLOW || g_unheard.fast ||
-        *(int*)(c + 0x198) == 1 || c[0x1A6] || *(float*)(s + 0xD8) < 6 || !SomebodyAims()) {
+        *(int*)(c + 0x198) != 0 || c[0x1A6] || *(float*)(s + 0xD8) < 6 || !SomebodyAims()) {
         since = 0;
         return;
     }
     if (!since) since = GetTickCount();
     if (GetTickCount() - since < 700) return;
     since = 0;
-    // guide: StopCurrentMusic, SetupFade to 0 and "delete afterwards"; then the list of the place begins again
+    // guide: StopCurrentMusic, SetupFade to 0 and "delete afterwards". The list of the place (its next entry: +0x1C8) goes back
+    // by one, otherwise it is over
     ((void(__fastcall*)(u8*, void*, float, float, float, float))0x6CA030)(c, 0, 0, 0, 1.0f, *(float*)(c + 0x1A88));
     c[0x1A6] = 1;
+    if (*(int*)(c + 0x1C8) > 0) --*(int*)(c + 0x1C8);
     Log("unused music: somebody aims, the slow sniper loop ends");
 }
 
@@ -129,12 +131,62 @@ static void TitleMix(HANDLE h, short* s, DWORD from, DWORD bytes) {
     }
 }
 
-// one after the other, the theme's own among them; which one is first is chance
-static int TitleNext() {
-    auto& t = g_title;
-    int k = t.chosen ? (t.now + 1) % 3 : GetTickCount() >> 4 & 1;
-    while (k < 2 && g_unusedOff[UN_TITLE + k]) k++;
-    return k;
+// The main menu has two pieces: Ave Maria until the first mission is done and whenever the game has just been started, else the
+// main theme (guide: CMainMenu::SetCurrentLevel; the camera decides, 0 is the church). With the option these take turns: the
+// theme with one of three openings, and Ave Maria (wish of the owner, 29 December). What comes first is chance.
+enum { TI_OWN = 2, TI_MARIA };
+
+static volatile LONG g_titleNext = -1;  // chosen when the menu opens, for the thread that reads
+
+static bool TitleOff(int k) { return g_unusedOff[k == TI_MARIA ? UN_MARIA : UN_TITLE + k]; }
+
+static int TitleTurn(int last, int kinds) {  // after `last`, what is on; -1: all are off
+    for (int i = 1; i <= kinds; i++)
+        if (!TitleOff((last + i) % kinds)) return (last + i) % kinds;
+    return -1;
+}
+
+static int __cdecl TitleChoose(int camera) {  // 0: Ave Maria, else the theme
+    static int last = -1;
+    if (!Opt(O_UNHEARD)) return camera;
+    if (last < 0) last = GetTickCount() >> 4 & 3;
+    const int k = TitleTurn(last, 4);
+    if (k < 0) return camera;
+    last = k, g_titleNext = k;
+    Log("unused music: the main menu gets %s", k == TI_MARIA ? "Ave Maria" : UNUSED[UN_TITLE + k]);
+    return k != TI_MARIA;
+}
+
+static __declspec(naked) void TitleStub() {  // at 0x6742AC: mov eax, [esp+0x14]; xor edi, edi; cmp eax, edi
+    __asm {
+        mov eax, [esp + 0x18]
+        push eax
+        call TitleChoose
+        add esp, 4
+        xor edi, edi
+        cmp eax, edi
+        ret
+    }
+}
+
+// Half of the time the game leaves the theme's opening out and starts at 36.75 s (a rule in the menu's sound list; guide:
+// ZAudioControllerTypes::RandomStartOffset, vtable 0x7855B8). Not when another opening is to be heard.
+static void(__fastcall* oLater)(void* c);
+
+static bool TitleWhole(float from) { return Opt(O_UNHEARD) && from == 36.75f && g_titleNext >= 0 && g_titleNext < TI_OWN; }
+
+static void __fastcall hLater(void* c) {
+    if (TitleWhole(*(float*)(*(u8**)((u8*)c + 8) + 4)))
+        Log("unused music: the main theme starts at its opening");
+    else
+        oLater(c);
+}
+
+static int TitleNext() {  // the theme begins: what the menu has chosen, or it comes round again
+    const LONG k = InterlockedExchange(&g_titleNext, -1);
+    if (k >= 0 && k <= TI_OWN) return k;
+    const int n = TitleTurn(g_title.now, 3);
+    return n < 0 ? TI_OWN : n;
 }
 
 // The game's thread for long sounds reads one stretch after the other and sets the place anew every time.
@@ -145,6 +197,8 @@ static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPP
     if (at == INVALID_SET_FILE_POINTER || !ok || !got || !*got) return ok;
     const DWORD end = at + *got;
     if (!t.looked) TitleLook(h);
+    static int tell = Ini("streamlog", 0);
+    if (tell > 0) tell--, Log("stream: %lx, %lx bytes; the theme lies at %lx", at, *got, t.theme);
     if (t.good && end > t.theme && at < t.theme + 44100 * 36 * 4 && !(at - t.theme & 3)) {
         if (at <= t.theme && (!t.chosen || GetTickCount() - t.chosen > 5000)) {
             // the results play the theme too, with its own opening
@@ -163,6 +217,19 @@ static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPP
 
 static void UnheardHook() {
     TunesOff(0, 0);
+    static const u8 m[] = { 0x8B, 0x44, 0x24, 0x14, 0x33, 0xFF, 0x3B, 0xC7 };
+    u8* c = (u8*)0x6742AC;
+    if (!memcmp(c, m, 8)) {
+        DWORD o;
+        VirtualProtect(c, 8, PAGE_EXECUTE_READWRITE, &o);
+        c[0] = 0xE8, *(int*)(c + 1) = (int)(void*)TitleStub - (int)(c + 5), c[5] = c[6] = c[7] = 0x90;
+        VirtualProtect(c, 8, o, &o);
+    } else
+        Log("unused music: the menu's choice differs");
+    if (*(u32*)0x7855C0 == 0x5A9F50)
+        oLater = (void(__fastcall*)(void*))PatchSlot((void**)0x7855C0, (void*)hLater);
+    else
+        Log("unused music: the later start differs");
     static void* read = (void*)hStreamRead;
     static const u8 f[] = { 0x56, 0x8B, 0x74, 0x24, 0x08, 0x33, 0xC0 }, r[] = { 0xFF, 0x15, 0x28, 0x11, 0x75, 0x00 };
     if (!Detour(0x6C9EF0, f, 7, (void*)hFindMusic, (void**)&oFindMusic) || !PatchCall(0x6CDBD3, 0x6CBEB0, hStartMusic))

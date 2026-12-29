@@ -914,6 +914,14 @@ static void Play() {
             next = now + 300;
             return;
         }
+        if (!strcmp(v, "place")) {  // the room of player 1 becomes this place of the mission's music
+            u8* b = *(u8**)(P[1].geom + 4);
+            u8* room = ((u8 * (__fastcall*)(void*, void*))0x432900)(b, 0);
+            const bool ok = room && room != RootGroup();
+            if (ok) *(u32*)(room + 0x10C) = (u32)num(1, 1);
+            Log("play: music place %d: %d", (int)num(1, 1), ok);
+            continue;
+        }
         if (!strcmp(v, "event")) {
             bool ok = g_music && ((u8 * (__fastcall*)(u8*, void*, int, int, int, float, float, float))0x6CC400)(
                                      g_music, 0, 2, (int)num(1, 1), 0, 0, 1, 0);

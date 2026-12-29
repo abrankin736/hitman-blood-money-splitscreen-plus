@@ -757,3 +757,7 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Owner: "add the ability to preview the music", then "yes that'd be good. Also allow for all on and all off settings": page "Listen to music", with a box for
   every track, "All on" and "All off". Off means never picked; the file stays. Remembered in `music\off.txt`; new files are on.
 - Offered and not answered yet: 47's unused body sounds (climbing, breathing, being strangled) and the cut voice lines, groups 1 and 2.
+- "Can we make ave Maria play with the other title themes?": yes. With "Unused music" on, the main menu takes turns between Ave Maria, the main theme
+  and the theme with either other opening. "Main theme" and "Ave Maria" are rows on the listening page and can be switched off like the rest; with
+  all four off, or the option off, the menu chooses as in the original.
+- The slow sniper loop ends when somebody aims through a scope, and the fast one follows. In the original this place plays its piece once.

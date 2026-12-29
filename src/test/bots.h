@@ -143,6 +143,7 @@ static void Mash(Pad& p, int player, float t, u32& b) {
 }
 
 // bot=11: a list of button presses for player 1 (keys= in the ini), also in the main menu. U D L R A B X Y, S = start, K = back,
+// < LB, > RB,
 // a digit = wait that many seconds, * = wait until all players are in a level, / = wait for the next level change, ! = press A
 // every three seconds until the level changes, P = pack a weapon (pack=). Q = player leaver= takes the way out of the level
 // (play.h: leave). After the last one play= goes on, if there is one. b, c or d before a button: player 2, 3 or 4 presses it.
@@ -225,10 +226,18 @@ static u32 KeyList() {
     static const struct {
         char c;
         u32 b;
-    } K[] = { { 'U', XINPUT_GAMEPAD_DPAD_UP },    { 'D', XINPUT_GAMEPAD_DPAD_DOWN }, { 'L', XINPUT_GAMEPAD_DPAD_LEFT },
-              { 'R', XINPUT_GAMEPAD_DPAD_RIGHT }, { 'A', XINPUT_GAMEPAD_A },         { 'B', XINPUT_GAMEPAD_B },
-              { 'X', XINPUT_GAMEPAD_X },          { 'Y', XINPUT_GAMEPAD_Y },         { 'S', XINPUT_GAMEPAD_START },
-              { 'K', XINPUT_GAMEPAD_BACK } };
+    } K[] = { { 'U', XINPUT_GAMEPAD_DPAD_UP },
+              { 'D', XINPUT_GAMEPAD_DPAD_DOWN },
+              { 'L', XINPUT_GAMEPAD_DPAD_LEFT },
+              { 'R', XINPUT_GAMEPAD_DPAD_RIGHT },
+              { 'A', XINPUT_GAMEPAD_A },
+              { 'B', XINPUT_GAMEPAD_B },
+              { 'X', XINPUT_GAMEPAD_X },
+              { 'Y', XINPUT_GAMEPAD_Y },
+              { 'S', XINPUT_GAMEPAD_START },
+              { 'K', XINPUT_GAMEPAD_BACK },
+              { '<', XINPUT_GAMEPAD_LEFT_SHOULDER },
+              { '>', XINPUT_GAMEPAD_RIGHT_SHOULDER } };
 
     b = 0;
     for (auto& q : K)

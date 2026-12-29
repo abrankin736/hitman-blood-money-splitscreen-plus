@@ -95,10 +95,26 @@ static void Unheard() {
     MineNext(T_CALM);  // a list is begun, then two of it go
     TuneSwitch(1, false), TuneSwitch(4, false), TuneSwitch(6, false), TuneSwitch(7, false);
     Check(MineCount(T_CALM) == 3 && heard() == 13, "two are off: %d", heard());
-    t.now = 2, t.chosen = 1;
+    t.now = 2;
     Check(TitleNext() == 1, "the first title intro is off");
-    t.now = 1;
-    Check(TitleNext() == 2, "the theme's own opening");
+    Check(TitleTurn(2, 4) == TI_MARIA && TitleTurn(TI_MARIA, 4) == 1, "the menu's turns");
+    g_titleNext = 2;
+    Check(!TitleWhole(36.75f), "the theme's own opening may be left out");
+    Check(TitleNext() == 2 && g_titleNext == -1, "what the menu has chosen");
+    g_titleNext = 1;
+    Check(TitleWhole(36.75f) && !TitleWhole(20), "title intro 2 is played from its start, other sounds as before");
+    {
+        int is = 0, never = 0;
+        for (int i = 0; i < 9; i++) TitleChoose(1) ? is |= 1 << g_titleNext : is |= 8;
+        Check(is == 14, "the menu's four, one is off: %d", is);
+        for (int k = 0; k < 4; k++) g_unusedOff[UN_TITLE + k] = true;
+        for (int i = 0; i < 4; i++) never += TitleChoose(0) != 0 || TitleChoose(5) != 5;
+        Check(!never, "all are off: as in the original");
+        for (int k = 0; k < 4; k++) g_unusedOff[UN_TITLE + k] = k == 0;
+        g_opt[O_UNHEARD].on = 0;
+        Check(TitleChoose(0) == 0 && TitleChoose(3) == 3, "the option is off");
+        g_opt[O_UNHEARD].on = 1, g_titleNext = -1;
+    }
     t = {};
     static u8 none[0x2000];
     *(int*)(none + 0x1ABC) = 31;

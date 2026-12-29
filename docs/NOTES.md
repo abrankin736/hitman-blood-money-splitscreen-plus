@@ -1332,6 +1332,24 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
   go on (guide: `UnPauseSpecificAudio`), so in menus the piece's own mark (+0x84 bit 0x40) decides, not the engine's. Voice: scene value
   `MissionBriefing`, our track at an eighth meanwhile.
 
+### Unused music and "Listen to music" (`src/unheard.h`, `src/listen.h`, `src/soundfile.h`)
+
+- **A piece begins** in `StartMusic` 0x6CBEB0, called only at 0x6CDBD3. The table of pieces: +0xA8C, 0x40 each (+0 its sound, +8 last played, +0xC where it
+  stopped, +0x10 its number). For that one call the entry holds the other sound. When a sound ends the game looks its number up again (0x6C9EF0,
+  `FindMusicType`) and removes the entry from the list only if it is the running piece; so 32 and 45 are given back as the running piece.
+- When the slow sniper loop is faded out, the place's list (next entry +0x1C8, number of entries +0x1BC) goes back by one; it does not repeat by itself.
+- Seen in the game: pieces taking turns (un2), scope in M00 (un6, place set by the test step `place 3`), all four in the main menu (lm5 to ln2),
+  the page with controller and mouse (ln2, ln3) and from the pause menu (pm3). Not seen: the page with a real keyboard.
+- **Long sounds** are read by a thread of their own (0x4D0310): place, stretch of 16 KB, `ReadFile` at 0x4D03A1. That is where the theme's first 36 s are mixed
+  with the other openings (theirs begin 1200 and 2300 samples earlier; over from 34.5 to 36 s). The sound file is found by the open handle, any language.
+- **The main menu's music** (guide: `CMainMenu::SetCurrentLevel`, PC 0x6742AC): Ave Maria for the first camera (no mission done yet), else the theme. It is decided when
+  the menu opens, not when a profile is loaded, so after starting the game it is always Ave Maria and the theme comes after a mission.
+- **The theme's own opening is left out half of the time** (`RandomStartOffset` 36.75 to 36.75 s, 50 %, in `HitmanBloodMoney.SND`; PC `Init` 0x5A9F50, slot 0x7855C0).
+  We only hold that back when title intro 1 or 2 is due.
+- The page plays through a fifth deck of `player.h`, which goes on while the game is paused. Pieces of the game are read straight from the sound file.
+- Test: `streamlog=N` writes down N reads; `mute=2` nothing is heard but everything runs (`mute=1`: no sound at all, then nothing is read either);
+  keys `<` and `>` are LB and RB; `DRYWAV=1 tools/dry.sh` writes the two openings as they sound in the menu.
+
 ### A loadout for each player (`src/loadout.h`, `src/packs.h`, `src/arms.h`, `src/kit.h`)
 
 - The game's page `WeaponSelectMenu` stays under ours. `LoadPageMenu` changes its text: background of the custom weapons (the frame), all

@@ -176,9 +176,10 @@ static bool RawFetch(Deck& d) {
 
 // Tracks that the players have switched off stand in music\off.txt, one in a line: the way from the folder "music", for a part of
 // a file with the second it begins at. A track that is not in it is on, so new files are always on.
-enum { UN_ETHNIC, UN_SNIPER, UN_TITLE, UN_N = UN_TITLE + 2 };
+enum { UN_ETHNIC, UN_SNIPER, UN_TITLE, UN_THEME = UN_TITLE + 2, UN_MARIA, UN_N };
 
-static const char* const UNUSED[UN_N] = { "Ethnic Mix 2", "Sniper loop, fast", "Title intro 1", "Title intro 2" };
+static const char* const UNUSED[UN_N] = { "Ethnic Mix 2",  "Sniper loop, fast", "Title intro 1",
+                                          "Title intro 2", "Main theme",        "Ave Maria" };
 static volatile bool g_unusedOff[UN_N];  // known without the player, which only runs when it is wanted
 
 static void TuneKey(const Tune& t, char (&to)[900]) {
@@ -233,7 +234,8 @@ static void TuneSwitch(int i, bool on) {
 
 // the pieces of "Unused music", for the page "Listen to music"
 static void TunesUnused() {
-    SoundAt s[4] = { { "Ethnic_Mix2.wav" }, { "SniperLoop_Fast.wav" }, { "Title_IntroV1++.wav" }, { "Title_IntroV2.wav" } };
+    SoundAt s[UN_N] = { { "Ethnic_Mix2.wav" },   { "SniperLoop_Fast.wav" }, { "Title_IntroV1++.wav" },
+                        { "Title_IntroV2.wav" }, { "47 Main Theme.wav" },   { "13 Schubert Ave Maria.wav" } };
     char p[MAX_PATH];
     WIN32_FIND_DATAA f;
     sprintf_s(p, "%s\\pc_*.str", g_dir);
@@ -243,7 +245,7 @@ static void TunesUnused() {
     sprintf_s(p, "%s\\%s", g_dir, f.cFileName);
     g_rawFile = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
     if (g_rawFile == INVALID_HANDLE_VALUE) return;
-    Log("own music: %d of 4 unused pieces found in %s", SoundsFind(g_rawFile, s, 4), f.cFileName);
+    Log("own music: %d of %d pieces of the game found in %s", SoundsFind(g_rawFile, s, UN_N), UN_N, f.cFileName);
     for (int i = 0; i < UN_N && g_tunesNew < TUNES; i++) {
         if (!s[i].len) continue;
         Tune& t = g_tune[g_tunesNew++];

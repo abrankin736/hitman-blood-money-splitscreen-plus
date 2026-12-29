@@ -41,7 +41,8 @@ static void EarsBack(void* pool) {
 
 static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, void* sus) {
     static int mute = Ini("mute", 0);
-    if (mute) *(float*)(t + 0x50B4) = 0, *(int*)(t + 0x5088) = 0;
+    if (mute) *(float*)(t + 0x50B4) = 0;
+    if (mute == 1) *(int*)(t + 0x5088) = 0;  // 2: everything runs, only nothing is heard
     void* pool = Engine();
     if (g_shifts) EarsBack(pool);
     if (g_n < 2 || !g_two || !src) {
