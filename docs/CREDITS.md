@@ -20,6 +20,7 @@ Both licences are in the package, in the folder `files`.
 | [Open Blood Money](https://github.com/RobiasTheTieper/open-blood-money) (MIT) | the guide for everything: a decompilation of the PS2 version. Structure, names and the game's own rules come from there, among them the rule for the bar music, which it describes from the makers' edition of 2024. Addresses in the PC version were worked out separately |
 | [ReHitman](https://github.com/ReGlacier/ReHitman), [BMEdit](https://github.com/ReGlacier/BMEdit) | hints about names and structure in the PC version; no code taken |
 | [Requiem](https://github.com/Stenda-Group/Requiem) | its makers found that 47 can fall through floors after a broken off climb; the cause was then read in Open Blood Money; no code taken |
+| [ProtonDB, Hitman: Blood Money](https://www.protondb.com/app/6860) and other players' reports there | that the game runs on a Steam Deck, and the launch option that lets Proton load a mod |
 | [coop-anything](https://github.com/cranebeaker/coop-anything) | rules for working on a co-op mod |
 
 ## Drawings

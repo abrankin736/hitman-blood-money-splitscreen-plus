@@ -29,6 +29,17 @@ When there is a newer version, the main menu says so. To update, download it and
 `Remove split screen.bat` takes the three files out again; your saves are not touched.
 The package needs a graphics driver with Vulkan 1.4, see [Problems](#problems). How to make a package from this repository: [docs/BUILDING.md](docs/BUILDING.md).
 
+### Steam Deck and Linux
+
+**Not tried on a real Steam Deck yet.** The install script has been tested on Linux, the mod itself under Proton has not. Reports are welcome.
+
+1. Start the game once without the mod, so that Proton sets it up. Then change to desktop mode, download the zip there and extract the whole folder.
+2. Double-click `Steam Deck.sh` and choose **Execute**. It finds the game (SD card too), copies your saves and adds two files. The `.bat` files are for Windows only.
+3. In Steam: the game > Properties > General > Launch options, put in the line the script shows, normally `WINEDLLOVERRIDES="dinput8=n,b" %command%`. Without it the game runs without the mod.
+4. Leave Steam Input **on** here: the Deck's own buttons need it. Choose the controller layout "Gamepad".
+
+To update, run the script of the new package. To take the mod out, run it once more, press R, and empty the launch options.
+
 ## Controls
 
 Player 1 can use keyboard and mouse. Everybody else presses a button on a controller to take it. The names are those of an Xbox controller; on a PlayStation one A, B, X, Y are cross, circle, square, triangle.

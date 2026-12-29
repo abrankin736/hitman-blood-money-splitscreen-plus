@@ -1332,6 +1332,14 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
   go on (guide: `UnPauseSpecificAudio`), so in menus the piece's own mark (+0x84 bit 0x40) decides, not the engine's. Voice: scene value
   `MissionBriefing`, our track at an eighth meanwhile.
 
+### Steam Deck (`install/Steam Deck.sh`)
+
+- Owner, 29 December: "find a way to install this with a .bat file? Because I'd like to try on steam deck". A .bat does not run on Linux, and ours needs PowerShell,
+  which Proton does not have; so it is one bash script for install, update and remove, with the same list of files as on Windows.
+- Proton prefers its own dinput8.dll (dsound, winmm): hence the launch option. Our d3d9.dll is left out, Proton brings its own DXVK.
+- Saves: `compatdata/6860/pfx/drive_c/users/steamuser/Documents` in the library the game lies in.
+- Tested in Ubuntu (WSL) with a made-up folder, 14 cases. **Not tested: the mod under Proton**, Media Foundation for own music there, four controllers.
+
 ### Unused music and "Listen to music" (`src/unheard.h`, `src/listen.h`, `src/soundfile.h`)
 
 - **A piece begins** in `StartMusic` 0x6CBEB0, called only at 0x6CDBD3. The table of pieces: +0xA8C, 0x40 each (+0 its sound, +8 last played, +0xC where it

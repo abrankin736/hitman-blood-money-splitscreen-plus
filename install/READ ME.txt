@@ -15,6 +15,20 @@ Install
      keyboard and mouse, and then they all move player 1.
   4. Start the game from Steam as always.
 
+Steam Deck and Linux (not tried on a real Steam Deck yet)
+  1. Start the game once without the mod. Then change to desktop mode and
+     extract the whole folder there.
+  2. Double-click "Steam Deck.sh" and choose "Execute". If it opens as a
+     text instead: right-click > Properties > Permissions > "Is
+     executable". The .bat files are for Windows only.
+  3. In Steam, right-click the game > Properties > General > Launch
+     options, and put in the line the script shows. Normally it is
+       WINEDLLOVERRIDES="dinput8=n,b" %command%
+     Without it the game runs without the mod.
+  4. Leave Steam Input on (the Deck's own buttons need it) and choose the
+     controller layout "Gamepad".
+  To update or to take the mod out, run the script again.
+
 Play
   - Options > Split screen: number of players, names and colours, friendly
     fire, reviving. You find it in the main menu and in the pause menu.
