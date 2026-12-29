@@ -19,9 +19,15 @@ static u8* g_leanAnim[2];
 static LONG g_leanOf = -1;
 static const float LEAN_ON = 0.4f;  // so far the stick has to go
 
+// he drags somebody, is dead, holds on to something, or sneaks
+static bool LeanNever(u8* geom) {
+    return (*(u32*)(geom + 0x3D8) & (0x800 | 0x400 | 0x60200)) || geom[0x7C0] ||
+           ((bool(__fastcall*)(void*, void*, int))0x5EC8E0)(geom, 0, 1);
+}
+
 static bool LeanMay(int i) {
     return Opt(O_LEAN) && i >= 1 && i <= g_n && P[i].geom && !g_naming && !Paused() && !InvOpen(i) && !HasMap(i) && !InMove(i) &&
-           Fit(i) && !(*(u32*)(P[i].geom + 0x3D8) & 0x200);  // 0x200: controls are locked
+           Fit(i) && !(*(u32*)(P[i].geom + 0x3D8) & 0x200) && !LeanNever(P[i].geom);  // 0x200: controls are locked
 }
 
 static bool LeanButton(int i) {  // LB held; a tap is the map
@@ -149,9 +155,7 @@ static float __fastcall hPose(u8* t, void* e, u8** anim, const float* m0, const 
     if (g_frame - L.frame > 3) L.u = 0;  // he did something else meanwhile
     L.frame = g_frame;
     L.time = now;
-    // he walks, drags somebody, is dead, holds on to something, or sneaks
-    const bool other = (*(u32*)(geom + 0x3D8) & (0x1E01F | 0x800 | 0x400 | 0x60200)) ||
-                       ((bool(__fastcall*)(void*, void*, int))0x5EC8E0)(geom, 0, 1);
+    const bool other = (*(u32*)(geom + 0x3D8) & 0x1E01F) || LeanNever(geom);  // or walks
     int want = other ? 0 : LeanWant(i);
     L.left[0] = m1[6], L.left[1] = 0, L.left[2] = m1[8];
     if (want && L.u <= 0) {
@@ -171,6 +175,7 @@ static float __fastcall hPose(u8* t, void* e, u8** anim, const float* m0, const 
     if (other) L.u = 0;
     if (L.u <= 0) return r;
     *anim = q;
+    *ctl &= ~0x8000;  // guide: ANIMCON_Mirror, set after a shot with a long weapon (GetActiveAnimStand)
     static const int log = Ini("leanlog", 0);
     if (log) {
         int n;

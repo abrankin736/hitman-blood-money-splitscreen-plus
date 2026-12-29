@@ -404,9 +404,9 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. In splitscreen the three small squares show the steps: yellow is fitted, white is bought. Signs in the list are yellow when fitted, grey when not, red when the upgrade comes with later missions. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
   ![The upgrades of a weapon, with what the chosen one does](docs/pictures/upgrades.jpg)
 
-- **Playing alone** you keep the game's own pages, sharper and wider. "Weapons select" has larger rows, a box that shows what comes along, and signs and names of what is fitted. The new upgrades stand in the same row as the game's own, and "Discard" takes them back like the rest. Weapons brought home from missions have a row on the page "Custom weapons" as soon as they are chosen. Options > Enhancements > Play > "More upgrades" (on) turns ours off.
+- **Playing alone** you keep the game's own pages, sharper and wider. "Weapons select" has larger rows, a box that shows what comes along, and signs and names of what is fitted. The new upgrades stand in the same row as the game's own, and "Discard" takes them back like the rest. Where one of the game's models fits (scopes, silencers, magazines, ammunition boxes), it turns next to the description as usual. Weapons brought home from missions have a row on the page "Custom weapons" as soon as they are chosen. Options > Enhancements > Play > "More upgrades" (on) turns ours off.
 
-  ![Playing alone: an upgrade for a weapon brought home from a mission](docs/pictures/upgrades-alone.jpg)
+  ![Playing alone: one of the new upgrades for the Silverballer](docs/pictures/upgrades-alone.jpg)
 
 - Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home. There are thirteen new pieces, also without drawbacks:
 

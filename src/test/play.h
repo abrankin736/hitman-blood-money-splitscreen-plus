@@ -18,7 +18,7 @@
 //  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
 //      game's own function)
 //  stain NAME     a puddle of blood under this person (the game's own function), dead or not
-//  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3)
+//  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3, @near)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
 //  press rt 3 0 on  the same, but the next step comes at once      hands           what he holds, and how
 //  press a 0.1    a b x y up down left right start back lt rt ls rs sticks         walk 2 0 1       seconds, stick right, stick
@@ -153,6 +153,19 @@ static u8* Named(const char* want, bool person, float* pos, int log) {
         if (pos) WorldPos(P[i].geom, pos);
         return P[i].geom;
     }
+    if (!strcmp(want, "@near")) {  // who is nearest to player 1
+        u8* is = 0;
+        float a[3], w[3], best = 1e30f;
+        WorldPos(P[1].geom, a);
+        for (auto& g : g_guard) {
+            if (!g.geom || !Human(g.geom) || NotHere(g.geom)) continue;
+            WorldPos(g.geom, w);
+            const float x = w[0] - a[0], y = w[1] - a[1], z = w[2] - a[2], d = x * x + y * y + z * z;
+            if (d < best) best = d, is = g.geom;
+        }
+        if (is && pos) WorldPos(is, pos), pos[1] += 120;
+        return is;
+    }
     if (!strncmp(want, "@exit", 5)) {
         float to[3];
         if (NearestExit(1, to) < 0) return 0;
@@ -172,12 +185,11 @@ static u8* Named(const char* want, bool person, float* pos, int log) {
         *h = 0;
         whole = true;
     }
-    u8* mgr = *(u8**)0x8B90C0;
-    u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+    const u32 top = Entities();
     u8* first = 0;
     int found = 0;
     for (u32 k = 0; k < top; k++) {
-        u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+        u8* b = EntityAt(k + 1);
         if (!Readable(b, 0x70)) continue;
         u8* g = *(u8**)(b + 0x60);
         if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u8**)(g + 4) != b ||
@@ -237,7 +249,7 @@ static bool ActWear(int who, const char* name) {
 // that need something with them, everybody else.
 static void Judge(int i) {
     u8* p = P[i].geom;
-    u32 suit = ((u32(__fastcall*)(void*, void*))0x4E50F0)(*(u8**)(p + 0xFD0), 0);
+    u32 suit = RefOf(*(u8**)(p + 0xFD0));
     for (int k = 1; k < 60; k++) {
         char q[40];
         sprintf_s(q, "*FriskBox#%d", k - 1);
@@ -251,7 +263,7 @@ static void Judge(int i) {
         else if (((char(__fastcall*)(void*, void*, void*))0x5CE0D0)(g, 0, p))
             what = "forbidden";
         else if (u32 cloth = ((u32(__fastcall*)(void*, void*, void*))0x5CE120)(g, 0, p)) {
-            void* c = ((void*(__cdecl*)(u32))0x4E5110)(cloth);
+            void* c = GeomOf(cloth);
             what = !((char(__fastcall*)(void*, void*))0x5CEBC0)(c, 0) ? "something is missing with these clothes"
                    : ((u8*)c)[0x28]                                   ? "searched (clothes complete)"
                                                                       : "waved through (clothes complete)";
@@ -274,9 +286,10 @@ static void PlaySay(const char* text) {
         u8* room = *(u8**)(p + 0x12D0);
         void* h = InHand(i);
         Log("play %s: p%d at %.0f %.0f %.0f, state %d, health %.0f, camera %d, lift '%s'%s, room '%s', hand '%s'%s, offered %s",
-            text, i, w[0], w[1], w[2], State(p), Health(p), i == g_camOf ? *(int*)(g_cam + 0xD0) : *(int*)(P[i].cam + 0xD0),
-            lg ? GeomName(lg) : "-", p[0x137C] ? " (on its roof)" : "", room && Readable(room, 8) ? GeomName(room) : "-",
-            h ? GeomName((u8*)h) : "-", InvBusy(i) ? ", BUSY" : "", o);
+            text, i, w[0], w[1], w[2], State(p), Health(p),
+            i == g_camOf || g_want == 1 ? *(int*)(BotCam() + 0xD0) : *(int*)(P[i].cam + 0xD0), lg ? GeomName(lg) : "-",
+            p[0x137C] ? " (on its roof)" : "", room && Readable(room, 8) ? GeomName(room) : "-", h ? GeomName((u8*)h) : "-",
+            InvBusy(i) ? ", BUSY" : "", o);
     }
 }
 
@@ -284,7 +297,7 @@ static void PlaySay(const char* text) {
 static void FaceLike(int who, const float* m) {
     if (u8* pg = (u8*)((void*(__fastcall*)(void*, void*))0x4326B0)(*(void**)(P[who].geom + 4), 0)) {
         float G[9], gp[3], B[12], t[9], n[9];
-        ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, G, gp);
+        GetXf(pg, G, gp);
         GetXf(P[who].geom, B);
         for (int a = 0; a < 3; a++)
             for (int b = 0; b < 3; b++) {
@@ -443,8 +456,7 @@ static void Play() {
     if ((bot != 15 && !(bot == 11 && (g_keysDone || Ini("playon", 0) == 2) && Ini("playon", 0))) || g_n < g_want || g_n < 1)
         return;
     AttackWatch();
-    if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
-    if (!g_cam) return;
+    if (!BotCam()) return;
     DWORD now = GetTickCount();
     if (now - g_botStart < 3000) return;
     static char s[6000];
@@ -953,7 +965,7 @@ static void Play() {
                                              to[2] = hit[2] - dz * num(1, 60);
             }
             if (least < 1e9f) {
-                ((GetXf_t)0x4335B0)(*(void**)(P[who].geom + 4), 0, m, x);
+                GetXf(P[who].geom, m, x);
                 const float turn = atan2f(m[2], m[0]) - atan2f(bz, bx), co = cosf(turn), si = sinf(turn);
                 for (int k = 0; k < 9; k += 3) {
                     const float mx = m[k], mz = m[k + 2];
@@ -1060,10 +1072,8 @@ static void Play() {
         if (!strcmp(v, "give")) {
             int was = SwitchTo(who);
             void* inv = InventoryOf(who);
-            typedef const char*(__cdecl * Name_t)(int);
-            if (inv) ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ((Name_t)0x648CA0)((int)num(1, 12)));
-            Log("play: p%d gets %s: %s", who, ((Name_t)0x648CA0)((int)num(1, 12)),
-                Carried(who, (int)num(1, 12)) ? "has it" : "not here");
+            if (inv) ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ItemName((int)num(1, 12)));
+            Log("play: p%d gets %s: %s", who, ItemName((int)num(1, 12)), Carried(who, (int)num(1, 12)) ? "has it" : "not here");
             if (c > 2)
                 if (void* o = ((void*(__fastcall*)(void*, void*, int))0x6177A0)(P[who].geom + 0xB40, 0, (int)num(1, 12)))
                     ((void(__fastcall*)(void*, void*, int))(*(void***)o)[0x2F4 / 4])(o, 0, (int)num(2, 0));
@@ -1166,8 +1176,7 @@ static void Play() {
                 u8* o = (u8*)Carried(who, type);
                 if (!o) continue;
                 u8* t = (*(u8 * (__fastcall***)(void*, void*)) o)[0x2E4 / 4](o, 0);
-                Log("play: p%d carries %s (%d), kind %d, a remote bomb for M12: %d", who,
-                    ((const char*(__cdecl*)(int))0x648CA0)(type), type,
+                Log("play: p%d carries %s (%d), kind %d, a remote bomb for M12: %d", who, ItemName(type), type,
                     t ? (*(int(__fastcall***)(void*, void*))t)[0x2B4 / 4](t, 0) : -1,
                     ((bool(__fastcall*)(void*, void*, u32))0x6C7D70)(0, 0, RefOf(o)));
             }
@@ -1463,10 +1472,9 @@ static void Play() {
             u8* own = *(u8**)(P[who].geom + 0xFD0);
             if (own && c > 2) {  // wear x 3: the fourth of all clothes of the level
                 int at = atoi(a[2]);
-                u8* mgr = *(u8**)0x8B90C0;
-                u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+                const u32 top = Entities();
                 for (u32 k = 0; k < top; k++) {
-                    u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+                    u8* b = EntityAt(k + 1);
                     u8* o = Readable(b, 0x70) ? *(u8**)(b + 0x60) : 0;
                     if (o && !((u32)o & 3) && Readable(o, 8) && *(u8**)(o + 4) == b && *(u32*)o == *(u32*)own && !at--) {
                         g = o;
@@ -1489,7 +1497,7 @@ static void Play() {
         // everybody looks along the first axis, backwards (guide: ZGEOM::GetAngleToPos)
         if (!strcmp(v, "behind")) {
             float m[9], x[3], to[3], h;
-            ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x);
+            GetXf(g, m, x);
             float d = num(2, 65);
             to[0] = w[0] + m[0] * d;
             to[1] = w[1] + 2;
@@ -1506,7 +1514,7 @@ static void Play() {
         if (!strcmp(v, "reach")) {
             // then CM behind that person, for the next one
             float m[9], x[3], h, mid[3] = { 0, 0, -70 }, box[3] = { 30, 60, 80 };
-            ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, x);
+            GetXf(g, m, x);
             WorldPos(P[who].geom, x);
             const u32 first = ((u32(__fastcall*)(void*, void*, float*, float*))0x5287D0)(P[who].geom, 0, mid, box),
                       ours = hNearest(P[who].geom, 0, mid, box);
@@ -1546,7 +1554,7 @@ static void Play() {
         }
         if (!strcmp(v, "runover")) {
             Log("play: the car '%s' runs somebody over", GeomName(g));
-            ((void(__cdecl*)(u32))0x6A33F0)(((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0));
+            ((void(__cdecl*)(u32))0x6A33F0)(RefOf(g));
             next = now + 1500;
             return;
         }

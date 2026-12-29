@@ -33,8 +33,7 @@ static void Hunt() {
     static int aim = Ini("aim", 125), bot = Ini("bot", 0), who = Ini("hunters", 15), rounds = Ini("rounds", 3),
                apart = Ini("apart", 250);
     if ((bot != 12 && !Fighting()) || g_n < g_want || g_n < 1) return;
-    if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
-    if (!g_cam) return;
+    if (!BotCam()) return;
     DWORD now = GetTickCount();
     if (now - g_botStart < 4000) return;
     static u8* all[600];
@@ -515,7 +514,6 @@ static void Sweep() {
     static int ms = Ini("sweep", 0), x0 = Ini("gx", 0), z0 = Ini("gz", 0), sx = Ini("gsx", 200), sz = Ini("gsz", 200),
                nx = Ini("gnx", 5), nz = Ini("gnz", 5), y0 = Ini("gy", 0), k = -1;
     if (!ms || g_n < g_want || g_n < 1) return;
-    if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
     static DWORD at;
     static int v[MAXP + 1], g[MAXP + 1];
     DWORD now = GetTickCount();
@@ -557,8 +555,7 @@ static void Sweep() {
 static void Shield() {
     static int on = Ini("shield", 0), bot = Ini("bot", 0);
     if (!on || bot != 10 || g_n < g_want || g_n < 1) return;
-    if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
-    if (!g_cam) return;
+    if (!BotCam()) return;
     auto& q = g_errand;
     DWORD now = GetTickCount(), t = now - q.at;
     q.btn = 0;
@@ -604,7 +601,7 @@ static void Shield() {
         for (int j = 0; j < n; j++) {
             if (used[j] || Dead_(o[j])) continue;
             float m[9], x[3], v[3], f, r, u;
-            ((GetXf_t)0x4335B0)(*(void**)(o[j] + 4), 0, m, x);
+            GetXf(o[j], m, x);
             WorldPos(o[j], v);
             float d[3] = { -m[6], 0, -m[8] };
             FromCamera(i, d, f, r, u);

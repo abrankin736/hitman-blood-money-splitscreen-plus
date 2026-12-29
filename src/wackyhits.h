@@ -3,14 +3,14 @@
 
 // the pattern of a thing by its type, if this mission has loaded it (as at 0x617BD0, "give him a thing")
 static u8* TemplateOf(int type) {
-    const char* name = ((const char*(__cdecl*)(int))0x648CA0)(type);
+    const char* name = ItemName(type);
     if (!name || !*name) return 0;
     static const u32 GROUPS[] = { 0x7893D4, 0x7893C8, 0x7893B8, 0x793138 };
     for (u32 g : GROUPS) {
         void* all = ((void*(__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
         u32 ref = 0;
         (*(void(__fastcall***)(void*, void*, u32, u32*))all)[0x7C / 4](all, 0, g, &ref);
-        u8* in = ref ? GeomOf(ref) : 0;
+        u8* in = GeomOf(ref);
         if (!in) continue;
         if (u8* t = ((u8 * (__cdecl*)(u8*, const char*))0x64B010)(in, name)) return t;
     }
@@ -365,7 +365,7 @@ static void GiantCoin(int i, u8* coin) {
     for (int k = 0; k < n; k++)
         (*(int(__fastcall***)(void*, void*, u32, void*, void*))near_[k])[0x120 / 4](near_[k], 0, 0x92D, 0, 0);
     float m[9], p[3];
-    ((GetXf_t)0x4335B0)(*(void**)(coin + 4), 0, m, p);
+    GetXf(coin, m, p);
     for (float& f : m) f *= 25;
     p[1] += 5;
     (*(void(__fastcall***)(void*, void*, float*, float*))coin)[0x94 / 4](coin, 0, m, p);

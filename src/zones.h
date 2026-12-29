@@ -112,13 +112,11 @@ static void WinchBomb(u8* t) {
             for (u32 j = 0; j < *n; j++) {
                 float w[3];
                 u8* b = ((u8**)(n + 1))[j];
-                if (b)
-                    WorldPos(b, w), Log("  bomb of player %d at %.0f %.0f %.0f, inside %d", i, w[0], w[1], w[2],
-                                        ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, b));
+                if (b) WorldPos(b, w), Log("  bomb of player %d at %.0f %.0f %.0f, inside %d", i, w[0], w[1], w[2], InZone(t, b));
             }
         for (u32 j = 0; j < *n; j++) {
             u8* b = ((u8**)(n + 1))[j];
-            if (!b || !Readable(b, 8) || !((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, b)) continue;
+            if (!b || !Readable(b, 8) || !InZone(t, b)) continue;
             u32 ref = IdOf(*(u8**)(b + 4));
             if (*(u32*)(t + 0x30) != ref) {
                 Log("winch: '%s' follows player %d's bomb now", ZoneName(t), i);
@@ -137,7 +135,7 @@ static void __fastcall hInside(u8* t, void* e) {
         return;
     }
     // a dead player's body does not keep a place occupied
-    auto here = [&](int i) { return !(Gone(i)) && ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom); };
+    auto here = [&](int i) { return !(Gone(i)) && InZone(t, P[i].geom); };
     int in = 0;
     for (int i = 1; i <= g_n && !in; i++)
         if (here(i)) in = i;
@@ -186,7 +184,7 @@ static void __fastcall hInside(u8* t, void* e) {
     if (was != (t[0x4A] != 0) && SceneIs("\\M04_") && strstr(ZoneName(t), "MedicalWing"))
         Log("medical wing: the mission counts %d", *(int*)(*(u8**)(GameData() + 0xA48) + 0x724));
     if (z->dress)
-        for (int i = 1; i <= g_n; i++) P[i].geom[0x102D] = ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom);
+        for (int i = 1; i <= g_n; i++) P[i].geom[0x102D] = InZone(t, P[i].geom);
 }
 
 // Some scripts look once, when somebody comes in, what he wears (guide: M03_M03_Stagecontroller, M06_M06_Assassinleader,
@@ -205,7 +203,7 @@ static void ZoneTold(void* script) {
                            "Partyarranger", "Marineentrance", "Wardrobeguard", "Securitycheckpoint" })
         if (strlen(n) > strlen(s) && !_stricmp(n + strlen(n) - strlen(s), s)) {
             z->again = 1;
-            for (int i = 1; i <= g_n; i++) z->is[i] = ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(g_trigNow, 0, P[i].geom);
+            for (int i = 1; i <= g_n; i++) z->is[i] = InZone(g_trigNow, P[i].geom);
             Log("zone '%s' tells '%s' of each player who comes in", ZoneName(g_trigNow), n);
         }
 }
@@ -235,7 +233,7 @@ static int InFire(int i) {
     if (!g_firePlace || g_fireOf != g_changes || !g_asking || !FireMarks(g_askScript)) return 0;
     int all = 0;
     for (int k = 1; k <= g_n; k++)
-        if (!Gone(k) && ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(g_firePlace, 0, P[k].geom)) all |= 1 << k;
+        if (!Gone(k) && InZone(g_firePlace, P[k].geom)) all |= 1 << k;
     return all;
 }
 
@@ -245,7 +243,7 @@ static Void1_t oDist;
 static u8* g_dist;
 
 static u8* __cdecl DistRef(u32 ref) {
-    u8* g = ((u8 * (__cdecl*)(u32))0x4E5110)(ref);
+    u8* g = GeomOf(ref);
     g_zoneOf = 0;
     if (!g_dist || !g || g != P[1].geom) return g;
     float at[3], p[3], most = 1e18f;
@@ -286,7 +284,7 @@ static bool Within(u8* t, int i) {
 }
 
 static u8* __cdecl MultiRef(u32 ref) {
-    u8* g = ((u8 * (__cdecl*)(u32))0x4E5110)(ref);
+    u8* g = GeomOf(ref);
     g_zoneOf = 0;
     if (!g_multi || g != P[1].geom) return g;
     int in = 0;
@@ -320,7 +318,7 @@ static void __fastcall hRoom(u8* t, void* e) {
     for (int i = 1; i <= g_n && !in; i++) {
         void* r = *(void**)(P[i].geom + 0x12D0);
         if (!r || Gone(i)) continue;
-        u32 id = ((u32(__fastcall*)(void*, void*))0x4E50F0)(r, 0), run[8] = {};
+        u32 id = RefOf(r), run[8] = {};
         ((Run_t)((void**)*rooms)[0x50 / 4])(rooms, 0, run);
         for (u32 ref = ((Run_t)((void**)*rooms)[0x60 / 4])(rooms, 0, run); run[0] && !in;
              ref = ((Run_t)((void**)*rooms)[0x60 / 4])(rooms, 0, run))
@@ -586,7 +584,7 @@ static int __fastcall hOut10(u8* t, void* e, u32 msg, void* data) {
     }
     // the game reads the missing case and crashes (0x6C3D8B)
     if (ZonesOn() && m == *(unsigned short*)(t + 0x5F4)) {
-        u8* c = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)(t + 0x5F0));
+        u8* c = GeomOf(*(u32*)(t + 0x5F0));
         if (c) i = IndexOf(((void*(__fastcall*)(void*, void*))(*(void***)c)[0x280 / 4])(c, 0));
         Log("way out: the diamonds are with player %d", i);
         if (!c) {

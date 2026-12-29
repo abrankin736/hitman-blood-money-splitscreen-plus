@@ -9,7 +9,7 @@ static IsBomb_t oIsBomb;
 
 static int __stdcall hIsBomb(u32 ref) {
     if (!Opt(O_DISARM)) return oIsBomb(ref);
-    u8* t = BoxOf(ref);
+    u8* t = GeomOf(ref);
     if (!t || TypeOf(t) != 8 || t[0x15C] || t[0x15D] || t[0x15E]) return 0;  // knives neither; nor one that goes off already
     static u8* said;
     static DWORD at;

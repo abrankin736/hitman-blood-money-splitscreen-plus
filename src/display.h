@@ -32,7 +32,7 @@ struct HudBtn {
 
 static HudBtn g_hudBtn[MAXP + 1][3];
 static u8* g_hudOsd;  // while a display with signs of ours is drawn
-static int g_buttonsWait;  // pictures of the display since ours were last drawn
+static int g_buttonsWait;  // frames with a sign of the game left out since ours were last drawn
 static float g_zoom, g_edgeX = 1, g_edgeY = 1;
 
 static float HudPlace(float p, float size, float edge, float shown, float mid) {  // as hSprites does it; result 0 to 1
@@ -52,6 +52,9 @@ static bool HudButton(u8* t, const float* pos) {
         const bool stack = g_two && g_side && Stacked();
         const float ex = g_inHud ? .5f : 1, ey = stack ? .5f : 1;
         HudBtn& b = g_hudBtn[g_side ? g_side : 1][k];
+        static LONG counted;
+        if (counted != g_frame && ++g_buttonsWait == 301) Log("buttons: ours were not drawn, the game's own are back");
+        counted = g_frame;
         b.at = g_frame, b.who = g_player >= 1 ? g_player : 1, b.a = t[0x13];
         b.x0 = HudPlace(pos[0], W, ex, ex, pos[0]), b.x1 = HudPlace(pos[0] + 18, W, ex, ex, pos[0]);
         b.y0 = HudPlace(pos[1], H, 1, ey, pos[1]), b.y1 = HudPlace(pos[1] + 18, H, 1, ey, pos[1]);
@@ -135,7 +138,7 @@ static void BoxTexts(u8* o, int i) {
             }
     };
     char path[256], n[32];
-    sprintf_s(path, "AllLevels/Items/%s/Shortname", ((const char*(__cdecl*)(int))0x648CA0)(g_boxType[i]));
+    sprintf_s(path, "AllLevels/Items/%s/Shortname", ItemName(g_boxType[i]));
     void* res = *(void**)(*(u8**)(*(u8**)0x81F820 + 0xB8) + 0x98);
     typedef const char*(__fastcall * Res_t)(void*, void*, const char*, const char*);
     if (const char* name = (**(Res_t**)res)(res, 0, "", path)) put(0x30, name);
@@ -348,13 +351,15 @@ static int BreakAt(u8* text, int want) {
     return own > 0 && all > own ? want * own / all : want;
 }
 
-// If ours do not come (no letters, no picture, a fault), the game draws its own again, at the latest until the next level
+// If ours do not come (no letters, no picture, a fault), the game draws its own again, at the latest until the next level.
+// Counted in frames in which a sign of the game was left out (HudButton): in menus and scenes there is none, and ours are not
+// drawn
+static const int BUTTONS_WAIT = 300;
+
 static bool HudButtonsMine() {
     static LONG level = -1;
     if (level != g_changes) level = g_changes, g_buttonsWait = 0;
-    if (!HudNew() || g_buttonsWait > 60 * (MAXP + 1)) return false;
-    if (++g_buttonsWait > 60 * (MAXP + 1)) Log("buttons: ours were not drawn, the game's own are back");
-    return true;
+    return HudNew() && g_buttonsWait <= BUTTONS_WAIT;
 }
 
 // how many dots of the screen one of the display's gets; by the number of players, not by what is shown just now

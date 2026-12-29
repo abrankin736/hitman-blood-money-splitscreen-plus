@@ -231,10 +231,9 @@ static u8* ClothesFor(u32 zone) {
     if (of != g_changes) {
         of = g_changes;
         all.clear();
-        u8* mgr = *(u8**)0x8B90C0;
-        u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+        const u32 top = Entities();
         for (u32 k = 0; k < top; k++) {
-            u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+            u8* b = EntityAt(k + 1);
             u8* o = Readable(b, 0x70) ? *(u8**)(b + 0x60) : 0;
             if (!o || ((u32)o & 3) || !Readable(o, 8) || *(u8**)(o + 4) != b || *(u32*)o != *(u32*)own || o == own) continue;
             // the change of clothes needs the figure in them and does not ask whether there is one (0x5F62C5)

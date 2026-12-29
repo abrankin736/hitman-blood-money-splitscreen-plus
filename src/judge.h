@@ -111,7 +111,7 @@ static Send_t oSend;
 // inspects=0: as before.
 static void LookOver(Guard* g, int i, bool begin) {
     if ((begin && (g->geom[0xA3E] & 0x20))) return;
-    u32 ref = ((u32(__fastcall*)(void*, void*))0x4E50F0)(g->geom, 0);
+    u32 ref = RefOf(g->geom);
     About a(i);
     {
         static int log = Ini("inspectlog", 0);
@@ -142,7 +142,7 @@ static void Turn2(Guard* g, int to, void* sender) {  // the guard changes over t
         LookOver(g, from, true);
     } else
         g->track[from] = {};
-    Unwarn(((u32(__fastcall*)(void*, void*))0x4E50F0)(g->geom, 0), from, to);
+    Unwarn(RefOf(g->geom), from, to);
     g->worst[from] = g->grudge;
     g->who = to;
     g->mad = 0;
@@ -176,7 +176,7 @@ static int Hunters(int i, DWORD now) {
 // he is searching his man at a gate (m_rActorFriskingHM)
 static bool Nearer(Guard* g, int i, DWORD now) {
     if (u32 f = *(u32*)(GameData() + 0x69A0))
-        if (f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(g->geom, 0)) return false;
+        if (f == RefOf(g->geom)) return false;
     DWORD t = now - g->since;
     if (t >= 500 && t < 3000) return false;
     if (Opt(O_SHARE)) {

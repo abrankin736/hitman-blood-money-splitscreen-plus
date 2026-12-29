@@ -12,19 +12,12 @@ static void WipeTest() {
     }
 }
 
-static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
-    SharpFrame();
-    TurnSet();
-    Falls();
-    TenseLine();
-    Extra(X_MUSIC, MineFrame);
-    HideLine();
-    static int n;
-    DWORD now = GetTickCount();
+static double g_cost[2];  // of the first view and of the others, ms
+static int g_twice;  // frames with several views
+
+static void FrameLine(DWORD now) {  // every five seconds in the log
     static DWORD ft;
     static int fn;
-    static double cost[2];
-    static int twice;
     fn++;
     if (now - ft > 5000) {
         char l[200];
@@ -37,12 +30,124 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
         MEMORYSTATUSEX ms = { sizeof ms };
         GlobalMemoryStatusEx(&ms);
         Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB",
-            fn * 1000.0 / (now - ft), g_views, twice, cost[0] / fn, twice ? cost[1] / twice / (g_views - 1) : 0.0,
+            fn * 1000.0 / (now - ft), g_views, g_twice, g_cost[0] / fn, g_twice ? g_cost[1] / g_twice / (g_views - 1) : 0.0,
             (u32)(ms.ullAvailVirtual >> 20));
         ft = now;
-        fn = twice = 0;
-        cost[0] = cost[1] = 0;
+        fn = g_twice = 0;
+        g_cost[0] = g_cost[1] = 0;
     }
+}
+
+static void AbFrame(bool draws) {  // A/B timing: whole frames, only while the mission camera draws
+    static double last, sum, worst;
+    static int cnt, win;
+    static bool was;
+    double nw = Ms();
+    bool on = draws && g_frame > 60 && !g_shot;
+    if (on && was) {
+        double f = nw - last;
+        sum += f;
+        if (f > worst) worst = f;
+        cnt++;
+    }
+    if (sum >= 4000) {
+        Log("AB window %d views %d: %.1f fps, average %.2f ms, worst %.1f ms, %d frames", win, g_mode == 1 ? 2 : 1,
+            cnt * 1000 / sum, sum / cnt, worst, cnt);
+        win++;
+        g_mode ^= 1;
+        sum = worst = 0;
+        cnt = 0;
+        on = false;
+        if (win == g_ab) {
+            g_mode = 1;
+            g_ab = 0;
+            g_shotMs = 1;
+        }
+    }
+    last = nw;
+    was = on;
+}
+
+// What is to be drawn, and its marks before the first view: drawing changes them, and the next view needs them as they were
+static struct {
+    u32 n, ent[8192];
+    unsigned short is[8192];
+} g_flags;
+
+static void FlagsKeep(u8* draw, bool on) {
+    u32& m = g_flags.n = *(u32*)(draw + 0x27F84);
+    if (m > 8192) m = 0;
+    for (u32 i = 0; i < m && on; i++) {
+        g_flags.ent[i] = *(u32*)(draw + 0x27F88 + i * 4);
+        g_flags.is[i] = *(unsigned short*)(g_flags.ent[i] + 0x30);
+    }
+}
+
+// 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only
+// (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built
+// again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
+static void FlagsBack(u8* draw, int view) {
+    const u32 m = g_flags.n;
+    const u32* const ent = g_flags.ent;
+    const unsigned short* const fl = g_flags.is;
+    u32 m2 = *(u32*)(draw + 0x27F84);
+    int cleared = 0;
+    u32 up = 0, dn = 0;
+    for (u32 i = 0; i < m && i < m2; i++)
+        if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) {
+            unsigned short& f = *(unsigned short*)(ent[i] + 0x30);
+            const unsigned short stay = Stay();
+            unsigned short back = (fl[i] & ~stay) | (f & stay);
+            up |= f & ~fl[i];
+            dn |= fl[i] & ~f;
+            if (f != back) {
+                cleared++;
+                f = back;
+            }
+        }
+    if (g_shot)
+        Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", view, m, m2, cleared,
+            up, dn);
+}
+
+static HRESULT PutViews(IDirect3DDevice9* d, IDirect3DSurface9* rt, const D3DSURFACE_DESC& s) {  // all views into one picture
+    HRESULT hr = 0;
+    LONG w = s.Width / 2, hh = s.Height / 2;
+    RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height };
+    const bool stack = Stacked();
+    if (stack) mid = { 0, hh / 2, (LONG)s.Width, hh / 2 + hh };
+    auto shown = [](int v) {
+        int w = v < g_n ? g_watch[v + 1] : 0;
+        return g_view[w ? w - 1 : v];
+    };
+    for (int v = 0; v < g_views; v++) {
+        RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh };
+        if (g_views == 2) {
+            if (stack)
+                to = { 0, v * hh, (LONG)s.Width, v * hh + hh };
+            else
+                to.bottom = s.Height;
+            hr |= d->StretchRect(shown(v), &mid, rt, &to, D3DTEXF_NONE);
+        } else
+            hr |= d->StretchRect(shown(v), 0, rt, &to, D3DTEXF_LINEAR);
+    }
+    if (g_views == 3) {
+        RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height };
+        d->ColorFill(rt, &rest, 0);
+    }
+    return hr;
+}
+
+static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
+    SharpFrame();
+    TurnSet();
+    Falls();
+    TenseLine();
+    Extra(X_MUSIC, MineFrame);
+    HideLine();
+    static int n;
+    DWORD now = GetTickCount();
+    FrameLine(now);
     g_verbose = false;
     if (g_shotMs && now - g_lastShot > (DWORD)g_shotMs) {
         g_lastShot = now;
@@ -68,44 +173,8 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     u8* draw = (u8*)t;
     g_draw = draw;
     Cam cam = MainCamera(draw, g_shot);
-    static u32 ent[8192];
-    static unsigned short fl[8192];
-    u32 m = *(u32*)(draw + 0x27F84);
-    if (m > 8192) m = 0;
-    static double last, sum, worst;
-    static int cnt, win;
-    static bool was;
-    if (g_ab) {  // A/B timing: whole frames, only while the mission camera draws
-        double nw = Ms();
-        bool on = cam.geom && g_frame > 60 && !g_shot;
-        if (on && was) {
-            double f = nw - last;
-            sum += f;
-            if (f > worst) worst = f;
-            cnt++;
-        }
-        if (sum >= 4000) {
-            Log("AB window %d views %d: %.1f fps, average %.2f ms, worst %.1f ms, %d frames", win, g_mode == 1 ? 2 : 1,
-                cnt * 1000 / sum, sum / cnt, worst, cnt);
-            win++;
-            g_mode ^= 1;
-            sum = worst = 0;
-            cnt = 0;
-            on = false;
-            if (win == g_ab) {
-                g_mode = 1;
-                g_ab = 0;
-                g_shotMs = 1;
-            }
-        }
-        last = nw;
-        was = on;
-    }
-    if (g_mode == 1 && cam.geom)
-        for (u32 i = 0; i < m; i++) {
-            ent[i] = *(u32*)(draw + 0x27F88 + i * 4);
-            fl[i] = *(unsigned short*)(ent[i] + 0x30);
-        }
+    if (g_ab) AbFrame(cam.geom != 0);
+    FlagsKeep(draw, g_mode == 1 && cam.geom);
     g_two = g_mode == 1 && cam.geom && g_n > 1 && !Paused() && !g_plain;
     g_views = g_two ? min(MAXP, max(g_n + LiveShown(), MinViews())) : 1;
     g_side = g_two ? 1 : 0;
@@ -135,7 +204,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     }
     g_pass = 0;
     double b = Ms();
-    cost[0] += b - a;
+    g_cost[0] += b - a;
     IDirect3DSurface9 *rt = 0, *bb = 0;
     D3DSURFACE_DESC s;
     if (d && SUCCEEDED(d->GetRenderTarget(0, &rt)) && rt) {
@@ -184,27 +253,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                     Turn(rec);
                 }
                 g_turn = P[g_side].own ? 0 : cam.geom;
-                // 0x30: its lights must be worked out when it is next drawn. That stays: it may be visible in another view only
-                // (otherwise walls went black after shots). 0x400: its bullet holes or wounds have changed and are to be built
-                // again (0x477780, 0x477BD0 clear it): once is enough, it used to happen in every view
-                u32 m2 = *(u32*)(draw + 0x27F84);
-                int cleared = 0;
-                u32 up = 0, dn = 0;
-                for (u32 i = 0; i < m && i < m2; i++)
-                    if (*(u32*)(draw + 0x27F88 + i * 4) == ent[i]) {
-                        unsigned short& f = *(unsigned short*)(ent[i] + 0x30);
-                        const unsigned short stay = Stay();
-                        unsigned short back = (fl[i] & ~stay) | (f & stay);
-                        up |= f & ~fl[i];
-                        dn |= fl[i] & ~f;
-                        if (f != back) {
-                            cleared++;
-                            f = back;
-                        }
-                    }
-                if (g_shot)
-                    Log("view %d: entries %lu -> %lu, flags restored %d (set by the view before: %lx, cleared: %lx)", v + 1, m,
-                        m2, cleared, up, dn);
+                FlagsBack(draw, v + 1);
                 g_pass = v + 1;
                 g_liveView = live;
                 EnterView(g_side);
@@ -224,7 +273,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
             ArmsBack();
             g_side = 0;
             g_turn = 0;
-            cost[1] += Ms() - b;
+            g_cost[1] += Ms() - b;
             if (have && MainCamera(draw, false).entry == cam.entry) memcpy(cam.entry + 0x48, keep, sizeof keep);
             if (g_shot && g_viewPics)
                 for (int v = 0; v < g_views; v++) {
@@ -232,31 +281,9 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                     sprintf_s(tag, "view%d", v + 1);
                     SaveSurf(g_view[v], tag);
                 }
-            LONG w = s.Width / 2, hh = s.Height / 2;
-            RECT mid = { w / 2, 0, w / 2 + w, (LONG)s.Height };
-            const bool stack = Stacked();
-            if (stack) mid = { 0, hh / 2, (LONG)s.Width, hh / 2 + hh };
-            auto shown = [](int v) {
-                int w = v < g_n ? g_watch[v + 1] : 0;
-                return g_view[w ? w - 1 : v];
-            };
-            for (int v = 0; v < g_views; v++) {
-                RECT to = { v % 2 * w, v / 2 * hh, v % 2 * w + w, v / 2 * hh + hh };
-                if (g_views == 2) {
-                    if (stack)
-                        to = { 0, v * hh, (LONG)s.Width, v * hh + hh };
-                    else
-                        to.bottom = s.Height;
-                    hr |= d->StretchRect(shown(v), &mid, rt, &to, D3DTEXF_NONE);
-                } else
-                    hr |= d->StretchRect(shown(v), 0, rt, &to, D3DTEXF_LINEAR);
-            }
-            if (g_views == 3) {
-                RECT rest = { w, hh, (LONG)s.Width, (LONG)s.Height };
-                d->ColorFill(rt, &rest, 0);
-            }
+            hr |= PutViews(d, rt, s);
             if (g_shot || FAILED(hr)) Log("several views: %lx", hr);
-            twice++;
+            g_twice++;
         }
         Overlay(d, rt, s.Width, s.Height);
         if (g_plain && --g_plain == 0) {

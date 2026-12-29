@@ -91,7 +91,7 @@ static void ColourNew(u8* list) {  // a level has come: its areas
     u8* a = list;
     while (a && g_areas <= AREAS && Readable(a, 0x48)) {
         if (ColourLog()) {
-            u8 *box = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)(a + 8)), *of = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)(a + 4));
+            u8 *box = GeomOf(*(u32*)(a + 8)), *of = GeomOf(*(u32*)(a + 4));
             float p[3] = {};
             if (box) WorldPos(box, p);
             Log("colour area %d: '%s' at %.0f %.0f %.0f, size %.0f %.0f %.0f, measured from '%s'%s", g_areas,
@@ -122,7 +122,7 @@ static bool ColourSame(int a, int b) {
 
 static u8* ColourFilter() {
     u32 r = g_colourList ? *(u32*)g_colourList : 0;
-    return r ? ((u8 * (__cdecl*)(u32))0x4E5110)(r) : 0;
+    return GeomOf(r);
 }
 
 // the values in the game now, to the filter; it keeps those that are not 0 and drops the others (guide:

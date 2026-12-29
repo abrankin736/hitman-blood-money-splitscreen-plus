@@ -142,11 +142,11 @@ static u32 __fastcall hNearest(u8* h, void* e, float* mid, float* box) {
     if (!has || TypeOf(has) != 0x26) return ref;
     float mid2[3] = { mid[0], mid[1], mid[2] - 30 }, box2[3] = { box[0], box[1], box[2] + 30 };
     u32 far_ = ((F)0x5287D0)(h, 0, mid2, box2);
-    u8* g = far_ ? GeomOf(far_) : 0;
+    u8* g = GeomOf(far_);
     if (!g) return 0;
     float a[9], x[3], b[9], y[3];  // only somebody who has his back to him; the attack asks for that as well (120 degrees)
-    ((GetXf_t)0x4335B0)(*(void**)(h + 4), 0, a, x);
-    ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, b, y);
+    GetXf(h, a, x);
+    GetXf(g, b, y);
     const float dx = y[0] - x[0], dz = y[2] - x[2], d = sqrtf(dx * dx + dz * dz);
     const bool back = d > 1 && (-b[0] * dx - b[2] * dz) / d > 0.5f;
     static int said;

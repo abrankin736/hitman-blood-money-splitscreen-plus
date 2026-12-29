@@ -208,7 +208,7 @@ static void ClothLog(u8* t, int i) {
     WorldPos(P[i].geom, me);
     for (u32 k = 0; k < a[6] && k < 20; k++) {
         u8* q = ((u8**)a[5])[k >> a[2]] + (k & a[3]) * a[1];
-        u8* g = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)q);
+        u8* g = GeomOf(*(u32*)q);
         if (!g) continue;
         WorldPos(g, his);
         Log("inspects: player %d by %p, left %.3f, flags %x, own values %p, distance %.0f", i, g, *(float*)(q + 4), q[0xD],

@@ -62,7 +62,7 @@ static void* g_searchBy;
 
 static bool Searching(void* t) {
     u32 f = *(u32*)(GameData() + 0x69A0);
-    return f && f == ((u32(__fastcall*)(void*, void*))0x4E50F0)(t, 0);
+    return f && f == RefOf(t);
 }
 
 // The list of the guards who fight (guide: ZFightController; PC +0x38, 0x18 each: guard, channel, status, style, target, clothes;
@@ -170,7 +170,7 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
         if (n && n != w && (Health(P[w].geom) <= 0 || (!knows && Away(g, n) < Away(g, w) * 0.6f))) Turn2(g, n, sender);
         w = g->who;
         u8* suit = *(u8**)(P[w].geom + 0xFD0);
-        u32 d[2] = { P[w].ref, suit && Readable(suit, 8) ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(suit, 0) : data[1] };
+        u32 d[2] = { P[w].ref, suit && Readable(suit, 8) ? RefOf(suit) : data[1] };
         static int told[MAXP + 1];
         if (told[w]++ < 5) Log("guard %p is told to fight: player %d instead of %d", t, w, ByRef(data[0]));
         About a(w);

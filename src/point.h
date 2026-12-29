@@ -54,7 +54,7 @@ static void PointFrame() {  // once a frame
     DWORD now = GetTickCount();
     for (int i = 1; i <= g_n; i++) {
         auto& q = g_point[i];
-        if (q.since && (now - q.since > POINT_LASTS || (q.who && ((u8 * (__cdecl*)(u32))0x4E5110)(q.ref) != q.who))) q.since = 0;
+        if (q.since && (now - q.since > POINT_LASTS || (q.who && GeomOf(q.ref) != q.who))) q.since = 0;
         Pad& p = PadOf(i);
         if (p.on && !g_naming && (p.held & Mine(p, P_RS))) PointAt(i);
     }

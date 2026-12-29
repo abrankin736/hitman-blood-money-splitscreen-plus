@@ -63,8 +63,7 @@ static bool HarmlessNear(Guard* g, int i, DWORD now) {
     for (int k = 0; k < g_owns; k++)
         if (g_own[k].guard)
             for (int p = 1; p <= g_n; p++)
-                if ((p == g_ownOf ? *g_own[k].at : g_own[k].of[p]) == ((u32(__fastcall*)(void*, void*))0x4E50F0)(g->geom, 0))
-                    return false;
+                if ((p == g_ownOf ? *g_own[k].at : g_own[k].of[p]) == RefOf(g->geom)) return false;
     float d = Away(g, i);
     return d < 300 && Away(g, g->who) > d * 2 + 100;
 }

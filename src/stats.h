@@ -120,11 +120,9 @@ static void SuitWorn(int i, u32 now, u32 own) {
     Log("results: player %d has worn %d disguises", i, u.suits);
 }
 
-static u32 SuitRef(void* geom) { return geom ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(geom, 0) : 0; }
-
 static void WornFrame() {
     if (g_statOf > 1 && g_n > 1)
-        for (int i = 1; i <= g_n; i++) SuitWorn(i, SuitRef(*(void**)(P[i].geom + 0xFD0)), SuitRef(*(void**)(P[i].geom + 0xFD4)));
+        for (int i = 1; i <= g_n; i++) SuitWorn(i, RefOf(*(void**)(P[i].geom + 0xFD0)), RefOf(*(void**)(P[i].geom + 0xFD4)));
 }
 
 // everybody's figures when the mission was completed (left.h): the game's table with his deeds only, his rank, his weapon

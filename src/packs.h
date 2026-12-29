@@ -170,6 +170,18 @@ static void PacksSave() {
     if (FILE* o = _fsopen(f, "wb", _SH_DENYNO)) fwrite(all.data(), 1, all.size(), o), fclose(o);
 }
 
+// A profile is made: one of this name that was deleted must not leave it anything
+static void PacksNew() {
+    PlusForget();
+    PlusLoad();
+    memset(g_plusHas, 0, sizeof g_plusHas), g_gearOwn = 0;
+    PlusSave();
+    PlusForget();
+    memset(g_pack, 0, sizeof g_pack);
+    PacksSave();
+    Log("profile: a new one, nothing is bought");
+}
+
 struct CaseThing {  // guide: sSuitcaseItem
     int type, ammo;
     u64 fitted, bought;

@@ -17,8 +17,6 @@ static void ShowBar(u8* o, int i) {
 static Void1_t oFight;
 static bool g_clamp[MAXP + 1];
 
-static u32 RefOf(void* geom) { return geom ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(geom, 0) : 0; }
-
 static void BackupOver(u8* t);
 
 static void __fastcall hFight(u8* t, void* e) {

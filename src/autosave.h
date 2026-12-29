@@ -148,6 +148,19 @@ static bool __fastcall hNewsGo(void* action, void* e) {
     return true;
 }
 
+static SaveProfile_t oLoadProfile, oNewProfile;  // guide: IHM3SaveInterface::LoadProfile, CreateNewProfile; true only asks
+
+static int __fastcall hLoadProfile(void* t, void* e, bool check) {
+    const int r = oLoadProfile(t, e, check);
+    if (!check) PlusForget(), Log("profile: loaded, our upgrades are read again");
+    return r;
+}
+
+static int __fastcall hNewProfile(void* t, void* e, bool check) {
+    if (!check) PacksNew();  // its name is in the profile's head already (0x675419)
+    return oNewProfile(t, e, check);
+}
+
 static void AutoSaveHook() {
     if (!PatchCall(0x65E1B3, 0x44B020, (void*)hNewsGo)) Log("newspaper: code differs");
     void** s = (void**)0x7A18C0;
@@ -155,4 +168,9 @@ static void AutoSaveHook() {
         oSaveProfile = (SaveProfile_t)PatchSlot(s, hSaveProfile);
     else
         Log("autosave: the profile is written in another way");
+    if ((u32)s[-1] == 0x675550 && (u32)s[-2] == 0x6753E0) {
+        oLoadProfile = (SaveProfile_t)PatchSlot(s - 1, hLoadProfile);
+        oNewProfile = (SaveProfile_t)PatchSlot(s - 2, hNewProfile);
+    } else
+        Log("profile: loaded or made in another way");
 }

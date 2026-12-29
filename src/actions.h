@@ -297,12 +297,11 @@ static void Finish() {
     if (!g_finish && now - g_botStart > 4000) {
         g_finish = 1;
         at = now;
-        u8* mgr = *(u8**)0x8B90C0;
-        u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+        const u32 top = Entities();
         static u8* o[20];
         int n = 0;
         for (u32 k = 0; k < top && n < 20; k++) {
-            u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+            u8* b = EntityAt(k + 1);
             if (!Readable(b, 0x64)) continue;
             u8* g = *(u8**)(b + 0x60);
             if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u32*)g != 0x795334) continue;
@@ -344,7 +343,7 @@ static void MovePlayer(int i, const float* to) {
     u8* pg = (u8*)((Up_t)0x4326B0)(*(void**)(P[i].geom + 4), 0);
     float m[9], gp[3], w[3];
     if (!pg) return;
-    ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp);
+    GetXf(pg, m, gp);
     WorldPos(P[i].geom, w);
     for (int k = 0; k < 3; k++) gp[k] += to[k] - w[k];
     (*(SetXf_t**)pg)[37](pg, 0, m, gp);
@@ -357,7 +356,7 @@ static void Everybody(const char* when) {
         bool pk;
         if (!OffersHere(i, w, pk)) strcpy_s(w, "nothing");
         sprintf_s(t + strlen(t), sizeof t - strlen(t), " | p%d wears '%s', state %d, camera mode %d, offered %s", i, Suit(i),
-                  State(P[i].geom), i == g_camOf ? *(int*)(g_cam + 0xD0) : *(int*)(P[i].cam + 0xD0), w);
+                  State(P[i].geom), i == g_camOf || g_want == 1 ? *(int*)(BotCam() + 0xD0) : *(int*)(P[i].cam + 0xD0), w);
     }
     Log("errand %s%s", when, t);
 }
@@ -367,8 +366,7 @@ static void Errand() {  // once a frame
     auto& q = g_errand;
     static int first = Ini("first", 1);
     if ((bot != 10 && !(bot == 11 && g_finish == 2)) || !by || g_n < g_want || g_n < 1) return;
-    if (!g_cam && g_want == 1) g_cam = *(u8**)(P[1].geom + 0xB50);
-    if (!g_cam) return;
+    if (!BotCam()) return;
     DWORD now = GetTickCount(), t = now - q.at;
     q.btn = 0;
     if (!q.who) {

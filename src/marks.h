@@ -64,7 +64,7 @@ static void MarksFor(int i) {  // the start of a player's turn: the shared marks
     ((Run_t)vt[0x50 / 4])(tab, 0, run);
     u32 ref = ((Run_t)vt[0x60 / 4])(tab, 0, run);
     for (int k = 0; run[0] && k < 200; k++, ref = ((Run_t)vt[0x60 / 4])(tab, 0, run)) {
-        u8* o = ((u8 * (__cdecl*)(u32))0x4E5110)(ref);
+        u8* o = GeomOf(ref);
         if (!o) continue;
         u32* acts = 0;
         ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)o)[0x120 / 4])(o, 0, *(unsigned short*)0x99B7A8, &acts, g);

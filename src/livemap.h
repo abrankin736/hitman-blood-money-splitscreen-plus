@@ -65,6 +65,18 @@ static bool LiveTake() {  // the open window becomes the map of nobody
     return true;
 }
 
+static bool LiveHandOver() {  // somebody has opened his own meanwhile: the window stays, for him
+    for (int i = 1; i <= g_n; i++) {
+        if (!g_maps[i].open) continue;
+        g_live = 0;
+        g_maps[0].open = false;
+        if (!g_mapOf || !g_maps[g_mapOf].open) g_mapOf = i;
+        Log("live map: put away, player %d still reads", i);
+        return true;
+    }
+    return false;
+}
+
 static void LiveTick(bool busy) {  // once a frame
     // somebody else's scene does not put it away (it is opened through player 1)
     static DWORD calm, wait = 1500;
@@ -72,7 +84,7 @@ static void LiveTick(bool busy) {  // once a frame
     DWORD now = GetTickCount();
     Extra(X_CORNER, CornerWatch);
     if (!LiveWanted()) {
-        if (g_live == 2) MapClose();
+        if (g_live == 2 && !LiveHandOver()) MapClose();
         return;
     }
     // A scene for everybody has switched the map's cameras off itself and switches them on again. Putting the map away during it

@@ -104,6 +104,9 @@ static void HookDevice(IDirect3DDevice9* d) {
     if (vt[82] != hShape) oShape = (Shape_t)PatchSlot(&vt[82], hShape);  // DrawIndexedPrimitive
     if (Blind()) BlindHook(vt);
     Log("hooked device %p", d);
+    static IDirect3DDevice9* last;
+    if (last && last != d) CornerDrop(), SideDrop();  // they belong to the old one
+    last = d;
     IDirect3DSwapChain9* c = 0;
     if (SUCCEEDED(d->GetSwapChain(0, &c)) && c) {
         void** cv = *(void***)c;

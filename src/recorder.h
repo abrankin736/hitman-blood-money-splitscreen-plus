@@ -35,7 +35,7 @@ static void Lists(const char* who, u8* geom) {  // shadow list and attachments o
             en ? *(int*)(en + 0x14) : -1);
     }
     for (u32 i = 0; i < *(u32*)(a + 0x314) && i < 16; i++) {
-        u8* g = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)(a + 0x318 + i * 4));
+        u8* g = GeomOf(*(u32*)(a + 0x318 + i * 4));
         Log("      list 2: %x -> %p %s '%s'", *(u32*)(a + 0x318 + i * 4), g, g ? ClassName(g) : "-", g ? GeomName(g) : "-");
     }
 }

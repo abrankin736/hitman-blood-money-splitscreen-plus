@@ -65,8 +65,8 @@ static void HitLine(u8* t, void* info) {
     static int said;
     if (said++ > 80) return;
     u32* v = (u32*)info;
-    u8* tpl = (u8*)((void*(__cdecl*)(u32))0x4E5110)(v[4]);
-    void* gun = ((void*(__cdecl*)(u32))0x4E5110)(v[2]);
+    u8* tpl = (u8*)GeomOf(v[4]);
+    void* gun = GeomOf(v[2]);
     float* c = (float*)v[0];
     if (!tpl) return;
     float base = ((float(__fastcall*)(void*, void*, void*, float))(*(void***)tpl)[0x2E0 / 4])(tpl, 0, gun, ((float*)info)[5]);
@@ -242,7 +242,7 @@ static void ValsLine() {
         if (!Readable(g_guardVals + k * 2, 8) || !Readable(at, 4)) break;
         if (*at != was[k]) {
             was[k] = *at;
-            u8* g = *at < 0x20000 ? ((u8 * (__cdecl*)(u32))0x4E5110)(*at) : 0;
+            u8* g = *at < 0x20000 ? GeomOf(*at) : 0;
             Log("guard value %d (kind %lx) at %p: %lx = %.2f = %p", k, g_guardVals[k * 2], at, *at, *(float*)at, g);
         }
     }
@@ -261,7 +261,7 @@ static void WarnLine() {
             u32 v = i == g_ownOf ? *g_own[w].at : g_own[w].of[i];
             if (v == was[i]) continue;
             was[i] = v;
-            u8* g = v ? ((u8 * (__cdecl*)(u32))0x4E5110)(v) : 0;
+            u8* g = GeomOf(v);
             Log("warning guard of player %d: %p%s", i, g, Opt(O_WARN) ? "" : " (one for all)");
         }
 }

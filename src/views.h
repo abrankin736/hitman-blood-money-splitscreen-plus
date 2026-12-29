@@ -174,7 +174,6 @@ static float UiScale() {
 static float HudScale() { return SizeOf(true) ? FitScale() * Larger(true) : 1; }
 
 // 0x4E5E70: camera->GetWorldTransform(float rot[9], float pos[3]); body is "ecx = [ecx+4]; jmp 0x4335B0"
-typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
 
 // the game's own walk, which crashes (0x4B0267) on a camera that is on but has no draw record yet
 static bool CamerasReady(u8* draw) {
@@ -194,7 +193,7 @@ static bool CamerasReady(u8* draw) {
 }
 
 static void __fastcall hGetXf(void* geom, void* e, float* m, float* pos) {
-    ((GetXf_t)0x4335B0)(*(void**)((u8*)geom + 4), 0, m, pos);
+    GetXf(geom, m, pos);
     if (geom == g_turn) {
         if (P[g_side].own) {
             memcpy(m, P[g_side].xf, 36);

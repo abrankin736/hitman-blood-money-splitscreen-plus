@@ -460,7 +460,7 @@ static void Keep(int slot) {
         Kept& k = g_kept[slot][i];
         u8* p = P[i].geom;
         k.on = true;
-        ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, k.grp, k.grp + 9);
+        GetXf(P[i].grp, k.grp, k.grp + 9);
         ((GetXf_t)0x4E5370)(p, 0, k.own, k.own + 9);
         if (const float* a = Stood(i)) {
             float w[3];
@@ -541,7 +541,7 @@ static void GiveBack(int i, Kept& k) {
     }
     if (locked) ((void(__fastcall*)(void*, void*))(*(void***)sys)[0x8 / 4])(sys, 0);
     float x[12];
-    ((GetXf_t)0x4335B0)(*(void**)(P[i].grp + 4), 0, x, x + 9);
+    GetXf(P[i].grp, x, x + 9);
     void* h = InHand(i);
     // dead when it was saved ("mission fails: if everyone dies"): he came back standing, with no health, neither alive nor dead
     Log("load: player %d is back at %.0f %.0f %.0f, health %.0f, wears '%s', %d accessories, in his hand '%s', %d of %d things, "
@@ -563,7 +563,6 @@ static void TestDiffer() {
     static bool done;
     if (done || !Ini("differ", 0) || g_n < 2 || GetTickCount() - g_botStart < 2000) return;
     done = true;
-    typedef const char*(__cdecl * Name_t)(int);
     static const int GUNS[] = { 29, 12, 33, 27, 11, 10, 24, 25, 26, 34, 35, 36 };
     bool used[99] = {};
     u32 suits[8];
@@ -585,7 +584,7 @@ static void TestDiffer() {
         for (int t : GUNS)
             if (!used[t]) {
                 used[t] = true;
-                ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ((Name_t)0x648CA0)(t));
+                ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ItemName(t));
                 if (Carried(i, t)) break;
             }
         if (i == 2) *(float*)(p + 0xFA4) = 120;

@@ -19,6 +19,7 @@ static float MapAxis(const char* n);
 
 static struct MapOf {
     bool open;
+    bool hint;  // opened at what has just changed on it
     int legend;
     u8 keep[0xA8];
     float cam[12], size;

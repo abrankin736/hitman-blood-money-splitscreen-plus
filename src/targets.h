@@ -1,5 +1,4 @@
 // Contracts: what people, things and places are called, who can be the target, choosing the next one
-static const char* ItemName(int type) { return ((const char*(__cdecl*)(int))0x648CA0)(type); }
 
 static int ItemType(const char* name) {
     for (int t = 1; t < 0x141; t++) {
@@ -57,8 +56,6 @@ static void AsTarget(u8* t, u32 ref) {
     else
         Role(ref, 3);
 }
-
-static u32 RefOf(u8* g) { return ((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0); }
 
 static std::vector<std::string> Words(std::string t) {  // "YardReception_01a" -> Yard, Reception (guide: names.lua, words)
     std::vector<std::string> out;
@@ -318,11 +315,10 @@ static bool CanBeTarget(u8* g, u32 ref) {
 }
 
 static int Everybody(u8** out, int max) {
-    u8* mgr = *(u8**)0x8B90C0;
-    u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+    const u32 top = Entities();
     int n = 0;
     for (u32 k = 0; k < top && n < max; k++) {
-        u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+        u8* b = EntityAt(k + 1);
         if (!Readable(b, 0x64)) continue;
         u8* g = *(u8**)(b + 0x60);
         if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == 0x795334 && *(u8**)(g + 4) == b) out[n++] = g;
@@ -334,10 +330,9 @@ static int Everybody(u8** out, int max) {
 // first part +0x3C; only asked for knives and tools: the templates of wire, syringe and bomb, which 47 brings along himself, have
 // no parts in some missions and work all the same)
 static bool HasModel(const char* tool, bool list = false) {
-    u8* mgr = *(u8**)0x8B90C0;
-    u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+    const u32 top = Entities();
     for (u32 k = 0; k < top; k++) {
-        u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+        u8* b = EntityAt(k + 1);
         if (!Readable(b, 0x70)) continue;
         const char* n = *(const char**)(b + 0x6C);
         if (!n || !Readable((void*)n, 4) || strcmp(n, tool)) continue;

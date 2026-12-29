@@ -22,8 +22,6 @@ template<class F> static void AsReader(int who, F f) {
 
 template<class F> static void AsMapOwner(F f) { AsReader(g_mapOf ? g_mapOf : 1, f); }
 
-static u8* GeomOf(u32 ref) { return ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0; }
-
 // ---- several at once ---- (players: "only one player can be in the map at a time")
 // There is one map object with one place, size and floor. What belongs to a reader is what lies between +0x20C and +0x2B4 (guide:
 // from m_v2MapPosition to m_pLastMap), where its cameras stand, and which floor they look at. Each reader has a copy, which is
@@ -103,6 +101,12 @@ static bool LiveAsked(), LiveShut();
 static bool MapNew(), OwnMapCloses(int i);
 static void OwnMapOpen(int i), MapGround(bool on), MapWant(int i, int), MapTake(int i, int);
 
+// "Map updated": for some seconds the map opens at what has changed (guide: CIngameMap::OnWindowOpen, m_rHintObject)
+static u8* MapHint() {
+    const u32 ref = *(u32*)(g_map + 0x2BC);
+    return ref && *(int*)(*(u8**)0x81F820 + 0x48) < *(int*)(g_map + 0x2C0) ? GeomOf(ref) : 0;
+}
+
 static bool MapJoin(int i) {  // somebody reads it already
     // the second camera of a scope is switched off and on by the window itself
     u8* p = P[i].geom;
@@ -125,8 +129,11 @@ static bool MapJoin(int i) {  // somebody reads it already
             MapSave(host);
         });
     }
+    u8* hint = MapHint();
+    *(u32*)(g_map + 0x2BC) = 0;
     g_mapOf = i;
     g_maps[i].open = true;
+    g_maps[i].hint = hint != 0;
     OwnMapOpen(i);
     AsReader(i, [&] {
         ((void(__fastcall*)(void*, void*))0x62DE60)(p + 0x7CC, 0);
@@ -137,13 +144,13 @@ static bool MapJoin(int i) {  // somebody reads it already
         *(u32*)(g_map + 0x2A4) = 0;
         *(u32*)(g_map + 0x294) = 0;
         for (u32 k : { 0x298u, 0x29Bu, 0x29Cu, 0x29Du, 0x29Eu, 0x2A0u, 0x2A1u }) g_map[k] = 0;
-        u32* floor = ((u32 * (__fastcall*)(void*, void*, void*))0x6651A0)(g_map, 0, p);
+        u32* floor = ((u32 * (__fastcall*)(void*, void*, void*))0x6651A0)(g_map, 0, hint ? hint : p);
         bool legend = false;
         if (!floor) floor = (*(u32 * (__fastcall***)(void*, void*, u32))(g_map + 0x1B0))[0x38 / 4](g_map + 0x1B0, 0, 0);
         if (!floor) floor = *(u32**)(g_map + 0x1A8), legend = true;
         if (floor) ((void(__fastcall*)(void*, void*, void*, u32))0x6673E0)(g_map, 0, floor, legend);
         float at[3];
-        WorldPos(p, at);
+        WorldPos(hint ? hint : p, at);
         ((void(__fastcall*)(void*, void*, float, float, float, u32))0x664C40)(g_map, 0, at[0], at[2], 10000, 1);
         *(float*)(g_map + 0x27C) = 0.9999f;
         ((void(__fastcall*)(void*, void*))0x667050)(g_map, 0);
@@ -193,9 +200,16 @@ static bool __fastcall hMapOpen(void* t, void* e, u32 prev, u32 push) {
         MapPeople(g_map);
     }
     bool r = false;
-    g_mapMute = (push & 255) && LiveAsked();
+    const bool nobody = (push & 255) && LiveAsked();
+    u32 hint[2] = {};
+    if ((push & 255) && MapHint()) {
+        memcpy(hint, g_map + 0x2BC, 8);
+        g_maps[g_mapOf].hint = !nobody;
+    }
+    g_mapMute = nobody;
     AsMapOwner([&] { r = oMapOpen(t, e, prev, push); });
     g_mapMute = false;
+    if (nobody && hint[0]) memcpy(g_map + 0x2BC, hint, 8);  // kept for whoever opens it next
     return r;
 }
 

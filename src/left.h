@@ -93,7 +93,7 @@ static void ArmName(int type, char* t, int size) {
     if (!type) return;
     char p[200];
     for (const char* how : { "Shortname", "Longname" }) {
-        sprintf_s(p, "AllLevels/Items/%s/%s", ((const char*(__cdecl*)(int))0x648CA0)(type), how);
+        sprintf_s(p, "AllLevels/Items/%s/%s", ItemName(type), how);
         if (LocText(p, t, size)) return;
     }
 }

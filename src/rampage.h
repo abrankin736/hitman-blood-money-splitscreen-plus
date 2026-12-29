@@ -42,7 +42,7 @@ static bool Fires(u8* t) {  // a pattern with a magazine: no wire, no knife
 // the pattern: of his own weapon, or like the gun he was hit with, or a small one this mission has
 static u8* RageGun(u8* g, int by) {
     const u32 own = ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x674 / 4])(g, 0);
-    if (u8* t = own ? GeomOf(own) : 0)
+    if (u8* t = GeomOf(own))
         if (Fires(t)) return t;
     u8* const mine = by ? (u8*)InHand(by) : 0;
     if (mine && IsKind(mine, 0x771B64 + 0x38)) {
@@ -204,7 +204,7 @@ static void RageTurn() {  // once a frame
         RageAim(r, at);
         if (now < r.next) continue;
         const u32 gun = ((u32(__fastcall*)(void*, void*))(*(void***)r.who)[0x66C / 4])(r.who, 0);
-        u8* item = gun ? GeomOf(gun) : 0;
+        u8* item = GeomOf(gun);
         if (!item || !IsKind(item, 0x771B64 + 0x38)) {
             RageEnd(r);
             continue;
@@ -225,7 +225,7 @@ static void RageTurn() {  // once a frame
 static void RageForget() { memset(g_rager, 0, sizeof g_rager); }
 
 static void RageHit(u8* g, u32 by) {  // hits.h: somebody's bullet, no player's
-    u8* const from = by ? GeomOf(by) : 0;
+    u8* const from = GeomOf(by);
     Rager* const r = from ? RagerOf(from) : 0;
     static int said;
     if (r && said++ < 80) Log("rampage: %p hits %p", from, g);

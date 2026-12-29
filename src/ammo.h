@@ -250,8 +250,13 @@ static void NightText(int W, int H) {
         was[v] = on;
         if (!on) continue;
         const RECT r = PartOf(v, W, H);
-        const float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top), x = r.left + w / 2, y = r.top + h / 2,
-                    o = min(w * 0.5f, h * 0.48f);  // round the glass there is only black
+        const float w = (float)(r.right - r.left), h = (float)(r.bottom - r.top);
+        float x = 0, y = 0, o = 0;
+        if (!GlassOf(v, w, h, x, y, o))
+            o = min(w * 0.5f, h * 0.48f);  // round the glass there is only black
+        else
+            o += h / 400;  // to the very edge
+        x += r.left + w / 2, y += r.top + h / 2;
         OvFlush();
         if (GetTickCount() - at[v] > 250) {
             const bool first = !at[v];

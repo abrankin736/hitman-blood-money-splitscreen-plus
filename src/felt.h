@@ -37,7 +37,7 @@ static void __fastcall hStruck(u8* p, void* e, u8* info) {
     float was = *(float*)(p + 0xFA4);
     bool bang = *(int*)(info + 0x80) == 7;
     float base = *(float*)(info + 0x88);
-    void* gun = bang ? 0 : ((void*(__cdecl*)(u32))0x4E5110)(((u32*)info)[2]);
+    void* gun = bang ? 0 : GeomOf(((u32*)info)[2]);
     int kind = bang ? (base < 50 ? SH_BANG : SH_BIGBANG) : 0;
     if (!bang) {
         int k = GunKind(gun);

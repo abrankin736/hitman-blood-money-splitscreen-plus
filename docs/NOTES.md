@@ -2076,3 +2076,44 @@ Guide: `weaponupgradeselector.h/.cpp`, `weaponselector.cpp`, `upgradeinfo.cpp`, 
   the row; `newhud=0` with `moreupgrades=0` is the original's page.
 - **Not seen:** a real mouse on these pages, two or three weapons from missions at once, our own equipment bought alone, a change from one to two
   players between two missions.
+
+## Sixth audit (29 December 2026): everything new since the fifth
+Read against the guide and the PC program by three readers (weapon pages; display, map and menus; scopes, leaning, scenes, katana), each finding
+looked at again before anything was changed. "Run" names the run that shows the repaired state; "read" means from the code only.
+
+| Place | What went wrong | Now | Seen |
+|---|---|---|---|
+| `solo.h` Price | an original upgrade that needs another part showed only its own price, the game takes both (0x67E5F0 writes "total (own)") | the game's text, in our way of writing: "$350,000 ($200,000)" | p2 |
+| `solo.h` Select | after step 2 the choice stood on step 3, a second press bought that as well | stays on what was bought | p4 |
+| `solo.h` State | a step taken off again, with a lower one fitted, counted as fitted | compared with the step itself | p4 |
+| `solo.h` SoloTake | two Silverballers (type 3) are not the pistol (type 2) for our list: player 1 had none in splitscreen afterwards | the pair counts as the pistol, as in ZStartMission::Click | read |
+| `solo.h` rows | with `newhud=0` collected weapons were counted, but had no rows | rows whenever they can be upgraded | p5 |
+| `solo.h` SoloMiddle | the word below the chosen one was centred with `newhud=0` too | only with the new look | p5 |
+| `plus.h`, `packs.h`, `autosave.h` | loading a profile gave the money back, but our upgrades stayed; a new profile inherited those of a deleted one with its name | LoadProfile (0x7A18BC) reads the file again, CreateNewProfile (0x7A18B8) starts empty | read |
+| `camera.h`, `xray.h`, `menu.h` | one player: `g_cam` is 0, so x-ray and night-vision scope showed nothing, marks used the wrong angle | `SoloCam`, `LensOf`, `ScopeCam` | s4, s5 |
+| `ammo.h` NightText | the green lay on the tube of the scope as well | `GlassOf`: only the glass | s5 |
+| `test/*.h`, `actions.h` | the bot set `g_cam` itself, which hid the fault above in every run with one player | `BotCam` reads it, nothing is set | s1 to s5 |
+| `menu.h` Overlay | two lists of what is drawn; for one player seven things were missing in the first, the name of the mine in hand in both | one list (`OvAsk`) | read |
+| `display.h` | 300 frames without one of our button signs brought the game's own back, also where none was wanted | only frames count in which one was left out | h3: 11 s in the pause options, the signs stay |
+| `lean.h` | after a shot with a long weapon the game mirrors the pose (ANIMCON_Mirror), so 47 leaned the wrong way; LB held stopped him while sneaking or carrying | bit cleared; not in those states | le1 (direction) |
+| `port.h` | a second katana after loading | none if he has one | read |
+| `film.h` | the reference camera of a scene was read from +0x1AC, which is only the mark that there is one | +0xD4 | read |
+| `livemap.h` | the live or corner map closed the map a player had just opened | `LiveHandOver` | read |
+| `maps.h`, `ownmap.h` | "Map updated": with several players the map did not open at the new place | `MapHint` | read |
+| `device.h` | pictures of the corner map belonged to the old device after a change of it | dropped | read |
+
+**Tidied, nothing plays differently:** the game's small functions have one name each (`GeomOf`, `RefOf`, `EntityAt`, `Entities`, `InZone`, `ItemName`,
+`GetXf` in `engine.h`; they were written out up to 27 times); the bot's part of `ReadPad` is in `test/bots.h` (`BotPad`, `BotAlso`); `hDrawFrame` is
+split (`FrameLine`, `AbFrame`, `FlagsKeep`, `FlagsBack`, `PutViews`).
+
+Seen on the way:
+- The option pages in the game's own drawing (`ownmenu=0`, only in the ini) are now too many for the game: its table of menu
+  resources holds 1024 (0x563D5F, checks at 0x563A4A and 0x563DA8). Open; the pages we draw ourselves are not concerned (h2 against h1, h3).
+- Pause > "Load game" in a mission started directly by a test stops at "Searching for save games" with the check 0x6880D0
+  (`ZLoadGameCheck`: no profile is loaded). Also with the game's own look; with a profile `key_save` covers saving and loading.
+
+**Models for our upgrades** (`solo.h`, `hPart`): ZUpgradeInfo::SetupTextGraphic asks GetName twice, for the texts and for the model: FindGeom (slot 0x1EC)
+in the group `Get3dGroup` names, PC 0x67D99D. The groups are called like the weapons, that of the equipment `Item_Upgrades`; their parts like the
+upgrades (`aUpgradeNames`). The part is hung to the preview camera and afterwards into the group of the page, so a borrowed one is put back first
+(AttachGeom 0x218, SetMat 0x8C). `partlog=1` lists what is shown. Seen: m1 (Silverballer, equipment), m2 (shotgun, sniper), n1 (M4, equipment), n2 (SMG). The original's previews were
+compared with those of the unmodified page (`newhud=0 moreupgrades=0`; v1, v2 against o1, o2): the same models; the rest by name in n1, n2.

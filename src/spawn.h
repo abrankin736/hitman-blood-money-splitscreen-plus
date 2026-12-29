@@ -77,7 +77,7 @@ static bool Spawn(int who) {
                 u8* list = (u8*)0x7F4AA8;
                 bool on = false;
                 for (u32 k = 0, m = min(128u, *(u32*)(list + 0x204)); k < m && !on; k++)
-                    on = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(*(void**)0x8B90C0, 0, *(u32*)(list + 4 + k * 4)) == it;
+                    on = EntityAt(*(u32*)(list + 4 + k * 4)) == it;
                 if (on) {
                     kept++;
                     continue;
@@ -144,7 +144,7 @@ static bool Spawn(int who) {
     MatchEvents(g_p1, c);
     // only where there is floor and nothing in between: in mission 9 two of them fell off the map
     float gp[3];
-    ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp);
+    GetXf(pg, m, gp);
     {
         float to[3];
         Beside(who, PLACE[who][0] * (float)Ini("dx", 120), PLACE[who][1] * (float)Ini("dz", 120), to);

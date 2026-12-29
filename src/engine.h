@@ -133,3 +133,23 @@ static void DumpDraw(u8* draw, u8* rend) {  // what the draw object holds this f
         }
     }
 }
+
+// ---- small functions of the game, by what they do
+static u8* GeomOf(u32 ref) { return ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0; }  // the thing with this number
+
+static u32 RefOf(void* geom) { return geom ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(geom, 0) : 0; }  // and its number
+
+// from the list of all
+static u8* EntityAt(u32 nr) { return ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(*(void**)0x8B90C0, 0, nr); }
+
+static u32 Entities() { return *(u32*)(*(u8**)(*(u8**)0x8B90C0 + 0xC) + 8); }  // how many the list has
+
+static bool InZone(void* zone, void* geom) { return ((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(zone, 0, geom); }
+
+static const char* ItemName(int type) { return ((const char*(__cdecl*)(int))0x648CA0)(type); }
+
+// Which way a thing is turned (9 numbers) and where it is in the world. Asked at its entity: slot 0x550 is another function for a
+// 47
+typedef void(__fastcall* GetXf_t)(void*, void*, float*, float*);
+
+static void GetXf(void* geom, float* turn, float* at) { ((GetXf_t)0x4335B0)(*(void**)((u8*)geom + 4), 0, turn, at); }

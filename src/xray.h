@@ -8,8 +8,9 @@ static bool ThroughScope(int v) {
     if (!g || Looking(g) != 3) return false;  // maps.h
     // while he raises it and puts it away he still sees with his own eyes
     u8* const c = ScopeCam();
-    if (c && (v == g_camOf ? *(u32*)(c + 0x2C) & 0x20 : P[v].scopeOn)) return true;
-    return P[v].lens[0] > 0.001f && P[v].lens[0] < 0.8f;
+    if (c && (v == g_camOf || SoloCam() ? *(u32*)(c + 0x2C) & 0x20 : P[v].scopeOn)) return true;
+    const float lens = LensOf(v);
+    return lens > 0.001f && lens < 0.8f;
 }
 
 static bool BoneAt(u8* g, int id, float* p) {
@@ -51,7 +52,7 @@ static void Standing(u8* g, bool armed, float (*p)[3], bool* has) {
                                      { -26, 92, 6 } },
                        GUN[2][3] = { { 22, 122, 14 }, { 8, 128, 40 } };
     float m[9], o[3];
-    ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, o);  // slot 0x550 is another function for a 47
+    GetXf(g, m, o);  // slot 0x550 is another function for a 47
     float x = m[0], z = m[2], l = sqrtf(x * x + z * z);
     if (l < 0.01f) x = 1, z = 0, l = 1;
     x /= l, z /= l;
@@ -145,14 +146,24 @@ static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s, bool ar
     }
 }
 
+static int HandStep(int i, int k);  // ammo.h
+
+// Is there something of these to draw on the picture? (menu.h)
+static bool WackySeen() {
+    if (!g_mission || Paused()) return false;
+    if (Opt(O_WSURPRISE) && GetTickCount() - g_botStart <= 10000) return true;
+    for (int v = 1; v <= g_n; v++)
+        if (!Gone(v) && (HandStep(v, PLUS_NIGHT) || WackyHas(v, W_XRAY)) && ThroughScope(v)) return true;
+    return false;
+}
+
 static void XrayText(int W, int H) {
     if (!g_mission || Paused()) return;
     for (int v = 1; v <= g_n; v++) {
         if (!WackyHas(v, W_XRAY) || Gone(v) || Watching(v) || HasMap(v)) continue;
         const bool on = ThroughScope(v);
         static bool was[MAXP + 1];
-        if (on != was[v])
-            Log("wacky: player %d %s the x-ray scope, angle %.2f", v, on ? "looks through" : "leaves", P[v].lens[0]);
+        if (on != was[v]) Log("wacky: player %d %s the x-ray scope, angle %.2f", v, on ? "looks through" : "leaves", LensOf(v));
         was[v] = on;
         if (!on) continue;
         const RECT r = PartOf(v, W, H);

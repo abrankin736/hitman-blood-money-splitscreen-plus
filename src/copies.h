@@ -10,7 +10,7 @@ static DWORD g_aliveAt;
 
 static void WorldPos(u8* geom, float* pos) {
     float m[9];
-    ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, m, pos);
+    GetXf(geom, m, pos);
 }
 
 static u8* GameData() { return *(u8**)0x81F83C; }
@@ -124,10 +124,7 @@ static void ListGroup(const char* what, u8* group) {  // a group and everything 
 // Things attached to a body (tie, items): *(geom+0x84): count at +0x14, 0x38-byte entries from +0x18 that start with an object
 // id; a second id list has its count at +0x314.
 // The body moves and shades them every frame (0x474390). A copy still names player 1's things, so point it at its own.
-static u8* BaseOf(u32 id) {
-    typedef u8*(__fastcall * F)(void*, void*, u32);
-    return id ? ((F)0x462AD0)(*(void**)0x8B90C0, 0, id) : 0;
-}
+static u8* BaseOf(u32 id) { return id ? EntityAt(id) : 0; }
 
 static u32 IdOf(u8* base) {
     typedef u32(__fastcall * F)(void*, void*, u8*);
@@ -455,7 +452,7 @@ static int Things(int kind, u8** out, int max) {  // kind 1..5: THINGS; 100 + ty
         if (kind < 1 || kind > 5) return 0;
         u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8) * 112;
         for (u32 k = 0; k < top && n < max; k++) {
-            u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+            u8* b = EntityAt(k + 1);
             if (!Readable(b, 0x64)) continue;
             u8* g = *(u8**)(b + 0x60);
             if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == THINGS[kind].vt && *(u8**)(g + 4) == b) out[n++] = g;
@@ -563,7 +560,7 @@ static void MoveFirst(int want) {
         return;
     }
     float m[9], gp[3], w[3];
-    ((GetXf_t)0x4335B0)(*(void**)(pg + 4), 0, m, gp);
+    GetXf(pg, m, gp);
     if (int by = Ini("by", 0))
         NearThing(by, gp);
     else

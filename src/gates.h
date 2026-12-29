@@ -269,7 +269,7 @@ static u32 Doing(int i) { return *(u32*)(P[i].geom + 0xB7C); }  // m_iObjectVisi
 
 static u32 SuitOf(int i) {
     u8* s = *(u8**)(P[i].geom + 0xFD0);
-    return s && Readable(s, 8) ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(s, 0) : 0;
+    return s && Readable(s, 8) ? RefOf(s) : 0;
 }
 
 // the same man in the same clothes

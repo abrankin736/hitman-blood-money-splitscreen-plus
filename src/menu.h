@@ -428,12 +428,13 @@ static void ExtraGone(int k) {
 
 static bool g_ovAny;
 
+// Is there anything to draw? The only place that decides it; whether it is for one player or several, each asks itself
 static void OvAsk(int, int) {
     bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
-               FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn() ||
-               ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown() ||
+               FailShown() || PadsAsk() || WackySeen() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() ||
+               ClockOn() || ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown() ||
                SoloShown() || SoloListShown() || SoloCustomShown();
-    for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
+    for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0 || MineInHand(i);  // he is dying
     g_ovAny = any;
 }
 
@@ -456,11 +457,7 @@ static void NewsOverlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H
 
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
     if (d && rt && NewsOn()) return NewsOverlay(d, rt, W, H);
-    if (!d || !rt ||
-        (g_n < 2 && !g_naming && !ButtonsOn() && !InvOurs() && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() &&
-         !VersionShown() && !UpdateShown() && !PoorShown() && !MainBack() && !MapsSeen() && !CornerSeen() && !EventsSeen() &&
-         !WinsShown() && !SoloShown() && !SoloListShown() && !SoloCustomShown()))
-        return;
+    if (!d || !rt) return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;
     IDirect3DSurface9* was = 0;

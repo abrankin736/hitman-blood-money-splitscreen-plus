@@ -25,6 +25,7 @@ static struct {
     Pack pack;  // for "Discard"
     u64 has[37];
     u32 gear;
+    bool part;  // the chosen one is shown as a model
 } g_solo_;
 
 static bool SoloLooks() { return g_want == 1 && HudNew() && !g_mission; }
@@ -33,8 +34,11 @@ static bool SoloOn() { return g_want == 1 && Opt(O_MOREUP) && !g_mission; }
 
 static int SoloType(u8* t) { return *(int*)(t + 0x4C); }
 
+static void SoloTake();
+
 static u64& SoloPlus(int type) {  // what player 1 has fitted
     Pack& p = g_pack[1];
+    if (!p.on) SoloTake();
     if (u64* f = LoadPlus(p, type)) return *f;
     if (p.n >= 40) p.n = 39;
     p.on = true;
@@ -86,7 +90,7 @@ static SoloIs SoloLook(u8* t, int list, const SoloRow& r) {
     if (!list) {
         const PlusKind& q = PLUS[r.k];
         s.sign = q.sign, s.tier = q.steps == 1 ? 3 : r.step, s.cost = LoadPrice(s.tier);
-        s.state = !r.next ? PlusStep(SoloPlus(SoloType(t)), r.k) ? 2 : 3 : LoadOpen(r.step) ? 0 : 4;
+        s.state = !r.next ? PlusStep(SoloPlus(SoloType(t)), r.k) == r.step ? 2 : 3 : LoadOpen(r.step) ? 0 : 4;
         s.pay = s.cost <= Account();
     } else if (r.k >= LOAD_WACKY) {
         s.sign = WACKY[r.k - LOAD_WACKY].sign, s.state = WackyTame(1, r.k - LOAD_WACKY) ? 3 : 2;
@@ -144,6 +148,7 @@ template<int L> struct SoloFn {
     static void __fastcall Select(u8* t, void* e, int i) {
         SoloRow r;
         if (!SoloAt(t, L, i, r)) return ((void(__fastcall*)(u8*, void*, int))g_soloWas[L][5])(t, e, i);
+        if (!g_pack[1].on) SoloTake();
         const SoloIs s = SoloLook(t, L, r);
         if (s.state == 4 || (!s.state && !s.pay)) return;
         if (!L) {
@@ -151,8 +156,8 @@ template<int L> struct SoloFn {
             u64 &has = g_plusHas[PlusAt(type)], &fit = SoloPlus(type);
             if (!s.state) has = PlusWith(has, r.k, r.step);
             fit = PlusWith(fit, r.k, s.state == 2 ? 0 : r.step);
-            // the last step is in the place before this one now
-            if (!s.state && r.step > 1 && r.step == PLUS[r.k].steps && g_solo_.sel) --*(int*)(g_solo_.sel + 0x2C8);
+            // it is in the place before this one now, and here is the next step, if there is one
+            if (!s.state && r.step > 1 && g_solo_.sel) --*(int*)(g_solo_.sel + 0x2C8);
         } else if (r.k >= LOAD_WACKY)
             g_pack[1].tame[(r.k - LOAD_WACKY) / 32] ^= 1u << (r.k - LOAD_WACKY) % 32;
         else {
@@ -197,13 +202,25 @@ template<int L> struct SoloFn {
         return r;
     }
 
-    static void __fastcall Price(u8* t, void* e, void* out, int i) {  // "$50,000", the original's too
+    static void __fastcall Price(u8* t, void* e, void* out, int i) {
         SoloRow r;
-        const int cost = SoloAt(t, L, i, r) ? SoloLook(t, L, r).cost : LoadPrice(((Int_t)g_soloWas[L][1])(t, e, i));
-        if (!HudNew()) return (void)((void(__cdecl*)(void*, const char*, int))0x5A4400)(out, "%d", cost);
-        char b[24];
-        MoneyText(cost, b, sizeof b);
-        ((void(__cdecl*)(void*, const char*, const char*))0x5A4400)(out, "%s", b);
+        char b[24], c[24], all[60];
+        int cost, own;
+        if (SoloAt(t, L, i, r)) {
+            cost = SoloLook(t, L, r).cost;
+            if (!HudNew()) return (void)((void(__cdecl*)(void*, const char*, int))0x5A4400)(out, "%d", cost);
+            MoneyText(cost, all, sizeof all);
+        } else {
+            // the original's: "350000 (200000)" if something that is not bought yet comes with it (guide: CreateCostString)
+            ((void(__fastcall*)(u8*, void*, void*, int))g_soloWas[L][10])(t, e, out, i);
+            const char* w = *(const char**)out;
+            const int n = HudNew() && w ? sscanf_s(w, "%d (%d)", &cost, &own) : 0;
+            if (n < 1) return;
+            MoneyText(cost, b, sizeof b);
+            strcpy_s(all, b);
+            if (n == 2) MoneyText(own, c, sizeof c), sprintf_s(all, "%s (%s)", b, c);
+        }
+        ((void(__cdecl*)(void*, const char*, const char*))0x5A4400)(out, "%s", all);
     }
 
     static void* __fastcall Button(u8* t, void* e, void* out, int i) {
@@ -218,6 +235,131 @@ template<int L> struct SoloFn {
         if (ours && !L) *(int*)(*(u8**)(GameData() + 0xA1C) + 0x202C + 4) = 0;  // everything that is fitted
     }
 };
+
+// Ours borrow the original's models (wish of the owner): the page looks for the part by the upgrade's name in the group of the
+// weapon (guide: ZUpgradeInfo::SetupTextGraphic, FindGeom; PC 0x67D99D). gun 0: of this weapon, -1: of the equipment, else that
+// one's. In this order.
+struct SoloPart {
+    int k, step, gun;  // step 0: all
+    const char* name;
+};
+
+static const SoloPart SOLO_PART[] = { { PLUS_AIM, 0, 0, "LongSlide" },
+                                      { PLUS_AIM, 0, 4, "CarbonBarrel" },
+                                      { PLUS_FAR, 0, 4, "CarbonBarrel" },
+                                      { PLUS_HARD, 0, 0, "AmmoMagnum" },
+                                      { PLUS_HARD, 0, 0, "AmmoGaugesSlugs" },
+                                      { PLUS_HARD, 0, 5, "AmmoMagnum" },
+                                      { PLUS_PIERCE, 0, 0, "AmmoArmorPiercing" },
+                                      { PLUS_PIERCE, 0, 6, "AmmoArmorPiercing" },
+                                      { PLUS_QUIET, 0, 0, "AmmoLowVelocity" },
+                                      { PLUS_QUIET, 0, 6, "AmmoLowVelocity" },
+                                      { PLUS_MAGAZINE, 0, 0, "DoubleCapMag" },
+                                      { PLUS_MAGAZINE, 0, 0, "Magazine" },
+                                      { PLUS_MAGAZINE, 0, 0, "BeltFeeding" },
+                                      { PLUS_MAGAZINE, 0, 0, "ClipX3" },
+                                      { PLUS_MAGAZINE, 0, 0, "ClipX2" },
+                                      { PLUS_FAST, 0, 0, "FullAuto" },
+                                      { PLUS_FAST, 0, 0, "RapidFire" },
+                                      { PLUS_FAST, 0, 2, "FullAuto" },
+                                      { PLUS_HANDS, 0, 0, "ReloadBoost" },
+                                      { PLUS_HANDS, 0, 6, "ReloadBoost" },
+                                      { PLUS_CHOKE, 0, 0, "ShortBarrel" },
+                                      { PLUS_FOLD, 0, 0, "Buttstock" },
+                                      { PLUS_FOLD, 0, 5, "Buttstock" },
+                                      { PLUS_NIGHT, 0, 0, "NightVision" },
+                                      { PLUS_NIGHT, 0, 4, "ScopeType2" },
+                                      { PLUS_MUTE, 1, 0, "Silencer1" },
+                                      { PLUS_MUTE, 0, 0, "Silencer2" },
+                                      { PLUS_MUTE, 0, 0, "Silencer1" },
+                                      { PLUS_MUTE, 1, 4, "Silencer1" },
+                                      { PLUS_MUTE, 0, 4, "Silencer2" },
+                                      { PLUS_SCOPE, 1, 0, "ScopeType1" },
+                                      { PLUS_SCOPE, 1, 6, "ScopeType1" },
+                                      { PLUS_SCOPE, 2, 4, "ScopeType1" },
+                                      { PLUS_SCOPE, 0, 4, "ScopeType2" },
+                                      { PLUS_SPARE, 0, 0, "ClipX2" },
+                                      { PLUS_SPARE, 0, 0, "ClipX3" },
+                                      { PLUS_BIPOD, 0, 0, "BiPod" },
+                                      { PLUS_TRANQ, 0, -1, "Adrenaline" } };
+
+static const struct {
+    int bit;
+    const char* name;
+} SOLO_THING[] = { { OG_PICK, "CrattSchultzLockPick" }, { OG_QUIET, "ImprovedLockPick" }, { OG_PLATE, "FlexibleFlakVest" },
+                   { OG_PADDED, "FlakVest" },           { OG_STRONG, "Painkillers" },     { OG_SECOND, "Painkillers" },
+                   { OG_LONG, "Adrenaline" },           { OG_SYRINGE, "Adrenaline" },     { OG_TRIP, "ExtraBomb" },
+                   { OG_TIMED, "ExtraBomb" },           { OG_NEAR, "ExtraBomb" } };
+
+static struct {  // a part of another weapon hangs in this weapon's group after it was shown: it goes back before anything else
+    u8 *part, *home;
+    LONG of;
+} g_lentPart;
+
+typedef u8*(__fastcall* FindGeom_t)(u8*, void*, const char*, int);
+
+static u8* PartIn(u8* group, const char* name) {
+    return group ? ((FindGeom_t)(*(void***)group)[0x1EC / 4])(group, 0, name, 0) : 0;
+}
+
+static u8* PartsOf(int gun) {  // the group with the parts of a weapon of 47's
+    void* scene = ((void*(__fastcall*)(void*, void*))0x45AE10)(*(void**)(*(u8**)0x81F820 + 0xB8), 0);
+    u32 ref = 0;
+    if (scene)
+        (*(void(__fastcall***)(void*, void*, const char*, u32*))scene)[0x7C / 4](scene, 0,
+                                                                                 gun < 0 ? "Item_Upgrades" : ItemName(gun), &ref);
+    return GeomOf(ref);
+}
+
+static void PartBack() {
+    auto& l = g_lentPart;
+    if (l.part && l.of == g_changes) {
+        float m[9];
+        ((void(__fastcall*)(u8*, void*, float*))0x4E5360)(l.part, 0, m);
+        (*(void(__fastcall***)(u8*, void*, u8*, int))l.home)[0x218 / 4](l.home, 0, l.part, 1);
+        (*(void(__fastcall***)(u8*, void*, float*))l.part)[0x8C / 4](l.part, 0, m);
+    }
+    l.part = 0;
+}
+
+static u8* __fastcall hPart(u8* group, void* e, const char* name, int x) {
+    PartBack();
+    g_solo_.part = false;
+    static const bool tell = Ini("partlog", 0) != 0;
+    int list, k, step;
+    if (!name || sscanf_s(name, "SplitScreenUp%d_%d_%d", &list, &k, &step) != 3) {
+        u8* const g = PartIn(group, name);
+        if (tell) Log("upgrades: the original's '%s' %s", name ? name : "", g ? "has its model" : "has no model");
+        return g;
+    }
+    u8* is = 0;
+    if (list) {
+        for (auto& t : SOLO_THING)
+            if (k < GEARS && GEAR[k].bit == t.bit) is = PartIn(group, t.name);
+    } else
+        for (auto& p : SOLO_PART) {
+            if (is || p.k != k || (p.step && p.step != step)) continue;
+            u8* const from = p.gun ? PartsOf(p.gun) : group;
+            is = PartIn(from, p.name);
+            if (is && from != group) g_lentPart.part = is, g_lentPart.home = from, g_lentPart.of = g_changes;
+        }
+    if (tell) Log("upgrades: '%s' is shown as '%s'%s", name, is ? GeomName(is) : "a sign", g_lentPart.part ? ", lent" : "");
+    g_solo_.part = is != 0;
+    return is;
+}
+
+static void PartsHook() {
+    u8* const at = (u8*)0x67D99D;
+    static const u8 WAS[6] = { 0xFF, 0x92, 0xEC, 1, 0, 0 };
+    if (memcmp(at, WAS, 6)) return (void)Log("upgrades: the parts are found in another way");
+    u8 to[6] = { 0xE8, 0, 0, 0, 0, 0x90 };
+    *(int*)(to + 1) = (int)((u8*)hPart - (at + 5));
+    DWORD o;
+    VirtualProtect(at, 6, PAGE_EXECUTE_READWRITE, &o);
+    memcpy(at, to, 6);
+    VirtualProtect(at, 6, o, &o);
+    FlushInstructionCache(GetCurrentProcess(), at, 6);
+}
 
 static const int SOLO_LINE = 31;  // letters of the original's font between the middle of the window and its frame
 
@@ -276,7 +418,10 @@ static const char* SoloText(const char* where, const char* n) {  // menu.h, hTex
     return _strupr(o);
 }
 
+static void SoloMiddle(bool on);
+
 static void __fastcall hSoloKeep(u8* sel, void* e) {  // the page opens; guide: ZUpgradeSelector::Backup
+    SoloMiddle(HudNew());
     ((void(__fastcall*)(u8*, void*))0x67E450)(sel, e);
     auto& g = g_solo_;
     g.sel = sel, g.of = g_changes, g.page = g_pageNow;
@@ -298,20 +443,29 @@ static void __fastcall hSoloCancel(u8* sel, void* e) {  // the money comes back 
     Log("upgrades: discarded");
 }
 
-// "Start mission": player 1's choice is remembered as in splitscreen, so both begin with the same weapons
-static void SoloKeep(u8* h) {
-    if (!SoloOn()) return;
+// Player 1's choice as it stands on the game's page. The two Silverballers (type 3) take the place of the one on the way into the
+// mission (guide: ZStartMission::Click)
+static void SoloTake() {
+    u8* h = PackHead();
     Pack& p = g_pack[1];
     p.on = true;
-    for (int k = 0; k < *(int*)(h + 0x30) && k < 64; k++) {
+    const CaseThing* pair = LoadHas(3);
+    for (int k = 0; h && k < *(int*)(h + 0x30) && k < 64; k++) {
         const CaseThing& e = CaseList(h)[k];
-        if (!KitGun(e.type) || e.type == 3) continue;
+        if (!KitGun(e.type) || (e.type == 3 && !e.in) || (e.type == 2 && pair && pair->in)) continue;
+        const int type = e.type == 3 ? 2 : e.type;
         int j = 0;
-        while (j < p.n && p.it[j].type != e.type) j++;
+        while (j < p.n && p.it[j].type != type) j++;
         if (j == p.n && (!e.in || p.n >= 40)) continue;
-        if (j == p.n) p.it[p.n++] = { e.type, true, e.fitted, 0 };
+        if (j == p.n) p.it[p.n++] = { type, true, e.fitted, 0 };
         p.it[j].in = e.in, p.it[j].mask = e.fitted;
     }
+}
+
+// "Start mission": it is remembered as in splitscreen, so both begin with the same weapons
+static void SoloKeep(u8* h) {
+    if (!SoloOn()) return;
+    SoloTake();
     PacksSave();
 }
 
@@ -339,7 +493,12 @@ static void SoloDraw(int W, int H) {  // the sign of the upgrade, where the orig
                                                     { "Buttons/UpgradeEquip", "Equip" },
                                                     { 0, 0 } };
             const int state = (*(int(__fastcall***)(u8*, void*, int))t)[0](t, 0, *(int*)(g.sel + 0x2C8));
-            if (state >= 0 && state < 5 && WORD[state][0] && !(state == 2 && *(u32*)t == SOLO_LIST[1] && !SoloOurs(t, 1)))
+            // the original's bigger magazines cannot be taken off, and have no word there (guide: GetButtonText)
+            const int at = *(int*)(g.sel + 0x2C8), many = *(int*)(t + 4);
+            const bool clip =
+                *(u32*)t == SOLO_LIST[0] && state == 2 && at >= 0 && at < min(many, 16) && *(u32*)(t + 8 + at * 4) - 0x2C < 3;
+            if (state >= 0 && state < 5 && WORD[state][0] && !clip &&
+                !(state == 2 && *(u32*)t == SOLO_LIST[1] && !SoloOurs(t, 1)))
                 p.sign(320 - WinWide(F_MENU, WORD[state][0], WORD[state][1]) / 2, 129 + 98 - 5.25f, 4, "ENTER");
         }
     }
@@ -351,7 +510,7 @@ static void SoloDraw(int W, int H) {  // the sign of the upgrade, where the orig
     SoloRow r;
     if (!SoloAt(t, list, i, r)) return;
     const SoloIs s = SoloLook(t, list, r);
-    if (s.state == 4) return;
+    if (s.state == 4 || g.part) return;
     const Pane a(W, H, UiScale(), true);  // counts from 640, 360 in the middle
     LoadSmall(a, s.sign, 640 + 191 - 320, 360 + 337 - 240, 72, 0xFFFFFFFF);
 }
@@ -445,6 +604,8 @@ static struct {
     float y[3], first, size, gap;
 } g_found_;
 
+static bool g_foundRows;  // the page has them
+
 static bool SoloFound(int type) { return LoadOwn(type) < 0 && PlusGun(type) >= 0; }
 
 static void*(__fastcall* oSoloRow)(u8*, void*, float*, float*, void*, void*);
@@ -454,7 +615,7 @@ static void* __fastcall hSoloRow(u8* t, void* e, float* out, float* at, void* re
     int& type = *(int*)(t + 0xB8);
     if (type == 2) {
         f = {};
-        u8* h = SoloOn() ? PackHead() : 0;
+        u8* h = SoloOn() && g_foundRows ? PackHead() : 0;
         for (int k = 0; h && k < *(int*)(h + 0x30) && k < 64 && f.all < 3; k++)
             if (CaseList(h)[k].in && SoloFound(CaseList(h)[k].type)) f.type[f.all++] = CaseList(h)[k].type;
         f.first = at[1];
@@ -496,12 +657,12 @@ static void __fastcall hSoloClick(u8* t, void* e, int event, int sub, void* gui)
 
 static bool SoloCustomShown() {
     auto& g = g_solo_;
-    return g.custom && SoloLooks() && g.customOf == g_changes && PageFront(g.custom);
+    return g.custom && (SoloLooks() || SoloOn()) && g.customOf == g_changes && PageFront(g.custom);
 }
 
 static void SoloCustomDraw(int W, int H) {
     if (!SoloCustomShown()) return;
-    if (ButtonsReady()) WinPlace(W, H, 640, 480).sign(100, 430.75f, 5, "ESC");
+    if (HudNew() && ButtonsReady()) WinPlace(W, H, 640, 480).sign(100, 430.75f, 5, "ESC");
     const Pane a(W, H, UiScale(), true);
     auto& f = g_found_;
     for (int k = 0; k < f.all; k++) {
@@ -526,9 +687,9 @@ static const char* SoloTitle(const char* where, const char* n) {  // "DESERT EAG
 }
 
 static void SoloOpens(u8* win) {  // stats.h, hPageOpen
-    if (!SoloLooks()) return;
+    if (!SoloLooks() && !SoloOn()) return;
     if (!strncmp((const char*)win + 4, "CustomWeaponMenu", 17)) g_solo_.custom = win, g_solo_.customOf = g_changes;
-    if (strncmp((const char*)win + 4, "WeaponSelectMenu", 17)) return;
+    if (!SoloLooks() || strncmp((const char*)win + 4, "WeaponSelectMenu", 17)) return;
     g_solo_.lists = win;
     PacksLoad();
     for (int k = 0; k < 5; k++) LoadParts(k);
@@ -608,7 +769,9 @@ static void SoloListDraw(int W, int H) {
 }
 
 static bool SoloMenu(std::string& s) {  // the text of the pages, while it is read (menu.h)
-    if (!SoloLooks() || s.find("<Window Name=\"WeaponSelectMenu\"") == s.npos) return false;
+    if (s.find("<Window Name=\"WeaponSelectMenu\"") == s.npos) return false;
+    g_foundRows = false;
+    if (!SoloLooks() && !SoloOn()) return false;
     int places = 0;
     auto put = [&](const char* near_, const char* from, const char* to) {
         for (size_t at = 0; (at = s.find(near_, at)) != s.npos; at++) {
@@ -616,9 +779,11 @@ static bool SoloMenu(std::string& s) {  // the text of the pages, while it is re
             if (x < end) s.replace(x, strlen(from), to), places++;
         }
     };
-    put("Type=\"SelectedWeapons\"", "LineSpace=\"-4\"", "LineSpace=\"5\"");
-    put("Cancel=\"True\" Type=\"CloseWindow\" X=\"250\"", "X=\"250\"", "X=\"227\"");  // as far from each other
-    put("Window=\"WeaponDetailsMenu\" X=\"390\"", "X=\"390\"", "X=\"346\"");
+    if (SoloLooks()) {
+        put("Type=\"SelectedWeapons\"", "LineSpace=\"-4\"", "LineSpace=\"5\"");
+        put("Cancel=\"True\" Type=\"CloseWindow\" X=\"250\"", "X=\"250\"", "X=\"227\"");  // as far from each other
+        put("Window=\"WeaponDetailsMenu\" X=\"390\"", "X=\"390\"", "X=\"346\"");
+    }
     const size_t misc = s.find("<GuiElement Type=\"OpenWindow\" Text=\"MiscEquipment\""),
                  page = s.find("<Window Name=\"CustomWeaponMenu\"");
     if (page != s.npos && misc != s.npos && page < misc && oSoloRow) {
@@ -628,6 +793,7 @@ static bool SoloMenu(std::string& s) {  // the text of the pages, while it is re
         s.insert(page, "<ButtonGraphicDefinition Name=\"SplitScreenFound\" Template=\"CustomWeapons\">"
                        "<GraphicElement Name=\"CustomItemSelected\" AnimateAlpha=\"True\" Priority=\"14\" X=\"30\" Y=\"9\">"
                        "<Type Value=\"Focus\" /></GraphicElement></ButtonGraphicDefinition>\r\n");
+        g_foundRows = true;
         places++;
     }
     Log("weapons: %d places for one player", places);
@@ -645,13 +811,17 @@ static void __cdecl hSoloSum(void* out, const char* format, int sum) {  // "AVAI
 
 // The word under the chosen sign stood at its left edge: into the middle. Guide: ZUpgradeSelector::Setup, the button at 235,
 // ELEFT
-static void SoloMiddle() {
+static void SoloMiddle(bool on) {
     u8 *how = (u8*)0x67F845, *x = (u8*)0x67F86D;
     static const u8 X[] = { 0xC7, 0x44, 0x24, 0x48, 0, 0, 0x6B, 0x43 };
-    if (how[0] != 0x6A || how[1] != 1 || memcmp(x, X, sizeof X)) return (void)Log("upgrades: the button is made in another way");
+    static int is = -1;
+    if (is < 0 && (how[0] != 0x6A || how[1] != 1 || memcmp(x, X, sizeof X)))
+        return (void)Log("upgrades: the button is made in another way");
+    if (is == (int)on) return;
+    is = on;
     DWORD o;
     VirtualProtect(how, 64, PAGE_EXECUTE_READWRITE, &o);
-    how[1] = 2, *(float*)(x + 4) = 277;
+    how[1] = on ? 2 : 1, *(float*)(x + 4) = on ? 277.0f : 235.0f;
     VirtualProtect(how, 64, o, &o);
     FlushInstructionCache(GetCurrentProcess(), how, 64);
 }
@@ -675,6 +845,7 @@ static void SoloHook() {
         return (void)Log("upgrades: the page opens in another way");
     static const u8 rows[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8 };
     if (!Detour(0x683470, rows, 6, (void*)hSoloRows, (void**)&oSoloRows)) Log("weapons: the rows are made in another way");
+    PartsHook();
     if (!PatchCall(0x67B682, 0x5A4400, (void*)hSoloSum)) Log("weapons: the sum is written in another way");
     void** row = (void**)0x7A57DC;  // guide: ZOpenUpgradeScreen
     if ((u32)row[3] == 0x6774C0 && (u32)row[8] == 0x55F6C0) {
@@ -682,7 +853,6 @@ static void SoloHook() {
         PatchSlot(row + 3, (void*)hSoloClick), PatchSlot(row + 8, (void*)hSoloRow);
     } else
         Log("weapons: the rows for upgrades look different");
-    SoloMiddle();
     SoloList<0>();
     SoloList<1>();
 }

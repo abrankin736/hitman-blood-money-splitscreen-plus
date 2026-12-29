@@ -30,7 +30,7 @@ static void MemLine(const char* when) {
     if (u8* mgr = *(u8**)0x8B90C0)
         if (u8* t = *(u8**)(mgr + 0xC)) {
             top = *(u32*)(t + 8);
-            for (u32 k = 0; k < top; k++) live += ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1) != 0;
+            for (u32 k = 0; k < top; k++) live += EntityAt(k + 1) != 0;
         }
     IDirect3DDevice9* d = Device();
     static int n;

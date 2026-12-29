@@ -273,7 +273,7 @@ static u8* MenuPiece(u8* com, const char** what) {
     for (auto n : NAME) {
         u32 ref = 0;
         ((void(__fastcall*)(void*, void*, const char*, u32*))(*(void***)com)[0x7C / 4])(com, 0, n, &ref);
-        if (u8* geom = ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0) return *what = n, geom;
+        if (u8* geom = GeomOf(ref)) return *what = n, geom;
     }
     static u8* theme;
     static int of = -1, tries;
@@ -281,10 +281,9 @@ static u8* MenuPiece(u8* com, const char** what) {
     if (of != g_changes) of = g_changes, tries = 0, theme = 0, next = 0;
     if (!theme && tries < 10 && GetTickCount() >= next && SceneIs("ostmission")) {
         tries++, next = GetTickCount() + 500;
-        u8* mgr = *(u8**)0x8B90C0;
-        u32 top = *(u32*)(*(u8**)(mgr + 0xC) + 8);
+        const u32 top = Entities();
         for (u32 k = 0; k < top && !theme; k++) {
-            u8* b = ((u8 * (__fastcall*)(void*, void*, u32))0x462AD0)(mgr, 0, k + 1);
+            u8* b = EntityAt(k + 1);
             u8* g = Readable(b, 0x64) ? *(u8**)(b + 0x60) : 0;
             if (g && !((u32)g & 3) && Readable(g, 8) && *(u8**)(g + 4) == b && !strcmp(GeomName(g), "TEMP_MUSIC_OBJECT"))
                 theme = g;

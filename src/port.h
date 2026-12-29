@@ -217,9 +217,8 @@ static void PortTurn() {
     for (int i = 1; i <= g_n; i++) {
         void* inv = InventoryOf(i);
         AsPlayer(i, [&] {  // the game's own way to put a thing of this name among what he carries
-            if (inv)
-                ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(
-                    inv, 0, ((const char*(__cdecl*)(int))0x648CA0)(PortHere()->kind));
+            if (inv && !Carried(i, sword ? 48 : 60))  // after loading a save he may have it already
+                ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ItemName(PortHere()->kind));
         });
         Log("port: player %d has the katana: %s", i, Carried(i, sword ? 48 : 60) ? "yes" : "no");
     }

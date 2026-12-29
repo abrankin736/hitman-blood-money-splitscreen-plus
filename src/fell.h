@@ -74,10 +74,10 @@ static void HurtByBlow(int i) {
 }
 
 static void HurtByBang(int i, u32 owner, u32 thing) {
-    u8* b = owner ? GeomOf(owner) : 0;
+    u8* b = GeomOf(owner);
     int by = ByRef(owner);
     if (!by && b) by = BombOf(b);
-    if (!by && (b = thing ? GeomOf(thing) : 0) != 0) by = BombOf(b);
+    if (!by && (b = GeomOf(thing)) != 0) by = BombOf(b);
     char t[100];
     if (by == i)
         strcpy_s(t, "Own bomb");

@@ -309,7 +309,7 @@ static void MapWant(int i, int) {  // before the window's own work: what this re
     if (!m.since) {
         m.since = m.list = m.last = now ? now : 1;
         g_wheel = 0;
-        MapFit(i, 0);
+        if (!g_maps[i].hint) MapFit(i, 0);  // else the game shows what has just changed on it
     }
     const float t = min(.1f, (now - m.last) / 1000.0f) * 60, size = *(float*)(g_map + 0x278);
     m.last = now;
@@ -430,7 +430,7 @@ static float MapUnits(float high) { return powf(high, .65f) / 96; }  // guide: P
 static bool MapFacing(u8* g, float* p, float& fx, float& fz) {  // where it is and which way it looks (guide: CreateUV)
     float m[9];
     if (!g || !Readable(g, 8)) return false;
-    ((GetXf_t)0x4335B0)(*(void**)(g + 4), 0, m, p);  // not RootOf: that place in the table is another function for a 47 (xray.h)
+    GetXf(g, m, p);  // not RootOf: that place in the table is another function for a 47 (xray.h)
     fx = -m[0], fz = -m[2];
     return true;
 }
@@ -830,18 +830,11 @@ static void MarksText(int W, int H) {
             float me[3], q[3], f, rt, up, nx = 9, ny = 0;
             WorldPos(P[v].geom, me);
             const float c[3] = { g_mark[i].at[0] - me[0], g_mark[i].at[1] - me[1], g_mark[i].at[2] - me[2] };
-            u8* solo = SoloCam();
-            solo = solo ? *(u8**)(solo + 0x24) : 0;
-            if (solo) GetXf(solo, P[v].xf);  // alone nobody else keeps it
             const float* x = CamXf(v);
             for (int k = 0; k < 3; k++) q[k] = g_mark[i].at[k] + (k == 1 ? 90 : 0) - x[9 + k];
             FromCamera(v, q, f, rt, up);
             if (rt < 0) nx = -9;
-            if (f > 1 && solo) {
-                const float half = tanf(*(float*)(solo + 0x40) / 2);
-                nx = rt / f / half, ny = up / f / half * w / h;
-            } else if (f > 1)
-                Spot(v, f, rt, up, w, h, nx, ny);
+            if (f > 1) Spot(v, f, rt, up, w, h, nx, ny);
             const float px = r.left + w / 2 + max(-.45f, min(.45f, nx / 2)) * w,
                         py = r.top + h / 2 - max(-.34f, min(.4f, ny / 2)) * h,
                         far_ = sqrtf(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]) / 100;

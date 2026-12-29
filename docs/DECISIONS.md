@@ -704,3 +704,12 @@ check has not been run.
   - Signs of buttons only where the button does something: Back and Buy / Unequip. X for "Details" was in the draft, but the PC version does not know it.
   - More than ten rows (weapons from missions in the list): the original's narrower spacing and no small signs below the names; the names of what is
     fitted stay on the right.
+- **"Maybe see about refactoring and tidying up for now. / Maybe do another round of checks against the source code to see if there's any bugs we haven't
+  caught"** (29 December). Sixth audit and tidying, table in `docs/NOTES.md`. The weapon pages were held back until its faults were repaired.
+- **"Need to make sure none of the original upgrades had their little previews changed"**: every original upgrade keeps the turning model of the game; only
+  ours, which have no model, show a sign there. Compared page by page with the unmodified one before publishing.
+- **"Also for some of our upgrades can we not reuse some of the models? E.g. the scopes, silencers etc."** Built: the page looks for the part by the
+  upgrade's name, ours name a fitting one of the original's; of another weapon if this one has none (it goes back before the next is shown). Signs
+  stay where nothing fits: recoil spring, heavy rounds, hollow points, marking rounds, bipod, soft soles, coin, wire, holster, first-aid kit.
+- **"And maybe for our own scopes their own scope graphic?"** Drafts sent (`scopes_own.py`): Scope 1 three posts and a red dot, 2 a scale with figures, 3 a
+  red ring with marks for far shots, night vision an arrow head and a rubber eyepiece. Not built before the owner has chosen.

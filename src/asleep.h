@@ -30,8 +30,6 @@ static struct {
     u32 up;
 } g_crowdOff;
 
-static u8* BoxOf(u32 ref) { return ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0; }
-
 static bool InBox(u8* g, int i, float more) {
     float p[3] = {};
     ((void(__fastcall*)(void*, void*, float*))0x4E5340)(P[i].geom, 0, p);
@@ -44,7 +42,7 @@ static u8* TriggerOf(u32 ref) {
     for (auto& z : g_zone)
         if (z.t && Readable(z.t, 0x28)) {
             u8* g = *(u8**)(z.t + 0x24);
-            if (g && ((u32(__fastcall*)(void*, void*))0x4E50F0)(g, 0) == ref) return z.t;
+            if (g && RefOf(g) == ref) return z.t;
         }
     return 0;
 }
@@ -63,7 +61,7 @@ static void SleepStart(int slot) {
     if (slot < 0 || slot > 7) return;
     for (int k = 0; k < 8; k++) {
         auto& b = g_sleepKept[slot][k];
-        u8* g = BoxOf(b.ref);
+        u8* g = GeomOf(b.ref);
         if (!g || strcmp(GeomName(g), b.name)) continue;
         g_sleep[k] = b;
         Log("sleepers '%s': in the save %s", b.name, b.is ? "stopped" : "awake");
@@ -71,7 +69,7 @@ static void SleepStart(int slot) {
 }
 
 static void SleepNow(SleepBox& b) {
-    u8* g = BoxOf(b.ref);
+    u8* g = GeomOf(b.ref);
     if (!g) {
         b.ref = 0;
         return;
@@ -80,7 +78,7 @@ static void SleepNow(SleepBox& b) {
     if (b.want) {
         u8* t = b.trig ? TriggerOf(b.trig) : 0;
         for (int i = 1; i <= g_n && !by; i++)
-            if (!Gone(i) && (t ? !((bool(__fastcall*)(void*, void*, void*))0x5D44A0)(t, 0, P[i].geom) : InBox(g, i, 0))) by = i;
+            if (!Gone(i) && (t ? !InZone(t, P[i].geom) : InBox(g, i, 0))) by = i;
     }
     bool now = b.want && !by;
     if (now == b.is) return;
@@ -101,7 +99,7 @@ static void CrowdNow() {
 }
 
 static void __cdecl hBoxEvent(u32 ref, u32 msg, void* data) {
-    u8* g = BoxOf(ref);
+    u8* g = GeomOf(ref);
     {
         static int said;
         if (said++ < 60)
@@ -137,7 +135,7 @@ static void __cdecl hBoxEvent(u32 ref, u32 msg, void* data) {
         oBoxEvent(ref, msg, data);
         return;
     }
-    if (b->want) b->trig = g_trigNow && g_trigIn ? ((u32(__fastcall*)(void*, void*))0x4E50F0)(*(u8**)(g_trigNow + 0x24), 0) : 0;
+    if (b->want) b->trig = g_trigNow && g_trigIn ? RefOf(*(u8**)(g_trigNow + 0x24)) : 0;
     if (!b->want && !b->is) oBoxEvent(ref, msg, data);
     SleepNow(*b);
     if (b->want && !b->is) Log("sleepers '%s': not everybody is away, they stay awake", b->name);

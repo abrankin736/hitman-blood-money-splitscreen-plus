@@ -120,6 +120,8 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
     if (o) fclose(o);
 }
 
+static void PlusForget() { *g_plusOf = 0; }  // the file counts again: a profile was loaded, its money is the file's too
+
 static void PlusSave() {  // the game writes the profile (autosave.h)
     if (PlusTest() || !*g_plusOf || strcmp(PackWho(), g_plusOf)) return;
     char f[MAX_PATH], l[900];

@@ -111,7 +111,7 @@ static u64 LoadRefs(u8* table) {  // the parts a part needs or does not go with,
     int n = ((int(__fastcall*)(void*, void*))f[0x14 / 4])(table, 0);
     for (int k = 0; k < n && k < 47; k++) {
         u32 ref = ((u32(__fastcall*)(void*, void*, int))f[0x34 / 4])(table, 0, k);
-        u8* o = ref ? ((u8 * (__cdecl*)(u32))0x4E5110)(ref) : 0;
+        u8* o = GeomOf(ref);
         if (o) all |= 1ull << (*(int*)(o + 0x14) & 63);
     }
     return all;

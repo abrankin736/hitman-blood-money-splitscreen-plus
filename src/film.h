@@ -142,7 +142,7 @@ static int FilmWho(void* data) {
     // belongs to the one who talked.
     // Some scenes come with no name at all or one that is not there any more; then it counts only right after a conversation.
     const bool named = data && Readable(data, 4) && *(u32*)data;
-    if (!named || !((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)data)) {
+    if (!named || !GeomOf(*(u32*)data)) {
         const DWORD ago = GetTickCount() - g_talkSeen;
         Log("a scene without a name (%p, %x), %lu ms after the talk of player %d", data, named ? *(u32*)data : 0, ago,
             g_talkLast);
@@ -150,7 +150,7 @@ static int FilmWho(void* data) {
         if (!named) return 0;
     }
     // the helicopter: the way out names the mission itself
-    u8* a = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)data);
+    u8* a = GeomOf(*(u32*)data);
     if (a && SceneIs("\\M02_"))
         if (u8* lc = *(u8**)(GameData() + 0xA48))
             if (a == *(u8**)(lc + 0x24)) return 0;
@@ -199,8 +199,8 @@ static void FilmViewBack() {  // it is over: the game only switches on what was 
     g_filmCamBack = false;
     if (g_mapOf || !g_cam) return;
     if (g_map)
-        for (u32 at : { 0xC0u, 0xC4u, 0xC8u, 0xCCu, 0x1ACu })
-            if (u8* c = GeomOf(*(u32*)(g_map + at))) *(u32*)(c + 0x2C) &= ~0x20u;
+        for (u32 at : { 0xC0u, 0xC4u, 0xC8u, 0xCCu, 0xD4u })
+            if (u8* c = at == 0xD4 && !*(u32*)(g_map + 0x1AC) ? 0 : GeomOf(*(u32*)(g_map + at))) *(u32*)(c + 0x2C) &= ~0x20u;
     *(u32*)(CamGeom() + 0x2C) |= 0x20;
     Log("the scene is over, the player's camera is on again");
 }
@@ -208,7 +208,7 @@ static void FilmViewBack() {  // it is over: the game only switches on what was 
 // he deals with nobody else until it is over: what he hands over at the end goes to the right one
 static void FilmMan(void* data, int w) {
     g_filmMan = 0;
-    u8* a = data && Readable(data, 4) ? ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)data) : 0;
+    u8* a = data && Readable(data, 4) ? GeomOf(*(u32*)data) : 0;
     if (!a || *(u32*)a != 0x795334) return;
     if (Guard* g = GuardOf(a)) {
         if (g->who != w) Turn2(g, w, 0);
@@ -356,7 +356,7 @@ static int __fastcall hFilmCam(u8* ev, void* e, u32 msg, void* data) {
         ((Run_t)vt[0x50 / 4])(tab, 0, run);
         u32 ref = ((Run_t)vt[0x60 / 4])(tab, 0, run);
         for (int k = 0; run[0] && k < 40; k++, ref = ((Run_t)vt[0x60 / 4])(tab, 0, run)) {
-            u8* g = ((u8 * (__cdecl*)(u32))0x4E5110)(ref);
+            u8* g = GeomOf(ref);
             if (g && (*(u32*)(g + 0x2C) & 0x20) && n < 16) was[n++] = g;
         }
     }
@@ -422,7 +422,7 @@ static Owner_t oOwner;
 static u32 __cdecl hOwner(u32 item) {
     u32 r = oOwner(item);
     if (g_lvAsks) {
-        u8* o = item ? GeomOf(item) : 0;
+        u8* o = GeomOf(item);
         static int said;
         if (said++ < 40) Log("level: the mission asks who has '%s': player %d", o ? GeomName(o) : "-", ByRef(r));
         if (ByRef(r) > 1) return P[1].ref;

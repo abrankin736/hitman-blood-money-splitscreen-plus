@@ -50,6 +50,8 @@ static u8* SoloCam() {
     return c && Readable(c, 0xD4) && *(u32*)c == 0x78C99C ? c : 0;
 }
 
+static u8* BotCam() { return g_cam ? g_cam : g_want == 1 ? SoloCam() : 0; }  // for the test bot; it leaves g_cam as it is
+
 // Option "Field of view", as in the guide's port (fieldofviewsdl.cpp): only what 47 sees over his shoulder (camera mode 1) and
 // through his own eyes (2); scopes, binoculars, keyholes, closets and conversations set their own. The game's usual angle is 1.5
 // (86 degrees across the whole picture); the option says how wide that one becomes, and every other angle grows in proportion.
@@ -64,7 +66,7 @@ static float FovBy(int who) {
     return tanf(FOVS[k] * 3.14159265f / 360) / tanf(.75f);
 }
 
-static void GetXf(u8* geom, float* x) { ((GetXf_t)0x4335B0)(*(void**)(geom + 4), 0, x, x + 9); }
+static void GetXf(u8* geom, float* x) { GetXf(geom, x, x + 9); }
 
 static void SetXf(u8* geom, float* x) {
     typedef void(__fastcall * F)(void*, void*, float*, float*);
@@ -74,6 +76,7 @@ static void SetXf(u8* geom, float* x) {
 // up to date matrix and position of a player's camera
 static float* CamXf(int who) {
     if (g_cam && who == g_camOf) GetXf(CamGeom(), P[who].xf);
+    if (u8* c = SoloCam()) GetXf(*(u8**)(c + 0x24), P[who].xf);
     return P[who].xf;
 }
 
@@ -155,7 +158,10 @@ static void EmptyBox(u8* b) {
 
 // Scope, binoculars, keyhole and wardrobe: one mask camera for everybody (guide: ZHM3OverlayCameraClass, camera+0xBC). Its state
 // goes with the player; in a view it is switched on (+0x2C, 0x20) only if that player looks through it.
-static u8* MaskCam() { return g_cam ? *(u8**)(g_cam + 0xBC) : 0; }
+static u8* MaskCam() {
+    u8* c = g_cam ? g_cam : SoloCam();
+    return c ? *(u8**)(c + 0xBC) : 0;
+}
 
 static void MaskCopy(Player& p, bool save) {
     static const struct {
@@ -280,7 +286,7 @@ static void Digits(u8* m, bool on) {  // distance and zoom numbers: drawn withou
 extern bool g_liveView;  // livemap.h
 
 static bool MaskView(int side) {  // side 0: after the view
-    u8* m = MaskCam();
+    u8* m = g_cam ? MaskCam() : 0;
     if (!m || !oMaskUpdate) return false;
     u32& f = *(u32*)(m + 0x2C);
     bool on = side && *(u32*)(m + 0x190) && !g_liveView;  // not over the live map in the fourth view
@@ -302,7 +308,7 @@ static bool MaskView(int side) {  // side 0: after the view
     void* win = *(void**)(*(u8**)0x81F820 + 0x97C);
     ((void(__fastcall*)(void*, void*, void*, u32, float))(*(u32**)win)[0x90 / 4])(win, 0, m, 0, 1200.0f);
     void* group = *(void**)(m + 0x190);
-    ((void(__fastcall*)(void*, void*, u32))(*(u32**)m)[0x244 / 4])(m, 0, ((u32(__fastcall*)(void*, void*))0x4E50F0)(group, 0));
+    ((void(__fastcall*)(void*, void*, u32))(*(u32**)m)[0x244 / 4])(m, 0, RefOf(group));
     Digits(m, true);
     float& away = *(float*)(m + 0x198);
     const float was = away;
@@ -316,7 +322,15 @@ static bool MaskView(int side) {  // side 0: after the view
 // and blur what is around it (the inventory's filter set, mode object+0x7C).
 // Camera, zoom, place in the picture and blur go with the player; the blur is worked out again before each view, but only while
 // somebody aims like that.
-static u8* ScopeCam() { return g_cam ? *(u8**)(g_cam + 0xC0) : 0; }
+static u8* ScopeCam() {
+    u8* c = g_cam ? g_cam : SoloCam();
+    return c ? *(u8**)(c + 0xC0) : 0;
+}
+
+static float LensOf(int v) {  // his camera's angle; alone nobody else keeps it
+    u8* c = SoloCam();
+    return c ? *(float*)(*(u8**)(c + 0x24) + 0x40) : P[v].lens[0];
+}
 
 static void ScopeCopy(Player& p, bool save) {
     u8* c = ScopeCam();
@@ -347,7 +361,8 @@ static void ScopeCopy(Player& p, bool save) {
 static void Spot(int v, float f, float rt, float up, float w, float h, float& nx, float& ny) {
     // of two views only half of the picture is shown: measured on the whole, then on what is shown
     Player& p = P[v];
-    float half = tanf(Wider(p.lens[0] > 0.01f && p.lens[0] < 3 ? p.lens[0] : 1.0f, v) / 2);
+    const float lens = LensOf(v);
+    float half = tanf(Wider(lens > 0.01f && lens < 3 ? lens : 1.0f, v) / 2);
     const bool two = g_two && g_views == 2;
     float cutX = two && !Stacked() ? 2.0f : 1, cutY = Stacked() ? 2.0f : 1;
     w *= cutX;
@@ -366,7 +381,7 @@ static void Spot(int v, float f, float rt, float up, float w, float h, float& nx
     ny = up / f / half * w / h;
     u8* c = ScopeCam();
     if (!c) return;
-    bool live = v == g_camOf;
+    bool live = v == g_camOf || SoloCam();
     if (!(live ? *(u32*)(c + 0x2C) & 0x20 : p.scopeOn)) return;
     float fov = *(float*)(live ? c + 0x40 : p.scope + 4), *port = (float*)(live ? c + 0x164 : p.scope + 0x18);
     if (!(fov > .001f && fov < 3 && port[2] > .05f && port[3] > .05f)) return;
@@ -375,6 +390,19 @@ static void Spot(int v, float f, float rt, float up, float w, float h, float& nx
     nx = 2 * port[0] + port[2] - 1 + x;
     ny = 1 - 2 * port[1] - port[3] + y;
     if (x * x * w * w / h / h + y * y > r * r) nx = x * 99, ny = y * 99;
+}
+
+// The glass of such a scope in a view w wide and h high: how far from the middle, and its radius
+static bool GlassOf(int v, float w, float h, float& x, float& y, float& r) {
+    u8* c = ScopeCam();
+    const bool live = v == g_camOf || SoloCam();
+    if (!c || !(live ? *(u32*)(c + 0x2C) & 0x20 : P[v].scopeOn)) return false;
+    const float* port = (float*)(live ? c + 0x164 : P[v].scope + 0x18);
+    if (!(port[2] > .05f && port[3] > .05f)) return false;
+    if (g_two && g_views == 2) (Stacked() ? h : w) *= 2;
+    x = (2 * port[0] + port[2] - 1) * w / 2, y = (2 * port[1] + port[3] - 1) * h / 2;
+    r = min(port[2] * w, port[3] * h) / 2;
+    return true;
 }
 
 static u8* g_blur;  // the filter set, from whoever aims like that in this level (a player who never did has none)
@@ -388,13 +416,13 @@ static void Blur(bool on, bool always) {
     if (!always && *(float*)(set + 0x34) == v) return;
     // message "ForceUpdatePostFilter"
     ((void(__fastcall*)(void*, void*, float*))0x535340)(set, 0, &v);
-    u8* geom = ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)(set + 0x60));
+    u8* geom = GeomOf(*(u32*)(set + 0x60));
     u32 id = *(unsigned short*)0x99EDAC;
     if (geom && id) ((int(__fastcall*)(void*, void*, u32, void*, void*))(*(u32**)geom)[0x120 / 4])(geom, 0, id, 0, 0);
 }
 
 static void ScopeView(int side) {  // side 0: after the views
-    u8* c = ScopeCam();
+    u8* c = g_cam ? ScopeCam() : 0;
     if (!c) return;
     bool mine = (*(u32*)(c + 0x2C) & 0x20) != 0, any = mine;
     for (int i = 1; i <= g_n; i++)
@@ -439,7 +467,7 @@ static void RedView(int side) {
         *y = keep[1];
         off = 0;
     }
-    u8* geom = *(u32*)(a + 0x88) ? ((u8 * (__cdecl*)(u32))0x4E5110)(*(u32*)(a + 0x88)) : 0;
+    u8* geom = *(u32*)(a + 0x88) ? GeomOf(*(u32*)(a + 0x88)) : 0;
     u32 set = *(unsigned short*)0x99ED70, now = *(unsigned short*)0x99EDAC;
     if (!geom || !set || !now) return;
     auto send = [&](u32 id, void* data) {

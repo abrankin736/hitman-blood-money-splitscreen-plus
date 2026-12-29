@@ -67,7 +67,7 @@ static void InvLabel(const Entry& e, char* t, int size) {
         _strupr_s(t, size);
         return;
     }
-    const char* n = ((const char*(__cdecl*)(int))0x648CA0)(e.type);
+    const char* n = ItemName(e.type);
     sprintf_s(p, "AllLevels/Items/%s/Shortname", n);
     if (LocText(p, t, size)) return;
     sprintf_s(p, "AllLevels/Items/%s/Longname", n);
@@ -155,8 +155,7 @@ static void InvList(int i) {  // guide: InitInventoryList
         }
         add(TypeOf(left), 3, left, other++);
     }
-    if (!((int(__fastcall*)(void*, void*, const char*, int))0x617690)(g + 0xB40, 0, ((const char*(__cdecl*)(int))0x648CA0)(last),
-                                                                      1)) {
+    if (!((int(__fastcall*)(void*, void*, const char*, int))0x617690)(g + 0xB40, 0, ItemName(last), 1)) {
         if (last == 300)
             coin = false;
         else
@@ -411,9 +410,9 @@ static bool InvPanel(const RECT& r, float s, const Entry* e, int n, int at, u8* 
     char path[200];
     *t = 0;
     if (q.special != 2) {  // guide: UpdateItemInfo
-        sprintf_s(path, "AllLevels/Items/%s/Description", ((const char*(__cdecl*)(int))0x648CA0)(q.type));
+        sprintf_s(path, "AllLevels/Items/%s/Description", ItemName(q.type));
         if (!LocText(path, t, sizeof t)) {
-            sprintf_s(path, "AllLevels/Items/%s/Longname", ((const char*(__cdecl*)(int))0x648CA0)(q.type));
+            sprintf_s(path, "AllLevels/Items/%s/Longname", ItemName(q.type));
             LocText(path, t, sizeof t);
             char name[80];
             InvLabel(q, name, sizeof name);
