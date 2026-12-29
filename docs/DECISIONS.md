@@ -667,6 +667,13 @@ check has not been run.
 - Tools of our own to look for cut content: wished ("Or even just write some tools ourselves to do it").
 - "yes, build it" (the albino disarms bombs, option, off at first). The helicopter key "probably refers to the you better watch out level": right, that
   level still has the zone `ExitBox_HelipadKeyCheck` and the guards `HelmetCheckGuards` with a search gate at the pilot's room.
+- **Proposal, not built (29 December), number 3 of the list: the sweetheart's warning.** Read in the files: the line has a text and a recording in the
+  mission (`M02_SAAG_01SweetAss`: a bald man killed a sweetheart, dragged her into a closet, is probably disguised by now, stop him); her
+  script (guide: M02_M02_Sweetheartassassin.c) only ever says the other line, "Men are so easy". So voice and person are there, the scene that
+  used them is not. Not known: when it was meant to happen.
+  Proposed: if she is still alive and has seen 47 walk out of her room, or he has attacked her and she got away, she runs to the nearest guard, says it
+  once, and the guards of the party look for his present clothes (the original's own way of passing on a disguise). With several players
+  only the one she dealt with is meant. Option in Enhancements, off at first. Questions: this moment, or only after a real attack on her?
 - **Proposal, not built (29 December):** the makers' recorder (NOTES, "Hidden settings"). With the inputs of all players added it could play a
   mission back exactly. Two uses: a crash of the players' evening could be repeated here from their file instead of being guessed at, and a
   mission could be watched again. Needed first: a test with walking and shooting players, four of them, and a restart; a run of an hour would be
