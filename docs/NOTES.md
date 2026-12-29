@@ -1836,3 +1836,14 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 - **Not shown by a run:** Z and C (no keyboard on the invisible desktop), a guard who walks by and notices a leaning player (only his line of
   sight was measured), a wall close beside him.
 - Test steps: `corner`, `past 300`, `lean`; the release check `lean` in `tools/key.sh` goes through the corner and the pointing.
+
+## The original's inventory for one player (29 December 2026)
+
+- Our panel no longer covers the game's window (`InventoryMenu`); it is only drawn in the views of several players.
+- **Camera of the ring** (guide: `ZHM3InventoryMenu::UpdateItemView`, PC 0x680AD0): stands at 0 50 140, looks at height (lines - 448) / 30 - 5, 50
+  degrees from left to right. At 16:9 the far side is cut off at the top, and with more lines everything sinks towards the window. `hRingView`
+  (`src/inv.h`) uses the lines divided by the menu size, and the angle from top to bottom of 4:3. Off with "New display and menus".
+- si3 (before), si4 (1280x720), si5 (1920x1080), si6 (2560x1080, largest menus): the whole ring is seen, the chosen thing above the window.
+- **Pitfall:** started directly in a level (`play.sh`) mine, detonator, two syringes and given rifles have no model at all, on the ring and in the
+  hand, because nothing was packed for the mission (si1, si2). Look at things only after a start through the menu (`ends.sh`, `KEYS=`).
+- `ringlog=1` writes where each thing of the ring stands.

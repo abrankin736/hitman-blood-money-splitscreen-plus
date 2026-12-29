@@ -36,7 +36,8 @@
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
 //  wheel 2        the mouse's wheel, two notches up; mapkey 16: right button on our map (4 L, 32 Esc), mapkey 0: let go
 //  lean -1 2      LB held and the stick to the left (1: right) for 2 s; "all" behind it: everybody
-//      (lean -1 6 0 on: the next step comes after 2 s, while he leans; lean -1 3 0 on lt: with the sneak button)
+//      (lean -1 6 0 on: the next step comes after 2 s, while he leans; lean 0: to the open side of "corner"; lean -1 3 0 on lt:
+//          with the sneak button)
 //  corner         he stands behind a corner of the level, out of sight unless he leans to one side; then "turn @wall 1"
 //  past 300       is the way between what guards look at and somebody 300 beyond that corner free?
 //  anim NAME      he goes through this movement of the level's animation file
@@ -398,7 +399,34 @@ static void AttackWatch() {
     }
 }
 
+// ringlog=1: where the things of the game's own inventory stand and how big they are (guide: ZHM3InventoryMenu), once a second
+static void RingLog() {
+    static const int on = Ini("ringlog", 0);
+    static DWORD last;
+    if (!on || MenuHangs() != 1 || GetTickCount() - last < 1000) return;
+    last = GetTickCount();
+    u8* m = *(u8**)(Gui() + 0x5C);
+    float c[3], z[3], p[3];
+    if (u8* cam = *(u8**)(m + 0x1FC0)) WorldPos(cam, c), Log("ring: camera %.0f %.0f %.0f", c[0], c[1], c[2]);
+    const int n = *(int*)(m + 0x19C);
+    for (int k = 0; k < n && k < 48; k++) {
+        const int* q = (int*)(m + 0x1A0 + k * 0x24);
+        u8* t = (u8*)q[3];
+        if (!t) {
+            Log("ring: %d type %d, nothing", k, q[0]);
+            continue;
+        }
+        ((void(__cdecl*)(void*, float*, float*))0x6734B0)(t, c, z);
+        WorldPos(t, p);
+        u8* b = *(u8**)(t + 4);
+        Log("ring: %d%s type %d '%s' at %.0f %.0f %.0f, middle %.0f %.0f %.0f, size %.0f %.0f %.0f, flags %x, mesh %x, table %x",
+            k, k == *(int*)(m + 0x198) ? " chosen" : "", q[0], GeomName(t), p[0], p[1], p[2], c[0], c[1], c[2], z[0], z[1], z[2],
+            *(u32*)(b + 0x3C), *(u32*)(b + 0x68), *(u32*)t);
+    }
+}
+
 static void Play() {
+    RingLog();
     if (g_leaveKey && g_n && g_n >= g_want) {
         g_leaveKey = false;
         PlayLeave(min(g_n, Ini("leaver", 1)));
@@ -768,11 +796,13 @@ static void Play() {
             Log("play: %s the inventory button, %d further", c > 3 ? "everybody holds" : "holds", g_play.steps);
             return;
         }
+        static float corner[8];  // where he stands, the way to the wall, his left, the open side (1 left)
         if (!strcmp(v, "lean")) {  // lean -1 2: LB held and the stick to the left for 2 s
             memset(&g_play, 0, sizeof g_play);
             g_play.who = c == 4 ? 0 : who;
             g_play.btn = XINPUT_GAMEPAD_LEFT_SHOULDER | (c > 5 ? B_LT : 0);  // a sixth word: sneaking
             g_play.lx = num(1, 1);
+            if (!g_play.lx) g_play.lx = -corner[7];  // to the open side of the corner
             g_play.until = now + (DWORD)(num(2, 2) * 1000);
             next = c > 4 ? now + 2000 : g_play.until + 100;  // "lean -1 6 0 on": the next step comes while he leans
             return;
@@ -915,7 +945,6 @@ static void Play() {
             next = now + 300;
             return;
         }
-        static float corner[8];  // where he stands, the way to the wall, his left
         if (!strcmp(v, "corner")) {
             // the end of a wall somewhere near somebody of the level: he stands 60 before the wall and 20 beside its end
             static u8* all[600];
@@ -958,7 +987,7 @@ static void Play() {
                         side = a ? 1 : -1;
                         to[1] = h + 2;
                         MovePlayer(who, to);
-                        const float c[8] = { to[0], to[1], to[2], f[0], f[1], l[0], l[1], 0 };
+                        const float c[8] = { to[0], to[1], to[2], f[0], f[1], l[0], l[1], a ? 1.0f : -1.0f };
                         memcpy(corner, c, sizeof corner);
                         wallAt[0] = to[0] + f[0] * 200, wallAt[1] = to[1] + 150, wallAt[2] = to[2] + f[1] * 200;
                         Log("play: p%d stands at a corner near '%s', it ends to the %s", who, GeomName(all[b]),

@@ -437,6 +437,8 @@ game's, or only the own. Look at how the game does it before building.
 - Health and "!" are flat red and yellow without shading, as in the original.
 - Inventory: a small sign for each kind of thing instead of the turning models, the ammunition in the weapon and besides, and the game's
   own description of what is chosen. The same for one player, where the game goes on standing still while it is open.
+  29 December (owner: "why have you removed the old style spinning inventory? From single player"): one player has the original window again.
+  "Improve the original not replace for single player": the rule for one player from now on.
 - Pause: one large page for everybody, led by whoever paused. Loading, saving and quitting are still the game's own entries underneath.
 - Fist (owner: "just clean that one up", "the fingers seem to curve in more in the original one"): the first drawing kept, with fingers measured
   on the original. A freer drawing was turned down.

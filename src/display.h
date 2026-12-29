@@ -203,7 +203,7 @@ static void KeyLabels(u8* o, int i) {
 // depth +0x8C4: +0x8BC, +0x8C0 of the display.
 static float* g_edge;
 
-static bool InvOurs(), PauseOurs();
+static bool PauseOurs();
 static bool g_rain;  // rain.h
 
 static u8* RainCopy(u8* list) {  // stays until the picture is drawn
@@ -230,8 +230,8 @@ static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const fl
     // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still
     // points at what it stands on
     if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {
-        // the windows of inventory and pause: we draw them (inv.h, pause.h), so the game's shrink to nothing
-        if (InvOurs() || PauseOurs()) {
+        // the pause window: we draw it (pause.h), so the game's shrink to nothing
+        if (PauseOurs()) {
             static const float none[9] = {};
             return oSprites(t, e, prim, arr, none, p, prio, local, mask);
         }

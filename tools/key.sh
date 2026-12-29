@@ -44,7 +44,7 @@ gate) bash tools/play.sh ${K}gate M00 4 118 'wait 3; p 1; press a 0.2; wait 1; p
   see gate - 'waits for somebody to come near: player 4 is there' "conversation '/M00/Dialogue/GuardAtGate.*player 4" "scene 'CUT_HitmanAtGate.* for player 4" 'player 2 comes along through the gate' 'scenecheck end: p1 locked 0 times, may move 1' 'scenecheck end: p4 locked 0 times, may move 1' '!BODY: ';;
 oval) bash tools/play.sh ${K}oval M12 4 78 'p 3; at posHitmanNearingOutside; wait 2; p 1; deal AssassinAlbino_01; p 3; mid HMEnterOvalOffice; wait 4; scenecheck during; wait 17; scenecheck end; done' > /dev/null 2>&1
   see oval - 'level: player 3 is locked for the showdown' 'scenecheck during: p1 locked 0 times, may move 1, menus off 0' 'scenecheck during: p3 locked [1-9]' 'level: player 3 is free again' 'scenecheck end: p1 locked 0 times, may move 1, menus off 0' 'scenecheck end: p3 locked 0 times, may move 1, menus off 0';;
-lean) bash tools/play.sh ${K}lean M05 2 32 'wait 3; corner; turn @wall 1.5; past 300; lean 1 2.5 0 on; past 300; wait 1; p 2; press rs 0.6; wait 0.5; done' lean=1 > /dev/null 2>&1
-  see lean - 'stands at a corner' 'bent 0.00 .* is BLOCKED' 'lean: player 1 to the right' 'bent 1.00 .* is FREE' 'point: player 2 shows';;
+lean) bash tools/play.sh ${K}lean M05 2 32 'wait 3; corner; turn @wall 1.5; past 300; lean 0 2.5 0 on; past 300; wait 1; p 2; press rs 0.6; wait 0.5; done' lean=1 > /dev/null 2>&1
+  see lean - 'stands at a corner' 'bent 0.00 .* is BLOCKED' 'lean: player 1 to the' 'bent 1.00 .* is FREE' 'point: player 2 shows';;
 *) echo "there is no check '$n' (there are: $ALL)"; exit 1;; esac; echo "       $((SECONDS - T)) s"; done
 if [ $bad = 0 ]; then echo "KEY CHECKS OK"; if [ -n "$FULL" ]; then echo "$SUM" > "$D/out/key_ok.txt"; elif [ -n "$BLIND" ]; then echo "without a picture: does not count for a package"; fi; else echo "KEY CHECKS FAILED (logs: out/runs/${K}*)"; fi; exit $bad

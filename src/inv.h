@@ -440,50 +440,38 @@ static bool InvPanel(const RECT& r, float s, const Entry* e, int n, int at, u8* 
     return true;
 }
 
-// The game's own window for one player: it stays in charge of buttons, sounds, stopping the game and taking things; only what is
-// seen is ours, and the turning 3D things are not made (0x680230, guide: CalculateItemPositions; an entry's thing +0xC, angle
-// +0x20)
+// With one player the game's own window is seen, with its turning things (owner, 29 December: "Improve the original not
+// replace").
+// Their camera (guide: ZHM3InventoryMenu::UpdateItemView, PC 0x680AD0) stands at 0 50 140, looks at 0 (height - 448) / 30 - 5 0
+// and
+// sees 50 degrees from left to right. That is made for 4:3 and a window that keeps its size in dots: on wide screens the far side
+// of the ring is cut off at the top, and the more dots the lower everything sinks. So: the height the window is made for, and as
+// much from top to bottom as at 4:3.
+typedef void(__fastcall* RingView_t)(u8*, void*);
+static RingView_t oRingView;
 
-static bool g_invBad;
-
-static bool InvOurs() { return HudNew() && !g_invBad && MenuHangs() == 1 && Readable(*(u8**)(Gui() + 0x5C), 0x1FC4); }
-
-static void InvWindow(int W, int H) {
-    u8 *m = *(u8**)(Gui() + 0x5C), *g = (u8*)Current().ptr;
-    const int n = min(*(int*)(m + 0x19C), 48), at = *(int*)(m + 0x198);
-    if (!g || n < 1 || at < 0 || at >= n) return;
-    Entry e[48];
-    for (int k = 0; k < n; k++) {
-        const int* q = (int*)(m + 0x1A0 + k * 0x24);
-        e[k] = { q[0], q[1], (u8*)q[2] };
-    }
-    const RECT r = { 0, 0, W, H };
-    if (!InvPanel(r, H / 720.0f * Larger(false), e, n, at, g, ColourOf(max(1, g_player)))) g_invBad = true;
-}
-
-typedef void(__fastcall* ItemsPlace_t)(void*, void*);
-static ItemsPlace_t oPlaces;
-
-static void __fastcall hPlaces(void* t, void* e) {
-    if (!HudNew() || g_invBad) return oPlaces(t, e);
-    u8* m = (u8*)t;
-    const int n = *(int*)(m + 0x19C);
-    *(float*)(m + 0x1FB8) = n * 17.0f + 10;
-    for (int k = 0, at = *(int*)(m + 0x198); k < n && k < 192; k++, at = (at + 1) % n) {
-        *(void**)(m + 0x1A0 + at * 0x24 + 0xC) = 0;
-        *(float*)(m + 0x1A0 + at * 0x24 + 0x20) = 6.2831855f / n * k + 1.5707964f;
-    }
+static void __fastcall hRingView(u8* t, void* e) {
+    oRingView(t, e);
+    u8* cam = *(u8**)(t + 0x1FC0);
+    if (!cam || !HudNew()) return;
+    const int* s = (int*)(*(u8**)0x81F820 + 0x84);
+    float at[3] = { 0, 50, 140 }, v[3] = { 0, (s[1] / UiScale() - 448) / 30 - 5 - 50, -140 }, m[9];
+    const float n = sqrtf(v[1] * v[1] + v[2] * v[2]), wide = max(1.0f, s[0] * 3.0f / (s[1] * 4.0f));
+    v[1] /= n, v[2] /= n;
+    ((void(__fastcall*)(float*, float*, int))0x4375A0)(m, v, 0);
+    void** f = *(void***)cam;
+    ((void(__fastcall*)(void*, void*, float*, float*))f[0x94 / 4])(cam, 0, m, at);
+    ((void(__fastcall*)(void*, void*, float))f[0x1E8 / 4])(cam, 0, atanf(tanf(0.43633f) * wide) * 114.59156f);
 }
 
 static void InvHook() {
-    static const u8 b[] = { 0x83, 0xEC, 0x4C, 0x57, 0x8B, 0xF9 };
-    if (!Detour(0x680230, b, 6, (void*)hPlaces, (void**)&oPlaces)) g_invBad = true, Log("inventory: the program looks different");
+    static const u8 b[] = { 0x83, 0xEC, 0x68, 0xA1, 0x20, 0xF8, 0x81, 0x00 };
+    if (!Detour(0x680AD0, b, 8, (void*)hRingView, (void**)&oRingView)) Log("inventory: the program looks different");
 }
 
 // The list in the look of the game's inventory window (measured on pictures of it at 1280x720: title 23 high, foot 23 high, lines
 // 18 apart, three pixels of light at the left and the top; colours: inventor.xml).
 static void InvText(int W, int H) {
-    if (InvOurs()) InvWindow(W, H);
     if (g_n < 2 || Paused()) return;
     for (int i = 1; i <= g_n; i++) {
         auto& q = g_inv[i];
