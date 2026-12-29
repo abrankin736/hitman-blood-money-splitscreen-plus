@@ -510,6 +510,8 @@ static Mouse_t oMouse;
 
 static bool MouseOurs(void* t, const float* v, u32 by);  // mouse.h
 
+static float g_mouseWay;  // how far the hand has moved it, in dots (mouse.h)
+
 static u32 __fastcall hMouse(void* t, void* e, float* v) {
     if (MouseOurs(t, v, (u32)_ReturnAddress())) return 0;
     float k = v && MenuUp() ? UiScale() : 1;

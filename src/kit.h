@@ -32,10 +32,12 @@ static Kinds KitHas(const Kinds& from) {  // those the mission has a model of
     return has;
 }
 
+static u32 g_kitSeed;
+
 static u32 KitRand(u32 below) {
-    static u32 s = Ini("seed", 0) ? Ini("seed", 0) : GetTickCount();
-    s = s * 1664525 + 1013904223;
-    return (s >> 16) % below;
+    if (!g_kitSeed) g_kitSeed = Ini("seed", 0) ? Ini("seed", 0) : GetTickCount() | 1;
+    g_kitSeed = g_kitSeed * 1664525 + 1013904223;
+    return (g_kitSeed >> 16) % below;
 }
 
 // one after the other from a shuffled list, so that they differ as long as there are enough
@@ -48,7 +50,7 @@ static void KitDeal(Kinds list, int Kit::*what) {
     for (int i = 1; i <= MAXP; i++) g_kit[i].*what = list[(i - 1) % n];
 }
 
-static bool KitAll() { return Opt(O_KITALL) || Special(SR_LUCKY); }
+static bool KitAll() { return Opt(O_KITALL) || Special(SR_LUCKY) || RandBox(O_RKIT); }
 
 static bool KitWanted() {  // asked once, when the mission loads
     char s[80];
@@ -56,7 +58,12 @@ static bool KitWanted() {  // asked once, when the mission loads
     _strupr_s(s);
     int how = OptNum(O_KIT);
     bool here = strstr(s, "_MAIN") && !strstr(s, "HIDEOUT") && !strstr(s, "\\M00_") && !strstr(s, "\\M13_");
-    SpecialLoad(here);
+    SpecialLoad(here && !RandOn());
+    if (here) RandAgain();
+    if (here && RandBox(O_RKIT)) {
+        g_kitSeed = RandRun() * 7919 + 1;
+        return true;
+    }
     return here && (how == 2 || (how == 1 && g_want > 1 && Opt(O_CONTRACT)) || Special(SR_LUCKY));
 }
 

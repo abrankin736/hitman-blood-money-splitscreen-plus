@@ -481,7 +481,7 @@ Drafts of the option pages, questions, saving, profiles, name entry and bribes s
 **Every page for mouse, keyboard and controller (owner, 28 December: "keep in mind these will be used on both mouse and keyboard and controller").** For all pages of ours, also those already built (pause, "Mission failed", loadout, results, option pages):
 - everything that can be chosen can be clicked, the signs at the lower edge too; what the mouse is on becomes the chosen entry;
 - values have an arrow on each side to click, sliders can be dragged, long lists turn with the wheel;
-- the signs follow what was used last (controller: its own buttons; else Enter and Esc); the pointer is seen only while the mouse is used;
+- the signs follow what was used last (controller: its own buttons; else Enter, Esc and Space for "Accept"); the pointer is seen only while the mouse is used;
 - everything can be reached by keyboard alone and by controller alone; names are typed on a keyboard, chosen letter by letter with a controller or the mouse.
 Draft with both side by side: `out/drafts/opt_draft2.py`. In the test each page is gone through all three ways.
 Owner on the second round: "make them closer visually to how the originals look too". Third round `out/drafts/opt_draft3.py` (sent 28 December, not yet approved): the game's own windows with their measured tones (title bar 74 with a light upper edge, body 7, lower strip 39; profiles body 44, title bar 80), one column at the original's places, red sliders with a white marker, chosen word grey instead of a bar, "Accept" and "Cancel" in the lower strip, bribes in the original's order. New are only the larger sharp letters, the signs in front of "Back"/"Cancel", arrows beside values and the letters to choose from for a name. No sign in front of an entry that is not the chosen one ("A" stands for the chosen one).
@@ -766,9 +766,33 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Owner: "Maybe give the user an option to back up their saves instead of always doing it." Both installers ask; Enter means yes. No question when an identical
   copy exists or nobody can answer ("nopause", no terminal: then it is copied).
 
-## Randomiser (29 December 2026, being planned)
+## Randomiser (29 December 2026)
 - Owner: "One thing I'd like to see is if we can do a randomiser", then: "just have the option to enable randomiser. It then adds a randomiser option to the level list at
   the top. From there randomise everything we can via an option." and "replacing the guards with random civilians in that specific level too?"
-- Known: a mission holds only its own people and weapons. The list is `ZLevelList` (Setup 0x68AC20, GetText 0x68AC70, Click 0x68AD10). A person gets another's look with
-  `CopyGeometryFrom` (slot 0x290), the variant (+0x4C) and the drawing list told (0x4682D0, +0x68): seen in M04 (rf1, test step `faces`), 20 people, 13 seconds, no fault.
-- Not looked at yet: hats and glasses, the clothes 47 takes from such a person, people in scenes, saving and loading, the other missions.
+- Agreed ("yes, what you see, and start building in that order"): looks are shuffled, so every outfit still exists, and the clothes taken from somebody are the ones
+  seen on him. "Maybe leave out that new UI": no display of its own. Targets have the game's own red mark on the map, their names stand on the briefing's page of
+  infos with the game's "!" sign, the end is the game's own fade.
+- "Can you randomise the original targets models too?": yes, they are shuffled like everybody. The red mark stays on the real one. A target is called after what he looks like.
+- "Make sure this randomises weapons for NPCs too. Out of everything that's available/loaded": whoever carries a gun gets any gun the mission's file has, 22 kinds.
+  The game itself throws out the models of guns it does not need while a mission loads; in a run they stay.
+  Chosen by me: unarmed people stay unarmed, knives and clubs stay; left out are the five weapons of the agency (they hold the player's own upgrades, and the game
+  counts each one in the level as left behind), the tranquilizer rifle (guards could not hurt anybody) and the Mausers (Curtains Down depends on them).
+- Guns lying around are exchanged in the same way, in the same place.
+- Chosen by me: the deck is shuffled and runs through once before anything comes back, never the same mission twice in a row; the first and last mission only with an option;
+  money, ratings and the story's progress are not touched; the same run number gives the same run; a restart keeps the run.
+- "Anyway to randomise it on restart?": option "On restart: Drawn anew". The mission stays, everything else is drawn again. At first: everything the same.
+
+## Upgrades on the shared page, and how loud music is (29 December 2026)
+- "I can't seem to access the upgrades even though they're on": several players without "Own loadout for each player" share the game's page. Chosen by me: it has ticks and
+  the new upgrades as well, and everybody gets what is fitted there, as they already got the weapons.
+- "I can't see recoil spring at all": our upgrades always show their name, effect and price, also while they cannot be bought yet. The game's own stay hidden as in the original.
+- "The standard music is really quiet compared to the custom ones. Any way to match them?" Chosen by me: the players' own music goes down to the game's level, not the game's
+  up: the original's music is mixed low on purpose, so that voices can be heard. "Volume of my music" and the game's own slider still change it.
+
+## Signs and "Accept" (29 December 2026)
+- "The buttons seem to be swapping between controller and mouse. And accept doesn't have an icon", "Maybe have accept be start on controller?"
+- "Accept" has a sign on our option pages and on the game's own, and Start accepts from any row. Chosen by me: on the keyboard it is Space, as "Ready" on the loadout page
+  (Enter goes on changing the chosen row; Space did the same as Enter there before).
+- The signs change to keyboard and mouse only while the controller is quiet, and moving the mouse is enough.
+  "The mouse doesn't seem disabled with controllers plugged in": while the controller is used the mouse rests in the menus (no pointer, chooses nothing), until it is
+  clearly moved or clicked. In a mission it still turns the camera of player 1. A stick has to be pushed half way to change them back.

@@ -70,7 +70,8 @@ static std::vector<std::string> Words(std::string t) {  // "YardReception_01a" -
             bool number = k > i && (k == n || (!i && k + 1 == n && isalpha((u8)w[k])));
             while (n > 2 && isdigit((u8)w[n - 1]) && isalpha((u8)w[0])) w.resize(--n);
             static const char* PLAIN[][2] = { { "Civ", "Civilian" }, { "Slut", "Woman" },     { "Noobs", "Guests" },
-                                              { "Noob", "Guest" },   { "Nude", "Undressed" }, { "Hm", "" } };
+                                              { "Noob", "Guest" },   { "Nude", "Undressed" }, { "Hm", "" },
+                                              { "No", "" } };
             if (!number) {
                 w[0] = (char)toupper((u8)w[0]);
                 for (auto& p : PLAIN)

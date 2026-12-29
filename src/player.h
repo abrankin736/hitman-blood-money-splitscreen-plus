@@ -32,6 +32,8 @@ static struct Deck {
     volatile LONG tune, ask, got;  // the game asks, the fetching thread has got it
     volatile LONG over;  // this piece has been played to its end
     volatile float goal, secs;  // how loud, and how long the way from silence to full
+    float liked;  // the way there, so that nothing jumps
+    volatile float like;  // as loud as the game plays the piece it stands for (MineLike, mine.h); 0: not known yet
     float level, gain, part;  // part: between two frames, while it plays slower
     short* ring;
     volatile LONG in, out;  // frames put in and taken out
@@ -469,6 +471,8 @@ static void FetchWork() {
     }
 }
 
+static float LikeOf(const Deck& d) { return d.like > 0 ? d.like : 0.4f; }
+
 static void MixBlock(short* to) {
     float sum[BLOCK * 2] = {};
     static float duck = 1, loud = 0, rate = 1;
@@ -486,12 +490,14 @@ static void MixBlock(short* to) {
             d.over = 1;
             d.level = 0;
         }
+        const float like = d.liked =
+            d.liked > 0 && d.level > 0 ? d.liked + max(-.02f, min(.02f, LikeOf(d) - d.liked)) : LikeOf(d);
         LONG n = 0;
         int i = 0;
         for (; i < BLOCK && n < have; i++) {
             d.level = d.level < goal ? min(goal, d.level + step) : max(goal, d.level - step);
             LONG o = (d.out + n) % RING, next = n + 1 < have ? (o + 1) % RING : o;
-            float v = d.level * d.level * d.gain;  // the ear hears an even fade this way
+            float v = d.level * d.level * d.gain * like;  // the ear hears an even fade this way
             for (int c = 0; c < 2; c++) sum[i * 2 + c] += (d.ring[o * 2 + c] * (1 - d.part) + d.ring[next * 2 + c] * d.part) * v;
             if (speed[i] == 1) {
                 d.part = 0;

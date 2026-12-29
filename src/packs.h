@@ -19,6 +19,12 @@ struct Pack {
 };
 
 static Pack g_pack[MAXP + 1];
+
+// Several players without "Own loadout for each player" share the game's one page (solo.h): what is chosen there is everybody's
+static bool PackShared() { return g_want > 1 && !Opt(O_OWNLOAD); }
+
+static Pack& PackOf(int i) { return g_pack[PackShared() ? 1 : i]; }
+
 static u64 PartsOf(int i, int type);  // bought.h: what he may use of what is bought
 static u32 GearNot(int i);
 static void BoughtNone();
@@ -119,7 +125,7 @@ static void PackRead(Pack& p, const char* s) {
 }
 
 static u64 PackPlus(int i, int type) {  // the steps he has fitted to it
-    Pack& p = g_pack[i];
+    Pack& p = PackOf(i);
     for (int k = 0; k < p.n; k++)
         if (p.it[k].type == type) return p.it[k].plus;
     return 0;
@@ -248,8 +254,11 @@ static void PackSpare(u8* h, int i) {
     }
 }
 
-// With one player the game's page stays (solo.h), and the original's equipment always comes along
-static u32 PackAway(int i) { return g_want > 1 ? g_pack[i].away | GearNot(i) : g_pack[i].away >> OG_PICK << OG_PICK; }
+// On the game's own page (solo.h) the original's equipment always comes along
+static u32 PackAway(int i) {
+    const u32 away = PackOf(i).away;
+    return g_want > 1 && !PackShared() ? away | GearNot(i) : away >> OG_PICK << OG_PICK;
+}
 
 // Equipment player i leaves at home. The list is the one InitializeLevelLinking goes through for him
 static void PackGear(u8* h, int i) {
@@ -317,9 +326,9 @@ static void GearSay() {  // test step "arms": who has what equipment, and what t
 }
 
 // own choice for each player, or with one player our upgrades on the game's pages
-static bool LoadExtra() { return g_want > 1 ? Opt(O_OWNLOAD) : Opt(O_MOREUP); }
+static bool LoadExtra() { return g_want > 1 && Opt(O_OWNLOAD) ? true : Opt(O_MOREUP); }
 
-static bool PackWants(int i) { return g_armsOn && i >= 2 && g_pack[i].on; }
+static bool PackWants(int i) { return g_armsOn && i >= 2 && !PackShared() && g_pack[i].on; }
 
 static int g_packOne[8], g_packOnes;  // what player 1 has from the loadout: not shared with the others (saves.h, Share)
 
@@ -330,7 +339,7 @@ static void PackOnes(u8* h) {
 }
 
 static bool PackOwn(const char* name) {
-    if (!g_armsOn || !name) return false;
+    if (!g_armsOn || !name || PackShared()) return false;
     if (strstr(name, "SuitcaseSniper") || !strncmp(name, "Ammo", 4)) return true;
     for (int t : { 265, 267, 174, 8 })  // everybody got his own from the list, or left them at home
         if (!strcmp(name, ItemName(t))) return true;
@@ -354,7 +363,7 @@ static void __fastcall hPrims(u8* gd, void* e, int* count, u32* prims) {
     memcpy(all, was, sizeof all);
     PacksLoad();
     SoloKeep(h);
-    for (int i = 2; i <= MAXP && g_want > 1; i++) {
+    for (int i = 2; i <= MAXP && g_want > 1 && !PackShared(); i++) {
         if (!g_pack[i].on) continue;
         PackInto(h, i);
         for (int k = 0; k < *(int*)(h + 0x30); k++) {

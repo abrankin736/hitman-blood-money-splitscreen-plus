@@ -45,6 +45,17 @@ static void __fastcall hAud(u8* t, void* e, void* src, void* pre, void* aud, voi
     if (mute == 1) *(int*)(t + 0x5088) = 0;  // 2: everything runs, only nothing is heard
     void* pool = Engine();
     if (g_shifts) EarsBack(pool);
+    // Every new 47 makes himself the one who listens (guide: ZGameData::SetPlayer), and the game asks from his room what walls
+    // take away: voices beside player 1 were muffled or gone after a start or restart (report 154). ambient.h put it right, but
+    // only in levels with sounds of its kinds, not in M03. Here it is every frame. listenerone=0: as before.
+    static const int one = Ini("listenerone", 1);
+    u8*& listens = *(u8**)(t + 0x5050);
+    if (one && g_n > 1 && P[1].geom && IndexOf(listens) > 1) {
+        static int said;
+        if (said++ < 30) Log("ears: player %d was the one who listens, now player 1 again", IndexOf(listens));
+        listens = P[1].geom;
+    }
+    if (src) LoudWatch(t, src);
     if (g_n < 2 || !g_two || !src) {
         oAud(t, e, src, pre, aud, sus);
         return;

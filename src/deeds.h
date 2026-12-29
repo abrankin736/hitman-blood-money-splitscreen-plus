@@ -275,16 +275,15 @@ static void PlacesCheck() {
     }
 }
 
-static void RandomPlaces() {
+static void RandomPlaces(int how) {
     enum { PUBLIC = 1, DISGUISE, ANYWHERE };
 
-    int how = OptNum(O_PLACES);
     g_placesAt = GetTickCount();
     static u8* all[900];
     int n = Everybody(all, 900);
     float at[MAXP + 1][3];
     WorldPos(P[1].geom, at[0]);
-    srand(GetTickCount());
+    srand(RandOn() ? RandRun() : GetTickCount());
     for (int k = n - 1; k > 0; k--) {
         int j = rand() % (k + 1);
         u8* t = all[k];

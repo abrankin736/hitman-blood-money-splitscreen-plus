@@ -612,9 +612,10 @@ static Save_t oSave;  // 0x45E770 ZEngineDataBase::SaveGame
 
 static void MinesKeep(int slot), MinesBack(int slot);  // minekinds.h
 static void KeptAlone(int slot);  // left.h
+static void RandKeep(int slot);  // randomiser.h
 
 static bool __fastcall hSave(void* t, void* e, void* a, void* b) {
-    if (g_slot >= 0 && g_slot < 8) MinesKeep(g_slot);
+    if (g_slot >= 0 && g_slot < 8) MinesKeep(g_slot), RandKeep(g_slot);
     if (g_n < 2 || !Ini("saves", 1)) {
         if (g_slot >= 0 && g_slot < 8) {
             memset(g_kept[g_slot], 0, sizeof g_kept[0]), g_statKept[g_slot].on = false;

@@ -92,13 +92,16 @@ static bool WindowsUp() {
     return up;
 }
 
-// Start also closes the pause menu (with the keyboard Esc does both)
+static bool WinAccepts();  // windows.h
+
+// Start also closes the pause menu (with the keyboard Esc does both), but on a page with "Accept" it accepts
 static bool WindowButton(Pad& q, const char* w) {
     Pad fresh = q;
     u32 old = g_stale[&q - g_pad];
     fresh.now &= ~old;
     fresh.tap &= ~old;
-    return PadButton(fresh, w) || (!strcmp(w, "ZW_CANCEL") && (UiState() & 4) && (fresh.tap & XINPUT_GAMEPAD_START));
+    return PadButton(fresh, w) ||
+           (!strcmp(w, "ZW_CANCEL") && (UiState() & 4) && (fresh.tap & XINPUT_GAMEPAD_START) && !WinAccepts());
 }
 
 // Last mission (guide: ZHM3MovementOnTable, state 24; ZHM3LevelControlM13::FrameUpdate): 47 lies on the table and wakes up when

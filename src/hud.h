@@ -3,22 +3,41 @@
 // buttons.
 static const int BUTTONS_PIC = 412, CELL = 128, BUTTONS_W = 16 * CELL, BUTTONS_H = 4 * CELL;
 
+// Does player 1 use keyboard and mouse rather than his controller? The signs jumped to and fro (report 147): a stick that rests a
+// little off the middle counted as used, because lx, ly are only its direction, and Steam can send keys and mouse for what is
+// pressed on a controller. So a stick has to be half way out, and keys and mouse only count while the controller is quiet.
+static bool HandKeys() {
+    static LONG at;
+    static bool keys, down;
+    static DWORD padAt, keyAt;
+    static float seen, way;
+    if (at == g_frame || g_bot) return keys;
+    at = g_frame;
+    const DWORD now = GetTickCount();
+    const Pad& p = PadOf(1);
+    const bool was = keys;
+    // of about the last third of a second: a nudge at the desk is not enough
+    way = way * .9f + g_mouseWay - seen, seen = g_mouseWay;
+    if (p.now || p.push > .5f || fabsf(p.rx) + fabsf(p.ry) > .5f)
+        padAt = now, keyAt = 0, keys = false;
+    else if (KeysHere()) {
+        bool any = false;
+        for (int k = 1; k < 0xC0 && !any; k++) any = (GetAsyncKeyState(k) & 0x8000) != 0;
+        if (!keys && !keyAt && now - padAt > 500 && ((any && !down) || way > 60)) keyAt = now;
+        down = any;
+    }
+    if (keyAt && now - keyAt > 100) keys = true, keyAt = 0;
+    static int said;
+    if (keys != was && said++ < 40) Log("signs: player 1 uses %s", keys ? "keyboard and mouse" : "the controller");
+    return keys;
+}
+
 // 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo. Player 1 may use both: what he touched last counts
 static int HandOf(int i) {
     static int pretend = Ini("make", -1);
     if (pretend >= 0) return (i + pretend) % 4;
     if (g_dev[i] < 0) return i > 1 || g_bot ? 1 : 0;
-    static LONG at;
-    static bool keys;
-    if (i == 1 && at != g_frame && !g_bot) {
-        at = g_frame;
-        const Pad& p = PadOf(1);
-        if (p.now || fabsf(p.lx) + fabsf(p.ly) + fabsf(p.rx) + fabsf(p.ry) > .3f)
-            keys = false;
-        else if (KeysHere())
-            for (int k = 1; k < 0xC0 && !keys; k++) keys = (GetAsyncKeyState(k) & 0x8000) != 0;
-    }
-    return i == 1 && keys ? 0 : 1 + min(2, (int)g_make[g_dev[i]]);
+    return i == 1 && HandKeys() ? 0 : 1 + min(2, (int)g_make[g_dev[i]]);
 }
 
 static bool ButtonsReady() {

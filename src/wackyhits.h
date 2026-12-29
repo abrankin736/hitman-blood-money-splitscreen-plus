@@ -186,11 +186,13 @@ static bool WackyBefore(int i, u8* g, void* info) {  // hits.h: true if the shot
     return false;
 }
 
+static bool RaSeen(u8* t);  // randomiser.h
+
 static void Roulette(int i) {  // a gun he does not have yet, small enough to put away
     Kinds from, all = KitHas(ALL_SMALL);
     for (int t : KitHas(ALL_SMG)) all.push_back(t);
     for (int t : all)
-        if (!Carried(i, t) && (u32)((int(__cdecl*)(int))0x648F00)(t) <= 1) from.push_back(t);
+        if (!Carried(i, t) && (t < 10 || RaSeen(TemplateOf(t))) && (u32)((int(__cdecl*)(int))0x648F00)(t) <= 1) from.push_back(t);
     if (from.empty()) return;
     const int type = from[KitRand((u32)from.size())], was = SwitchTo(i);
     ((void*(__fastcall*)(void*, void*, int, bool))0x617DC0)(P[i].geom + 0xB40, 0, type, true);

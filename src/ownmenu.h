@@ -93,9 +93,9 @@ static void OwnOpen(int k) {
     if (Picked(g_opt[k]))
         SuitStart(k - O_SUIT + 1);
     else if (*g_opt[k].steps == '*')
-        NameStart(k - O_NAME + 1);
+        NameStart(k == O_RNUMBER ? MAXP + 1 : k - O_NAME + 1);
     else if (*g_opt[k].steps == '!')
-        k == O_SWAP ? SwapStart() : k == O_LISTEN ? ListenStart() : RecOpen();
+        k == O_SWAP ? SwapStart() : k == O_LISTEN ? ListenStart() : k == O_RALLBOX ? RandAll() : RecOpen();
     else if (*g_opt[k].steps == '?')
         BtnStart(k - O_BTN);
     if (!g_naming) g_naming = OWNMENU;
@@ -165,14 +165,14 @@ static int OwnUnder(const OwnPlace& p, const OwnItem* it, int n, float x, float 
             return r;
     }
     if (y >= p.last - 6 * p.s && y < p.last + p.step) {
-        if (x > p.x - (p.left ? 10 : 100) * p.s && x < p.x + (p.left ? 100 : 6) * p.s) return n - 2;
+        if (x > p.x - (p.left ? 10 : 100) * p.s && x < p.x + (p.left ? 130 : 6) * p.s) return n - 2;
         if (x > p.cancel - (p.left ? 120 : 28) * p.s && x < p.cancel + (p.left ? 10 : 100) * p.s) return n - 1;
     }
     return -1;
 }
 
 static void OwnFrame() {
-    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK };
+    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK, SAVE };
 
     int key = 0;
     const DWORD now = GetTickCount();
@@ -180,6 +180,7 @@ static void OwnFrame() {
         Pad& q = PadOf(i);
         if (!q.on) continue;
         key = q.now & XINPUT_GAMEPAD_A                             ? KEEP
+              : q.now & XINPUT_GAMEPAD_START                       ? SAVE
               : q.now & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_BACK)   ? LEAVE
               : (q.now & XINPUT_GAMEPAD_DPAD_UP) || q.ly > 0.6f    ? UP
               : (q.now & XINPUT_GAMEPAD_DPAD_DOWN) || q.ly < -0.6f ? DOWN
@@ -188,7 +189,7 @@ static void OwnFrame() {
                                                                    : 0;
     }
     if (!key && KeysHere()) {
-        static const int K[][2] = { { VK_RETURN, KEEP }, { VK_SPACE, KEEP }, { VK_ESCAPE, LEAVE }, { VK_UP, UP },
+        static const int K[][2] = { { VK_RETURN, KEEP }, { VK_SPACE, SAVE }, { VK_ESCAPE, LEAVE }, { VK_UP, UP },
                                     { VK_DOWN, DOWN },   { VK_LEFT, LEFT },  { VK_RIGHT, RIGHT } };
         for (auto& k : K)
             if (!key && (GetAsyncKeyState(k[0]) & 0x8000)) key = k[1];
@@ -245,8 +246,8 @@ static void OwnFrame() {
     } else if (g_ownRow >= n - 2 && (key == LEFT || key == RIGHT)) {
         const int to = key == LEFT ? n - 2 : n - 1;
         if (to != g_ownRow) g_ownRow = to, MenuSound(4);
-    } else if (key == LEAVE)
-        OwnBack(false);
+    } else if (key == LEAVE || key == SAVE)
+        OwnBack(key == SAVE);
     else {
         if (key == CLICK && over < 0) return;
         if (key == CLICK) g_ownRow = over;
@@ -316,9 +317,12 @@ static void OwnText(int W, int H) {
         char w[100];
         if (Picked(o))
             sprintf_s(w, "%s: %s", o.text, LookWord(k - O_SUIT + 1));
-        else if (*o.steps == '*')
-            sprintf_s(w, "%s: %s", o.text, *g_name[k - O_NAME + 1] ? g_name[k - O_NAME + 1] : "...");
-        else if (*o.steps == '?' && k < O_BTNLAST)
+        else if (*o.steps == '*') {
+            const char* is = g_name[k == O_RNUMBER ? MAXP + 1 : k - O_NAME + 1];
+            char run[40] = "...";
+            if (k == O_RNUMBER) RandLast(run);
+            sprintf_s(w, "%s: %s", o.text, *is ? is : run);
+        } else if (*o.steps == '?' && k < O_BTNLAST)
             sprintf_s(w, "%s: %s", o.text, BtnText(k - O_BTN));
         else
             strcpy_s(w, o.text);
@@ -348,15 +352,20 @@ static void OwnText(int W, int H) {
     };
     if (g_ownTop) arrow(p.top - 5 * s, p.top - 12 * s);
     if (rows > g_ownTop + p.rows) arrow(p.last - 14 * s, p.last - 7 * s);
-    word(F_MENU, p.x, p.last, "Accept", !p.left, see(C_WHITE, g_ownRow == n - 2 ? beat : 255));
+    const float yes = p.x + (p.left && HudNew() ? 31 * s : 0);  // room for its sign
+    word(F_MENU, yes, p.last, "Accept", !p.left, see(C_WHITE, g_ownRow == n - 2 ? beat : 255));
     word(F_MENU, p.cancel, p.last, "Cancel", p.left, see(C_WHITE, g_ownRow == n - 1 ? beat : 255));
     if (HudNew() && ButtonsReady()) {  // what leaves the page
         const int make = HandOf(1);
-        const float x = p.left ? p.cancel - OvWidth(F_MENU, "CANCEL", s) : p.cancel, y = p.last + 5.25f * s;
-        if (make)
-            ButtonAt(make, 5, x - 13 * s, y, 17 * s, see(0xFFFFFF));
-        else
-            KeyAt("ESC", x - 5 * s - KeyWidth("ESC", 15 * s), y, 15 * s, see(0xFFFFFF));
+        const float y = p.last + 5.25f * s;
+        auto sign = [&](float x, int button, const char* k) {
+            if (make)
+                ButtonAt(make, button, x - 13 * s, y, 17 * s, see(0xFFFFFF));
+            else
+                KeyAt(k, x - 5 * s - KeyWidth(k, 15 * s), y, 15 * s, see(0xFFFFFF));
+        };
+        sign(p.left ? yes : p.x - OvWidth(F_MENU, "ACCEPT", s), 11, "SPACE");
+        sign(p.left ? p.cancel - OvWidth(F_MENU, "CANCEL", s) : p.cancel, 5, "ESC");
     }
     if (it[g_ownRow].kind == OW_OPT)
         if (const char* h = HelpOf(it[g_ownRow].k)) {

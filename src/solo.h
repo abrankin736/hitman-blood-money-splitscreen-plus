@@ -21,6 +21,7 @@ static struct {
     LONG customOf;
     LONG listOf;
     float step;  // from one weapon to the next
+    int looked;  // the last weapon without the agency's sign that was chosen in the list
     LONG of;
     Pack pack;  // for "Discard"
     u64 has[37];
@@ -28,9 +29,11 @@ static struct {
     bool part;  // the chosen one is shown as a model
 } g_solo_;
 
-static bool SoloLooks() { return g_want == 1 && HudNew() && !g_mission; }
+static bool SoloFound(int type) { return LoadOwn(type) < 0 && PlusGun(type) >= 0; }  // a weapon from a mission
 
-static bool SoloOn() { return g_want == 1 && Opt(O_MOREUP) && !g_mission; }
+static bool SoloLooks() { return (g_want == 1 || PackShared()) && HudNew() && !g_mission; }
+
+static bool SoloOn() { return (g_want == 1 || PackShared()) && Opt(O_MOREUP) && !g_mission; }
 
 static int SoloType(u8* t) { return *(int*)(t + 0x4C); }
 
@@ -376,6 +379,8 @@ static void SoloWrap(char* t, int size, int line) {  // leaves line 1, 2, ... of
     }
 }
 
+static bool g_soloShut;  // the one shown is not open yet (hSoloInfo)
+
 static const char* SoloText(const char* where, const char* n) {  // menu.h, hText
     const char* at = where ? strstr(where, "SplitScreenUp") : 0;
     if (!at || !n) return 0;
@@ -401,6 +406,7 @@ static const char* SoloText(const char* where, const char* n) {  // menu.h, hTex
         strcpy_s(what, GEAR[k].does);
         if (GEAR[k].also) strcpy_s(also, GEAR[k].also);
     }
+    if (g_soloShut && line) strcpy_s(also, "Opens as you earn more");
     if (line) {
         int lines = 1;  // of the first text
         for (char t[90]; lines < 5; lines++) {
@@ -416,6 +422,20 @@ static const char* SoloText(const char* where, const char* n) {  // menu.h, hTex
         return o;
     }
     return _strupr(o);
+}
+
+// Guide: ZUpgradeInfo::SetupTextGraphic. What is not open yet has neither name nor price there, only "Not available"; nobody
+// could find ours that way (report 155). So the page writes ours as if they could be bought; the button keeps "Not available".
+// The state +0x94, the place in the row +0x90, the page with the list (+0x68) +0xC4.
+static void __fastcall hSoloInfo(u8* t, void* e) {
+    int& state = *(int*)(t + 0x94);
+    u8* const list = *(u8**)(*(u8**)(t + 0xC4) + 0x68);
+    SoloRow r;
+    int i = *(int*)(t + 0x90);
+    g_soloShut = state == 4 && list && SoloAt(list, *(u32*)list == SOLO_LIST[1], i, r);
+    if (g_soloShut) state = 0;
+    ((Void1_t)0x67D4D0)(t, e);
+    if (g_soloShut) state = 4;
 }
 
 static void SoloMiddle(bool on);
@@ -541,11 +561,11 @@ static SoloLineUp SoloLines(u8* t, float step) {
     return l;
 }
 
-static void SoloMove(u8* w, float y) {
+static void SoloMove(u8* w, float y, float right = 0) {
     if (!w) return;
     float at[3];
     ((void(__fastcall*)(u8*, void*, float*))0x4E5350)(w, 0, at);
-    at[1] = y;
+    at[0] += right, at[1] = y;
     (*(void(__fastcall***)(u8*, void*, float*))w)[0x90 / 4](w, 0, at);
 }
 
@@ -580,8 +600,17 @@ static void __fastcall hSoloRows(u8* t, void* e) {
     }
     FlushInstructionCache(GetCurrentProcess(), (void*)0x682F1A, 12);
     oSoloRows(t, e);
-    if (g.step == 35) return;
     const SoloLineUp l = SoloLines(t, g.step);
+    // room between the tick and the eye (the game makes the rows anew each time, so this never adds up)
+    for (int k = 0, b = 0; k < l.n && SoloLooks(); k++) {
+        if (l.kind[k] != 2) continue;
+        u8* eye = ((u8**)(t + 0x498))[b++];
+        if (!eye) continue;
+        float at[3];
+        ((void(__fastcall*)(u8*, void*, float*))0x4E5350)(eye, 0, at);
+        SoloMove(eye, at[1], 15);
+    }
+    if (g.step == 35) return;
     const float y = *(float*)(t + 0x4E4);
     for (int k = 0, b = 0; k < l.n; k++) {
         if (l.kind[k] == 2) {
@@ -595,7 +624,7 @@ static void __fastcall hSoloRows(u8* t, void* e) {
     }
 }
 
-// "Custom weapons" lists 47's own five. The weapons from missions that come along have rows below them, up to three; the text
+// "Custom weapons" lists 47's own five. Weapons from missions have rows below them, up to three; the text
 // of the page has three more buttons, and the ones without a weapon are empty and passed over.
 // Guide: ZOpenUpgradeScreen; the item at +0xB8, the button at +0x68, its picture at +0x60, whether it is linked at +0x8D
 static struct {
@@ -606,8 +635,6 @@ static struct {
 
 static bool g_foundRows;  // the page has them
 
-static bool SoloFound(int type) { return LoadOwn(type) < 0 && PlusGun(type) >= 0; }
-
 static void*(__fastcall* oSoloRow)(u8*, void*, float*, float*, void*, void*);
 
 static void* __fastcall hSoloRow(u8* t, void* e, float* out, float* at, void* res, void* parent) {
@@ -616,8 +643,13 @@ static void* __fastcall hSoloRow(u8* t, void* e, float* out, float* at, void* re
     if (type == 2) {
         f = {};
         u8* h = SoloOn() && g_foundRows ? PackHead() : 0;
-        for (int k = 0; h && k < *(int*)(h + 0x30) && k < 64 && f.all < 3; k++)
-            if (CaseList(h)[k].in && SoloFound(CaseList(h)[k].type)) f.type[f.all++] = CaseList(h)[k].type;
+        // first the one he stood on in the list, then those that come along, then others: nothing has to be ticked before
+        for (int turn = 0; turn < 3; turn++)
+            for (int k = 0; h && k < *(int*)(h + 0x30) && k < 64 && f.all < 3; k++) {
+                const CaseThing& c = CaseList(h)[k];
+                if (!SoloFound(c.type) || (turn == 0 && c.type != g_solo_.looked) || (turn == 1 && !c.in)) continue;
+                if (std::find(f.type, f.type + f.all, c.type) == f.type + f.all) f.type[f.all++] = c.type;
+            }
         f.first = at[1];
     }
     const bool own = LoadOwn(type) >= 0;
@@ -733,14 +765,21 @@ static void SoloListDraw(int W, int H) {
         b++;
         const CaseThing* e = LoadHas(l.item[k]);
         const D3DCOLOR c = at ? C_WHITE : LC_WORD;
-        LoadBorder(a, X(x + 307), mid - 5, X(x + 317), mid + 5, c, 1);
-        if (e && e->in) a.box(X(x + 309.5f), mid - 2.5f, X(x + 314.5f), mid + 2.5f, C_WHITE);
+        if (at && SoloFound(l.item[k])) g.looked = l.item[k];
+        OvTex(0);
+        OwnBox(a.X(X(x + 308)), a.Y(mid - 7), 14 * a.s, a.s, e && e->in, e && e->in ? C_WHITE : c);
         if (g.step == 35) continue;
         std::vector<const char*> names;
         std::vector<int> signs;
         SoloFitted(l.item[k], names, signs);
-        const float each = min(15.0f, 90.0f / max(1, (int)signs.size()));
-        for (size_t s = 0; s < signs.size(); s++) LoadSmall(a, signs[s], X(x + 201 + s * each), mid + 17, 16, 0xFFFFFFFF);
+        static const int more = Ini("moresigns", 0);  // test: as if so many were fitted
+        while (signs.size() < (size_t)more) signs.push_back(LoadSign(1 + (int)signs.size() % 20));
+        // up to six in one line; more of them in two lines of smaller ones: squeezed into one they lay on top of each other
+        const int all = (int)signs.size(), line = all > 6 ? max(7, (all + 1) / 2) : 6;
+        const float each = all > 6 ? min(12.5f, 130.0f / line) : 15;
+        for (int s = 0; s < all; s++)
+            LoadSmall(a, signs[s], X(x + 201 + s % line * each), mid + (all > 6 ? 14 + s / line * 12 : 17),
+                      min(16.0f, each * 1.05f), 0xFFFFFFFF);
     }
     // under each name on the right: what is fitted (guide: ZSelectedWeapons::SetText, the same order)
     u8* h = PackHead();
@@ -846,6 +885,8 @@ static void SoloHook() {
     static const u8 rows[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8 };
     if (!Detour(0x683470, rows, 6, (void*)hSoloRows, (void**)&oSoloRows)) Log("weapons: the rows are made in another way");
     PartsHook();
+    if (!PatchCall(0x67DBD8, 0x67D4D0, (void*)hSoloInfo) || !PatchCall(0x67DF50, 0x67D4D0, (void*)hSoloInfo))
+        Log("upgrades: the box with the text is written in another way");
     if (!PatchCall(0x67B682, 0x5A4400, (void*)hSoloSum)) Log("weapons: the sum is written in another way");
     void** row = (void**)0x7A57DC;  // guide: ZOpenUpgradeScreen
     if ((u32)row[3] == 0x6774C0 && (u32)row[8] == 0x55F6C0) {

@@ -67,6 +67,7 @@
 //  health         how many hit points everybody has
 //  hurt 200       he loses that many hit points (the game's own function, so 0 begins his last stand)
 //  shot 2 900     he shoots player 2: noted as his doing, then the same function as hurt
+//  roulette       gun roulette gives him a gun, as after a kill
 //  kill           he dies at once, last stand or not (the order the game gives in its own cut scenes)
 //  break rank     that extra of ours fails on purpose (names: EXTRA, extras.h); the game has to go on
 //  inv N 3 all    holds the inventory button for 3 s, goes N further and lets go; "all": everybody at once, player 2 one further
@@ -445,7 +446,40 @@ static void RingLog() {
     }
 }
 
+static void RandTestKill(int who) {
+    for (int k = 0; k < g_ra.n; k++) {
+        u8* m = g_ra.t[k].dead ? 0 : RaBody(g_ra.t[k].ref);
+        if (!m || Dead_(m)) continue;
+        const float d[3] = { 0, 0, 1 };
+        float w[3];
+        WorldPos(m, w);
+        Hurt(m, who);
+        About by(who);
+        (*(void(__fastcall***)(void*, void*, const float*, const float*, float, u32))m)[0x5F4 / 4](m, 0, w, d, 0.1f, P[who].ref);
+        Log("play: p%d kills '%s'", who, WhoIs(m));
+        return;
+    }
+}
+
+static void RandTestExit(int who) {
+    float to[3];
+    if (NearestExit(who, to) >= 0) MovePlayer(who, to), Log("play: p%d at the way out", who);
+}
+
+// randauto=N: every run of the randomiser plays itself, N seconds before each kill and before the way out
+static void RandAuto() {
+    static int wait = Ini("randauto", 0);
+    static DWORD next;
+    if (!wait || !RandOn() || g_n < 1) return;
+    const DWORD now = GetTickCount();
+    if (g_ra.state != RA_HUNT && g_ra.state != RA_ESCAPE) next = now + wait * 1000;
+    if ((int)(now - next) < 0) return;
+    next = now + wait * 1000;
+    g_ra.state == RA_HUNT ? RandTestKill(g_n) : RandTestExit(1);
+}
+
 static void Play() {
+    RandAuto();
     RingLog();
     if (g_leaveKey && g_n && g_n >= g_want) {
         g_leaveKey = false;
@@ -705,6 +739,13 @@ static void Play() {
             (*(Command_t**)m)[0x164 / 4](m, 0, *(unsigned short*)(m + 0xF80), 0);
             continue;
         }
+        if (!strcmp(v, "again")) {  // what "Restart" does, with one player as well
+            Log("play: the level restarts");
+            *(int*)(Engine() + 0xB8) = 2;
+            (*(u8**)(Engine() + 0x24))[0] = 1;
+            next = now + 1000;
+            return;
+        }
         if (!strcmp(v, "judge")) {
             Judge(who);
             continue;
@@ -738,6 +779,10 @@ static void Play() {
             ((int*)0x9B2538)[0xEC / 4] = 1;
             Taped(who);
             for (int i = 0; i <= g_n; i++) RankOf(i, 0, true);
+            continue;
+        }
+        if (!strcmp(v, "roulette")) {
+            Roulette(who);
             continue;
         }
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked
@@ -923,6 +968,34 @@ static void Play() {
             continue;
         }
         // guards look like civilians of this level (guide: CopyGeometryFrom, as for a change of clothes)
+        if (!strcmp(v, "bodies")) {  // what people are made of: figure, variant, clothes and the numbers around +B20
+            static u8* all[900];
+            const int n = Everybody(all, 900);
+            for (int k = 0; k < n; k++) {
+                u8* g = all[k];
+                char t[200] = "";
+                for (int q = 0xB20; q < 0xB60; q += 4) sprintf_s(t + strlen(t), sizeof t - strlen(t), " %x", *(int*)(g + q));
+                u8* const gun = GeomOf(*(u32*)(g + 0x908));
+                if (gun)
+                    Log("play: '%s' has '%s'%s, state %d, %s", WhoIs(g), GeomName(gun),
+                        GeomOf(*(u32*)(gun + 0x5C)) == gun ? " WITHOUT A MODEL" : "", *(int*)(gun + 0x4C),
+                        ((u8 * (__fastcall*)(void*, void*))(*(void***)g)[0x4C4 / 4])(g, 0) == gun ? "in the hand" : "put away");
+                u8* c = GeomOf(*(u32*)(g + 0x904));
+                Log("play: '%s' role %d figure %x variant %d clothes '%s' |%s", WhoIs(g), *(int*)(g + 0x900),
+                    *(u32*)(*(u8**)(g + 4) + 0x68), *(int*)(g + 0x4C), c ? GeomName(c) : "-", t);
+            }
+            continue;
+        }
+        if (!strcmp(v, "near")) {  // near NAME: he is put 2 m in front of this person and looks at him
+            float w[3];
+            if (u8* g = Named(a[1], true, w)) {
+                float p[3] = { w[0], w[1] + 2, w[2] + 200 };
+                MovePlayer(who, p);
+                Log("play: p%d in front of '%s'", who, WhoIs(g));
+            }
+            next = now + 300;
+            return;
+        }
         if (!strcmp(v, "faces")) {
             static u8 *all[900], *from[900];
             const int n = Everybody(all, 900);
@@ -967,6 +1040,11 @@ static void Play() {
             to[2] += num(3, 0);
             MovePlayer(who, to);
             next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "rand")) {  // rand kill: he kills the next target of the randomiser; rand exit: he is put at a way out
+            strcmp(a[1], "kill") ? RandTestExit(who) : RandTestKill(who);
+            next = now + 500;
             return;
         }
         if (!strcmp(v, "goto")) {

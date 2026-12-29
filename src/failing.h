@@ -71,6 +71,10 @@ static struct {
 } g_failWait;
 
 static void FailNow(void* t, const char* why) {
+    if (RandFails(why)) {
+        *(float*)((u8*)t + 0x30) = 0;
+        return;
+    }
     FallenNew();
     g_failPage = 0;
     g_failDead = why && Readable(why, 8) && strstr(why, "HitmanDied");
@@ -134,6 +138,10 @@ static void __fastcall hDone(void* t, void* e) {
         Log("contract: the mission would have been completed");
         return;
     }
+    if (RandOn()) {
+        Log("randomiser: the mission would have been completed");
+        return;
+    }
     oDone(t, e);
 }
 
@@ -159,6 +167,11 @@ static void __fastcall hHome(void* lc, void* e) {
 static void __fastcall hDone2(void* t, void* e) {
     if (ContractOn()) {
         Log("contract: the mission's money is not counted");
+        return;
+    }
+    if (RandOn()) {
+        Log("randomiser: the mission's money is not counted");
+        if (RandDone()) RandNext();
         return;
     }
     oDone2(t, e);

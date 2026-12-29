@@ -200,6 +200,13 @@ static bool MineReady() {
     return PlayerOn();
 }
 
+// How loud the game plays this piece of its own: every sound has a volume (+0x12C, 0 to 100), measured as what it really plays at
+// (run mp2: 0x4C7160 gives 8 for a piece of volume 8, once its fade is over). So ours go down as well.
+static void MineLike(int mood, const u8* sound) {
+    const float v = min(100, (int)*(const signed char*)(sound + 0x12C)) / 100.0f;
+    if (v > 0) g_deck[mood].like = v;
+}
+
 static void MineLetGo(float secs) {
     for (int m = 0; m < T_N; m++) {
         DeckTo(m, 0, secs);
@@ -210,6 +217,7 @@ static void MineLetGo(float secs) {
 // after every step of the mission's music
 static void MineMission(u8* c) {
     auto& g = g_mine;
+    LoudPiece(c, PIECE);
     g.seen = GetTickCount();
     if (!MineReady()) return;
     const int mode = *(int*)(c + 0x198), piece = *(int*)(c + 0x1ABC), how = OptNum(O_MUSIC);
@@ -232,6 +240,7 @@ static void MineMission(u8* c) {
     }
     const bool place = plays && ((flags & 0x2000) || OfThePlace(piece));
     const int mood = MoodOf(flags, piece);
+    if (s && !place) MineLike(mood, s);
     const bool alarm = mode == 1;
     if (alarm != g.alarm) {
         g.alarm = alarm;
@@ -319,7 +328,9 @@ static void MineMenu() {
     howWas = how;
     if (plays && how && g.menu != id) {
         g.menu = id;
-        if (g.said < 300) Log("own music: in the place of '%s' (%.2f)", what, *(float*)(s + 0xE8));
+        MineLike(T_MENU, s);
+        if (g.said < 300)
+            Log("own music: in the place of '%s' (%.2f, volume %d)", what, *(float*)(s + 0xE8), *(signed char*)(s + 0x12C));
         if (!g.on[T_MENU] || DeckOver(T_MENU)) MineChoose(T_MENU, 0);
     }
     if (g.on[T_MENU] && (DeckOver(T_MENU) || g_tune[g.tune[T_MENU]].off)) {

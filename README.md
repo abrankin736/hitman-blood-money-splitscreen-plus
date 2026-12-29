@@ -240,10 +240,35 @@ The pause menu is for everybody and led by whoever paused:
 | All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
 | Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
-| More upgrades | on | playing alone: the new upgrades and equipment stand behind the game's own on its upgrade pages. In splitscreen "Own loadout for each player" decides |
+| More upgrades | on | the new upgrades and equipment stand behind the game's own on its upgrade pages, playing alone or with several players who share one loadout: what is fitted there is everybody's. With "Own loadout for each player" everybody has all of them in their own column anyway |
 | All upgrades available | as in the original | from which point every upgrade can be bought: the original goes by the money your missions have brought in; or after 8, 6, 4 or 2 missions, or from the start. They still cost money |
 
 ![Four players lean to the left, each in his own view](docs/pictures/lean.jpg)
+
+**Randomiser** (one to four players)
+
+Switched on, "Randomiser" stands at the top of the list of missions and starts a mission by lot. Every mission comes once before one comes again. Kill the
+targets and reach an exit. The targets have the game's red mark on the map, and their names stand on the page of infos in the briefing.
+Money, ratings and the story's progress stay as they are.
+
+![A woman in white stands where one of the two guards at the hospital's gate was](docs/pictures/randomiser.jpg)
+
+| Option | At first | What it does |
+|---|---|---|
+| Randomiser in the mission list | off | adds the entry |
+| Everything on or off | | sets all the boxes below at once |
+| Targets | One to three | how many people are drawn as targets, or the targets of the mission |
+| Starting place | on | each player begins somewhere else, in clothes that are allowed there |
+| Your weapons | on | weapons are drawn for everybody. Large ones wait in the mission's crate. Off: you choose on the briefing's pages |
+| Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
+| Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
+| Weapons lying around | on | where a gun lies there is another one |
+| Missions you choose too | off | the same for a mission picked from the list |
+| First and last mission too | off | Death of a Showman and Requiem are drawn as well |
+| When everyone dies | Try again | the same mission with everything as it was, or another one |
+| On restart | Everything the same | or drawn anew: the mission stays, targets, looks, weapons and starting places are others after each restart |
+| After a mission | Mission list | or the next mission at once |
+| Run number | | type a number to play that run. The same number gives the same mission, targets, looks and weapons |
 
 **Bug fixes** (faults of the original game)
 
@@ -428,7 +453,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   They come on top of the game's own, have no drawbacks, and become available and cost as much as the game's upgrades of the second to fourth level. In splitscreen the three small squares show the steps: yellow is fitted, white is bought. Signs in the list are yellow when fitted, grey when not, red when the upgrade comes with later missions. What was bought is kept in `upgrades.txt` in the game's folder and stays there when the mod is taken out.
   ![The upgrades of a weapon, with what the chosen one does](docs/pictures/upgrades.jpg)
 
-- **Playing alone** you keep the game's own pages, sharper and wider. "Weapons select" has larger rows, a box that shows what comes along, and signs and names of what is fitted. The new upgrades stand in the same row as the game's own, and "Discard" takes them back like the rest. Where one of the game's models fits (scopes, silencers, magazines, ammunition boxes), it turns next to the description as usual. Weapons brought home from missions have a row on the page "Custom weapons" as soon as they are chosen. Options > Enhancements > Play > "More upgrades" (on) turns ours off.
+- **Playing alone, or with one loadout for all,** you keep the game's own pages, sharper and wider. With several players, everybody gets what is ticked and fitted there. "Weapons select" has larger rows, a tick at what comes along, and signs and names of what is fitted. The new upgrades stand in the same row as the game's own, and "Discard" takes them back like the rest. Where one of the game's models fits (scopes, silencers, magazines, ammunition boxes), it turns next to the description as usual. Weapons brought home from missions can be upgraded too: stand on one in the list and choose "Upgrade"; up to three have a row below the agency's five. Options > Enhancements > Gameplay > "More upgrades" (on) turns ours off.
 
   ![Playing alone: one of the new upgrades for the Silverballer](docs/pictures/upgrades-alone.jpg)
 
@@ -487,7 +512,7 @@ The mod can play music files of yours in the missions and in the menus, shuffled
 
 - An empty folder means: the game's music there, also with "Mine only".
 - Every track plays once before one comes again. "Mixed" never picks the same side more than twice in a row.
-- The mod makes all tracks about as loud as the game's own.
+- The mod makes all tracks as loud as the game's own: each plays at the volume of the piece it stands for. The game's "Music" slider moves both, "Volume of my music" only yours.
 - Music that belongs to a place stays the game's: the opera, radios, bars and clubs.
 - A file named after one of the game's pieces, put straight into `music`, replaces only that piece: `Apocalypse.mp3`, for example. The names stand at the top of [src/mine.h](src/mine.h).
 - Only parts of a file: write a text file `music\parts.txt` with a line for each part, `file | from | to | folder`. Without an end it plays to the end of the file.

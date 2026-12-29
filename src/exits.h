@@ -47,6 +47,7 @@ static void __fastcall hActRun(u8* a, void* e, u32 who) {
             Log("contract: nobody leaves");
         return;
     }
+    if (RandOn() && IsWayOut(a) && RandLeaves(max(1, i))) return;
     if (i && IsWayOut(a)) {
         u32 m = Opt(O_EXIT) ? NotThere(i) : 0;
         Log("way out: player %d takes '%s' on '%s', missing: %lx", i, ActText(a, 0x68), GeomName(*(u8**)(a + 0x24)), m);

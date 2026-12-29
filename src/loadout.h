@@ -981,7 +981,13 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         if (!with.empty()) tell(with.c_str(), C_WHITE);
     }
     if (c.top) LoadPicture(a, { 304, 128, 128, 44, 41, 84, 86 }, m, 199.5f, 8, 7, C_WHITE);
-    if (c.top + fit < n) LoadPicture(a, { 303, 128, 128, 44, 40, 84, 88 }, m, 487, 9, 7, C_WHITE);
+    if (c.top + fit < n) {  // ours stand behind the game's own: without a number nobody looks for them
+        char more[24];
+        sprintf_s(more, "%d more", n - c.top - fit);
+        const float w = OvWidth(F_MENU, Pane::Upper(more), 0.93f) / 2;
+        a.at(m + 6, 481.5f, more, 0.93f, C_WHITE, 1);
+        LoadPicture(a, { 303, 128, 128, 44, 40, 84, 88 }, m - w - 5, 481.5f, 9, 7, C_WHITE);
+    }
 }
 
 // the plate with its four corners; l, r: its edges

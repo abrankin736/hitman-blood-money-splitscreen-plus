@@ -1319,6 +1319,12 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
   through the second volume factor of its sound (+0xEC), which the game never uses. `g.hush` keeps it silent while it fades out after its time.
 - Loudness: six samples of each track, aimed at the mean of the game's own pieces (-18.5 dB calm and event, -16.5 alarm, -20 menu), at most
   8 dB up. Kept in `music\volumes.ini`.
+  Then the volume of the piece it stands for (`MineLike`), because the game plays its music far below full: definition +0x27, sound +0x12C,
+  0 to 100. M04: Exploration 8, AmbientLight 12, Action1 31, MainTheme 39. Measured with `loudlog=1` (mp2): 0x4C7160 (volume x +0xE8 x +0xEC
+  x group +0x30) goes from 0.3 to 8.0 while the piece fades in, so the volume counts once. The PC plays it as plain amplitude (0x4D213D: x 0.01),
+  not on the guide's 3000 x log curve; that one (0x4C5770) is never used.
+- Who listens: sound engine +0x5050, set by every new 47. `ears.h` puts it back to player 1 every frame (`listenerone=0`: off). Before,
+  only `ambient.h` did, and not in M03, where nothing asks for rooms (lm0/lm1).
 - Test settings: `mymusicwav=1` (written to `mymusic.wav`, nothing heard), `mymusiclog=1`, `mymusicseed=N` (13: own, own, game's in M04).
 - Runs: own1 (M04, Mine only, two players: alarm and back, calm goes on at the same second), own2 (menu), own3 (Mixed, chance took the
   game's both times), own4 (Mixed, own ones, four players, pause: stands at 15 s and goes on there).
@@ -2248,3 +2254,35 @@ A list was made of every function of the guide that asks for "Hitman", the first
   its sum at +0xA0. The money comes into the account after the rating is asked, so the banks follow when the level is let go. When a mission is played
   again, the game pays the bonus and of the rest only what is better than last time; so do the banks, without costs of their own. "Restart" on the pages
   after a mission takes the pay back (`PurseUndone`, by the mission's bit in `lCompletedLevelsFlags`).
+
+## Randomiser (29 December 2026; `src/randomiser.h`)
+
+| Thing | Where in the PC program | Guide | How known |
+|---|---|---|---|
+| List of missions | `ZLevelList` Setup 0x68AC20, GetText 0x68AC70, Click 0x68AD10 | `levellist.cpp` | runs ra1 to ra7 |
+| The game's own string has three pointers: begin, end, end of the room | 0x5A42D0, 0x5A43D0 | - | ra1 crashed with one |
+| Figure of a body | base +0x68; slot 0x28C takes a number, then slot 0x2C4(1), then the drawing list 0x4682D0 +0x68 | `CopyGeometryFrom` | rf1, lk1 |
+| Variant of the figure; the next one is the same without clothes | person +0x4C | `OnChangeNude` | bo1 |
+| How many variants the figure has | person +0xB4C | `m_iNumVariants` | measured in bo1: 15 for the guards, 13 for the nurses, 23 for the patients |
+| Clothes 47 gets from somebody | person +0x904 | `m_rHitmanAs` | bo1 |
+| Weapon and its pattern | person +0x908, +0x90C; slots 0x668 to 0x674 | `m_rWeapon`, `m_rWeaponTemplate` | read, ar2 |
+| "His weapon is made" | person +0xA3D, value 4 | `m_bWeaponCreated` | read at 0x638A8A; with 1 instead 20 of 20 came out without (ar2) |
+| Make and hide his weapon | 0x639520 | `CreateAndHideWeapon` | ar3 |
+| Kind of a weapon | pattern, slot 0x2B4: 0 pistol, 1 revolver, 2 submachine gun, 3 machine gun, 4 rifle, 5 pump gun, 6 shotgun | `GetWeaponType` | names and numbers fit in ar1 |
+| Models thrown out while loading | list 0x8C2A08, count 0x8EAE14, cut by 0x4699A0 (`hPurge`, `port.h`) | `PurgePrimBuffer` | ab1, ab4 |
+| Place an item, destroy it | item slots 0x260, 0x298 | `Place`, `Delete` | ar3 |
+
+- All weapons of people are made before the players are there, so each one is destroyed and made again. A new one is hidden; whoever holds his must have it shown first (ar5).
+- While a mission loads, the game throws out the model of each weapon that neither lies there nor is in 47's loadout: M04 kept 2 guns, M01 4. The pattern stays, so
+  people had guns nobody could see (ar5 to ar11). Now nothing is thrown out, in a run or not (`allmodels=0`: as before; gun roulette, report 151):
+  all 22 have their model (ab1: 139 models stay, ab4: 157), and the free addresses do not get fewer (M01: 625 MB with and without). `RaSeen` hands out only
+  patterns with a part "Ground01".
+- A pattern may only be asked for its kind when the item is a weapon (0x99A958): the first thing lying around was a box, and that crashed (ar3).
+- The weapons of the players are drawn when the mission loads, before anybody is there. A new number after a restart has to come before that (`RandAgain`, called from `kit.h`).
+- Each save slot keeps its run, because a restart may have drawn another one since.
+- The guns that are replaced stay in the mission, hidden and nobody's. Scripts note a gun at the start and ask for it later: a guest of M09 shoots into the air, and with his
+  gun destroyed the game fell over at 0x6A6008 (nm09; `Zhm3Actor__Playfireweaponsound`). That sound is now the one of the new gun (`hAirShot`).
+- Swapping where people stand was left out: their scripts walk them back, and with shuffled looks another person stands in every place anyway.
+- M00 with `early=1` (no00): 27 people armed, 39 with another look, 2 targets.
+- **Not run:** a run number typed in, targets "Of the mission", "Your weapons" off (choosing in the briefing), "Everything on or off", its page with the mouse,
+  hats and body containers with shuffled looks. Real controllers for the signs in the menus: only people can.

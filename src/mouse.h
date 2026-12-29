@@ -10,7 +10,15 @@ static u8* g_mouseOf;  // the window system this holds for: each level has its o
 static DWORD g_mouseMoved;  // when somebody moved it last
 static u32 g_mouseSteps;  // how often it has moved
 
-static bool MouseHere() { return g_windows && (g_mouseTest.on || KeysHere()); }
+// While player 1 uses his controller the mouse rests: no pointer, and nothing is chosen by it (report 150). A clear movement, a
+// click or a key brings it back (HandKeys, hud.h). mouserests=0: never, 2: also in tests
+static bool MouseRests() {
+    static const int how = Ini("mouserests", 1);
+    if (how == 2) return true;
+    return how && !g_bot && !g_mouseTest.on && g_dev[1] >= 0 && HandOf(1) != 0;
+}
+
+static bool MouseHere() { return g_windows && (g_mouseTest.on || KeysHere()) && !MouseRests(); }
 
 // where something of the game's plane is seen on the screen, or the other way round
 static void MousePlane(float* at, bool seen) {
@@ -50,10 +58,18 @@ static bool MouseOurs(void* t, const float* v, u32 by) {
     return true;
 }
 
+static void MouseAway() {  // the game's arrow, out of sight
+    float far_[3] = { -20000, -20000, 1 };
+    if (u8* arrow = GeomOf(*(u32*)(g_windows + 0x5C)))
+        ((void(__fastcall*)(void*, void*, float*))(*(void***)arrow)[0x90 / 4])(arrow, 0, far_);
+}
+
 static void MouseFrame() {  // once a frame, after our pages
     static int on = Ini("mousewide", 1);
     if (g_mouseOf != g_windows) g_mouseOf = g_windows, g_mouseFull = false;
     if (!g_windows || !on) return;
+    // +0x78: the place its arrow was put to last. -2 is ours for "away", so the next real movement brings it back
+    if (MouseRests() && !g_mouseFull && *(float*)(g_windows + 0x78) != -2) MouseAway(), *(float*)(g_windows + 0x78) = -2;
     const bool page = (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE || g_naming == -4 || g_naming == -2 ||
                        g_naming == LISTEN || g_naming == ASKPADS || g_naming > 0) &&
                       !g_nameEnds;
@@ -67,10 +83,7 @@ static void MouseFrame() {  // once a frame, after our pages
         const int* s = (int*)(Sys() + 0x84);
         for (int i = 0; i < 2; i++) at[i] = max(0.0f, min(s[i] - 1.0f, at[i]));
         g_mouseMoved = 0;
-        if (u8* arrow = GeomOf(*(u32*)(g_windows + 0x5C))) {
-            float far_[3] = { -20000, -20000, 1 };
-            ((void(__fastcall*)(void*, void*, float*))(*(void***)arrow)[0x90 / 4])(arrow, 0, far_);
-        }
+        MouseAway();
     }
     *(float*)(g_windows + 0x78) = -1;  // the place its arrow was put to last: it is put there again
     g_windows[0x1E1] = 1;  // it looks what lies under the pointer, also when it stands still
@@ -140,6 +153,10 @@ static u32 __fastcall hMouseUpdate(void* t, void* e) {
         for (int i = 0; i < 2 && speed > 0; i++)
             *(float*)(w + 0x70 + 4 * i) = max(-60.0f, min(60.0f, g_mouseTest.to[i] - at[i])) / (speed * k);
         w[0x1DD] = g_mouseTest.down;
+    }
+    if (w == g_windows) {
+        g_mouseWay += (fabsf(*(float*)(w + 0x70)) + fabsf(*(float*)(w + 0x74))) * fabsf(*(float*)(w + 0x80));
+        if (MouseRests()) *(float*)(w + 0x70) = *(float*)(w + 0x74) = 0, w[0x1E1] = w[0x1DD] = 0;
     }
     // The game chooses what lies under the pointer as soon as a window opens. A question may come up with "Yes" just there, and
     // a second click would answer it: in one of those the pointer counts from when it is moved.

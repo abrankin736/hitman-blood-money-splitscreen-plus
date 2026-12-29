@@ -21,6 +21,7 @@ static void FindSaved(), LoadOver(), SaveBack(), MinesBack(int slot), TestDiffer
 static void WornFrame(), CheatFrame(), KitTools(), ZombieFrame(), BriefFrame(), MainFrame(), SheetFrame(int, int),
     WindowsFrame(int, int), BribesFrame(int, int), GearItems(), GearFrame(), SmithFrame();
 static bool g_cheated;  // a cheat was on in this mission: it does not replace the best result (cheats.h, fixes.h)
+static void RandLevel(int from), RandFrame();  // randomiser.h
 static void GuardLine(), HitchFrame(), WackyStart(), WackyFrame();
 static void WarnLine();
 static void NotPaused();  // bodies.h
@@ -64,6 +65,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
                     WackyStart();
                 } __except (1) { Log("random loadout: failed"); }
             RecStart();
+            RandLevel(from);
         }
     }
     CheatFrame();
@@ -112,6 +114,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     DyingFrame();
     CutFrame();
     ContractFrame();
+    Extra(X_CONTRACT, [](int, int) { RandFrame(); });
     InvFrame();
     Extra(X_POINT, [](int, int) { PointFrame(); });
     TestOrders();

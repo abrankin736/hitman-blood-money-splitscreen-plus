@@ -87,6 +87,10 @@ static void RulesChanged(DWORD now) {
 
 // is there a race here and now? What is over is cleared away
 static bool ContractHere() {
+    if (RandOn()) {
+        if (g_c.state != C_OFF) Log("contract: off, this is a run of the randomiser"), memset(&g_c, 0, sizeof g_c);
+        return false;
+    }
     if (!Opt(O_CONTRACT)) {
         if (g_c.state != C_OFF) {
             bool again = g_n > 1 && RaceLevel();
@@ -364,7 +368,7 @@ static void ContractFrame() {  // once a frame
     if (g_c.state == C_OFF || g_c.state == C_LOAD) RoundBegins(now);
     if (g_placesIn && g_frame >= g_placesIn) {
         g_placesIn = 0;
-        if (Opt(O_PLACES)) RandomPlaces();
+        if (Opt(O_PLACES)) RandomPlaces(OptNum(O_PLACES));
         SpecialDress();
         for (int i = 1; i <= g_n; i++) WorldPos(P[i].geom, g_c.home[i]);
     }

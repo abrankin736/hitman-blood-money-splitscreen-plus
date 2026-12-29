@@ -54,6 +54,7 @@
 // Saving, sound, places, looks
 #include "saves.h"            // saving and loading with several players
 #include "bundles.h"          // clothes on the floor
+#include "test/loud.h"        // test: how loud the game's sounds and music are
 #include "ears.h"             // everybody hears what is around him
 #include "slowed.h"           // the sound while somebody is dying
 #include "soundstart.h"       // no long wait before the first picture
@@ -137,6 +138,7 @@
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
 #include "purse.h"            // own money for each player
 #include "autosave.h"         // the profile after every mission
+#include "randomiser.h"       // a mission by lot, with everything in it
 #include "help.h"             // one line for every option
 #include "mouse.h"            // the mouse on our own pages
 #include "ownmenu.h"          // our option pages, drawn by us in the style of the game

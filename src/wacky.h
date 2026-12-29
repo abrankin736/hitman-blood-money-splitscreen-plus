@@ -20,7 +20,7 @@ static bool WackyAny() {
     return Opt(O_WSURPRISE);
 }
 
-static bool WackyTame(int i, int k) { return g_pack[i].tame[k / 32] >> k % 32 & 1; }
+static bool WackyTame(int i, int k) { return PackOf(i).tame[k / 32] >> k % 32 & 1; }
 
 static bool WackyHas(int i, int k) {
     static int test[] = { 0, Ini("wacky1", 0), Ini("wacky2", 0), Ini("wacky3", 0), Ini("wacky4", 0) };

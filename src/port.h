@@ -86,7 +86,7 @@ typedef u32(__fastcall* Purge_t)(void*, void*, u8*, u32);  // how long the file 
 static Purge_t oPurge;
 
 static u32 __fastcall hPurge(void* t, void* e, u8* file, u32 n) {
-    const PortTool* tool = PortHere();
+    const PortTool* tool = PortOn() ? PortHere() : 0;
     u32 *const list = (u32*)0x8C2A08, &many = *(u32*)0x8EAE14, left = 0;
     for (u32 k = 0; tool && file && many <= 0x100 && k < many; k++) {
         const u32* row = (u32*)(file + *(u32*)file) + list[k] * 4;  // place, length, uses, 0
@@ -97,6 +97,13 @@ static u32 __fastcall hPurge(void* t, void* e, u8* file, u32 n) {
             list[left++] = list[k];
     }
     if (tool && file && many <= 0x100) many = left;
+    // Without its model a gun handed out in the mission cannot be seen: gun roulette (report 151), drawn loadouts, guards of the
+    // randomiser. All of them together are small, so they always stay.
+    static const int keep = Ini("allmodels", 1);
+    if (keep && !tool && many) {
+        Log("models: all %lu that this mission does not need by itself stay", many);
+        many = 0;
+    }
     return oPurge(t, e, file, n);
 }
 
@@ -240,12 +247,12 @@ static const char* PortName(const char* where, const char* name) {
 }
 
 static void PortHook() {
-    if (!PortOn()) return;
     static const u8 purge[] = { 0x81, 0xEC, 0x1C, 0x04, 0x00, 0x00 };
     if (!Detour(0x4699A0, purge, 6, (void*)hPurge, (void**)&oPurge)) {
-        Log("port: code differs");
+        Log("models: code differs");
         return;
     }
+    if (!PortOn()) return;
     static const u8 fill[] = { 0x53, 0x55, 0x56, 0x8B, 0xF1 };
     Log("port: %s", Detour(0x469200, fill, 5, (void*)hPieces, (void**)&oPieces) ? "ready" : "code differs");
 }

@@ -81,10 +81,13 @@ static void WindowsMenu(std::string& s) {
         return n;
     };
     int back = 0, ask = 0;
-    if (mission)
+    if (mission) {
+        for (const char* more : { "", " SaveToMainIni=\"True\"" })
+            change(std::string("SaveOptions=\"True\"") + more + " Text=\"Buttons/Accept\"",
+                   std::string("X=\"56\" SaveOptions=\"True\"") + more + " Text=\"Buttons/Accept\"");
         back = change("Text=\"Buttons/Back\" Font=\"Menu\" Template=\"BottomLeftPos\"",
                       "X=\"47\" Text=\"Buttons/Back\" Font=\"Menu\" Template=\"BottomLeftPos\"");
-    else {
+    } else {
         back = change("X=\"240\" Y=\"623\"", "X=\"262\" Y=\"623\"");
         back += change("Cancel=\"True\" Text=\"Buttons/Cancel2\"", "X=\"410\" Cancel=\"True\" Text=\"Buttons/Cancel2\"");
     }
@@ -193,19 +196,49 @@ static void NameSend(u32 what) {  // a letter, or 0xC: the last one goes (guide:
     if (el) ((void(__fastcall*)(u8*, void*, u32, int, u8*))(*(void***)el)[3])(el, 0, what, 0, MenuXml());
 }
 
-static void NameMake() {  // "Create profile" is pressed
+template<class F> static bool WinPress(F which) {  // the first entry of the game's windows for which that is so is pressed
     u8* x = MenuXml();
     u8* all = x ? *(u8**)(x + 0x428) : 0;
-    if (!all || !Readable(all, 0x200C)) return;
+    if (!all || !Readable(all, 0x200C)) return false;
     for (int k = 0, n = min(1024, *(int*)(all + 0x2008)); k < n; k++) {
         u8* el = *(u32*)(all + k * 8 + 0xC) ? 0 : *(u8**)(all + k * 8 + 8);
-        if (!el || !Readable(el, 4) || !Readable(*(void**)el, 16) || (*(u32**)el)[3] != 0x6878A0) continue;
+        if (!el || !Readable(el, 4) || !Readable(*(void**)el, 16) || !which(el)) continue;
         ((bool(__fastcall*)(u8*, void*, u32))0x568570)(x, 0, k);
-        return;
+        return true;
     }
+    return false;
+}
+
+static void NameMake() {  // "Create profile" is pressed
+    WinPress([](u8* el) { return (*(u32**)el)[3] == 0x6878A0; });
+}
+
+// The game's pages with "Accept" and "Cancel": Start or Space accepts, whichever entry is chosen (wish of the owner, 29 December)
+static bool WinAccepts() {
+    if (!HudNew() || g_naming) return false;
+    const char* n = TopWindow();
+    if (!WinKind(n)) return false;
+    for (const char* w : { "SoundMenu", "GraphicMenu", "RenderOptionMenu", "ControlsMenu", "ButtonConfiguration" })
+        if (!strcmp(n, w)) return true;
+    return false;
+}
+
+static void AcceptFrame() {
+    static bool was = true;  // still held since before the page came: not meant for it
+    bool is = KeysHere() && (GetAsyncKeyState(VK_SPACE) & 0x8000);
+    for (int i = 1; i <= max(g_want, 1); i++) is = is || (PadOf(i).on && PadOf(i).now & XINPUT_GAMEPAD_START);
+    const bool press = is && !was;
+    was = is;
+    if (!press || !WinAccepts()) return;
+    u8* top = WinTop();
+    u8* accept = top ? WinEntry(top, "Accept") : 0;
+    const bool done = accept && WinPress([accept](u8* el) { return el == accept; });
+    Log("windows: accept, %s", done ? "pressed" : "not found");
 }
 
 static void WindowsFrame(int, int) {
+    AcceptFrame();
+
     enum { NONE, UP, DOWN, LEFT, RIGHT, LESS, PICK, MAKE };
 
     static int held;
@@ -298,12 +331,12 @@ static void WinText(int W, int H) {
         return false;
     };
     const int kind = WinKind(n);
-    const bool leave = is({ "SoundMenu", "GraphicMenu", "RenderOptionMenu", "ControlsMenu", "ButtonConfiguration" });
+    const bool leave = WinAccepts();
     if (kind == WK_MISSION) {
         const WinPlace p(W, H, 640, 480);
         const bool ask = is({ "RestartConfirmationDialog", "QuitGameConfirmationDialog", "QuitGameDialog", "RestartDialog" });
         if (leave)
-            p.sign(615 - WinWide(F_MENU, "Buttons/Cancel2", "Cancel"), WIN_FOOT, 5, "ESC");
+            p.sign(56, WIN_FOOT, 11, "SPACE"), p.sign(615 - WinWide(F_MENU, "Buttons/Cancel2", "Cancel"), WIN_FOOT, 5, "ESC");
         else if (ask || is({ "OptionMenu", "SelectSaveGameMenu", "SelectLoadGameMenu" }))
             p.sign(47, WIN_FOOT, 5, "ESC");
         if (ask)
@@ -311,7 +344,7 @@ static void WinText(int W, int H) {
     } else if (kind == WK_MAIN) {
         const WinPlace p(W, H, 1024, 768);
         if (leave)
-            p.sign(410, 623.75f, 5, "ESC");
+            p.sign(376 - WinWide(F_MENU, "Buttons/Accept", "Accept"), 623.75f, 11, "SPACE"), p.sign(410, 623.75f, 5, "ESC");
         else if (is({ "OptionMenu" }))
             p.sign(376 - WinWide(F_MENU, "Buttons/Back", "Back"), 623.75f, 5, "ESC");
     } else if (kind == WK_PROFILE) {

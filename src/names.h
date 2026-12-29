@@ -3,7 +3,7 @@
 // A name is typed on the keyboard, or put together with any controller as on an old arcade machine: up and down change the last
 // letter, right adds one, left takes it away, A keeps the name, B leaves it as it was.
 static const u32 NAME_LEN = 10;
-static char g_name[MAXP + 1][NAME_LEN + 1], g_nameNew[NAME_LEN + 1];
+static char g_name[MAXP + 2][NAME_LEN + 1], g_nameNew[NAME_LEN + 1];
 static bool g_nameEnds;
 static int g_nameKey;
 static DWORD g_nameNext;
@@ -101,6 +101,8 @@ static void NamesLoad() {
         GetPrivateProfileStringA("options", k, "", g_name[i], sizeof g_name[i], p);
         if (*g_name[i]) Log("player %d is called %s", i, g_name[i]);
     }
+    // the last: a run (randomiser.h)
+    GetPrivateProfileStringA("options", "randnumber", "", g_name[MAXP + 1], sizeof g_name[0], p);
 }
 
 static void NameStart(int i) {
@@ -128,9 +130,9 @@ static void NameEnd(bool keep) {
         char p[MAX_PATH], k[8];
         OptFile(p);
         sprintf_s(k, "name%d", i);
-        WritePrivateProfileStringA("options", k, *g_name[i] ? g_name[i] : 0, p);
+        WritePrivateProfileStringA("options", i > MAXP ? "randnumber" : k, *g_name[i] ? g_name[i] : 0, p);
     }
-    Log("player %d is called %s", i, Who(i));
+    if (i <= MAXP) Log("player %d is called %s", i, Who(i));
 }
 
 // The letters to choose from, for whoever has no keyboard at hand: with a controller, the arrow keys or the mouse. For our
@@ -302,7 +304,8 @@ static void NameFrame() {
         if (n) g_nameNew[n - 1] = 0;
     } else if (key >= UP && key <= RIGHT)
         GridMove(key == RIGHT ? 1 : key == LEFT ? -1 : 0, key == DOWN ? 1 : key == UP ? -1 : 0);
-    else if (key >= ' ' && key <= '_' && n < NAME_LEN && (key != ' ' || n)) {
+    else if (key >= ' ' && key <= '_' && n < NAME_LEN && (key != ' ' || n) &&
+             (g_naming <= MAXP || (key >= '0' && key <= '9' && n < 5))) {
         g_nameNew[n] = (char)key;
         g_nameNew[n + 1] = 0;
     }
@@ -341,11 +344,11 @@ static void NameText(int W, int H) {
         return;
     }
     char t[60];
-    sprintf_s(t, "Name of player %d", g_naming);
+    sprintf_s(t, g_naming > MAXP ? "Run number" : "Name of player %d", g_naming);
     const Pop p(W, H, 560, 330, t);
     OvBox(p.X(14), p.Y(40), 532 * p.s, 26 * p.s, 0xFF141414);
     sprintf_s(t, "%s", g_nameNew);
-    const float wide = p.put(24, 53, t, ColourOf(g_naming));
+    const float wide = p.put(24, 53, t, g_naming > MAXP ? C_WHITE : ColourOf(g_naming));
     if (GetTickCount() / 400 & 1) OvBox(p.X(26 + wide), p.Y(44), max(1.0f, floorf(1.5f * p.s)), 18 * p.s, C_WHITE);
     GridText(p.X(42), p.Y(102), 52.8f * p.s, 48 * p.s, p.s);
 

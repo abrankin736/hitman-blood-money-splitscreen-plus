@@ -75,6 +75,9 @@ Good to know when testing (Git Bash):
 - **Items, doors, switches** remember only two people each. Their near / out-of-range marks are kept per player.
 - **Things that exist once and are switched per view**: mask camera of scopes and binoculars (`MaskView`), second camera and blur of some rifles (`ScopeView`), map cameras (`MapView`).
   The mask camera must stay in the window's list with 2 or more players: taking it out and back within a frame crashed at `0x4B0267` (bino2).
+- **Weapon models**: while a mission loads, the game throws out those it does not need (`hPurge`, `port.h`). A pattern without its model gives an invisible weapon, so
+  whoever hands out a weapon that is not in the mission has to keep its model.
+- **Signs of buttons** follow what player 1 used last (`HandKeys`, `hud.h`): keyboard and mouse count only while his controller is quiet.
 - **Windows** (pause, briefing, inventory) listen to every controller; buttons already down when a window opens do not count (`g_stale`).
 - **Extras** (`extras.h`): everything new of our own on the screen belongs into the list in `Overlay` (`menu.h`) with a name there, so that a fault in it does not take the game along.
 - **Memory for a level** (`bigblock.h`): 56 + 104 MB of addresses are set aside when the program starts, for the zip of the mission and its textures.
@@ -93,7 +96,9 @@ Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DE
    last sections of `docs/NOTES.md`. The wardrobe and the keyhole are the game's own (owner: "Take out the keyhole and wardrobe please").
    **Next, as agreed:** (arrows beside the values of our option pages: done) cut content bit by bit with the owner, leaning out: done; the katana of Hitman 2 as a weapon of its own: works, still a trial with `port=1` (NOTES, last section); "Remote bomb disarmed": done; the makers' recorder of a whole game as a proposal (DECISIONS); what else the packed files hold: NOTES, last section; next the sweetheart's warning (order in `docs/DECISIONS.md`;
    how it is to be done is shown to the owner first).
-6. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
+6. **Randomiser** (`src/randomiser.h`, option page of its own): built 29 December. Rules agreed: `docs/DECISIONS.md`, addresses and what was tried: `docs/NOTES.md`,
+   both under "Randomiser". Afterwards: cut voice lines, then the sweetheart's warning.
+7. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
 ## 6. Dead ends worth knowing
 

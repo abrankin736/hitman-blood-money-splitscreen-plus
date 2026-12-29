@@ -7,7 +7,7 @@
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
     PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_WSHOTS, PG_WGUNS, PG_WMINES, PG_WTHINGS,
-    PG_WBODY, PG_WREST, PG_N
+    PG_WBODY, PG_WREST, PG_RAND, PG_N
 };
 
 static const char* const PAGE[PG_N] = { "Split screen",
@@ -34,11 +34,12 @@ static const char* const PAGE[PG_N] = { "Split screen",
                                         "Mines",
                                         "Coins and tools",
                                         "On the player",
-                                        "Whole game" };
+                                        "Whole game",
+                                        "Randomiser" };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows.
 static const int UNDER[PG_N] = { -1,        -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA,
                                  PG_EXTRA,  PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE,  PG_EXTRA,
-                                 PG_CHEATS, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY };
+                                 PG_CHEATS, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_EXTRA };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
@@ -50,7 +51,8 @@ enum {
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
     O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP,
-    O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_N
+    O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE, O_RKIT,
+    O_RLOOKS, O_RARMS, O_RLYING, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -202,6 +204,19 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PLAY, "allup", "All upgrades available", 0, "As in the original|After 8 missions|After 6 missions|After 4 missions|After 2 missions|From the start" },      // AllForSale, cheats.h; wish of the owner, 29 December
     { PG_MUSIC, "unheard", "Unused music", 0, "" },      // unheard.h; wish of the owner, 29 December
     { PG_MUSIC, "listen", "Listen to music", 0, "!" },      // listen.h; the same
+    { PG_RAND, "randomiser", "Randomiser in the mission list", 0, "" },      // randomiser.h; wish of the owner, 29 December, all of this page
+    { PG_RAND, "randall", "Everything on or off", 0, "!" },
+    { PG_RAND, "randtargets", "Targets", 4, "Of the mission|One|Two|Three|One to three" },
+    { PG_RAND, "randplace", "Starting place", 1, "" }, { PG_RAND, "randkit", "Your weapons", 1, "" },
+    { PG_RAND, "randlooks", "Looks of everybody", 1, "" },
+    { PG_RAND, "randarms", "Weapons of people", 1, "" },
+    { PG_RAND, "randlying", "Weapons lying around", 1, "" },
+    { PG_RAND, "randchosen", "Missions you choose too", 0, "" },
+    { PG_RAND, "randstory", "First and last mission too", 0, "" },
+    { PG_RAND, "randdeath", "When everyone dies", 0, "Try again|Another mission" },
+    { PG_RAND, "randagain", "On restart", 0, "Everything the same|Drawn anew" },
+    { PG_RAND, "randnext", "After a mission", 0, "Mission list|Next mission" },
+    { PG_RAND, "randnumber", "Run number", 0, "*" },
 };
 
 // clang-format on
@@ -310,3 +325,9 @@ static bool Paused();
 enum { SR_NONE, SR_ZOMBIES, SR_DOUBLE, SR_LUCKY, SR_ONEHIT, SR_SILENT, SR_BLACKOUT, SR_SAME, SR_BLADES, SR_OPEN, SR_N };
 
 static bool Special(int kind);
+// the randomiser (randomiser.h), asked for in many places
+static bool RandOn(), RandBox(int k), RandLeaves(int i), RandFails(const char* why);
+static u32 RandRun();
+static void RandAgain();
+static bool RandDone();
+static void RandAll(), RandNext();

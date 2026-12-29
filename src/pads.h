@@ -7,6 +7,7 @@
 struct Pad {
     bool on, run;
     float lx, ly, rx, ry;
+    float push;  // how far the left stick is out: lx, ly are only its direction
     u32 now, was;
     DWORD since[18];
     u32 fast, held, rel, tap;
@@ -425,6 +426,7 @@ static void ReadPad(Pad& p, int player) {
     // direction from the stick, walk or run from how far
     float push = sqrtf(p.lx * p.lx + p.ly * p.ly);
     p.run = push > 0.85f;
+    p.push = push;
     if (push > 0) {
         p.lx /= push;
         p.ly /= push;
