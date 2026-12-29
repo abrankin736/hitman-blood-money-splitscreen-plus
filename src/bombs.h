@@ -11,6 +11,7 @@ static struct {
 
 static void MineTurn(u8* t), MinesForget();  // minekinds.h
 static void WackyForget();  // wacky.h
+static void Disarm(u8* bomb);  // disarm.h
 static void ChainFrom(int who, u8* bomb);  // wackyhits.h
 
 static void BombsForget() {
@@ -58,6 +59,7 @@ static Void1_t oBombFrame;
 
 static void __fastcall hBombFrame(u8* t, void* e) {
     MineTurn(t);
+    Disarm(t);
     if (g_n < 2) {
         oBombFrame(t, e);
         return;

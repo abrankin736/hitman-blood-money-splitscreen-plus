@@ -10,6 +10,9 @@
 //  box NAME       size and sides of a box, and which people stand near it: where, seen along its sides, and which way they look
 //  where NAME     where a person is now
 //  deal NAME      this person deals with him from now on, as if he had seen or spoken to him last
+//  hold 8         an item from his pockets into his hand, by number
+//  lay            the mine in his hand is placed where he stands
+//  tell NAME M12_StartShowDown   this person gets that message
 //  judge          what every search gate of the level thinks of this player's clothes
 //  to 2 70 0      beside player 2
 //  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
@@ -827,6 +830,24 @@ static void Play() {
             next = g_play.until;
             return;
         }
+        if (!strcmp(v, "hold")) {  // hold 8: that item from his pockets into his hand
+            u8* o = (u8*)Carried(who, (int)num(1, 0));
+            const int was = SwitchTo(who);
+            if (o) (*(void(__fastcall***)(void*, void*, void*, int))P[who].geom)[0x510 / 4](P[who].geom, 0, o, 0);
+            SwitchTo(was);
+            Log("play: p%d takes %p into his hand", who, o);
+            next = now + 1200;
+            return;
+        }
+        if (!strcmp(v, "lay")) {  // as if he pulled the trigger looking at the ground
+            u8* bomb = (u8*)InHand(who);
+            const int was = SwitchTo(who);
+            if (bomb && TypeOf(bomb) == 8) hPlaceMine(P[who].geom, 0, bomb);
+            SwitchTo(was);
+            Log("play: p%d lays %p", who, bomb);
+            next = now + 1500;
+            return;
+        }
         if (!strcmp(v, "mine")) {  // mine KIND: chooses it (0 to 5) and says what he aims at and which mines lie there
             u8* h = P[who].geom;
             if (c > 1) g_mineKind[who] = max(0, min(MINE_N - 1, (int)num(1, 0)));
@@ -834,6 +855,15 @@ static void Play() {
             Log("play: p%d has '%s' chosen (%s), a mine in his hand: %s, aims at a surface %.2f %.2f %.2f, %u lie there", who,
                 MINE_NAME[MineKind(who)], MINE_NAME[g_mineKind[who]], MineInHand(who) ? "yes" : "no", q[0], q[1], q[2],
                 *(u32*)(h + 0x12B8));
+            for (u32 k = 0; k < min(*(u32*)(h + 0x12B8), 3u); k++) BombOf(*(u8**)(h + 0x12BC + 4 * k));
+            for (auto& b : g_bomb)
+                if (b.bomb) {
+                    float w[3];
+                    WorldPos(b.bomb, w);
+                    u8* by = (u8*)ItemOwner(b.bomb);
+                    Log("play: a bomb of player %d at %.0f %.0f %.0f, held by %p%s", b.who, w[0], w[1], w[2], by,
+                        by && *(u32*)by == 0x795334 ? " (a person)" : "");
+                }
             next = now + 100;
             return;
         }
@@ -1259,7 +1289,7 @@ static void Play() {
         const char* name = c > 1 ? a[1] : "";
         bool person = !strcmp(v, "rage") || !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") ||
                       !strcmp(v, "reach") || !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") ||
-                      !strcmp(v, "deal");
+                      !strcmp(v, "deal") || !strcmp(v, "tell");
         u8* g = Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
@@ -1289,6 +1319,15 @@ static void Play() {
             next = now + 500;
             return;
         }
+        if (!strcmp(v, "tell")) {  // the game's own numbers for messages, as in WireOff
+            u8* eng = *(u8**)(*(u8**)0x81F820 + 0xB8);
+            const u32 msg = ((u32(__fastcall*)(void*, void*, const char*, int, const char*, int))(*(void***)eng)[0x78 / 4])(
+                                eng, 0, c > 2 ? a[2] : "", 0, "play.h", 1) &
+                            0xFFFF;
+            ((void(__fastcall*)(void*, void*, u32, void*, void*))(*(void***)g)[0x120 / 4])(g, 0, msg, 0, 0);
+            Log("play: '%s' is told '%s' (%x)", GeomName(g), c > 2 ? a[2] : "", msg);
+            continue;
+        }
         if (!strcmp(v, "deal")) {
             Guard* d = GuardOf(g);
             if (d && d->who != who) Turn2(d, who, 0);
@@ -1300,7 +1339,7 @@ static void Play() {
             u8* up = *(u8**)(*(u8**)(g + 4) + 0x50);
             Log("play where %s: %.0f %.0f %.0f, state %d, group '%s', room '%s'", name, w[0], w[1], w[2],
                 ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0), up && *(u8**)(up + 0x60) ? GeomName(*(u8**)(up + 0x60)) : "-",
-                room && Readable(room, 8) ? GeomName(room) : "-");
+                room && Readable(room, 8) && Readable(*(u8**)(room + 4), 0x70) ? GeomName(room) : "-");
             continue;
         }
         // guide: CInventory::AddItem

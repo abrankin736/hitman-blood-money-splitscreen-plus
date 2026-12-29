@@ -104,7 +104,8 @@ static void MatchEvents(u8* a, u8* b) {
 
 static const char* GeomName(u8* g) {
     if (!g) return "-";
-    const char* n = *(const char**)(*(u8**)(g + 4) + 0x6C);
+    u8* b = *(u8**)(g + 4);  // a room that is being taken away has none
+    const char* n = b ? *(const char**)(b + 0x6C) : 0;
     return n && Readable((void*)n, 4) ? n : "-";
 }
 

@@ -272,6 +272,9 @@ Files: searched in the test copy's level files. Guide: Open Blood Money. Forum: 
 | Requiem: the oven | voices of the journalist and of the wheelchair man being put into it, texts "Turn on oven" and "Hide Body" | yes, probably: the oven is there. How it works for others than 47 is not known |
 | Amendment XXV: Morris with the First Lady as hostage | 5 lines of his, 3 of hers with subtitles; no script or code of the guide names them | the voices yes, the scene would be ours |
 | Speech groups no script names | Checked again with the texts. Real leads, with voices: You Better Watch Out, the assassin dressed as a sweetheart runs to the guards and says 47 is in disguise; You Better Watch Out and The Murder of Crows, talk of bodyguards and party guests; A House of Cards, the sheik's phone call and "Do not touch car"; Amendment XXV, the First Lady gets her dog back, briefcase warnings. Death of a Showman has a whole cut part (smugglers, homeless people, a dog, Diana's warnings), texts only, no voices found | leads only: the search also names lines that do play (notoriety, films such as Agent Smith in the car in M11, names put together while playing). Each has to be heard in the game first |
+| You Better Watch Out: the helicopter only with its key (found 29 December) | the rule, the text, the zone and the pilot are in the mission; the key only in the hideout's file | yes, as an option; the key has to be brought into the mission (proposal: the sleeping pilot carries it) |
+| The trailer "Money Talks" (found 29 December) | the film is in the game's folder, nobody starts it | yes, simple: an entry in the menu |
+| Night vision, hiding under beds, laxative syringe | texts or numbers only | no, it would all be ours |
 | Hats (angel, unicorn), DNA case, brothel pass, negotiator's suitcase, fishing pole | models in the hideout's files, in no mission file | in the hideout at once; in a mission the model has to be brought in |
 | Mission 7 "Crab Island" | rules for five targets (negotiator, crab boss, pilot, messenger, gambler) and a few names; no map, no people, no script | no. The five-target idea could be a contract |
 | Night vision goggles | a hint text (M00) and a mark that is only ever switched off | no model, no effect found; would be our own |
@@ -658,3 +661,7 @@ check has not been run.
 
 - Katana: "preferably own weapon with it's damage taken from silent assassin"; later, "for now let's go back to the cut content/original plan".
 - Tools of our own to look for cut content: wished ("Or even just write some tools ourselves to do it").
+- "yes, build it" (the albino disarms bombs, option, off at first). The helicopter key "probably refers to the you better watch out level": right, that
+  level still has the zone `ExitBox_HelipadKeyCheck` and the guards `HelmetCheckGuards` with a search gate at the pilot's room.
+- Night of 29 December: "Continue to work on the cut content while I'm away and try to find more in the game files. I'm very interested in what is
+  unused or left behind in the packed files. If you're done with that then try porting something simple from hitman 2."

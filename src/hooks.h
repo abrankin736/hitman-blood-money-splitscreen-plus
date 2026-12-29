@@ -110,6 +110,7 @@ static bool HookInput() {
         VbHook();
         ExitHook();
         BombHook();
+        DisarmHook();
         ContractHooks();
         LeftHook();
         FellHook();

@@ -33,6 +33,7 @@ static const struct {
     { "skipstart", "Straight to the profiles, without logos, intro and copyright page" },
     { "skip", "Videos do not start at all; scenes in a mission end as soon as they begin" },
     { "lean", "Cut from the original. Hold Z or C, or hold LB and push the left stick to that side" },
+    { "disarm", "Never worked in the original. Last fight of Amendment XXV: he runs to a bomb he sees and takes it" },
     { "quickkill", "The short attack the game uses on stairs and near walls, everywhere" },
     { "vests", "A bought vest protects in all clothes, not only in your suit" },
     { "wackyall", "All of the following at once" },

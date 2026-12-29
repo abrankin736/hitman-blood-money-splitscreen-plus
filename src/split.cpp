@@ -124,6 +124,7 @@
 #include "gear.h"             // what our own equipment does
 #include "smith.h"            // the skip button for Agent Smith
 #include "minekinds.h"        // mines with a wire, a clock or an eye
+#include "disarm.h"           // the albino takes bombs away
 #include "wacky.h"            // wacky upgrades
 #include "lean.h"             // leaning out
 #include "wackyhits.h"        // wacky upgrades: rounds, coins, frozen people

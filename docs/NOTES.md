@@ -1881,4 +1881,59 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 - **"Remote bomb disarmed" is a fault of the original, not a cut scene.** The text's key is `AlbinoDisarmBomb`. In the last fight of M12 the
   albino's script (guide: `M12_M12_Albinoassassin.c`, AttackHitmanState, on_perception) lets him run to a bomb he sees and pick it up. It asks
   `IsWeaponRemoteBomb`, PC 0x6C7D70, and that compares the kind with 8 (knife, 0x6C7D95). Run kind1 (step `kinds`): bomb and detonator are kind 10,
-  answer 0. So he never does it, and would go for a knife instead. `DisplayBombHint` (PC 0x6C7D3x) has no caller. Not changed yet: proposed.
+  answer 0. So he never does it, and would go for a knife instead. `DisplayBombHint` (PC 0x6C7D30) has no caller.
+  **Built** (`src/disarm.h`, option "The albino disarms bombs", off at first), see the next section.
+
+## The albino disarms bombs (29 December 2026; `src/disarm.h`)
+
+- `IsWeaponRemoteBomb` answers by the item: number 8, not going off yet. Once the albino holds the bomb it leaves its owner's list and the message comes.
+- **Where:** not in the Oval Office. After the talk he runs through the West Wing and up the stairs to the terrace (about 60 s); there, round
+  -5700, 0, 1000, he goes from cover to cover, always on the side of the stone blocks where the player is not. Only there and while he aims does his script
+  look for bombs, and he has to see it: a bomb behind a block is left alone (dis10, dis11).
+- **dis12 (one player), dis14 (player 2 of two):** bomb laid where he hides next; he sees it, runs there and has it 0.9 s later, then goes on
+  fighting; nobody's list has it any more; the display shows the exclamation mark for everybody, the text was "Remote bomb disarmed".
+  dis9: seen, but he was sent on by one of the level's two zones before he had it; then he leaves it.
+- That only the mark is shown and the words are on the briefing's info page is the original's way in every mission but the first
+  (guide: `ZInfoDisplay::Add`).
+- Not tried: the other kinds of our mines (the same item number), a bomb laid by a wire.
+
+## What else is left in the packed files (night of 29 December 2026; `tools/cut/left.py`, `tools/cut/sounds.py`)
+
+All of this is read from the files of the PC version. "Nobody" means: no object of a level, no script of a level and not the program name it.
+
+- **Film nobody starts:** `Movies/Trailer.bik` (2:04 minutes, 720x480), the trailer "Money Talks". All 33 others are started by a level.
+- **Help topics of the first mission nobody asks for (16 of 58).** Of things that are gone: `39_HideUnderBed` ("Press X close to a Bed to hide
+  under it - and X again to get out", marked NOT IN USE; no movement or code for it found), `26_NightVision` ("Select NightVision Goggles in
+  Inventory to turn them ON"), `41_SpecialAction` ("such as "showing photos""), `35_SnipeGuard`. Of things the game can do but never explains:
+  sticking bombs on walls, dropping and throwing bombs, disarming, head butt, ledges, reloading with a human shield, binoculars, lock picks.
+- **Night vision:** goggles and binoculars (`Equip_Goggles_NV_01`, `Equip_Binoculars_NV_01`) only exist as numbers, without object, model or
+  text. It was also a weapon upgrade (`UT_NightVision`, kind 22; guide: hm3weaponupgrade.cpp sets a mark nobody reads), and 47 has a mark
+  `m_bNightVisionEnabled` that is only saved and loaded. No picture effect for it was found.
+- **Weapon upgrades the program knows but the hideout does not have:** ACP and 12.7 mm ammunition, dual automatic, bipod, a third scope, night
+  vision, a fourth extra clip ("3 EXTRA CLIPS", with text).
+- **Things without any level, not even the hideout:** butterfly knife, pens, scythe, marine's sword, laxative syringe (with text; the damage type
+  is called LAXATIVE_THISISNOTUSED), Browning (text "BULLSEYE.22"), Mauser, fire flasks (text), poison, cello bow, Santa's sack (text), a second
+  universal keycard, VIP pass, elephant, laundry cart.
+- **Recordings: 228 of the 3,414 in `pc_eng.str` belong to no level.** Among them 47 fainting, 47's death by the nail file, the party girl assassin
+  singing (15), the boss of the studio in panic, the sweetheart whimpering, `CutScenes/M04/Dead_CIA_Removed`, a sleeper of mission 7, football
+  commentary, slot machines (15), fireworks, music `Title_IntroV1++`, `Title_IntroV2` and `Synth`.
+- **Conversations nobody calls** (by group name and code; lines placed as sound objects are not told apart, so look at each first):
+  - **M09, `WeddingByHMBride` / `WeddingByHMGroom`: only other takes.** The ceremony held by 47 is in the finished game as a film scene
+    (`Hitman_as_Priest_Groom_BlackWidow`, sound `CutScenes/M09/Hitman_As_Priest`, started by the message `PlayHitmanAsPriestAnim`; run lv9b).
+    The single lines are from a version in which it was spoken line by line, like the priest's.
+  - **M10, `HMCallsSheik` / `SheikhPhoneBadReception`: only other takes.** The call is in the finished game: the phone's action "Redial" sends
+    `M10_FakeCall`, the sheik gets up, answers with `ScientistCallsSheik` and walks to a marker while he talks. In the unused line he says he will go
+    up to the terrace for a better reception. The item with his number (nowhere in the mission) was probably the earlier way to ring him.
+  - M02: `SweetheartAssassinAlertGuards`; M00: `CarolAnneToHitman`; M04: `WardenReportsDeath`, `TherapistFindOrderlyNap`; M06:
+    `BadCopsBeatManInAlley`; M08: `KitchenWaiterAdvice`, `VIPWaiterGripes`; M11: `PartyGirlAssassinKillHitman`; M12: `FirstLadyReactDeath`,
+    `JanitorIdles`; M13: `HMWakeup`, `DriveAway`, two lines for people put into the oven.
+- **M02, the helicopter key** (the owner's guess was right): the mission has the text "Helicopter key required to operate escape vehicle", the zone
+  `ExitBox_HelipadKeyCheck`, the message `M02_HeliKeyCheck` (registered by the level, sent by the zone, handled nowhere) and a pilot who sleeps next
+  to the pad. The level asks for the key when leaving by helicopter (`m_bHeliKeyRetrieved`, +0x637, PC 0x6B7DB1) but sets it to "has it" at the
+  start (0x6B6AD1). So only the key itself is missing: it is in the hideout's file, not in the mission's.
+- **M02, guards who look at helmets:** two guards at the roof belong to a group `HelmetCheckGuards`; the pilot's helmet is an unused item.
+- **Animations: no result.** 945 of 2,418 names stand nowhere else, but among them are many that are seen in the game (the marines' walk), so they
+  must be reached another way. The comparison by name says nothing here.
+- Menu files: the pages of the consoles (memory cards, Xbox Live) and the online scoreboards are still in every level.
+- **A sword without a blow:** the PC program still has the item number 57 `CloseCombatSword` and an action of its own for it and for a golf club
+  (guide: `StartActionCloseCombatSword`), left over from Hitman 2. It only empties the left hand; no swing.
