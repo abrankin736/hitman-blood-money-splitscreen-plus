@@ -1884,6 +1884,19 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
   answer 0. So he never does it, and would go for a knife instead. `DisplayBombHint` (PC 0x6C7D30) has no caller.
   **Built** (`src/disarm.h`, option "The albino disarms bombs", off at first), see the next section.
 
+## Unused sounds written out, and which gun is used where (29 December 2026)
+
+- **`tools/cut/extract.py`** writes them as ordinary files (only on the owner's PC, in the build folder `out/unused sounds`): the 228 of no mission
+  and 117 lines that lie in a mission and that nothing found starts, with a text file of the words. 345 files, 23 minutes, no broken block, none silent.
+- **`pc_eng.str`:** table of 72 bytes a sound (place, size, head, name, mouth flag, length of a stretch in KB). Head: 3 = IMA ADPCM in blocks of 1024
+  bytes, 4 = Ogg, 2 and 17 = plain. With mouth movements every stretch of sound has 4 KB of them (`LIP `) in front, not only the first.
+- **`tools/cut/guns.py`** counts how often a mission's objects point to a gun (`.PRP`: a list of names, then a stream of kind + value).
+  **Every finished gun is carried by somebody or lies about at least once.** Rare: SG552 and Sako only M06, Browning rifle only M09, FN2000 M08 and M11,
+  tranquilizer rifle M05, Mauser and the opera's rifle M03. The other counts of 1 to 3 are lists of all guns, not guns.
+- **Guns that are only a name:** `Gun_Browning_01` (text "BULLSEYE.22", revolver, 18.6 cm, 625 g; no object or model), `Rifle_AirRifle_01` ("PEAMAN AIR
+  RIFLE"; the tranquilizer rifle uses its movement, number 21 is called "unused"). Butterfly knife, scythe, marine's sword, night vision: a
+  number only, nowhere in the missions. Grenade, molotov, rocket launcher: kinds in the program from the older games, no object, text or movement.
+
 ## The albino disarms bombs (29 December 2026; `src/disarm.h`)
 
 - `IsWeaponRemoteBomb` answers by the item: number 8, not going off yet. Once the albino holds the bomb it leaves its owner's list and the message comes.
