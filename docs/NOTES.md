@@ -1904,7 +1904,9 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 - **`DualActionAuto`: replaced.** "Dual action" and "Full auto fire" do not shut each other out, and with both the recoil `UB_1P_Recoil_DualHardB_Auto`
   is taken. The mark `m_bDualActionAutoEnabled` is read by nobody.
 - **`ScopeType3`: the sniper rifle's own first scope** (`eLargeScope`, its value from the start), so nothing to restore.
-- **`BiPod`: a mark nobody reads**; pistol grip, short barrel, carbon barrel and light frame set it too. No part, no text.
+- **`BiPod`: its effect is in the game, under other names.** The mark `m_bBiPod` makes the scope sway 40 % less and 25 % slower
+  (guide: `ZHM3CameraScope::InitializeWeaponParameters`), but it is set by pistol grip, short barrel, carbon barrel and light frame; the kind
+  `UT_BiPod` itself does nothing. No part, no text.
 - **`NightVision`: a mark nobody reads.** Ours (`Night-vision scope`, plus.h) does it.
 - **`AmmoACP`, `Ammo127mm`:** names in the program, texts of the ammunition only ("Custom 45ACP Ammo"; the 12.7 mm text is a copy of the
   low velocity one). No effect, no object. Our "Stronger rounds" and "Heavy rounds" cover it.
