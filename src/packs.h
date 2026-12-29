@@ -214,6 +214,20 @@ static void PackInto(u8* h, int i) {
     for (int k = 0; k < n; k++) in += e[k].in;
 }
 
+// Spare magazines: the original's kind 46, "3 EXTRA CLIPS". Its text is there and the code that gives the magazines (0x5FEF76, on
+// top of the two of kind 45), only nobody could buy it. The mark is in the list while it is gone through (kit.h, hEquip puts the
+// list back) and never reaches the weapon (arms.h, hFit).
+static const int UP_CLIPX4 = 46;
+
+static void PackSpare(u8* h, int i) {
+    for (int k = 0; k < *(int*)(h + 0x30); k++) {
+        CaseThing& e = CaseList(h)[k];
+        if (!e.in || LoadOwn(e.type) < 0 || !PlusStep(PlusMay(PackPlus(i, PlusAt(e.type)), e.type), PLUS_SPARE)) continue;
+        e.fitted |= 1ull << UP_CLIPX4;
+        Log("spare magazines: player %d, %s", i, ItemName(e.type));
+    }
+}
+
 // Equipment player i leaves at home. The list is the one InitializeLevelLinking goes through for him
 static void PackGear(u8* h, int i) {
     for (int k = 0; k < *(int*)(h + 0x30); k++) {

@@ -680,3 +680,12 @@ check has not been run.
   about 400 MB as it is. Question to the owner: worth building, first only for the crash reports?
 - Night of 29 December: "Continue to work on the cut content while I'm away and try to find more in the game files. I'm very interested in what is
   unused or left behind in the packed files. If you're done with that then try porting something simple from hitman 2."
+
+## Spare magazines, bipod and the look of the upgrades (29 December 2026)
+- "yes, build the extra magazines and the bipod". Built as numbers 19 and 20 of our weapon upgrades, one step each, price and moment as the others with one step.
+- Chosen: the magazines only for 47's own five weapons (the original gives extra magazines to no others) and on top of its own extra ammo, so five in all;
+  the bipod for everything but pistols, 40 % less sway (the original's own number), also on top of what pistol grip and light frame take off.
+  Not visible on the weapon.
+- "Also can we update the load out screen. We need to include what the "Upgrades" section looks like."
+- **"In single player the weapon selection screen just needs to look like an improvement on the default"**: with one player the game's own page stays,
+  sharper and wider, and our upgrades belong into it. That takes back "Own loadout for each player also works alone (one column)".

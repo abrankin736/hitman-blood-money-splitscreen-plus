@@ -385,6 +385,18 @@ static void __fastcall hSelect(u8* cam, void* e, u8* item) {
     if (c && StepOf(g_player, item, PLUS_SCOPE)) *(int*)(c + 0x68) = 3;  // m_iMaxZoom
 }
 
+// Bipod: how much a scope sways is set when he looks through it (guide: ZHM3CameraScope::InitializeWeaponParameters: 1, and 0.6
+// with what the original calls a bipod, which is the mark of pistol grip, short and carbon barrel). Ours takes the same 40 % off,
+// also from those.
+static void __fastcall hSteady(u8* c, void* e) {
+    ((void(__fastcall*)(u8*, void*))0x5E56B0)(c, e);
+    const float was = *(float*)(c + 0x64);
+    if (const int step = HandStep(g_player, PLUS_BIPOD)) {
+        *(float*)(c + 0x64) *= 1 - PLUS[PLUS_BIPOD].pct[step - 1] / 100.0f;
+        Log("bipod: player %d, the scope sways %.3f instead of %.3f", g_player, *(float*)(c + 0x64), was);
+    }
+}
+
 typedef void(__fastcall* Zoom_t)(u8*, void*, int);
 static Zoom_t oZoom;
 
@@ -425,6 +437,7 @@ static void AmmoHook() {
         !Detour(0x5DF790, select, 7, (void*)hSelect, (void**)&oSelect) ||
         !Detour(0x5E55C0, zoom, 6, (void*)hZoom, (void**)&oZoom))
         Log("ammo: silencer and scope work in another way");
+    if (!PatchCall(0x5E5C08, 0x5E56B0, (void*)hSteady)) Log("ammo: scopes sway in another way");
     if (!PatchCall(0x633F4C, 0x51CB40, (void*)hBoneMult)) Log("ammo: damage by body part works in another way");
     for (u32 table : { 0x798F54, 0x79930C, 0x79993C }) {  // the patterns of weapons and mines
         void** s = (void**)(table + 0x284);

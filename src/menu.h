@@ -203,6 +203,7 @@ static void __fastcall hDefaults(void* t, void* e) {
         it.type = all % 10;
         it.ammo = it.type == 2 ? 36 : 1;
         it.mask[0] = it.can[0] = Ini("packmask", 0);
+        it.mask[1] = it.can[1] = Ini("packmask2", 0);
         it.in = true;
         bool ok = ((bool(__fastcall*)(void*, void*, decltype(it), bool))0x6B07D0)(GameData() + 0xA58, 0, it, true);
         u8* h = PackHead();

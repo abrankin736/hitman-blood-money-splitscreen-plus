@@ -68,7 +68,8 @@ static int g_kitCount[2];
 static u8* g_kitHead;
 
 // GiveDefaultWeapons, the first thing in there: now the list of the profile is complete
-static void PacksLoad(), PacksHook(), PackOnes(u8* h), PackInto(u8* h, int i), PackGear(u8* h, int i);  // packs.h
+static void PacksLoad(), PacksHook(), PackOnes(u8* h), PackInto(u8* h, int i), PackGear(u8* h, int i),
+    PackSpare(u8* h, int i);  // packs.h
 static bool PackWants(int i);
 static void __fastcall hDefaults(void* t, void* e);  // menu.h: the game's 0x69D3D0
 
@@ -114,6 +115,7 @@ static void __fastcall hKitList(u8* gd, void* e) {
     if (!g_kitOn) {
         if (PackWants(i)) PackInto(h, i);
         PackGear(h, i);
+        PackSpare(h, i);
         return;
     }
     for (int want : { g_kit[i].gun, g_kit[i].small_ }) {

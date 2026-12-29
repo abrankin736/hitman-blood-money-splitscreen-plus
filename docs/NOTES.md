@@ -1900,13 +1900,18 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 ### The weapon upgrades only the program knows, one by one (read in the guide and the missions' files, not run)
 
 - **Only `ClipX4` is really left over:** 47's equipment code gives 3 more magazines for it (X2: 1, X3: 2), the text "3 EXTRA CLIPS" is there for all five
-  weapons, only the upgrade object is missing. The missions have X3 for all five and X2 for the sniper rifle only.
+  weapons, only the upgrade object is missing. The missions have X3 for all five and X2 for the sniper rifle only. On the PC the three **add up**
+  (0x5FEF76; the guide has else-if). **Ours since 29 December: "Spare magazines"** (`PackSpare`, packs.h): the mark 46 is only in the list while the
+  original goes through it. Rounds in reserve, without / with ours / with the game's extra ammo too: pistol 36 / 63 / 81, submachine gun 25 / 100 / 150,
+  sniper rifle 6 / 24 / 36, pair 126 with ours; each player his own (sp2, sp3, sp5, one player sp6). Not looked at: sniper rifle with bolt action.
 - **`DualActionAuto`: replaced.** "Dual action" and "Full auto fire" do not shut each other out, and with both the recoil `UB_1P_Recoil_DualHardB_Auto`
   is taken. The mark `m_bDualActionAutoEnabled` is read by nobody.
 - **`ScopeType3`: the sniper rifle's own first scope** (`eLargeScope`, its value from the start), so nothing to restore.
-- **`BiPod`: its effect is in the game, under other names.** The mark `m_bBiPod` makes the scope sway 40 % less and 25 % slower
+- **`BiPod`: its effect is in the game, under other names.** The mark `m_bBiPod` makes the scope sway 40 % less (and sets the speed 0.75, which it has already)
   (guide: `ZHM3CameraScope::InitializeWeaponParameters`), but it is set by pistol grip, short barrel, carbon barrel and light frame; the kind
-  `UT_BiPod` itself does nothing. No part, no text.
+  `UT_BiPod` itself does nothing. No part, no text. **Ours since 29 December: "Bipod"** (`hSteady`, ammo.h, call at 0x5E5C08): the steadiness +0x64 of
+  the scope's camera times 0.6; the sway is sine times steadiness times +0x58 (`AddPerturbation`). MP5 0.39 instead of 0.65 (bp2), own submachine
+  gun 0.6 instead of 1.0 (sp5, sp6); a player without it keeps the full value.
 - **`NightVision`: a mark nobody reads.** Ours (`Night-vision scope`, plus.h) does it.
 - **`AmmoACP`, `Ammo127mm`:** names in the program, texts of the ammunition only ("Custom 45ACP Ammo"; the 12.7 mm text is a copy of the
   low velocity one). No effect, no object. Our "Stronger rounds" and "Heavy rounds" cover it.

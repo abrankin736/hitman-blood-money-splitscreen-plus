@@ -143,6 +143,7 @@ static bool __fastcall hFitted(u8* t, void* e, int what) {
 
 static void __fastcall hFit(u8* w, void* e, int what) {  // the parts of a player's weapon, one after the other
     if (g_fitting != w) g_fitting = w, g_fitMask = 0;
+    if (what == 46) return;  // spare magazines (packs.h, PackSpare): nothing to put on the weapon
     g_fitMask |= 1ull << (what & 63);
     ((void(__fastcall*)(u8*, void*, int))0x64A050)(w, e, what);
 }
@@ -304,13 +305,17 @@ static void ArmsSay() {  // test step "arms": what every player's weapons can do
             char parts[200] = "";
             for (int b = 1; b < 47; b++)
                 if (((bool(__fastcall*)(void*, void*, int))0x649E70)(a.t, 0, b)) sprintf_s(parts + strlen(parts), 8, " %d", b);
+            int spare = -1;  // guide: ZHitman3::GetInventoryAmmo
+            if (void* kind = it ? (*(void*(__fastcall***)(void*, void*))it)[0x2BC / 4](it, 0) : am)
+                if (u8* box = ((u8 * (__fastcall*)(void*, void*, void*))0x5F7400)(P[i].geom, 0, kind))
+                    spare = *(int*)(box + 0x84);
             Log("play: p%d %s '%s' (kind %d), set %d: magazine %d, damage %.2f/%.2f, recoil %.2f, precision %.2f, impact %.2f, range %.0f/%.0f, "
                 "between shots %.3f, parts%s; "
-                "%d in the magazine",
+                "%d in the magazine, %d spare",
                 i, it ? "has" : "without", GeomName(a.t), a.type, a.now, am ? *(int*)(am + 0x74) : -1,
                 am ? *(float*)(am + 0x7C) : 0, am ? *(float*)(am + 0x80) : 0, *(float*)(a.t + 0x170), *(float*)(a.t + 0xC8),
                 *(float*)(a.t + 0xD8), *(float*)(a.t + 0xCC), *(float*)(a.t + 0xD0), *(float*)(a.t + 0xDC), parts,
-                it ? *(int*)(it + 0x94) : -1);
+                it ? *(int*)(it + 0x94) : -1, spare);
         }
         SwitchTo(was);
     }

@@ -366,7 +366,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
 - Each player takes up to one pistol, one submachine gun and one large weapon, as in the original. Large weapons that cannot be hidden wait in the ICA crate.
 - The upgrades open in the player's own column, with what they do under the list. Money and everything bought are shared: an upgrade is paid for once, and then each player decides whether to fit it.
-- Below the game's upgrades are eighteen more. Eight change numbers, in three steps each:
+- Below the game's upgrades are twenty more. Eight change numbers, in three steps each:
 
   | Upgrade | Step 1 | Step 2 | Step 3 |
   |---|---|---|---|
@@ -379,7 +379,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Faster trigger: faster fire | 10 % | 20 % | 35 % |
   | Quick hands: faster reload | 15 % | 30 % | 50 % |
 
-  Ten more change what the weapon does:
+  Twelve more change what the weapon does:
 
   | Upgrade | Step 1 | Step 2 | Step 3 | For |
   |---|---|---|---|---|
@@ -393,8 +393,10 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Silencer: how far away shots are heard, 20 m without one | 7 m | 3 m | nobody hears them | all |
   | Scope: four zoom levels on any weapon; a weapon that has a scope keeps its own | yes | zooms in 50 % further | 100 % further | all |
   | Night-vision scope: the darker it is, the brighter the picture in the scope | yes | | | all; needs a scope |
+  | Spare magazines: more magazines at the start, on top of the game's own extra ammo | 3 | | | 47's own weapons |
+  | Bipod: the scope sways less | 40 % | | | all except pistols; needs a scope |
 
-  Weapons you brought home from missions, the TMP for example, can have all of these too. Guards who carry the same weapon are not affected.
+  Weapons you brought home from missions, the TMP for example, can have these too, except the spare magazines. Guards who carry the same weapon are not affected.
 
   ![Three players: the first looks through a scope on a pistol, the live map beside them](docs/pictures/scope-on-pistol.jpg)
 
