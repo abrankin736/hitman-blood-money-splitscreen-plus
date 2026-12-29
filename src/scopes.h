@@ -834,6 +834,15 @@ static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9* d, D3DPRIMITIVETYPE ty
         return Ini("scopes", 1) != 0;
     }();
     HRESULT hr = 0;
+    if (g_portIn) {  // port.h
+        IDirect3DBaseTexture9* was[8] = {};
+        if (PortShape(d, nv, nt, was)) {
+            hr = oShape(d, type, base, low, nv, start, nt);
+            for (u32 s = 0; s < 8; s++)
+                if (was[s]) d->SetTexture(s, was[s]);
+            return hr;
+        }
+    }
     if (type != D3DPT_TRIANGLELIST || !on || nt > 1200 || g_shapeBad || !g_n || !HudNew())
         return oShape(d, type, base, low, nv, start, nt);
     if (g_shapeDev != d) g_shapeDev = d, ShapeForget(true);  // another device: its buffers are gone with it

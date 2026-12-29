@@ -659,7 +659,9 @@ check has not been run.
 - "Probably a single weapon to start and maybe look at that level editor to see what we can do with it." First weapon: the katana.
 - Files of the other games never go into the repository or the package; they are read from the player's own copy on the player's own PC, as with
   the music.
-- Still to be decided by the owner: how the katana gets into the game (own weapon in the loadout, or lying in missions).
+- Chosen while the owner slept, to be gone over: the katana is a weapon of its own, everybody has it in his inventory at the start (guards would
+  fetch one lying on the ground). No katana in A House of Cards and Till Death Do Us Part. Its force is the sword cane's or a kitchen knife's
+  until the value of Hitman 2 is known. It stays a trial (`port=1`), because a player's PC would also need the converter.
 
 - Katana: "preferably own weapon with it's damage taken from silent assassin"; later, "for now let's go back to the cut content/original plan".
 - Tools of our own to look for cut content: wished ("Or even just write some tools ourselves to do it").

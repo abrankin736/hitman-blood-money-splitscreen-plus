@@ -329,6 +329,7 @@ static void WackyTurn(), WackyHitsForget(), AmmoForget();  // wackyhits.h, ammo.
 
 static void WackyFrame() {
     WackyTurn();
+    PortTurn();  // port.h
     g_bigHeads = g_tiny = false;
     for (int i = 1; i <= g_n; i++) g_bigHeads |= WackyHas(i, W_HEADS), g_tiny |= WackyHas(i, W_TINY);
 }

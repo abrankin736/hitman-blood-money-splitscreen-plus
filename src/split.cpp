@@ -62,7 +62,7 @@
 #include "locks.h"            // controls and menus are locked for the right player
 #include "lights.h"           // lights on walls and furniture
 #include "looks.h"            // what each player looks like: themes and eight parts
-#include "port.h"             // trial: a model from Hitman 2 on the player's own PC
+#include "port.h"             // the katana of Hitman 2, from the player's own copy
 #include "suits.h"            // a colour for each player's suit and tie
 #include "colour.h"           // the colour correction of areas, per view
 #include "test/hunt.h"        // test: bots that fight, staged scenes with guards

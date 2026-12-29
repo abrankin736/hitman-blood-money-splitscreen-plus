@@ -458,7 +458,7 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
         const Look& l = LookOf(g_suit);
         if (l.dull && l.part[LK_TIE]) tex = SuitTex(tex, CUT_DULL + (g_suitKind == CUT_TIE ? CUT_OPEN : g_suitKind), l);
     }
-    tex = SheetTex(PortTex(tex));  // letters.h, port.h
+    tex = SheetTex(tex);  // letters.h
     IDirect3DBaseTexture9* own = tex;
     int edge = 3;
     tex = SignTex(FaceTex(BriefTex(tex)), &edge);  // in every stage: a second one takes the transparency from it

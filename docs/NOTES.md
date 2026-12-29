@@ -1861,10 +1861,10 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 - The katana (C0-1, `CloseCombatSword`): 3 parts, 117 points, 135 faces; its three textures are put into one of 256x256. It is turned so that the
   guard sits where the cane's grip ends and the edge points where the cleaver's does.
 - **Seen:** kat0 (cane), kat1 and kat2 (katana; M11, one and two players): in the hand, right way round, with its own texture, no crash.
-  **Not seen:** a blow with it, on the ground, in the inventory, in a picture of the shop, saving and loading. The relief is still the cane's.
+  Since then a weapon of its own, see "The katana as a weapon of its own". The relief is still the borrowed tool's.
 - The cane only exists in M09, M11 and M13. The item list (0x8021E0) still has 57 `CloseCombatSword` and 60 `CloseCombatKitchenKnife`, the names of
   Hitman 2; whether the game can still make them is not checked.
-- The converter is a draft (`out/drafts/port`), not in the repository yet.
+- The converter is a draft (`local/port`, on the owner's PC only), not in the repository yet.
 - **BMEdit** (read, not run): shows a level and its models, changes properties of objects, writes only a PRP file; no writing of models, and saving
   into the ZIP is switched off in its source.
 
@@ -1969,3 +1969,36 @@ All of this is read from the files of the PC version. "Nobody" means: no object 
 - **Objects by name:** every level has an overlay `TEST_SCOPE` beside the keyhole and the wardrobe, and a "Placeholder"; M03 `Temp_Jacket` and
   `Temp_Weapon`; M04 seven `Sun_Top_test`; M08 `Item_Cake_01_hack`; M09 a waypoint `01_piss_NOTUSED`; M10 `path_work_old`; M11 the hell club's
   columns, stairs and skull walls are all still called `Placeholder`.
+
+## The katana as a weapon of its own (29 December 2026; `src/port.h`, off unless `port=1`)
+
+How it gets into a mission that knows no sword:
+
+- **Models are thrown out while loading.** 0x45C9C0 notes the models of all things that neither lie in the mission nor are 47's ("WeaponHashes",
+  "NoHitmanBigWeaponsPurge"; list 0x8C2A08, how many 0x8EAE14), 0x4699A0 cuts them out of the file. Flatline loses 3,154 of 23,086 pieces (142
+  models: blood-stained tools, knives, syringes, bombs, parts of the custom weapons). The two models we need are taken off that list.
+- **The carrier** is a blood-stained tool (extinguisher 314, hammer 316, pickaxe 318) whose clean one is not in the mission; the game itself only
+  puts one into 47's hand after a blow with the clean one. Its part of blood becomes the katana, its pattern (ZItemTemplate) the sword's or a
+  knife's: +0x4C hands, +0x50 size, +0xA4 sound, +0xD4 force, +0x160 number.
+- **Movements are per mission.** Tighten, swing and stab of the sword are all there only in M00, M02 and M11 (list of the ANM files). Elsewhere the
+  game stops at 0x6067F4 and crashes at 0x58B79B, because the movement is missing (ka5, M04). There the katana counts as a knife: number 60,
+  `CloseCombatKitchenKnife`, a name of Hitman 2 that no thing of this game has, but which all five places that ask for knives know.
+  A string in a mission's file says nothing: `Swing_Sword` stands in the BUF of all of them.
+- **M10** has no carrier, **M09** neither sword nor knife movements: no katana there.
+- **Names** are asked for in two parts for "Pick up ..." ("AllLevels/Items/<name>", "Shortname"), in one for the inventory.
+- **A thing made by us lies in the world** only after SetItemOwner (slot 0x27C) with nobody as owner; then guards see it, fetch it and carry it off.
+  47 was not offered it all the same (ka10 to ka13; reason not found; one he has dropped himself is offered). So everybody gets the katana into his inventory at the start instead.
+
+| Mission | Counts as | Seen |
+|---|---|---|
+| M00 | sword | killed a guard from behind (kr0b) |
+| M01, M03, M05, M08 | knife | in the hand, guard attacked, no crash (kz*) |
+| M02 | sword | player 2 killed a guest (ka7); dropped and picked up again (ka14) |
+| M04 | knife | stab (ka6); restart after everybody died (kres); way out, results, newspaper, next mission (kend4) |
+| M06, M11, M12 | knife, sword, knife | in the hand, no crash; a kill not looked at |
+| M13 | knife | there; no blow seen, he is under fire from the first second with his pistols drawn (kr13, kr13b) |
+
+- **Not seen:** saving and loading, searches and metal detectors, the thing thrown, contracts. A blood-stained tool of the same kind would look like a
+  katana where the carrier can also come about by itself.
+- **Force:** as a sword the cane's (20), as a knife a kitchen knife's (4). The value of Hitman 2 was not found (its program is packed; two
+  searches gave none).

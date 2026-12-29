@@ -35,6 +35,8 @@
 //      one of player 3, if everybody has his own)
 //  reach NAME     from how far behind this person the fiber wire finds them (have it in hand)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
+//  tmpl 48 318    in what the patterns of two things differ
+//  make 316       a thing of that number beside him, and which pieces of models that adds
 //  freecam        the key of the developers' free camera, as if it were pressed
 //  devmenu 1      the developers' cheat menu, left in the program (0: closed again; other numbers: a key, 38 up, 40 down, 13)
 //  kinds          what kind of weapon the bomb and the mine are, and everything else he carries
@@ -1076,6 +1078,54 @@ static void Play() {
             return;
         }
         // what he carries: number, kind of weapon, and whether M12 takes it for a remote bomb (0x6C7D70)
+        if (!strcmp(v, "tmpl")) {
+            u8 *x = TemplateOf((int)num(1, 48)), *y = TemplateOf((int)num(2, 318));
+            Log("play: patterns %d %p and %d %p", (int)num(1, 48), x, (int)num(2, 318), y);
+            for (u8* t : { x, y }) {
+                if (!t) continue;
+                u8* o = ((u8 * (__cdecl*)(u8*, const char*))0x64B010)(t, "Ground*");
+                float m[12] = {}, h[12] = {};
+                if (o) GetXf(o, m);
+                GetXf(t, h);
+                Log("play: %p kind by %lx, ground %p at %.2f %.2f %.2f in %.2f %.2f %.2f", t, (*(u32**)t)[0x298 / 4], o, m[9],
+                    m[10], m[11], h[9], h[10], h[11]);
+                Log("play:   turned %.2f %.2f %.2f, %.2f %.2f %.2f, %.2f %.2f %.2f", m[0], m[1], m[2], m[3], m[4], m[5], m[6],
+                    m[7], m[8]);
+            }
+            for (u32 k = 0; x && y && k < 0x1C0; k += 4)
+                if (Readable(x + k, 4) && Readable(y + k, 4) && *(u32*)(x + k) != *(u32*)(y + k))
+                    Log("play:   +%lx: %lx (%.2f) / %lx (%.2f)", k, *(u32*)(x + k), *(float*)(x + k), *(u32*)(y + k),
+                        *(float*)(y + k));
+            next = now + 300;
+            return;
+        }
+        if (!strcmp(v, "make")) {
+            u8** const at = (u8**)0x8C2E08;
+            const u32 file = *(u32*)0x8EAE0C, was = *(u32*)0x8EAE10;
+            u8* t = TemplateOf((int)num(1, 316));
+            float x[12];
+            GetXf(P[who].geom, x);
+            const float p[3] = { x[9] + 60, x[10] + 10, x[11] };
+            u8* k = t ? MakeThing(t, p) : 0;
+            Log("play: made %d: %p from %p, pieces of the file %lu, made before %lu, now %lu", (int)num(1, 316), k, t, file, was,
+                *(u32*)0x8EAE10);
+            for (u32 q = was; q < *(u32*)0x8EAE10 && q < was + 40; q++)
+                if (u32* o = (u32*)at[q])
+                    Log("play:   new piece %lu: %lx %lx %lx %lx %lx %lx %lx", q, o[0], o[1], o[2], o[3], o[4], o[5], o[6]);
+            for (u8* g : { t, k }) {
+                if (!g) continue;
+                u8* base = *(u8**)(g + 4);
+                char row[400] = "";
+                for (u32 q = 0; q < 26 && Readable(base + q * 4, 4); q++) {
+                    const u32 w = ((u32*)base)[q];
+                    const bool piece = w && w < 0xA000 && at[w] && Readable(at[w], 4) && *(u32*)at[w] == 0x00070100;
+                    sprintf_s(row + strlen(row), sizeof row - strlen(row), " %lx%s", w, piece ? "!" : "");
+                }
+                Log("play:   %s:%s", g == t ? "pattern" : "thing", row);
+            }
+            next = now + 300;
+            return;
+        }
         if (!strcmp(v, "freecam")) {
             static struct {
                 static bool __fastcall Key(void*, void*) {

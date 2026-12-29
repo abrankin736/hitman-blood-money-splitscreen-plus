@@ -65,6 +65,7 @@ static void RowsForget() {
 
 static const char* __fastcall hText(void* t, void* e, const char* where, const char* n) {
     if (!n || !strstr(n, "SplitScreen")) {
+        if (const char* katana = PortName(where, n)) return katana;  // port.h
         const char* text = oText(t, e, where, n);
         const char* ours = n ? MainWords(n, text) : 0;
         return ours ? ours : text;
