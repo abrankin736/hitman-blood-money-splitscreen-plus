@@ -16,7 +16,7 @@ static FindMusic_t oFindMusic;
 static struct Unheard {
     LONG level;
     bool ours[63];  // this piece is the other one, until it has been played to its end
-    bool last, fast;
+    bool last, fast, begun, turn;
     int said;
 } g_unheard;
 
@@ -45,11 +45,10 @@ static int UnheardFor(u8* c, int piece) {
         return g.fast ? SNIPER_FAST : 0;
     }
     // the calm pieces that are longer than this one, so that a place to go on at is there in both
-    static bool turn;
     if (piece != 2 && piece != 4 && piece != 7 && piece != 8) return 0;
     if (PauseOf(c, piece) == 0) {
-        if (!g.said) turn = MineRand() >> 9 & 1;
-        g.ours[piece] = turn, turn = !turn;
+        if (!g.begun) g.begun = true, g.turn = MineRand() >> 9 & 1;  // chance for the first, then every other time
+        g.ours[piece] = g.turn, g.turn = !g.turn;
     }
     return g.ours[piece] ? ETHNIC : 0;
 }
