@@ -689,3 +689,11 @@ check has not been run.
 - "Also can we update the load out screen. We need to include what the "Upgrades" section looks like."
 - **"In single player the weapon selection screen just needs to look like an improvement on the default"**: with one player the game's own page stays,
   sharper and wider, and our upgrades belong into it. That takes back "Own loadout for each player also works alone (one column)".
+- Drafts sent 29 December, waiting for an answer (`out/drafts/upg_draft.py`, `upg_one.png`, `upg_multi.png`):
+  - One player: "Weapons select" and the Kruger Schmidt pages stay. New on the first: larger rows, a box for "comes along", signs of what is fitted, the
+    fitted upgrades in the list on the right, money. On the second: our upgrades in the same row of signs, joints in the boxes gone, "$277,000".
+  - Several players, first draft with three signs in a row: turned down. **"I think for splitscreen our old layout was better. Just need to make it more
+    visually like the old one"**: the list stays, only its look is that of the original's upgrade section (`upg_draft2.py`, `upg_list.png`): metal
+    bar with the weapon, black window in the grey frame, signs grey / yellow / red by state, the chosen row in the white frame, prices green.
+  - Way to build it for one player: the original's row asks a small list for everything (guide: `IUpgradeInterface`: GetSize, GetTier, GetState,
+    GetName, GetPrice, Select), so ours can be added at its end.
