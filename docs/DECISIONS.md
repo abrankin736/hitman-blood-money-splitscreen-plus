@@ -637,3 +637,9 @@ GitHub (`UNCHECKED=<run>` for `tools/package.sh` and `tools/release.sh`), so nob
 ordinary version. The rule "no package without a passed check" stays.
 Later the same evening: "Just publish it normally anyways so it's easier to get to". It is the newest ordinary version now; its page says that the
 check has not been run.
+
+## Leaning, and pointing on another button (owner, 29 December 2026)
+
+- Leaning as proposed ("Sounds good though"): option under Enhancements, off at first, for all players; Z / C or LB held with the left stick;
+  guards go by the game's own rule. Speed and distance are those of the original movement. Shooting while leaning: not built, not asked for.
+- Pointing: "Can you put the marking on clicking say the right stick in instead?" A short click still changes the camera, held in it points.

@@ -50,7 +50,7 @@ enum {
     O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
-    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_STARTUP, O_CORNER, O_N
+    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_STARTUP, O_CORNER, O_LEAN, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -119,8 +119,8 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_NAMES, "mapnames", "Show names on the map", 1, "" },      // onmap.h
     { PG_SPLIT, "records", "Player statistics", 0, "!" },      // "!": opens something
     { PG_BUTTONS, "btnplayer", "Player", 1, "1|2|3|4" },      // whose buttons the rows show. "?": a button is chosen, in the order of BTN (pads.h)
-    { PG_BUTTONS, "btn0", "Fire", 0, "?" }, { PG_BUTTONS, "btn1", "Reload", 0, "?" }, { PG_BUTTONS, "btn2", "Sneak", 0, "?" }, { PG_BUTTONS, "btn3", "Map, point (hold)", 0, "?" }, { PG_BUTTONS, "btn4", "Use", 0, "?" }, { PG_BUTTONS, "btn5", "Pick up", 0, "?" },
-    { PG_BUTTONS, "btn6", "Holster, inventory", 0, "?" }, { PG_BUTTONS, "btn7", "Drop", 0, "?" }, { PG_BUTTONS, "btn8", "Throw (hold)", 0, "?" }, { PG_BUTTONS, "btn9", "Camera", 0, "?" }, { PG_BUTTONS, "btn10", "Standard buttons", 0, "?" },
+    { PG_BUTTONS, "btn0", "Fire", 0, "?" }, { PG_BUTTONS, "btn1", "Reload", 0, "?" }, { PG_BUTTONS, "btn2", "Sneak", 0, "?" }, { PG_BUTTONS, "btn3", "Map, lean (hold)", 0, "?" }, { PG_BUTTONS, "btn4", "Use", 0, "?" }, { PG_BUTTONS, "btn5", "Pick up", 0, "?" },
+    { PG_BUTTONS, "btn6", "Holster, inventory", 0, "?" }, { PG_BUTTONS, "btn7", "Drop", 0, "?" }, { PG_BUTTONS, "btn8", "Throw (hold)", 0, "?" }, { PG_BUTTONS, "btn9", "Camera, point (hold)", 0, "?" }, { PG_BUTTONS, "btn10", "Standard buttons", 0, "?" },
     { PG_CHEATS, "cheatmoney", "Unlimited money", 0, "" }, { PG_CHEATS, "cheatguns", "All weapons", 0, "" },      // cheats.h
     { PG_CHEATS, "cheatupgrades", "All upgrades for sale", 0, "" }, { PG_CHEATS, "cheatammo", "Unlimited ammunition", 0, "" },
     { PG_CHEATS, "cheatgod", "Cannot be hurt", 0, "Off|Everyone|Player 1|Player 2|Player 3|Player 4" },
@@ -192,6 +192,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "newhud", "New display and menus", 1, "" },      // hud.h, inv.h, pausepage.h; wish of the owner, 28 December
     { PG_PLAY, "skipstart", "Skip start-up videos", 0, "" },      // movie.h, mainmenu.h; wish of the owner, 28 December
     { PG_SIZES, "cornermap", "Small map in the corner", 0, "" },      // cornermap.h; wish of the owner, 27 December
+    { PG_PLAY, "lean", "Lean around corners", 0, "" },      // lean.h; cut content, wish of the owner, 29 December
 };
 
 // clang-format on

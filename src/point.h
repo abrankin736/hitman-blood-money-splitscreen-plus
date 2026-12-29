@@ -1,5 +1,6 @@
-// Pointing (wish of the owner): the map button held, or F or the middle mouse button for player 1, marks who or what a player
-// looks at, for everybody and for eight seconds. A person is followed, a place stays. Nothing in the game knows about it.
+// Pointing (wish of the owner): the right stick held in (until 29 December the map button, now for leaning), or F or the middle
+// mouse button for player 1, marks who or what a player looks at, for everybody and for eight
+// seconds. A person is followed, a place stays. Nothing in the game knows about it.
 // Nearest person to the crosshair whom no wall hides, otherwise the first thing the view meets (Blocked, mask 0x20: what stops
 // sight). The mark is drawn like the one of the contracts, in the colour of the one who points.
 static const DWORD POINT_LASTS = 8000;
@@ -55,7 +56,7 @@ static void PointFrame() {  // once a frame
         auto& q = g_point[i];
         if (q.since && (now - q.since > POINT_LASTS || (q.who && ((u8 * (__cdecl*)(u32))0x4E5110)(q.ref) != q.who))) q.since = 0;
         Pad& p = PadOf(i);
-        if (p.on && !g_naming && (p.held & Mine(p, P_LB))) PointAt(i);
+        if (p.on && !g_naming && (p.held & Mine(p, P_RS))) PointAt(i);
     }
     static bool was;
     bool is = KeysHere() && !g_naming && ((GetAsyncKeyState(VK_MBUTTON) | GetAsyncKeyState('F')) & 0x8000);

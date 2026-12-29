@@ -1799,7 +1799,7 @@ such a run still tells right from wrong: "keeps his own camera" 12 times (4scene
 Option pages (`src/ownmenu.h`, `OwnArrow`): the chosen row has an arrow on each side of its slider, to click; faint where it goes no further.
 Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 2), ar4 (main menu, 1024x768, picture only).
 
-## Leaning out: what is left of it (29 December 2026, looked into, not built)
+## Leaning out: what is left of it (29 December 2026)
 
 - **Movements (observed, M04, ln2):** `anim:Hero/Hero#Lean_Out_Left` and `_Right` (numbers 60 and 61 there, 70 + 87 in their first fields, 25 a
   second) are whole and 47 plays them with the game's own order for a movement (0x5EDEC0): bent far to the side, the pose is held. The names
@@ -1812,3 +1812,27 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
   above his feet (`checkvisible.cpp`, `ZHitman3::GetVisionPos`). Leaning would therefore move what they see, by the game's own rule. To watch:
   a player who is in nobody's draw list falls back to the fixed point.
 - **Controller:** LB is only a tap (map), so LB held is free in a mission.
+
+### Built (`src/lean.h`, option "Lean around corners", off at first)
+
+- **How:** the place where the game chooses the pose of a standing 47 (`ZHM3MovementPrimaryMove::GetActiveAnim`, 0x62A530, slot 0x7932CC) gets the
+  original movement, up to frame 36 of it, where he is bent furthest, and back again, at its own 25 frames a second: 1.4 s until furthest.
+  Before that he turns to the way the camera looks (`Move`, 0x62A790, slot 0x7932BC): with a controller his body stays turned as he last walked.
+- **Camera:** the point both cameras follow (`GetFocalPoint`, 0x50BBD0) goes along with his head, in first person also down. Measured on the head
+  bone (le1): 33 to the side, 26 down.
+- **Room:** a wall beside him stops it 25 before the wall; with less than a quarter of the way free he stays upright.
+- **Not while** walking, sneaking, dragging, held by something, down, in a scene, with map, inventory or pause page.
+- **Buttons:** LB held and the left stick to a side, or Z / C. If he stands still when LB goes down it counts at once, else after 250 ms (a tap is
+  the map). Pointing moved from LB held to the right stick held; with several players the camera therefore changes when that stick is let go.
+  Both sticks (rescue) give neither.
+
+| Run | What | Seen |
+|---|---|---|
+| le3 | M04, one player | left and right, third and first person, stays in the picture |
+| lc7 | M05, behind a pillar, 60 before it | what a guard's sight goes to (`GetVisionPos`): upright 160 high, bent 37 to 41 over and 130 high. The way to somebody 300 beyond the corner: upright blocked, bent to the closed side blocked, bent to the open side free |
+| lc8 | M05, four players | all four lean at once, seen in every view; player 2 points with the right stick held, a click changes the camera, both sticks do neither; no leaning while sneaking or with the map open |
+| lc9 | M04, sniper rifle in hand | leans with it, both cameras; also while he is shot at |
+
+- **Not shown by a run:** Z and C (no keyboard on the invisible desktop), a guard who walks by and notices a leaning player (only his line of
+  sight was measured), a wall close beside him.
+- Test steps: `corner`, `past 300`, `lean`; the release check `lean` in `tools/key.sh` goes through the corner and the pointing.

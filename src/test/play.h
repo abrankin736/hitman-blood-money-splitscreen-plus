@@ -18,7 +18,8 @@
 //  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
 //  press rt 3 0 on  the same, but the next step comes at once      hands           what he holds, and how
-//  press a 0.1    a b x y up down left right start back lt rt ls rs         walk 2 0 1       seconds, stick right, stick forward
+//  press a 0.1    a b x y up down left right start back lt rt ls rs sticks         walk 2 0 1       seconds, stick right, stick
+//      forward
 //      (then the other stick: right, up; and "all": everybody)
 //  scenecheck TEXT   for every player: controls locked, menus and inventory off, what he is offered
 //  say TEXT       notes where everybody is and what he is offered            list NAME      which objects have such a name
@@ -34,6 +35,10 @@
 //  arms           what every player's own weapons can do
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
 //  wheel 2        the mouse's wheel, two notches up; mapkey 16: right button on our map (4 L, 32 Esc), mapkey 0: let go
+//  lean -1 2      LB held and the stick to the left (1: right) for 2 s; "all" behind it: everybody
+//      (lean -1 6 0 on: the next step comes after 2 s, while he leans; lean -1 3 0 on lt: with the sneak button)
+//  corner         he stands behind a corner of the level, out of sight unless he leans to one side; then "turn @wall 1"
+//  past 300       is the way between what guards look at and somebody 300 beyond that corner free?
 //  anim NAME      he goes through this movement of the level's animation file
 //  peep 4         he looks as through a keyhole, peep 5: as out of a wardrobe
 //  picks 1        he counts as picking a lock (the game's own mark), picks 0: no longer
@@ -735,6 +740,7 @@ static void Play() {
                       { "rt", B_RT },
                       { "ls", XINPUT_GAMEPAD_LEFT_THUMB },
                       { "rs", XINPUT_GAMEPAD_RIGHT_THUMB },
+                      { "sticks", XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB },
                       { "lb", XINPUT_GAMEPAD_LEFT_SHOULDER },
                       { "rb", XINPUT_GAMEPAD_RIGHT_SHOULDER } };
 
@@ -760,6 +766,15 @@ static void Play() {
             g_play.until = now + (DWORD)(num(2, 3) * 1000);
             next = g_play.until + 600;
             Log("play: %s the inventory button, %d further", c > 3 ? "everybody holds" : "holds", g_play.steps);
+            return;
+        }
+        if (!strcmp(v, "lean")) {  // lean -1 2: LB held and the stick to the left for 2 s
+            memset(&g_play, 0, sizeof g_play);
+            g_play.who = c == 4 ? 0 : who;
+            g_play.btn = XINPUT_GAMEPAD_LEFT_SHOULDER | (c > 5 ? B_LT : 0);  // a sixth word: sneaking
+            g_play.lx = num(1, 1);
+            g_play.until = now + (DWORD)(num(2, 2) * 1000);
+            next = c > 4 ? now + 2000 : g_play.until + 100;  // "lean -1 6 0 on": the next step comes while he leans
             return;
         }
         if (!strcmp(v, "walk")) {
@@ -899,6 +914,77 @@ static void Play() {
             MovePlayer(who, to);
             next = now + 300;
             return;
+        }
+        static float corner[8];  // where he stands, the way to the wall, his left
+        if (!strcmp(v, "corner")) {
+            // the end of a wall somewhere near somebody of the level: he stands 60 before the wall and 20 beside its end
+            static u8* all[600];
+            const int n = Everybody(all, 600);
+            float hit[3], h;
+            int side = 0, tried = 0;
+            for (int b = 0; b < n && !side; b++) {
+                if (IndexOf(all[b]) || NotHere(all[b])) continue;
+                float mid[3];
+                WorldPos(all[b], mid);
+                mid[1] += 150;
+                for (int a_ = 0; a_ < 12 && !side; a_++) {
+                    const float f[2] = { cosf(a_ * .5236f), sinf(a_ * .5236f) }, l[2] = { -f[1], f[0] };
+                    if (!Blocked(mid, f[0] * 300, 0, f[1] * 300, 0x40, hit)) continue;
+                    tried++;
+                    // 60 before the wall, every 8 along it: upright (160 high) nobody 300 ahead is seen, bent to one side (40
+                    // over,
+                    // 130 high) he is, bent to the other he is not. Steady: the same 6 further on either side
+                    const float at[3] = { hit[0] - f[0] * 60, mid[1], hit[2] - f[1] * 60 };
+                    for (int k = -60; k < 60 && !side; k++) {
+                        float to[3] = { at[0] + l[0] * k * 8, at[1] - 148, at[2] + l[1] * k * 8 };
+                        if (Blocked(at, to[0] - at[0], 0, to[2] - at[2], 0x40, hit)) continue;
+                        if (!FloorAt(to[0], to[1], to[2], &h) || fabsf(h - to[1]) > 60) continue;
+                        auto seen = [&](float over, float high) {
+                            float p[3] = { to[0] + l[0] * over, h + high, to[2] + l[1] * over };
+                            return !Blocked(p, f[0] * 300 - l[0] * over, 0, f[1] * 300 - l[1] * over, 0x20, hit);
+                        };
+                        if (seen(0, 160) || seen(-6, 160) || seen(6, 160)) continue;
+                        const bool a = seen(40, 130) && seen(34, 130) && seen(46, 130);
+                        const bool b_ = seen(-40, 130) && seen(-34, 130) && seen(-46, 130);
+                        if (a == b_ || seen(a ? -40.0f : 40.0f, 130)) continue;
+                        bool alone = true;
+                        for (int q = 0; q < n && alone; q++) {
+                            float o[3];
+                            if (IndexOf(all[q])) continue;
+                            WorldPos(all[q], o);
+                            alone = fabsf(o[1] - h) > 200 || fabsf(o[0] - to[0]) + fabsf(o[2] - to[2]) > 450;
+                        }
+                        if (!alone) continue;
+                        side = a ? 1 : -1;
+                        to[1] = h + 2;
+                        MovePlayer(who, to);
+                        const float c[8] = { to[0], to[1], to[2], f[0], f[1], l[0], l[1], 0 };
+                        memcpy(corner, c, sizeof corner);
+                        wallAt[0] = to[0] + f[0] * 200, wallAt[1] = to[1] + 150, wallAt[2] = to[2] + f[1] * 200;
+                        Log("play: p%d stands at a corner near '%s', it ends to the %s", who, GeomName(all[b]),
+                            a ? "left" : "right");
+                    }
+                }
+            }
+            if (!side) Log("play: no corner found, %d walls", tried);
+            next = now + 700;
+            return;
+        }
+        if (!strcmp(v, "past")) {
+            // the point of him a guard's sight goes to (guide: GetVisionPos, table entry 0x3F0): is the way from there to
+            // somebody
+            // that far beyond the corner free?
+            float see[3], hit[3];
+            u8* t = P[who].geom;
+            (*(void(__fastcall***)(void*, void*, float*))t)[0x3F0 / 4](t, 0, see);
+            const float* c = corner;
+            const float d = num(1, 300), a_ = see[0] - c[0], b_ = see[2] - c[2];
+            const float to[3] = { c[0] + c[3] * d - see[0], 0, c[2] + c[4] * d - see[2] };
+            const bool shut = Blocked(see, to[0], to[1], to[2], 0x20, hit);
+            Log("play: p%d bent %.2f to the %s; what guards look at: %.0f to his left, %.0f high; the way to somebody %.0f ahead is %s",
+                who, g_lean[who].u, g_lean[who].side < 0 ? "left" : "right", a_ * c[5] + b_ * c[6], see[1] - c[1], d,
+                shut ? "BLOCKED" : "FREE");
+            continue;
         }
         // everybody's rank and what it is made of
         if (!strcmp(v, "ranks")) {

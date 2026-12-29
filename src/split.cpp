@@ -124,6 +124,7 @@
 #include "smith.h"            // the skip button for Agent Smith
 #include "minekinds.h"        // mines with a wire, a clock or an eye
 #include "wacky.h"            // wacky upgrades
+#include "lean.h"             // leaning out
 #include "wackyhits.h"        // wacky upgrades: rounds, coins, frozen people
 #include "rampage.h"          // wacky upgrades: people who shoot
 #include "xray.h"             // wacky upgrades: the x-ray scope

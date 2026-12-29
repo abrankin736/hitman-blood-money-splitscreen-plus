@@ -155,6 +155,8 @@ static void WheelRead(void* h, void* e) {  // the wheel comes as two buttons (gu
     if (oButton(h, e)) g_wheel = max(-6, min(6, g_wheel + (w[9] == 'U' ? 1 : -1)));
 }
 
+static bool LeanStill(int i);  // lean.h
+
 static float __fastcall hAxis(void* h, void* e) {
     u32 from = (u32)_ReturnAddress();
     if (g_naming || g_mapQuiet) return 0;
@@ -165,6 +167,9 @@ static float __fastcall hAxis(void* h, void* e) {
         if (WindowsUp() && !g_gridPads && AnyPad([&](Pad& q) { return PadAxis(q, w, &v) && v != 0; })) return v;
         return oAxis(h, e);
     }
+    if (g_n && Opt(O_LEAN) && Readable((void*)w, 8) && (!strcmp(w, "MoveHor") || !strcmp(w, "MoveVer")) &&
+        LeanStill(Alone() ? 1 : g_player))
+        return 0;
     // last mission: everybody's stick helps to wake him up
     if (Alone()) {
         float v = oAxis(h, e), a;

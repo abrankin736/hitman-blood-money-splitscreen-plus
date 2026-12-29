@@ -131,6 +131,8 @@ static void __fastcall hPutBribes(u8* link, void* e, Result now) {
     ((PutResult_t)0x6B0C00)(link, 0, now);
 }
 
+static void LeanHook();  // lean.h
+
 static void FixHook() {
     static const u8 on[] = { 0xFF, 0x89, 0x48, 0x07, 0, 0 };
     bool a = Detour(0x526FA0, on, 6, (void*)hCollisionOn, (void**)&oCollisionOn),
@@ -141,5 +143,6 @@ static void FixHook() {
     b = PatchCall(0x6AF0F1, 0x6B0C00, (void*)hPutEnd) && PatchCall(0x6788A4, 0x6B0C00, (void*)hPutBribes);
     Log("fixes of the game: bribes %s, best result %s", a ? "yes" : "NO", b ? "yes" : "NO");
     TimingHook();
+    LeanHook();
     BodiesHook();
 }

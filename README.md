@@ -44,9 +44,10 @@ Player 1 can use keyboard and mouse. Everybody else presses a button on a contro
 | Y | drop |
 | D-pad left or right | second use of the item, such as the scope |
 | D-pad up, down | zoom |
-| Left stick held down, right stick pressed | throw; first person |
+| Left stick held down, right stick pressed | throw; first person (with several players the view changes when the stick is let go) |
 | Left bumper | map (left stick moves, right stick or triggers zoom, D-pad or X changes the floor, A leaves a mark, Y shows the legend, B closes). Keyboard and mouse: W A S D or dragging moves, wheel zooms, right click marks, L legend, Esc closes |
-| Left bumper held (keyboard: F or middle mouse button) | point at something: a mark in your colour for eight seconds, for everybody |
+| Right stick held in (keyboard: F or middle mouse button) | point at something: a mark in your colour for eight seconds, for everybody |
+| Left bumper held and left stick left or right (keyboard: Z or C held) | lean around a corner, if "Lean around corners" is on |
 | A or Start (keyboard: Esc) in a scene | ends it, for whoever is in it. Also with Agent Smith in Flatline, where the original has no such button |
 | Start, Back | pause menu, briefing. Everybody can pause; the screen says who did it |
 | Both sticks pressed in for a second (keyboard: F9) | everybody comes to player 1, if somebody is stuck or fell off the map |
@@ -211,11 +212,14 @@ The pause menu is for everybody and led by whoever paused:
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
 | Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin, and so do the talk with Agent Smith in Flatline, his injection, the call to Diana and waking him up |
 | Skip start-up videos | off | the game goes straight to the profiles: no logos, no intro, no copyright page |
+| Lean around corners | off | cut from the original, whose level files still have both movements: 47 bends out to one side and the camera goes along, in first person too. Guards look at his head, as always, so they can see him as soon as it is out. Not while he sneaks, walks or drags somebody |
 | Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
 | Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
 | All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
 | Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
+
+![Four players lean to the left, each in his own view](docs/pictures/lean.jpg)
 
 **Bug fixes** (faults of the original game)
 

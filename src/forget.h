@@ -51,6 +51,7 @@ static void ForgetAll() {
     g_zoom = 0;
     g_pageNow = g_pageLast = g_statPage = g_perfPage = g_moneyPage = 0;
     g_letters = g_windows = 0;  // the newspaper has no menus of its own: the old letters were read there (run res9)
+    memset(g_lean, 0, sizeof g_lean);
     memset(g_maps, 0, sizeof g_maps);
     g_mapMany = false;
     memset(g_ui, 0, sizeof g_ui);

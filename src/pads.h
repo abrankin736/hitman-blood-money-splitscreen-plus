@@ -634,7 +634,9 @@ static void ReadPad(Pad& p, int player) {
             g_call = player;
         }
         b &= ~STICKS;
-    } else
+    } else if (both[player] && (b & STICKS))
+        b &= ~STICKS;  // one of them is still in: neither camera nor pointing
+    else
         both[player] = 0, called[player] = false;
     // asks for the controllers, see swap.h
     {
@@ -665,6 +667,7 @@ static void ReadPad(Pad& p, int player) {
             p.held |= m;
         }
     }
+    if (both[player]) p.fast &= ~STICKS;
 }
 
 static Pad& PadOf(int player) {
@@ -849,6 +852,8 @@ static bool PadButton(Pad& p, const char* n) {
             case HOLD:
                 return (p.now & b) != 0;
             case TAP:
+                // held it points at something (point.h): so with several players the camera changes when it is let go
+                if (g_n > 1 && !strcmp(n, "ToggleCamera")) return (p.fast & b) != 0;
                 return (p.tap & b) != 0;
             case FAST:
                 return (p.fast & b) != 0;
