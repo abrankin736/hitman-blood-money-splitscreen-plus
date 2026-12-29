@@ -35,6 +35,8 @@
 //      one of player 3, if everybody has his own)
 //  reach NAME     from how far behind this person the fiber wire finds them (have it in hand)
 //  shove NAME 0.1  he shoves a person who stands near him; the next step comes after 0.1 s
+//  freecam        the key of the developers' free camera, as if it were pressed
+//  devmenu 1      the developers' cheat menu, left in the program (0: closed again; other numbers: a key, 38 up, 40 down, 13)
 //  kinds          what kind of weapon the bomb and the mine are, and everything else he carries
 //  arms           what every player's own weapons can do
 //  wall 60        he stands 60 from the nearest wall; turn @wall 2 then turns the camera to it
@@ -1074,6 +1076,41 @@ static void Play() {
             return;
         }
         // what he carries: number, kind of weapon, and whether M12 takes it for a remote bomb (0x6C7D70)
+        if (!strcmp(v, "freecam")) {
+            static struct {
+                static bool __fastcall Key(void*, void*) {
+                    const bool k = Wanted();
+                    Wanted() = false;
+                    return k;
+                }
+
+                static bool& Wanted() {
+                    static bool w;
+                    return w;
+                }
+            } cam;
+
+            static const bool in = PatchCall(0x5923DC, 0x44B020, (void*)&cam.Key);
+            cam.Wanted() = true;
+            Log("play: free camera's key %s", in ? "pressed" : "not found");
+            next = now + 500;
+            return;
+        }
+        if (!strcmp(v, "devmenu")) {
+            u8* o = (u8*)Osd();
+            u8* m = o ? *(u8**)(o + 0x1AC) : 0;
+            const int key = c > 1 ? atoi(a[1]) : 0;
+            if (m && key < 2) {  // the menu's own message: 0x65B940
+                const unsigned short msg = *(unsigned short*)(m + 0x54);
+                ((u32(__fastcall*)(void*, void*, u32, int))0x65B940)(m, 0, msg, key);
+                o[0x18] = (u8)key;
+            } else if (m)
+                ((void(__fastcall*)(void*, void*, u32))0x65B660)(m, 0, key);
+            Log("play: devmenu %d: %p entry %d, god %d invisible %d clip %d vision %d osd %d", key, m, m ? *(int*)(m + 0x50) : -1,
+                *(int*)0x99B344, *(int*)0x99B840, *(int*)0x99A928, *(int*)0x99B848, *(int*)0x8031D0);
+            next = now + 500;
+            return;
+        }
         if (!strcmp(v, "kinds")) {
             for (int type = 1; type < 61; type++) {  // beyond that they are not weapons
                 u8* o = (u8*)Carried(who, type);

@@ -1937,3 +1937,35 @@ All of this is read from the files of the PC version. "Nobody" means: no object 
 - Menu files: the pages of the consoles (memory cards, Xbox Live) and the online scoreboards are still in every level.
 - **A sword without a blow:** the PC program still has the item number 57 `CloseCombatSword` and an action of its own for it and for a golf club
   (guide: `StartActionCloseCombatSword`), left over from Hitman 2. It only empties the left hand; no swing.
+
+### What the developers left for themselves in the PC program (29 December 2026)
+
+- **Their cheat menu is complete** (`ZWINDOW_CheatMenu`; list 0x65BB40, message 0x65B940, keys 0x65B660, place on the display OSD +0x1AC,
+  "is to be drawn" OSD +0x18). The display still draws it and its key ("CheatsMenu", C) is still asked every frame (0x65C259); only nobody
+  passes the key on, and nothing ever sets +0x18. The guide's file for it is empty. Opened by a test step (`devmenu`, runs dev1 and dev2, M01, one player):
+
+  | Entry | What it does | Seen |
+  |---|---|---|
+  | GiveAll | `MSG_GIVEALLITEMS` to 47 | **crashes** the game (reads a wrong address in a copy, from 0x464F08) |
+  | Give some | asks for wa2000, cue, mp9, spas | not tried |
+  | InfAmmo, InfClip | switches | go on; effect not looked at |
+  | Complete level | function 0x65ACB0 | not tried |
+  | God mode | switch 0x99B344, read when he is hurt (0x527501) | goes on |
+  | Invisible mode | switch 0x99B840, read by what people see (0x52DA69). M03 uses the same one while he hides in a container | goes on |
+  | Show enemy vision | switch 0x99B848 | goes on, but nothing in the program reads it |
+  | Show OSD | the whole display on or off (0x8031D0) | not switched |
+  | Timemultiplier | speed of the game, steps of 0.2 | 1.4 and back, seen |
+  | Teleport | the next place of the level's own list (`rTeleportList`) | yes, he stands elsewhere |
+  | Beam here | he goes where the camera looks (0x65B370) | he moved a little |
+  | Test Cloth | 0x6ABB10, to the level control | nothing seen in M01 |
+
+  Its keys are the numbers 123 down, 124 up, 125 less, 126 more, 13 or 127 do it, 134 close.
+- **Their free camera works** (0x5923D0, called every frame by the camera). Its key K is only a text (`DebugKeys={ToggleFreeCam=tap(kb,k);}`). Run
+  free1: with the key faked the camera stays behind while 47 walks off, the second press brings it back. Steering it was not tried.
+- "Gates" (key Y) is read as well: the camera then draws without the doorways between rooms (camera bit 0x10000). Not tried.
+- `CompleteLevel` (Shift+C) is read, but only with `EnableCheats` in the ini, and its key is only a text too. Not tried.
+- **Names only, nobody asks for them any more:** `FailLevel`, `InstantKill`, `ShootAtEverything`, `ToggleTexture`, `DisplayGates`, `DisplayLights`,
+  `DisplayCameras`, `DisplaySounds`, `DisplayGrid`, `ExplodeR`; the classes `StatisticsTest`, `WeaponTest`, `TestLevelControl`, `ZHM3TestLevel_Amor`.
+- **Objects by name:** every level has an overlay `TEST_SCOPE` beside the keyhole and the wardrobe, and a "Placeholder"; M03 `Temp_Jacket` and
+  `Temp_Weapon`; M04 seven `Sun_Top_test`; M08 `Item_Cake_01_hack`; M09 a waypoint `01_piss_NOTUSED`; M10 `path_work_old`; M11 the hell club's
+  columns, stairs and skull walls are all still called `Placeholder`.
