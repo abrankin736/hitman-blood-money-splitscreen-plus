@@ -1888,6 +1888,14 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 
 - **`tools/cut/extract.py`** writes them as ordinary files (only on the owner's PC, in the build folder `out/unused sounds`): the 228 of no mission
   and 117 lines that lie in a mission and that nothing found starts, with a text file of the words. 345 files, 23 minutes, no broken block, none silent.
+- **Corrected in the evening of 29 December: fewer of the 117 lines are cut than it looked, about 85.** Two ways of being used were missed:
+  - *By number.* The text file (.LOC) gives every line the number of its recording (flag 0x29, after the text), and an object can carry that number
+    without the name. So the television and radio news of every mission are placed in the level (.PRP), not cut.
+  - *By voice.* The sound list (.SND) has a record 0x30 before each name, and a voice (`...#def`) lists the records it may use. "I know that
+    face" lines M04 01 and 02, M06 01 and 02, M10 04, M12 01 belong to voices, and civilians say them through `Playactorspeech(NOTORIETYRECOGNITION)`.
+  - What is left has no name in a script or object, no number in an object and no voice. Open: M10 `KAFTC_01` has two hits by number in .BUF, perhaps chance;
+    the bodyguards' script knows the car but has no speech for it. M12's First Lady has no reaction to a death. No speaker left: M06 music shop clerk.
+  - A script says a line with `Zhm3Actor__Playlocaleresourceasspeech(who, "/M10/Oneliners/...")`: any actor, and the recording is already in the level.
 - **`pc_eng.str`:** table of 72 bytes a sound (place, size, head, name, mouth flag, length of a stretch in KB). Head: 3 = IMA ADPCM in blocks of 1024
   bytes, 4 = Ogg, 2 and 17 = plain. With mouth movements every stretch of sound has 4 KB of them (`LIP `) in front, not only the first.
 - **`tools/cut/guns.py`** counts how often a mission's objects point to a gun (`.PRP`: a list of names, then a stream of kind + value).
