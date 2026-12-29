@@ -3,7 +3,8 @@
 // drawn of it. Our pages are as wide as the screen: there the pointer could not leave the place of the game's window and stood
 // somewhere else than it was seen (report 144). While one of them is open it has the whole screen, the game's arrow is put
 // away, ours is drawn on top, and the game's window below gets neither pointer nor clicks. mousewide=0: as before.
-static const int OWNMENU = -5, LOADOUT = -6, PAUSEPAGE = -7;  // g_naming: this page is open. The game gets no buttons meanwhile
+// g_naming: this page is open. The game gets no buttons meanwhile
+static const int OWNMENU = -5, LOADOUT = -6, PAUSEPAGE = -7, LISTEN = -8;
 static bool g_mouseFull;  // the pointer is ours
 static u8* g_mouseOf;  // the window system this holds for: each level has its own
 static DWORD g_mouseMoved;  // when somebody moved it last
@@ -54,7 +55,7 @@ static void MouseFrame() {  // once a frame, after our pages
     if (g_mouseOf != g_windows) g_mouseOf = g_windows, g_mouseFull = false;
     if (!g_windows || !on) return;
     const bool page = (g_naming == OWNMENU || g_naming == LOADOUT || g_naming == PAUSEPAGE || g_naming == -4 || g_naming == -2 ||
-                       g_naming == ASKPADS || g_naming > 0) &&
+                       g_naming == LISTEN || g_naming == ASKPADS || g_naming > 0) &&
                       !g_nameEnds;
     // the button that closed the page is not for the game's window either
     const bool want = page || (g_mouseFull && g_windows[0x1DD]);

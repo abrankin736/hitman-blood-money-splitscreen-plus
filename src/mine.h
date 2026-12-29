@@ -95,6 +95,9 @@ static int TuneFor(int piece) {  // a file named after this piece of the game
     return -1;
 }
 
+static bool Listening();  // listen.h
+static void ListenSound();
+
 static struct Mine {
     bool on[T_N];  // ours plays for this mood
     int tune[T_N];
@@ -192,7 +195,7 @@ static void MineGain(u8* sound, float goal, float secs) {
 }
 
 static bool MineReady() {
-    if (g_mineRuns ? g_mineFault != 0 : !OptNum(O_MUSIC)) return false;
+    if (g_mineRuns ? g_mineFault != 0 : !OptNum(O_MUSIC) && g_naming != LISTEN) return false;
     return PlayerOn();
 }
 
@@ -301,6 +304,11 @@ static void MineMenu() {
     const char* what = "";
     u8* geom = com ? MenuPiece(com, &what) : 0;
     u8* s = geom ? ((u8 * (__fastcall*)(void*, void*))0x4F9160)(geom, 0) : 0;
+    if (Listening()) {
+        for (int m = 0; m < T_N; m++) DeckTo(m, 0, 0.5f);
+        MineGain(s, 0, 0.3f);
+        return;
+    }
     const int how = OptNum(O_MUSIC);
     const bool film = g_filmAt && GetTickCount() - g_filmAt < 700;
     const bool plays = s && !(*(u32*)(s + 0x84) & 0x40) && !film;
@@ -352,6 +360,7 @@ static void MineFrame(int, int) {
         else if (g_mine.on[T_MENU])
             g_mine.on[T_MENU] = false, DeckTo(T_MENU, 0, 2);
     }
+    ListenSound();
     static DWORD at;
     if (Ini("mymusiclog", 0) && now - at > 2000) {
         at = now;

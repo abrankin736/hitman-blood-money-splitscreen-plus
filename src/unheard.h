@@ -1,0 +1,166 @@
+// Music that lies in the game's files and that the game never plays (wish of the owner, 29 December). Option "Unused music".
+// Nothing of it comes with the mod: every note is read from the player's own copy.
+//   1. "Ethnic Mix 2" and the fast sniper loop: numbers 45 and 32 of the music (guide: EType). Every mission has them in its list
+//      and nobody asks for them. StartMusic (0x6CBEB0, called at 0x6CDBD3) looks up the sound of the piece's number, so for this
+//      one call the entry holds the other sound. For the mission it stays the piece it asked for: when a sound ends, the game
+//      looks up its number (FindMusicType 0x6C9EF0), and is told that one.
+//   2. "Title_IntroV1++" and "Title_IntroV2": two other openings of the main theme, in the same time as its own to a few
+//      hundredths of a second, in no level's list. The theme is plain sound in the big sound file; what the game's thread has
+//          read
+//      of its first 36 seconds (0x4D03A1) becomes the other opening, which goes over into the theme before the orchestra begins.
+static const int ETHNIC = 45, SNIPER_SLOW = 31, SNIPER_FAST = 32;
+
+typedef int(__fastcall* FindMusic_t)(u8*, void*, u32);
+static FindMusic_t oFindMusic;
+
+static struct Unheard {
+    LONG level;
+    bool ours[63];  // this piece is the other one, until it has been played to its end
+    bool last, fast;
+    int said;
+} g_unheard;
+
+static float& PauseOf(u8* c, int piece) { return *(float*)(c + 0xA98 + 0x40 * piece); }  // where it stopped
+
+static bool SomebodyAims() {
+    for (int i = 1; i <= g_n; i++)
+        if (!Dead_(P[i].geom) && CamMode(i) == 3) return true;
+    return false;
+}
+
+static int __fastcall hFindMusic(u8* c, void*, u32 sound) {
+    int piece = oFindMusic(c, 0, sound);
+    return piece == ETHNIC || piece == SNIPER_FAST ? *(int*)(c + 0x1ABC) : piece;
+}
+
+static int UnheardFor(u8* c, int piece) {
+    auto& g = g_unheard;
+    if (g.level != g_changes) g = {}, g.level = g_changes;
+    // a list of alarms, a piece with a place of its own to begin at, or one from an object in the level: left alone
+    if (!Opt(O_UNHEARD) || *(int*)(c + 0x198) == 1 || *(float*)(c + 0x1AAC) || *(u32*)(c + 0x1A94) & 0x2000) return 0;
+    if (piece == SNIPER_SLOW) {  // the fast one while somebody aims, otherwise they take turns, the slow one first
+        bool was = g.fast;
+        g.fast = SomebodyAims() || (g.last = !g.last, !g.last);
+        if (g.fast != was) PauseOf(c, piece) = 0;
+        return g.fast ? SNIPER_FAST : 0;
+    }
+    // the calm pieces that are longer than this one, so that a place to go on at is there in both
+    static bool turn;
+    if (piece != 2 && piece != 4 && piece != 7 && piece != 8) return 0;
+    if (PauseOf(c, piece) == 0) {
+        if (!g.said) turn = MineRand() >> 9 & 1;
+        g.ours[piece] = turn, turn = !turn;
+    }
+    return g.ours[piece] ? ETHNIC : 0;
+}
+
+static void __fastcall hStartMusic(u8* c, void*) {
+    const int piece = *(int*)(c + 0x1ABC);
+    const int other = piece > 0 && piece < 63 ? UnheardFor(c, piece) : 0;
+    u32 *is = (u32*)(c + 0xA8C + 0x40 * piece), *to = (u32*)(c + 0xA8C + 0x40 * other), was = *is;
+    const bool swap = other && *to && was;
+    if (swap) *is = *to;
+    ((Void1_t)0x6CBEB0)(c, 0);
+    if (swap) *is = was;
+    if (piece > 0 && piece < 63 && g_unheard.said++ < 200 && (other || g_unheard.said < 20))
+        Log("unused music: %s%s%s (sounds %lu, %lu)", PIECE[piece], swap ? " becomes " : "", swap ? PIECE[other] : " stays", was,
+            other ? *to : 0);
+}
+
+// The slow sniper loop plays and somebody looks through his scope: over to the fast one.
+static void UnheardMission(u8* c) {
+    static DWORD since;
+    u8* s = *(int*)(c + 0x170) == 1 && c[0x18A] ? MusicSound(c) : 0;
+    if (!Opt(O_UNHEARD) || !s || *(int*)(c + 0x1ABC) != SNIPER_SLOW || g_unheard.fast || *(int*)(c + 0x198) == 1 || c[0x1A6] ||
+        *(float*)(s + 0xD8) < 6 || !SomebodyAims()) {
+        since = 0;
+        return;
+    }
+    if (!since) since = GetTickCount();
+    if (GetTickCount() - since < 700) return;
+    since = 0;
+    // guide: StopCurrentMusic, SetupFade to 0 and "delete afterwards"; then the list of the place begins again
+    ((void(__fastcall*)(u8*, void*, float, float, float, float))0x6CA030)(c, 0, 0, 0, 1.0f, *(float*)(c + 0x1A88));
+    c[0x1A6] = 1;
+    Log("unused music: somebody aims, the slow sniper loop ends");
+}
+
+// ---- the title
+
+static struct Title {
+    bool looked, good;
+    DWORD theme, at[2], len[2];  // places in the sound file; plain sound, 44.1 kHz, two channels
+    int now;  // 0, 1: this opening, 2: the theme's own
+    DWORD chosen;
+} g_title;
+
+static void TitleLook(HANDLE h) {
+    auto& t = g_title;
+    t.looked = true;
+    SoundAt s[3] = { { "Title_IntroV1++.wav" }, { "Title_IntroV2.wav" }, { "47 Main Theme.wav" } };
+    t.good = SoundsFind(h, s, 3) == 3;
+    for (int i = 0; i < 2; i++) t.at[i] = s[i].at, t.len[i] = s[i].len;
+    t.theme = s[2].at;
+    Log("unused music: the main theme and its two other openings %s", t.good ? "found" : "not found in this sound file");
+}
+
+// from: of the theme, in bytes; what the game has just read of it
+static void TitleMix(HANDLE h, short* s, DWORD from, DWORD bytes) {
+    auto& t = g_title;
+    // the other opening is this much earlier than the theme's own (measured, samples); it goes over from 34.5 to 36 s, where both
+    // are at their quietest
+    static const int LATE[2] = { 1200, 2300 };
+    const int A = 44100 * 69 / 2, B = 44100 * 36;
+    static short other[0x10000];
+    int f = from / 4, n = bytes / 4;
+    if (f >= B) return;
+    n = min(n, B - f);
+    while (n > 0) {
+        int m = min(n, (int)(sizeof other / 4)), o = f - LATE[t.now], skip = max(0, min(m, -o));
+        memset(other, 0, sizeof other);
+        DWORD at = (DWORD)max(0, o) * 4, want = (DWORD)(m - skip) * 4;
+        if (at + want > t.len[t.now]) return;
+        if (want && !FileAt(h, (u64)t.at[t.now] + at, other + 2 * skip, want)) return;
+        for (int k = 0; k < m; k++) {
+            float own = f + k <= A ? 0.0f : (f + k - A) / (float)(B - A);
+            for (int ch = 0; ch < 2; ch++) s[2 * k + ch] = (short)(s[2 * k + ch] * own + other[2 * k + ch] * (1 - own));
+        }
+        s += 2 * m, f += m, n -= m;
+    }
+}
+
+// The game's thread for long sounds reads one stretch after the other and sets the place anew every time.
+static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPPED* o) {
+    auto& t = g_title;
+    const DWORD at = !o && Opt(O_UNHEARD) ? SetFilePointer(h, 0, 0, FILE_CURRENT) : INVALID_SET_FILE_POINTER;
+    BOOL ok = ReadFile(h, to, n, got, o);
+    if (at == INVALID_SET_FILE_POINTER || !ok || !got || !*got) return ok;
+    const DWORD end = at + *got;
+    if (!t.looked) TitleLook(h);
+    if (t.good && end > t.theme && at < t.theme + 44100 * 36 * 4 && !(at - t.theme & 3)) {
+        if (at <= t.theme && (!t.chosen || GetTickCount() - t.chosen > 5000)) {
+            // the results play the theme too, with its own opening
+            t.now = SceneIs("HitmanBloodMoney") ? (t.chosen ? (t.now + 1) % 3 : GetTickCount() >> 4 & 1) : 2;
+            t.chosen = GetTickCount();
+            Log("unused music: the main theme begins with %s", t.now == 2 ? "its own opening"
+                                                               : t.now    ? "title intro 2"
+                                                                          : "title intro 1");
+        }
+        const DWORD skip = at < t.theme ? t.theme - at : 0;
+        if (t.now < 2) TitleMix(h, (short*)((u8*)to + skip), at + skip - t.theme, *got - skip & ~3u);
+    }
+    SetFilePointer(h, (LONG)end, 0, FILE_BEGIN);
+    return ok;
+}
+
+static void UnheardHook() {
+    static void* read = (void*)hStreamRead;
+    static const u8 f[] = { 0x56, 0x8B, 0x74, 0x24, 0x08, 0x33, 0xC0 }, r[] = { 0xFF, 0x15, 0x28, 0x11, 0x75, 0x00 };
+    if (!Detour(0x6C9EF0, f, 7, (void*)hFindMusic, (void**)&oFindMusic) || !PatchCall(0x6CDBD3, 0x6CBEB0, hStartMusic))
+        Log("unused music: code differs");
+    if (memcmp((void*)0x4D03A1, r, 6)) {
+        Log("unused music: the reading of sounds differs");
+        return;
+    }
+    PatchSlot((void**)0x4D03A3, &read);
+}

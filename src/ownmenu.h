@@ -3,6 +3,7 @@
 // of ours (menu.h), so its moving background, its fades and its way back stay; what is on the page is ours. Numbers are in the
 // dots of the game's 1024x768 page, from its middle.
 
+static void ListenStart();  // listen.h
 static bool g_ownUp;
 static int g_ownPages[6], g_ownDeep, g_ownRow, g_ownTop, g_ownKey, g_ownClose, g_ownRows[6], g_ownWas[6][O_N];
 static DWORD g_ownNext, g_ownAt;
@@ -94,7 +95,7 @@ static void OwnOpen(int k) {
     else if (*g_opt[k].steps == '*')
         NameStart(k - O_NAME + 1);
     else if (*g_opt[k].steps == '!')
-        k == O_SWAP ? SwapStart() : RecOpen();
+        k == O_SWAP ? SwapStart() : k == O_LISTEN ? ListenStart() : RecOpen();
     else if (*g_opt[k].steps == '?')
         BtnStart(k - O_BTN);
     if (!g_naming) g_naming = OWNMENU;

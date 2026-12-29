@@ -50,7 +50,7 @@ enum {
     10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
     O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
     O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP,
-    O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_N
+    O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -200,6 +200,8 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RULES, "ownpay", "Own money: mission pay", 0, "By own rating|The same for all" },      // purse.h; wish of the owner, 29 December
     { PG_RULES, "ownup", "Own upgrades for each player", 0, "" },      // bought.h; wish of the owner, 29 December
     { PG_PLAY, "allup", "All upgrades available", 0, "As in the original|After 8 missions|After 6 missions|After 4 missions|After 2 missions|From the start" },      // AllForSale, cheats.h; wish of the owner, 29 December
+    { PG_MUSIC, "unheard", "Unused music", 0, "" },      // unheard.h; wish of the owner, 29 December
+    { PG_MUSIC, "listen", "Listen to music", 0, "!" },      // listen.h; the same
 };
 
 // clang-format on

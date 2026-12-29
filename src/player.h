@@ -9,7 +9,7 @@
 #pragma comment(lib, "mfuuid.lib")
 #pragma comment(lib, "ole32.lib")
 
-enum { T_CALM, T_ALARM, T_EVENT, T_MENU, T_N };
+enum { T_CALM, T_ALARM, T_EVENT, T_MENU, T_N, T_LISTEN = T_N, DECKS };  // the last deck: listen.h
 
 static const char* const MOOD[T_N] = { "calm", "alarm", "event", "menu" };
 const int HZ = 48000, RING = HZ * 4, BLOCK = HZ / 50, TUNES = 500;
@@ -20,6 +20,7 @@ static struct Tune {
     int mood, piece;  // piece: only for this one of the game's (its number), else 0
     float from, to;  // seconds; to 0: until the end
     float gain;  // 0: not measured yet
+    DWORD raw, rawLen;  // not a file of its own: plain sound at this place in the game's sound file
 } g_tune[TUNES];
 
 static volatile LONG g_tunes = -1;  // -1: the folders have not been read to their end yet
@@ -37,7 +38,8 @@ static struct Deck {
     LONGLONG left;  // frames until the part ends, -1: no end set
     IMFSample* sample;
     DWORD at;
-} g_deck[T_N];
+    DWORD raw, rawEnd;  // plain sound in the game's sound file: the next place
+} g_deck[DECKS];
 
 static CRITICAL_SECTION g_deckLock;
 static volatile bool g_mineHold;  // the game is paused
@@ -144,6 +146,53 @@ static void DeckLetGo(Deck& d) {
     d.sample = 0;
     d.r = 0;
     d.at = 0;
+    d.raw = 0;
+}
+
+static HANDLE g_rawFile = INVALID_HANDLE_VALUE;
+
+// a tenth of a second out of the game's sound file, from 44.1 to 48 kHz
+static bool RawFetch(Deck& d) {
+    const int N = 4410, TO = HZ / 10;
+    static short x[(N + 1) * 2];
+    const int have = (int)min((DWORD)N + 1, (d.rawEnd - d.raw) / 4);
+    if (have <= N || !FileAt(g_rawFile, d.raw, x, have * 4)) {
+        d.eof = true;
+        return true;
+    }
+    for (int i = 0; i < TO; i++) {
+        const float f = i * (float)N / TO;
+        const int k = (int)f;
+        const LONG o = (d.in + i) % RING;
+        for (int c = 0; c < 2; c++) d.ring[o * 2 + c] = (short)(x[k * 2 + c] + (x[k * 2 + 2 + c] - x[k * 2 + c]) * (f - k));
+    }
+    d.raw += N * 4;
+    MemoryBarrier();
+    d.in += TO;
+    return true;
+}
+
+// the pieces of "Unused music", for the page "Listen to music"
+static void TunesUnused() {
+    static const char* const IS[] = { "Ethnic Mix 2", "Sniper loop, fast", "Title intro 1", "Title intro 2" };
+    SoundAt s[4] = { { "Ethnic_Mix2.wav" }, { "SniperLoop_Fast.wav" }, { "Title_IntroV1++.wav" }, { "Title_IntroV2.wav" } };
+    char p[MAX_PATH];
+    WIN32_FIND_DATAA f;
+    sprintf_s(p, "%s\\pc_*.str", g_dir);
+    HANDLE h = FindFirstFileA(p, &f);
+    if (h == INVALID_HANDLE_VALUE) return;
+    FindClose(h);
+    sprintf_s(p, "%s\\%s", g_dir, f.cFileName);
+    g_rawFile = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
+    if (g_rawFile == INVALID_HANDLE_VALUE) return;
+    Log("own music: %d of 4 unused pieces found in %s", SoundsFind(g_rawFile, s, 4), f.cFileName);
+    for (int i = 0; i < 4 && g_tunesNew < TUNES; i++) {
+        if (!s[i].len) continue;
+        Tune& t = g_tune[g_tunesNew++];
+        t = {};
+        strcpy_s(t.name, IS[i]);
+        t.mood = T_N, t.gain = 1, t.raw = s[i].at, t.rawLen = s[i].len;
+    }
 }
 
 // one piece of work for a deck; false: nothing to do
@@ -157,13 +206,14 @@ static bool DeckFetch(Deck& d) {
         if (k >= 0 && d.ring) {
             Tune& t = g_tune[k];
             if (t.gain <= 0) TuneMeasure(t);
-            d.r = TuneOpen(t, t.from);
-            if (!d.r) Log("own music: '%s' cannot be opened", t.name);
+            d.raw = t.raw, d.rawEnd = t.raw + t.rawLen;
+            if (!t.raw) d.r = TuneOpen(t, t.from);
+            if (!d.r && !t.raw) Log("own music: '%s' cannot be opened", t.name);
             d.left = t.to > t.from ? (LONGLONG)((t.to - t.from) * HZ) : -1;
         }
         EnterCriticalSection(&g_deckLock);
         d.in = d.out = 0;
-        d.eof = !d.r;
+        d.eof = !d.r && !d.raw;
         d.gain = k >= 0 ? g_tune[k].gain : 1;
         d.over = 0;
         d.level = 0;
@@ -171,7 +221,8 @@ static bool DeckFetch(Deck& d) {
         LeaveCriticalSection(&g_deckLock);
         return true;
     }
-    if (!d.r || d.eof || d.in - d.out > RING - HZ / 2) return false;
+    if ((!d.r && !d.raw) || d.eof || d.in - d.out > RING - HZ / 2) return false;
+    if (d.raw) return RawFetch(d);
     if (!d.sample) {
         bool end;
         d.sample = TuneRead(d.r, end);
@@ -326,6 +377,7 @@ static void TunesRead() {
     }
     for (int i = 0; i < g_tunesNew; i++) of[g_tune[i].piece ? T_N : g_tune[i].mood]++;
     Log("own music: %d calm, %d alarm, %d event, %d menu, %d for one piece of the game", of[0], of[1], of[2], of[3], of[4]);
+    TunesUnused();
     MemoryBarrier();
     g_tunes = g_tunesNew;  // now it counts, all at once
 }
@@ -360,9 +412,10 @@ static void MixBlock(short* to) {
     static float duck = 1, loud = 0, rate = 1;
     float speed[BLOCK];
     for (float& v : speed) v = rate += max(-4.0f / HZ, min(4.0f / HZ, g_mineRate - rate));
-    bool still = g_mineHold || GetTickCount() - g_mineBeat > 700;
+    const bool off = GetTickCount() - g_mineBeat > 700;
     EnterCriticalSection(&g_deckLock);
     for (auto& d : g_deck) {
+        const bool still = off || (g_mineHold && &d != g_deck + T_LISTEN);
         bool fresh = d.ask != d.got;
         float goal = still || fresh ? 0 : d.goal, step = 1.0f / (HZ * (still ? 0.15f : fresh ? 0.4f : max(0.05f, d.secs)));
         if (!d.ring || (d.level <= 0 && goal <= 0)) continue;
@@ -436,7 +489,7 @@ static void MixWork() {
     }
     for (;;) {
         bool any = false;
-        for (auto& d : g_deck) any |= d.level > 0 || (d.goal > 0 && !g_mineHold && !d.over);
+        for (auto& d : g_deck) any |= d.level > 0 || (d.goal > 0 && (!g_mineHold || &d == g_deck + T_LISTEN) && !d.over);
         DWORD now = GetTickCount();
         if (any) quiet = now;
         if (g_mineWav) {  // in the pace of the clock, silence too

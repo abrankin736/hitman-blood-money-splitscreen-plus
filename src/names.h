@@ -112,6 +112,7 @@ static void NameStart(int i) {
     Log("name of player %d is being changed", i);
 }
 
+static void ListenFrame(), ListenText(int W, int H);  // listen.h
 static void SuitFrame(), SuitAsk(int W, int H), SwapFrame(), SwapAsk(int W, int H), BtnFrame(), BtnAsk(int W, int H);
 static void OwnFrame(), OwnText(int W, int H), LoadFrame(), LoadText(int W, int H);
 static bool OwnAgain(), PauseAgain();
@@ -221,6 +222,10 @@ static void NameFrame() {
         SuitFrame();
         return;
     }
+    if (g_naming == -8) {
+        ListenFrame();
+        return;
+    }
     DWORD now = GetTickCount();
     size_t n = strlen(g_nameNew);
     int key = 0;
@@ -325,6 +330,10 @@ static void NameText(int W, int H) {
     }
     if (g_naming == -4) {
         SuitAsk(W, H);
+        return;
+    }
+    if (g_naming == -8) {
+        ListenText(W, H);
         return;
     }
     if (g_naming < 0) {
