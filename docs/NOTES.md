@@ -1897,6 +1897,19 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
   RIFLE"; the tranquilizer rifle uses its movement, number 21 is called "unused"). Butterfly knife, scythe, marine's sword, night vision: a
   number only, nowhere in the missions. Grenade, molotov, rocket launcher: kinds in the program from the older games, no object, text or movement.
 
+### The weapon upgrades only the program knows, one by one (read in the guide and the missions' files, not run)
+
+- **Only `ClipX4` is really left over:** 47's equipment code gives 3 more magazines for it (X2: 1, X3: 2), the text "3 EXTRA CLIPS" is there for all five
+  weapons, only the upgrade object is missing. The missions have X3 for all five and X2 for the sniper rifle only.
+- **`DualActionAuto`: replaced.** "Dual action" and "Full auto fire" do not shut each other out, and with both the recoil `UB_1P_Recoil_DualHardB_Auto`
+  is taken. The mark `m_bDualActionAutoEnabled` is read by nobody.
+- **`ScopeType3`: the sniper rifle's own first scope** (`eLargeScope`, its value from the start), so nothing to restore.
+- **`BiPod`: a mark nobody reads**; pistol grip, short barrel, carbon barrel and light frame set it too. No part, no text.
+- **`NightVision`: a mark nobody reads.** Ours (`Night-vision scope`, plus.h) does it.
+- **`AmmoACP`, `Ammo127mm`:** names in the program, texts of the ammunition only ("Custom 45ACP Ammo"; the 12.7 mm text is a copy of the
+  low velocity one). No effect, no object. Our "Stronger rounds" and "Heavy rounds" cover it.
+- No weapon part is left unused: every `W_Bone_*` of the five weapons is shown by some upgrade or from the start.
+
 ## The albino disarms bombs (29 December 2026; `src/disarm.h`)
 
 - `IsWeaponRemoteBomb` answers by the item: number 8, not going off yet. Once the albino holds the bomb it leaves its owner's list and the message comes.
