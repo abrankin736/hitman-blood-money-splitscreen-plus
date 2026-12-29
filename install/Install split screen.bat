@@ -37,10 +37,16 @@ $off = -not $foreign -and $known['d3d9.dll'] -and -not (Test-Path -LiteralPath (
 if ($foreign -or $off) { $put.Remove('d3d9.dll') }
 $saves = if ($env:HBM_SAVES) { $env:HBM_SAVES } else { Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Hitman Blood Money' }      # HBM_SAVES: only for testing this file
 if (Test-Path -LiteralPath $saves) {
-    $copy = "$saves - copy before split screen " + (Get-Date -Format 'yyyy-MM-dd HH.mm.ss'); Copy-Item -LiteralPath $saves -Destination $copy -Recurse
-    $n = @(Get-ChildItem -LiteralPath $saves -Recurse -File).Count; $m = @(Get-ChildItem -LiteralPath $copy -Recurse -File).Count
-    if ($n -ne $m) { Stop-Here "Your saves could not be copied completely ($m of $n files)." }
-    Write-Host "Your saves were copied to: $copy"
+    # One copy of the same saves is enough: no new one if they are in an earlier copy already.
+    function Get-Sum($dir) { $top = (Get-Item -LiteralPath $dir).FullName.Length; (Get-ChildItem -LiteralPath $dir -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($top) + '|' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }) -join "`n" }
+    $sum = Get-Sum $saves
+    $same = Get-ChildItem -LiteralPath (Split-Path -Parent $saves) -Directory | Where-Object { $_.Name.StartsWith((Split-Path -Leaf $saves) + ' - copy before split screen ') -and (Get-Sum $_.FullName) -ceq $sum } | Select-Object -First 1
+    if ($same) { Write-Host "Your saves are already in an earlier copy: $($same.FullName)" } else {
+        $copy = "$saves - copy before split screen " + (Get-Date -Format 'yyyy-MM-dd HH.mm.ss'); Copy-Item -LiteralPath $saves -Destination $copy -Recurse
+        $n = @(Get-ChildItem -LiteralPath $saves -Recurse -File).Count; $m = @(Get-ChildItem -LiteralPath $copy -Recurse -File).Count
+        if ($n -ne $m) { Stop-Here "Your saves could not be copied completely ($m of $n files)." }
+        Write-Host "Your saves were copied to: $copy"
+    }
 } else { Write-Host 'No saves found, so there was nothing to copy.' }
 # Written before anything is copied, old and new: if a copy fails half way, the next try still knows which files are ours.
 $new = @(foreach ($f in $put.Keys) { '{0}|{1}' -f $put[$f], (Get-FileHash -LiteralPath (Join-Path $from $f) -Algorithm SHA256).Hash })

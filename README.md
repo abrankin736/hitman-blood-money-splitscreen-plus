@@ -98,6 +98,7 @@ There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films 
 | All players needed at exit | off | nobody can leave until all are within 10 m of whoever presses "Escape" |
 | Friendly fire | on | off: the others' shots and explosions do nothing to a player; his own bomb still does |
 | Own loadout for each player | off | before a mission everybody chooses weapons, upgrades and equipment, all at once, see [Loadout](#loadout) |
+| Own money for each player | off | everybody buys with an own share of the money. A mission's pay is shared out evenly, hints and bribes are paid by all together, what is bought is for everybody. Needs "Own loadout for each player" |
 | Players bump into each other | off | on: nobody walks through another player any more; a player who is down can still be reached |
 | One warning guard per player | on | the guard who tells you off first comes for each player, not only for one |
 | Guards split up | on | guards who fight spread over the players |
@@ -221,6 +222,7 @@ The pause menu is for everybody and led by whoever paused:
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
 | Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
 | More upgrades | on | playing alone: the new upgrades and equipment stand behind the game's own on its upgrade pages. In splitscreen "Own loadout for each player" decides |
+| All upgrades available | as in the original | from which point every upgrade can be bought: the original goes by the money your missions have brought in; or after 8, 6, 4 or 2 missions, or from the start. They still cost money |
 
 ![Four players lean to the left, each in his own view](docs/pictures/lean.jpg)
 

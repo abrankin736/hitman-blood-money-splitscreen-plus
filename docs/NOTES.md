@@ -2182,3 +2182,13 @@ A list was made of every function of the guide that asks for "Hitman", the first
 | `CDoorBase::RequestOpen` 0x5B8B00 | "stop picking" goes to the first slot | no fault: nobody handles the message, 47 looks at the door himself |
 | camera and body, fight list, search boxes, metal detector, clothes list, losing sight, pushing, last position, net of paths, knife and shove counters | | handled already |
 | missions: M00 ammunition, M02 exits, M03 rifle, M04 pick-ups and syringe, M05 dart gun and garage, M08 pick-ups, M09 alligators, M11 crate, M12 suitcase | run in the turn of the player who does it, or concern nobody | no fault, read |
+
+### Own money, and when upgrades are for sale (29 December 2026)
+- `purse.h`: shares of the one account per player and difficulty, in `upgrades.txt` as kinds below zero (-10 - 10 * difficulty - player). `PurseShare` is
+  tested without the game (`dry.sh`, "own money"). Every page and every save reconciles the shares with the account, so the game's own places that pay or
+  take money (`IncMoney`: mission pay, hints, bribes, undoing a mission) needed no change.
+- p3: two players, 277000, each buys for 50000 from his own 138500. p4: four players on a 4:3 screen, player 3 buys, the others keep their 69250.
+  p6: player 2 spends 75000, the mission pays 150000: shares 213500 and 138500, written with the profile (autosave).
+- `AllForSale` (`cheats.h`): missions done are counted in `lCompletedLevelsFlags` (header +8), without bit 0, the training mission. The game's pages ask
+  through `UnlockAllUpgrades`, ours through `LoadOpen`.
+  p5: "From the start", "Extra ammo" could be bought although it said "Later" before (p2). The choices by number of missions: read only.

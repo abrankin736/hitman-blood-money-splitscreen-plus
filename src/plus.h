@@ -64,6 +64,8 @@ static bool PlusFor(int type, int k) {
 static u64 g_plusHas[37];
 static u32 g_gearOwn;  // g_gearOwn: equipment of ours, bits OG_... (packs.h)
 static char g_plusOf[65];
+static int g_purse[4][MAXP + 1];  // each player's share of the money, per difficulty (purse.h); -1: never had any
+static void PurseLook();
 
 static int PlusStep(u64 steps, int k) { return steps >> 2 * k & 3; }
 
@@ -95,6 +97,7 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
     if (!PlusTest() && !strcmp(who, g_plusOf)) return;
     strcpy_s(g_plusOf, who);
     memset(g_plusHas, 0, sizeof g_plusHas);
+    memset(g_purse, -1, sizeof g_purse);
     g_gearOwn = 0;
     if (PlusTest()) {  // test: everything is bought
         for (u64& has : g_plusHas)
@@ -112,6 +115,8 @@ static void PlusLoad() {  // once for each profile: what was bought since is not
         u64 has;
         while (sscanf_s(s, " %d:%llx%n", &type, &has, &used) == 2) {
             if (!type) g_gearOwn = (u32)has;
+            const int k = -type - 10;  // -10 - 10 * difficulty - player
+            if (k >= 0 && k < 40 && k % 10 && k % 10 <= MAXP) g_purse[k / 10][k % 10] = (int)has;
             if (type > 0 && PlusGun(type) >= 0) g_plusHas[PlusAt(type)] = has;
             s += used;
         }
@@ -134,13 +139,19 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
         }
         fclose(o);
     }
+    PurseLook();
     bool any = g_gearOwn != 0;
+    for (auto& of : g_purse)
+        for (int m : of) any |= m >= 0;
     for (u64 h : g_plusHas) any |= h != 0;
     if (any) {
         all += std::string(g_plusOf) + "|";
         for (int k = 0; k < 37; k++)
             if (g_plusHas[k]) sprintf_s(l, "%d:%llx ", k, g_plusHas[k]), all += l;
         if (g_gearOwn) sprintf_s(l, "0:%x ", g_gearOwn), all += l;
+        for (int k = 0; k < 4; k++)
+            for (int i = 1; i <= MAXP; i++)
+                if (g_purse[k][i] >= 0) sprintf_s(l, "%d:%x ", -10 - 10 * k - i, g_purse[k][i]), all += l;
         all += "\r\n";
     }
     if (all == was) return;

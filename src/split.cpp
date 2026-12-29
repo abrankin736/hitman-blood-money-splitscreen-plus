@@ -134,6 +134,7 @@
 #include "ammo.h"             // upgrades of our own: what a weapon does
 #include "cheats.h"             // cheats, taken off before the profile is written
 #include "zombies.h"            // the Easter egg of Death on the Mississippi, anywhere
+#include "purse.h"            // own money for each player
 #include "autosave.h"         // the profile after every mission
 #include "help.h"             // one line for every option
 #include "mouse.h"            // the mouse on our own pages

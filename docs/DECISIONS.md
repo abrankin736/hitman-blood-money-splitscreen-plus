@@ -726,3 +726,12 @@ option, off at first. My choices, to be looked at together: the profile keeps it
 to the money that is really there; what a mission pays is split evenly (owner, 27 December: "we all get the same payouts"); everybody buys with his own
 share, what is bought is still for all; bribes are paid by all together; whoever is not playing keeps his share. Only with "Own loadout for each player",
 because nowhere else can several players buy.
+Written on the same day (`purse.h`), one set of shares per difficulty like the game's own account, kept in `upgrades.txt`. Whoever joins later gets an even
+part of what the others have. With "Unlimited money" on there is one account for all.
+
+**When all upgrades can be bought (29 December).** Owner: "maybe we can add an option to say when all upgrades are available". Built as "All upgrades
+available" under Enhancements, for one player and several: as in the original (by the money all missions have brought in), after 8, 6, 4 or 2 missions, or
+from the start; the training mission does not count, and they still cost money. The cheat "All upgrades for sale" stays.
+
+**Copies of the saves (29 December).** Owner: "do we need all those copies". The installer now makes a copy only if there is none yet of the same saves.
+It never deletes one.

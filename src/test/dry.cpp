@@ -204,6 +204,37 @@ static void Ranks() {
     }
 }
 
+static void Purses() {  // own money: the shares are always what is in the account, and nobody owes anything
+    int p[MAXP + 1];
+    auto is = [&](const char* what, int all, int n, int a, int b, int c, int d) {
+        PurseShare(p, all, n);
+        Check(p[1] == a && p[2] == b && p[3] == c && p[4] == d, "%s: %d %d %d %d", what, p[1], p[2], p[3], p[4]);
+    };
+    memset(p, -1, sizeof p);
+    is("a new profile, two players", 75000, 2, 37500, 37500, -1, -1);
+    p[1] -= 30000;
+    is("player 1 has bought", 45000, 2, 7500, 37500, -1, -1);
+    is("a mission's pay", 145000, 2, 57500, 87500, -1, -1);
+    is("a hint", 141500, 2, 55750, 85750, -1, -1);
+    is("a third one joins", 141500, 3, 37167, 57167, 47166, -1);
+    is("two again, a pay", 151500, 2, 42167, 62167, 47166, -1);
+    is("more than two have", 40000, 2, 0, 0, 40000, -1);
+    is("nothing left", 0, 4, 0, 0, 0, 0);
+    srand(1);
+    memset(p, -1, sizeof p);
+    int all = 75000, wrong = 0;
+    for (int k = 0; k < 20000; k++) {
+        const int n = 1 + rand() % MAXP;
+        all += rand() * 7 % 200000 - 100000;
+        if (all < 0) all = 0;
+        PurseShare(p, all, n);
+        int sum = 0;
+        for (int i = 1; i <= MAXP; i++) sum += max(0, p[i]), wrong += p[i] < -1 || (i <= n && p[i] < 0);
+        wrong += sum != all;
+    }
+    Check(!wrong, "own money: %d of 20000 times the shares do not add up", wrong);
+}
+
 #include "dry_scopes.h"
 
 static char g_where[160];
@@ -227,7 +258,7 @@ int main(int argc, char** argv) {
         void (*f)();
         bool game;
     } ALL[] = { { "names", Names, false },       { "option pages", Options, false }, { "special rounds", Specials, false },
-                { "random loadout", Kit_, false }, { "ranks", Ranks, true },
+                { "random loadout", Kit_, false }, { "ranks", Ranks, true }, { "own money", Purses, false },
                 { "scopes", Scopes, false } };
     for (auto& a : ALL) {
         int bad = g_bad, good = g_good;

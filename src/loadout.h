@@ -75,7 +75,7 @@ static u32 LoadGear() {
 static int LoadPrice(int tier) { return ((int(__fastcall*)(u8*, void*, int))0x6CF0D0)(*(u8**)(GameData() + 0x6984), 0, tier); }
 
 static bool LoadOpen(int tier) {
-    return Opt(O_CUPGRADES) || tier <= ((int(__fastcall*)(u8*, void*))0x6CF090)(*(u8**)(GameData() + 0x6984), 0);
+    return AllForSale() || tier <= ((int(__fastcall*)(u8*, void*))0x6CF090)(*(u8**)(GameData() + 0x6984), 0);
 }
 
 static const char* LoadName(int type) {
@@ -411,15 +411,15 @@ static void LoadPlusDo(int i, int type, const LoadPart& p, int by) {
     if (to < 0) return;
     if (to > s.has) {
         if (s.has >= PLUS[k].steps) return;
-        if (!s.open || s.cost > Account()) return MenuSound(13);
+        if (!s.open || s.cost > Purse(i)) return MenuSound(13);
         if (!c.ask || by) {
             c.ask = true;
             return MenuSound(4);
         }
         u64& has = g_plusHas[PlusAt(type)];
         has = PlusWith(has, k, to);
-        LoadPay(s.cost);
-        Log("loadout: player %d buys step %d of '%s' for %d, %d left", i, to, p.name, s.cost, Account());
+        PursePay(i, s.cost);
+        Log("loadout: player %d buys step %d of '%s' for %d, %d left", i, to, p.name, s.cost, Purse(i));
     }
     c.ask = false;
     *f = PlusWith(*f, k, to);
@@ -435,7 +435,7 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
     if (type && p.up >= LOAD_PLUS) return LoadPlusDo(i, type, p, 0);
     const LoadState s = LoadLook(i, type, p);
     if (!s.bought) {
-        if (!s.open || s.cost > Account()) return MenuSound(13);
+        if (!s.open || s.cost > Purse(i)) return MenuSound(13);
         if (!c.ask) {
             c.ask = true;
             return MenuSound(4);
@@ -459,8 +459,8 @@ static void LoadChoose(int i) {  // the row he is on: on, off, or bought when he
             LoadCost(LoadOwn(type), p.up, LoadBought(type), seen);
             LoadHas(type)->bought |= seen;
         }
-        LoadPay(s.cost);
-        Log("loadout: player %d buys '%s' and what it needs for %d, %d left", i, p.name, s.cost, Account());
+        PursePay(i, s.cost);
+        Log("loadout: player %d buys '%s' and what it needs for %d, %d left", i, p.name, s.cost, Purse(i));
     }
     c.ask = false;
     if (!type && p.up >= LOAD_WACKY) {
@@ -926,12 +926,12 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         else if (plus)
             say = s.has >= PLUS[p.up - LOAD_PLUS].steps ? 0
                   : !s.open                             ? "Next step comes later"
-                  : s.cost > Account()                  ? "Not enough money"
+                  : s.cost > Purse(i)                   ? "Not enough money"
                                                         : 0;
         else if (dim)
             say = !type && p.needs && !(LoadGear() & (u32)p.needs) ? p.info[1]
                   : !s.open                                        ? "Comes with later missions"
-                  : s.cost > Account()                             ? "Not enough money"
+                  : s.cost > Purse(i)                              ? "Not enough money"
                                                                    : 0;
         else if (s.worse)
             say = "The better one counts";
@@ -949,7 +949,7 @@ static void LoadList(const Pane& a, int i, float x0, float x1, const char*& say,
         if (more) {
             const float w = OvWidth(F_MENU, "COST:", 1.24f) + 6;
             a.at(x0 + 28, 584, s.open ? "Cost:" : "Later", 1.24f, s.open ? C_WHITE : LC_RED);
-            if (s.open) a.at(x0 + 28 + w, 584, price, 1.24f, s.cost > Account() ? LC_RED : LC_MONEY);
+            if (s.open) a.at(x0 + 28 + w, 584, price, 1.24f, s.cost > Purse(i) ? LC_RED : LC_MONEY);
         }
         if (plus) {
             const PlusKind& q = PLUS[p.up - LOAD_PLUS];
@@ -1029,7 +1029,13 @@ static void LoadText(int W, int H) {
         LoadHitAdd(a, x0, 121, x1, 640, i, LH_COLUMN, 0);
         a.box(x0 + bar, 126, x1 - 4, 151, 0xFF3A4C4E);
         a.box(x0 + 16, 132, x0 + 28, 144, own);
-        a.at(x0 + 38, 138.5f, Who(i), 1.42f, own, 0, each - 50);
+        float own_w = 0;
+        if (Opt(O_OWNMONEY)) {
+            MoneyText(Purse(i), sum, sizeof sum);
+            own_w = OvWidth(F_MENU, sum, 1.24f) + 12;
+            a.at(x1 - 16, 138.5f, sum, 1.24f, LC_MONEYLIT, 2);
+        }
+        a.at(x0 + 38, 138.5f, Who(i), 1.42f, own, 0, each - 50 - own_w);
         if (bar) LoadBar(a, x0 - 3, 121, 640, false);
         const char* say = 0;
         if (c.list)

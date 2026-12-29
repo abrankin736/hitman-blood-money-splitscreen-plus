@@ -178,9 +178,23 @@ static u8 __fastcall hCannotBeHurt(u8* t, void* e) {
     return k == 1 || k - 1 == i ? 1 : oGod(t, e);
 }
 
+// The original goes by the money all missions have brought in (guide: ZMoneySystem::GetCurrentTier). Option "All upgrades
+// available": or as soon as so many missions are done, the training mission does not count (sHeader, lCompletedLevelsFlags)
+static bool AllForSale() {
+    static const int AFTER[] = { 99, 8, 6, 4, 2, 0 };
+    if (Opt(O_CUPGRADES)) return true;
+    const int k = max(0, min(5, OptNum(O_ALLUP)));
+    if (!k) return false;
+    u8* link = GameData() + 0xA58;
+    u32 done = *(u32*)(link + 0x50 + *(u32*)(link + 0x5C0C) * 0x16F0) >> 1 & 0x1FFF;
+    int n = 0;
+    for (; done; done &= done - 1) n++;
+    return n >= AFTER[k];
+}
+
 // "All upgrades": the game's own hidden switch UnlockAllUpgrades (guide: weaponupgradeselector.cpp)
 static u8 __fastcall hAllUpgrades(void* t, void* e, const char* name, char** to) {
-    return Opt(O_CUPGRADES) ? 1 : ((u8(__fastcall*)(void*, void*, const char*, char**))0x443040)(t, e, name, to);
+    return AllForSale() ? 1 : ((u8(__fastcall*)(void*, void*, const char*, char**))0x443040)(t, e, name, to);
 }
 
 // "All missions": only the list asks us (guide: ZLevelList::Setup), the profile does not change
