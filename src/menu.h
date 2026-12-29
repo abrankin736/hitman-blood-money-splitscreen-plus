@@ -395,6 +395,7 @@ static void ExtraGone(int k) {
         if (g_naming == PAUSEPAGE) g_naming = 0, g_nameEnds = false;
     }
     if (k == X_INV) {
+        g_invBad = true;  // the game's own window is seen again
         for (int i = 1; i <= MAXP; i++) g_inv[i].open = false;
     }
     if (k == X_SHAKE) {
@@ -419,7 +420,7 @@ static bool g_ovAny;
 static void OvAsk(int, int) {
     bool any = PauseShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() || PoorShown() ||
                FailShown() || PadsAsk() || TagsOn() || InvAny() || ExitWaits() || ContractOn() || RankOn() || ClockOn() ||
-               ButtonsOn() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown();
+               ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() || WinsShown();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0;
     g_ovAny = any;
 }
@@ -444,8 +445,9 @@ static void NewsOverlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
     if (d && rt && NewsOn()) return NewsOverlay(d, rt, W, H);
     if (!d || !rt ||
-        (g_n < 2 && !g_naming && !ButtonsOn() && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() && !VersionShown() &&
-         !UpdateShown() && !PoorShown() && !MainBack() && !MapsSeen() && !CornerSeen() && !EventsSeen() && !WinsShown()))
+        (g_n < 2 && !g_naming && !ButtonsOn() && !InvOurs() && !RankOn() && !ClockOn() && !StatsShown() && !ResultsShown() &&
+         !VersionShown() && !UpdateShown() && !PoorShown() && !MainBack() && !MapsSeen() && !CornerSeen() && !EventsSeen() &&
+         !WinsShown()))
         return;
     g_ovAny = false;
     if (!Extra(X_ASK, OvAsk) || !g_ovAny) return;

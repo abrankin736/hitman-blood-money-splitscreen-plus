@@ -256,24 +256,24 @@ static void PausePanel(int W, int H) {
                               : C_WHITE,
               0, F_MENU, PP_RULE - 35);
     }
-    box(PP_RULE, 36, PP_RULE + 1, 444, WIN_RULE), box(PP_RULE + 1, 36, PP_RULE + 2, 444, 0xFF4A4949);
+    const bool alone = g_n < 2;  // one player: the original's layout, nothing beside the entries (owner, 29 December)
+    if (!alone) box(PP_RULE, 36, PP_RULE + 1, 444, WIN_RULE), box(PP_RULE + 1, 36, PP_RULE + 2, 444, 0xFF4A4949);
     static const char* rank[MAXP + 1];
     static bool top[MAXP + 1];
     static DWORD at;
     const bool fresh = now - at > 500 || g_pp.since == now;
     if (fresh) at = now;
-    const int all = max(1, g_n);
     const float x = 325, v = 405, right = 615;  // names and words in front, what they say, the right edge
-    for (int i = 1; i <= all; i++) {
-        u8* g = g_n > 1 ? P[i].geom : (u8*)Current().ptr;
+    for (int i = 1; i <= g_n && !alone; i++) {
+        u8* g = P[i].geom;
         if (!g) continue;
-        if (fresh || !rank[i]) rank[i] = RankOf(all > 1 ? i : 0, &top[i]);
+        if (fresh || !rank[i]) rank[i] = RankOf(i, &top[i]);
         const float y = 46.5f + (i - 1) * 102, one = y + 24, two = y + 45;
-        const bool dead = g_n > 1 ? Gone(i) : Health(g) <= 0 || (failed && g_failDead), down = g[0x13F4] && !dead;
+        const bool dead = Gone(i), down = g[0x13F4] && !dead;
         p.put(x, y, Who(i), ColourOf(i), 0, F_MENU, 150);
         if (failed) {
             const auto& f = g_fallen[i];
-            const bool fell = g_n > 1 && g_fallenOf == g_changes && f.on;
+            const bool fell = g_fallenOf == g_changes && f.on;
             const bool how = fell && *f.how && strcmp(f.how, "Died");  // what did it is known
             p.put(right, y, rank[i], label, 2, F_MENU, 135);
             p.put(x, one, how ? "Died" : "Status", label);

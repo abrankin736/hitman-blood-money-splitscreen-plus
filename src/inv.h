@@ -469,9 +469,73 @@ static void InvHook() {
     if (!Detour(0x680AD0, b, 8, (void*)hRingView, (void**)&oRingView)) Log("inventory: the program looks different");
 }
 
+// Its window, drawn anew exactly as it is (owner, 29 December: "All we need to do is redraw what's already there"): the same
+// places,
+// colours and words, only sharp at every size. The words are read from the game's own text objects (guide: ZHM3InventoryMenu, PC
+// 0xA8
+// further: headings of the seven numbers +0x13C, words +0x158, description +0x17C; the walk over a group of texts is that of
+// 0x55DB20). Measured at 1280x720 from the window's corner, which is 185 beside the middle and 175 above the lower edge.
+static bool g_invBad;
+
+static bool InvOurs() { return HudNew() && !g_invBad && MenuHangs() == 1 && Readable(*(u8**)(Gui() + 0x5C), 0x1FC4); }
+
+static const char* WindowText(u8* group) {
+    if (!group || !Readable(group, 0x44)) return 0;
+    for (u8* c = *(u8**)(group + 0x40); c && ((int(__cdecl*)(void*))0x4EAC20)(c);
+         c = (u8*)((void*(__fastcall*)(void*, void*))0x431E90)(c, 0)) {
+        u8* t = *(u8**)(c + 0x60);
+        if (!t || ((*(u32(__fastcall***)(void*, void*))t)[0x34 / 4](t, 0) & *(u32*)0x9A159C) != *(u32*)0x9A1598) continue;
+        u8* q = *(u8**)(t + 0x90);
+        return q && Readable(q, 0x10) ? (const char*)q + 0xC : 0;
+    }
+    return 0;
+}
+
+static void InvWindow(int W, int H) {
+    u8* m = *(u8**)(Gui() + 0x5C);
+    const float s = UiScale(), x = floorf(W / 2.0f - 185 * s), y = floorf(H - 175 * s), w = floorf(370 * s), h = floorf(145 * s),
+                one = max(1.0f, floorf(s + .5f)), head = floorf(23 * s), foot = floorf(122 * s);
+    OvBox(x, y, w, head, 0xFF4A4A4A), OvBox(x, y + head, w, foot - head, 0xFF070707), OvBox(x, y + foot, w, h - foot, 0xFF272727);
+    static const D3DCOLOR edge[3][3] = { { 0xFF6F6E6E, 0xFF646363, 0xFF535252 },
+                                         { 0xFF464545, 0xFF2E2D2D, 0xFF1F1F1F },
+                                         { 0xFF5A5959, 0xFF464545, 0xFF303030 } },
+                          top[3] = { 0xFF7A7979, 0xFF686767, 0xFF545353 };
+    const float at[4] = { y, y + head, y + foot, y + h };
+    for (int p = 0; p < 3; p++)
+        for (int k = 0; k < 3; k++) OvBox(x + k * one, at[p], one, at[p + 1] - at[p], edge[p][k]);
+    for (int k = 0; k < 3; k++) OvBox(x + k * one, y + k * one, w - k * one, one, top[k]);
+    OvBox(floorf(x + 8 * s), floorf(y + 8 * s), floorf(8 * s), floorf(8 * s), 0xFFA8A7A7);
+    for (int k = 0; k < 2; k++) {
+        const float a = k ? x + 373 * s : x - 3 * s, to = k ? 13 * s : -13 * s;
+        OvArrow(a + s, y + 6 * s, to, 14.5f * s, 0x90000000), OvArrow(a, y + 5 * s, to, 14.5f * s, 0xFFB7B7B7);
+    }
+    auto put = [&](float a, float b, const char* t, D3DCOLOR c) {
+        if (!t || !*t) return a;
+        const float l = floorf(x + a * s), up = floorf(y + b * s);  // whole dots, or small letters get soft
+        OvLine(F_MENU, l + one, up + one, s, t, 0xFF000000);
+        OvLine(F_MENU, l, up, s, t, c);
+        return a + OvWidth(F_MENU, t, 1);
+    };
+    u8 **words = (u8**)(m + 0x158), **heads = (u8**)(m + 0x13C);
+    put(put(23, 5.5f, WindowText(words[0]), C_WHITE) + 6.5f, 5.5f, WindowText(words[1]), C_BLUE);
+    for (int k = 0; k < 7; k++) {
+        const char* t = WindowText(words[2 + k]);
+        if (t && *t)
+            put(put(k < 4 ? 14.5f : 224.5f, 29.5f + (k & 3) * 18, WindowText(heads[k]), C_BLUE) + 7.5f, 29.5f + (k & 3) * 18, t,
+                C_WHITE);
+    }
+    const char* t = WindowText(*(u8**)(m + 0x17C));
+    if (t && *t) {
+        const float l = floorf(x + 14.5f * s), up = floorf(y + 30 * s), step = floorf(18 * s + .5f);
+        OvWords(F_TEXT, l + one, up + one, 345 * s, s, step, t, 0xFF000000);
+        OvWords(F_TEXT, l, up, 345 * s, s, step, t, C_WHITE);
+    }
+}
+
 // The list in the look of the game's inventory window (measured on pictures of it at 1280x720: title 23 high, foot 23 high, lines
 // 18 apart, three pixels of light at the left and the top; colours: inventor.xml).
 static void InvText(int W, int H) {
+    if (InvOurs()) InvWindow(W, H);
     if (g_n < 2 || Paused()) return;
     for (int i = 1; i <= g_n; i++) {
         auto& q = g_inv[i];

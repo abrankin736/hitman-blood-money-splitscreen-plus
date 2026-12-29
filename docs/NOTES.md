@@ -1847,3 +1847,7 @@ Seen: ar2 (pause menu, 1280x720: click right 2 to 3 players, click left back to 
 - **Pitfall:** started directly in a level (`play.sh`) mine, detonator, two syringes and given rifles have no model at all, on the ring and in the
   hand, because nothing was packed for the mission (si1, si2). Look at things only after a start through the menu (`ends.sh`, `KEYS=`).
 - `ringlog=1` writes where each thing of the ring stands.
+- **Its window drawn anew** (`InvWindow`, `src/inv.h`): places, colours and edges measured on the original at 1280x720; the words are read from the
+  game's own text objects (first child of the group +0x40, object +0x60, text +0x90, letters from +0xC). si8 to si10: descriptions, a weapon with
+  all seven numbers, at 1280x720 and 1920x1080, compared with si1, si2 and si4.
+- **Pause and "Mission failed" with one player:** without the column on the right (si7). "Mission failed" alone was not run.

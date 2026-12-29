@@ -439,6 +439,9 @@ game's, or only the own. Look at how the game does it before building.
   own description of what is chosen. The same for one player, where the game goes on standing still while it is open.
   29 December (owner: "why have you removed the old style spinning inventory? From single player"): one player has the original window again.
   "Improve the original not replace for single player": the rule for one player from now on.
+  Drafts with the look of the split screen list turned down: "neither a or b. All we need to do is redraw what's already there." So the
+  inventory window is drawn anew exactly as it is, and the pause menu with one player has the original's layout, without the column on the right
+  ("Use the original pause layout in single player"); "Mission failed" likewise.
 - Pause: one large page for everybody, led by whoever paused. Loading, saving and quitting are still the game's own entries underneath.
 - Fist (owner: "just clean that one up", "the fingers seem to curve in more in the original one"): the first drawing kept, with fingers measured
   on the original. A freer drawing was turned down.
