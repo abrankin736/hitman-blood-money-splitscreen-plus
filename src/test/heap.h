@@ -247,7 +247,45 @@ static void HeapCrash(CONTEXT* c) {
     for (auto& x : r) HeapWhere(x.n, x.v);
 }
 
+// The makers' own recorder of what is pressed (RecordFile in the game's ini) sets 500 MB aside at its first picture (0x45231D),
+// which is more than there is beside us. recblock=30: only so many MB.
+// Slot 0x130 of the system object: (what, how long, number, source file, line). One caller of the finished game has no file name.
+typedef int(__fastcall* Recorder_t)(void*, void*, void*, int, int, const char*, int);
+static Recorder_t oRecorder;
+
+static int __fastcall hRecorder(void* t, void* e, void* what, int n, int kind, const char* file, int line) {
+    static LONG many[32];
+    static DWORD first;
+    const DWORD me = GetCurrentThreadId();
+    if (!first) first = me;
+    if (me != first) return 0;  // it was not made for two at once; the clock is asked from a second thread as well
+    if (kind >= 0 && kind < 32 && !many[kind]++)
+        Log("test: recorder, number %d: %d bytes, %s %d", kind, n, file ? file : "-", line);
+    u32 &from = *(u32*)((u8*)t + 0x1654), &to = *(u32*)((u8*)t + 0x1658);
+    const u32 was = from ? to - from : 0;
+    const int r = oRecorder(t, e, what, n, kind, file ? file : "", line);
+    // SaveRecordRuntime leaves out how long each entry is, so nothing can read its file. Written here as at the end of a game
+    static FILE* out;
+    if (Ini("reckeep", 0) && !out) fopen_s(&out, "rec_kept.rec", "wb");
+    if (out && from && to > from + was) fwrite((void*)(from + was), 1, to - from - was, out), fflush(out);
+    return r;
+}
+
+static void RecorderRoom() {
+    const u32 mb = (u32)Ini("recblock", 0);
+    if (!mb) return;
+    for (u32 at : { 0x45231Eu, 0x45233Cu }) {
+        DWORD was;
+        if (*(u32*)at != 500000000 || !VirtualProtect((void*)at, 4, PAGE_EXECUTE_READWRITE, &was)) return;
+        *(u32*)at = mb << 20;
+        VirtualProtect((void*)at, 4, was, &was);
+    }
+    oRecorder = (Recorder_t)PatchSlot((void**)0x75EEDC, (void*)hRecorder);
+    Log("test: the recorder gets %lu MB", mb);
+}
+
 static void HeapHook() {
+    RecorderRoom();
     g_heapMode = Ini("heapcheck", 0);
     if (!g_heapMode) return;
     g_heapMax = Ini("heaphold", 160) << 20;

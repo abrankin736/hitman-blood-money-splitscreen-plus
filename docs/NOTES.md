@@ -1970,6 +1970,31 @@ All of this is read from the files of the PC version. "Nobody" means: no object 
   `Temp_Weapon`; M04 seven `Sun_Top_test`; M08 `Item_Cake_01_hack`; M09 a waypoint `01_piss_NOTUSED`; M10 `path_work_old`; M11 the hell club's
   columns, stairs and skull walls are all still called `Placeholder`.
 
+### Hidden settings, the makers' recorder, pictures and models (29 December 2026; `tools/cut/settings.py`, `pictures.py`, `models.py`)
+
+- **Settings.** The PC program still asks `HitmanBloodMoney.ini` for about 130. Among them, read in the program or the guide but not tried:
+  `UnlockAllUpgrades`, `NoBriefing`, `FreeCamMode`, `DisableAutoCrouch`, `AlwaysUseDieAnims`, `StereoView`, `EnableDieselPower`,
+  `Cheat_Noise` and `Cheat_Violence` (values for the results page), `SaveStats`, `ListenerMode`, the `SimOnline_...` ones (pretend that something
+  went wrong online) and `Pack...` for PS2, Xbox, Xbox 360 ("Xenon") and GameCube.
+  Tried, nothing to be seen (M01, one player, sv0 to sv3): `ShowFrameRate`, `StereoView`, `EnableDieselPower 1`, `DisableTextures`.
+- **`BuildTag Demo`:** the main menu's file has a second start for a demo: straight into the main menu, without the profiles. The level list treats
+  the first mission differently as well (guide: levellinking.cpp). Not tried.
+- **The makers' recorder: complete and working, but not usable as it was shipped.** `RecordFile name` writes down, `PlayFile name` plays back, both read at 0x453AE9.
+  Slot 0x130 of the system object (0x453E20; writes 0x4522F0, reads 0x452620) gets every clock reading, picture time, random start number and random
+  number together with the source file and line. In playback the numbers are compared; a random number that differs stops the program (0x4520A4).
+  What stood in its way: it sets 500,000,000 bytes aside at once (0x45231D; no room beside our mod), one caller has no file name (kind 17,
+  from 0x45A1E4: crash at 0x4523C3), the clock is asked from a second thread too, and `SaveRecordRuntime` leaves out the length of each
+  entry, so its file cannot be read.
+  With these four put right by the test build (`recblock=60`, `reckeep=1`, `gameini=RecordFile+x.rec`; src/test/heap.h) it runs. **Seen** (M01, one
+  player, blind): guard and worker stand on the same spot to the unit in the recording and in two playbacks (rm2a to rm2c); in two ordinary runs both stand
+  elsewhere (rm2d, rm2e). 1.3 MB for 11 seconds.
+  **Not in it as far as seen:** keys, mouse and our controllers. No entry of that kind came up, and none was found in sysinputwintel.cpp.
+- **Pictures:** 2,312 different names in all level files; 95 stand in no material and are named by no other file, 49 of them letters, the rest nearly all
+  parts of animated effects. Names tell of the PS2 version (`Door_14_PS2`, `Car_ShelPS2_01`, ...), of a "GFXTechDemo" and of test
+  folders with the first names of the makers.
+- **Models: no result, and that is one.** Of about 22,000 none is without an object, except parts of the crowds in M06 (28) and M11 (8).
+- **Mission 7 again:** its level control is still in the program (guide: levelcontrolm07.cpp), with five targets and nothing else.
+
 ## The katana as a weapon of its own (29 December 2026; `src/port.h`, off unless `port=1`)
 
 How it gets into a mission that knows no sword:

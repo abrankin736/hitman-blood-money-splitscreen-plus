@@ -667,5 +667,9 @@ check has not been run.
 - Tools of our own to look for cut content: wished ("Or even just write some tools ourselves to do it").
 - "yes, build it" (the albino disarms bombs, option, off at first). The helicopter key "probably refers to the you better watch out level": right, that
   level still has the zone `ExitBox_HelipadKeyCheck` and the guards `HelmetCheckGuards` with a search gate at the pilot's room.
+- **Proposal, not built (29 December):** the makers' recorder (NOTES, "Hidden settings"). With the inputs of all players added it could play a
+  mission back exactly. Two uses: a crash of the players' evening could be repeated here from their file instead of being guessed at, and a
+  mission could be watched again. Needed first: a test with walking and shooting players, four of them, and a restart; a run of an hour would be
+  about 400 MB as it is. Question to the owner: worth building, first only for the crash reports?
 - Night of 29 December: "Continue to work on the cut content while I'm away and try to find more in the game files. I'm very interested in what is
   unused or left behind in the packed files. If you're done with that then try porting something simple from hitman 2."
