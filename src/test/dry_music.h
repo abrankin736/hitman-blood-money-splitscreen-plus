@@ -71,6 +71,49 @@ static void Unheard() {
         Check(abs(all - (LONG)(t.len[0] / 4 * 160LL / 147)) < HZ / 5, "listening: %ld frames", all);
         free(k.ring), k = {};
     }
+    // switched off: never chosen, and remembered
+    char dir[MAX_PATH];
+    sprintf_s(dir, "%s\\music", g_dir);
+    CreateDirectoryA(dir, 0);
+    g_tunesNew = 0;
+    for (int i = 0; i < 5; i++) {
+        wchar_t n[MAX_PATH];
+        swprintf_s(n, L"%hs\\calm\\Tr\x00E4ck %d.mp3", dir, i);
+        TuneAdd(n, T_CALM, 0, i == 4 ? 12.5f : 0.0f, 0);
+    }
+    for (int i = 0; i < UN_N; i++) g_tune[5 + i] = {}, g_tune[5 + i].mood = T_N, g_tune[5 + i].unused = i + 1, g_tunesNew++;
+    g_tunes = g_tunesNew;
+    auto heard = [] {
+        int is = 0;
+        for (int i = 0; i < 40; i++) {
+            const int k = MineNext(T_CALM);
+            if (k >= 0) is |= 1 << k;
+        }
+        return is;
+    };
+    Check(heard() == 31, "all five are heard");
+    MineNext(T_CALM);  // a list is begun, then two of it go
+    TuneSwitch(1, false), TuneSwitch(4, false), TuneSwitch(6, false), TuneSwitch(7, false);
+    Check(MineCount(T_CALM) == 3 && heard() == 13, "two are off: %d", heard());
+    t.now = 2, t.chosen = 1;
+    Check(TitleNext() == 1, "the first title intro is off");
+    t.now = 1;
+    Check(TitleNext() == 2, "the theme's own opening");
+    t = {};
+    static u8 none[0x2000];
+    *(int*)(none + 0x1ABC) = 31;
+    g_changes++;
+    for (int i = 0; i < 4; i++) Check(!UnheardFor(none, 31), "the fast sniper loop is off");
+    TunesOffSave();
+    for (int i = 0; i < g_tunes; i++) TuneSwitch(i, true);
+    Check(heard() == 31, "all on again");
+    TunesOff(0, g_tunes);
+    for (int i = 0; i < g_tunes; i++) Check(g_tune[i].off == (i == 1 || i == 4 || i == 6 || i == 7), "track %d remembered", i);
+    Check(!g_unusedOff[0] && g_unusedOff[1] && g_unusedOff[2] && !g_unusedOff[3], "the unused pieces remembered");
+    for (int i = 0; i < g_tunes; i++) TuneSwitch(i, false);
+    Check(!MineCount(T_CALM) && MineNext(T_CALM) == -1, "all off");
+    for (int i = 0; i < g_tunes; i++) TuneSwitch(i, true);
+    g_tunes = -1, g_tunesNew = 0;
     CloseHandle(h);
     g_rawFile = INVALID_HANDLE_VALUE;
     t = {};

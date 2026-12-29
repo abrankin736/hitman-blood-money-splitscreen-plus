@@ -104,7 +104,7 @@ static const struct {
     { "ownpay", "Everybody gets a full mission's pay" },
     { "ownup", "What you buy is yours alone. Needs \"Own loadout for each player\"" },
     { "allup", "When the shop has everything. The original goes by the money earned" },
-    { "listen", "Your own tracks and the unused pieces, to hear them here" },
+    { "listen", "Hear your own tracks and the unused pieces, or switch single ones off" },
     { "unheard", "Pieces the game has but never plays, in missions and the main menu" },
     { "mymusicloud", "On top of the game's own music volume" },
     { "clock", "Time in the mission. Pauses do not count" },

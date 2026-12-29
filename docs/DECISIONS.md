@@ -748,3 +748,12 @@ hints and bribes are paid by all together; what is bought is still for everybody
 (Team rules, off at first, needs "Own loadout for each player"; works with or without own money): what somebody buys is theirs alone, the others see it
 with its price and pay for their own. My choices: what was bought before, or while the option was off, belongs to everybody; whoever has no list yet begins
 with player 1's; switched off again, everything anybody has bought is for everybody, so nothing is ever lost.
+
+## Unused music, and listening to music (29 December 2026)
+- Owner: "Can we add the unused music maybe first? The title intros, sniper loop and ethnic mix?" Option "Unused music" (Enhancements, Music), off at first.
+  Read from the player's own game files, nothing comes with the mod.
+- Chosen without asking: Ethnic Mix 2 every other time one of the four long calm pieces begins; the fast sniper loop as soon as somebody aims through a scope,
+  otherwise in turns with the slow one; the title intros in turns with the theme's own opening, main menu only.
+- Owner: "add the ability to preview the music", then "yes that'd be good. Also allow for all on and all off settings": page "Listen to music", with a box for
+  every track, "All on" and "All off". Off means never picked; the file stays. Remembered in `music\off.txt`; new files are on.
+- Offered and not answered yet: 47's unused body sounds (climbing, breathing, being strangled) and the cut voice lines, groups 1 and 2.

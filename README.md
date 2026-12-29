@@ -263,7 +263,7 @@ Money and weapons from cheats are left out whenever the game saves your profile.
 | Music | Game only | Mixed: whenever music begins, chance decides between the game's and yours. Mine only: yours wherever you have some |
 | Volume of my music | 100 % | from 25 to 200 %, on top of the game's own music volume |
 | Unused music | off | music that lies in the game's files and is never played: a calm piece in most missions, a faster sniper loop in Death of a Showman, and two other openings of the main theme in the main menu |
-| Listen to music | | a list of your own tracks and the unused pieces: choose one to hear it right there, with every setting of "Music" |
+| Listen to music | | a list of your own tracks and the unused pieces: choose one to hear it right there, with every setting of "Music". Every track can be switched on or off, or all at once; one that is off is never picked, its file stays |
 
 **Controllers**
 

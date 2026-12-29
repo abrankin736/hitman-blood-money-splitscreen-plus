@@ -20,6 +20,8 @@ static struct Tune {
     int mood, piece;  // piece: only for this one of the game's (its number), else 0
     float from, to;  // seconds; to 0: until the end
     float gain;  // 0: not measured yet
+    volatile bool off;  // left out by the players (listen.h)
+    int unused;  // 1 to 4: a piece of "Unused music"
     DWORD raw, rawLen;  // not a file of its own: plain sound at this place in the game's sound file
 } g_tune[TUNES];
 
@@ -172,9 +174,65 @@ static bool RawFetch(Deck& d) {
     return true;
 }
 
+// Tracks that the players have switched off stand in music\off.txt, one in a line: the way from the folder "music", for a part of
+// a file with the second it begins at. A track that is not in it is on, so new files are always on.
+enum { UN_ETHNIC, UN_SNIPER, UN_TITLE, UN_N = UN_TITLE + 2 };
+
+static const char* const UNUSED[UN_N] = { "Ethnic Mix 2", "Sniper loop, fast", "Title intro 1", "Title intro 2" };
+static volatile bool g_unusedOff[UN_N];  // known without the player, which only runs when it is wanted
+
+static void TuneKey(const Tune& t, char (&to)[900]) {
+    if (t.unused) {
+        sprintf_s(to, "unused\\%s", UNUSED[t.unused - 1]);
+        return;
+    }
+    const wchar_t* p = t.file;
+    for (const wchar_t* q = t.file; *q; q++)
+        if (!_wcsnicmp(q, L"\\music\\", 7)) p = q + 7;
+    WideCharToMultiByte(CP_UTF8, 0, p, -1, to, 800, 0, 0);
+    if (t.from > 0) sprintf_s(to + strlen(to), 60, " | %.1f", t.from);
+}
+
+static FILE* OffFile(const wchar_t* how) {
+    wchar_t p[MAX_PATH];
+    FILE* f = 0;
+    swprintf_s(p, L"%hs\\music\\off.txt", g_dir);
+    _wfopen_s(&f, p, how);
+    return f;
+}
+
+static void TunesOff(int from, int to) {  // the first time for the unused pieces only (from == to)
+    char line[1000], key[900];
+    FILE* f = OffFile(L"rb");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        for (int i = 0; i < UN_N; i++)
+            if (!strncmp(line, "unused\\", 7) && !strcmp(line + 7, UNUSED[i])) g_unusedOff[i] = true;
+        for (int i = from; i < to; i++) {
+            TuneKey(g_tune[i], key);
+            if (!strcmp(line, key)) g_tune[i].off = true;
+        }
+    }
+    fclose(f);
+}
+
+static void TunesOffSave() {
+    char key[900];
+    FILE* f = OffFile(L"wb");
+    if (!f) return;
+    for (int i = 0; i < g_tunes; i++)
+        if (g_tune[i].off) TuneKey(g_tune[i], key), fprintf(f, "%s\r\n", key);
+    fclose(f);
+}
+
+static void TuneSwitch(int i, bool on) {
+    g_tune[i].off = !on;
+    if (g_tune[i].unused) g_unusedOff[g_tune[i].unused - 1] = !on;
+}
+
 // the pieces of "Unused music", for the page "Listen to music"
 static void TunesUnused() {
-    static const char* const IS[] = { "Ethnic Mix 2", "Sniper loop, fast", "Title intro 1", "Title intro 2" };
     SoundAt s[4] = { { "Ethnic_Mix2.wav" }, { "SniperLoop_Fast.wav" }, { "Title_IntroV1++.wav" }, { "Title_IntroV2.wav" } };
     char p[MAX_PATH];
     WIN32_FIND_DATAA f;
@@ -186,11 +244,12 @@ static void TunesUnused() {
     g_rawFile = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
     if (g_rawFile == INVALID_HANDLE_VALUE) return;
     Log("own music: %d of 4 unused pieces found in %s", SoundsFind(g_rawFile, s, 4), f.cFileName);
-    for (int i = 0; i < 4 && g_tunesNew < TUNES; i++) {
+    for (int i = 0; i < UN_N && g_tunesNew < TUNES; i++) {
         if (!s[i].len) continue;
         Tune& t = g_tune[g_tunesNew++];
         t = {};
-        strcpy_s(t.name, IS[i]);
+        strcpy_s(t.name, UNUSED[i]);
+        t.unused = i + 1;
         t.mood = T_N, t.gain = 1, t.raw = s[i].at, t.rawLen = s[i].len;
     }
 }
@@ -378,6 +437,7 @@ static void TunesRead() {
     for (int i = 0; i < g_tunesNew; i++) of[g_tune[i].piece ? T_N : g_tune[i].mood]++;
     Log("own music: %d calm, %d alarm, %d event, %d menu, %d for one piece of the game", of[0], of[1], of[2], of[3], of[4]);
     TunesUnused();
+    TunesOff(0, g_tunesNew);
     MemoryBarrier();
     g_tunes = g_tunesNew;  // now it counts, all at once
 }

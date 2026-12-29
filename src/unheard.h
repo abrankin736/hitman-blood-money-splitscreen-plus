@@ -38,6 +38,7 @@ static int UnheardFor(u8* c, int piece) {
     if (g.level != g_changes) g = {}, g.level = g_changes;
     // a list of alarms, a piece with a place of its own to begin at, or one from an object in the level: left alone
     if (!Opt(O_UNHEARD) || *(int*)(c + 0x198) == 1 || *(float*)(c + 0x1AAC) || *(u32*)(c + 0x1A94) & 0x2000) return 0;
+    if (piece == SNIPER_SLOW && g_unusedOff[UN_SNIPER]) return g.fast = false, 0;
     if (piece == SNIPER_SLOW) {  // the fast one while somebody aims, otherwise they take turns, the slow one first
         bool was = g.fast;
         g.fast = SomebodyAims() || (g.last = !g.last, !g.last);
@@ -50,7 +51,7 @@ static int UnheardFor(u8* c, int piece) {
         if (!g.begun) g.begun = true, g.turn = MineRand() >> 9 & 1;  // chance for the first, then every other time
         g.ours[piece] = g.turn, g.turn = !g.turn;
     }
-    return g.ours[piece] ? ETHNIC : 0;
+    return g.ours[piece] && !g_unusedOff[UN_ETHNIC] ? ETHNIC : 0;
 }
 
 static void __fastcall hStartMusic(u8* c, void*) {
@@ -70,8 +71,8 @@ static void __fastcall hStartMusic(u8* c, void*) {
 static void UnheardMission(u8* c) {
     static DWORD since;
     u8* s = *(int*)(c + 0x170) == 1 && c[0x18A] ? MusicSound(c) : 0;
-    if (!Opt(O_UNHEARD) || !s || *(int*)(c + 0x1ABC) != SNIPER_SLOW || g_unheard.fast || *(int*)(c + 0x198) == 1 || c[0x1A6] ||
-        *(float*)(s + 0xD8) < 6 || !SomebodyAims()) {
+    if (!Opt(O_UNHEARD) || g_unusedOff[UN_SNIPER] || !s || *(int*)(c + 0x1ABC) != SNIPER_SLOW || g_unheard.fast ||
+        *(int*)(c + 0x198) == 1 || c[0x1A6] || *(float*)(s + 0xD8) < 6 || !SomebodyAims()) {
         since = 0;
         return;
     }
@@ -128,6 +129,14 @@ static void TitleMix(HANDLE h, short* s, DWORD from, DWORD bytes) {
     }
 }
 
+// one after the other, the theme's own among them; which one is first is chance
+static int TitleNext() {
+    auto& t = g_title;
+    int k = t.chosen ? (t.now + 1) % 3 : GetTickCount() >> 4 & 1;
+    while (k < 2 && g_unusedOff[UN_TITLE + k]) k++;
+    return k;
+}
+
 // The game's thread for long sounds reads one stretch after the other and sets the place anew every time.
 static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPPED* o) {
     auto& t = g_title;
@@ -139,7 +148,7 @@ static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPP
     if (t.good && end > t.theme && at < t.theme + 44100 * 36 * 4 && !(at - t.theme & 3)) {
         if (at <= t.theme && (!t.chosen || GetTickCount() - t.chosen > 5000)) {
             // the results play the theme too, with its own opening
-            t.now = SceneIs("HitmanBloodMoney") ? (t.chosen ? (t.now + 1) % 3 : GetTickCount() >> 4 & 1) : 2;
+            t.now = SceneIs("HitmanBloodMoney") ? TitleNext() : 2;
             t.chosen = GetTickCount();
             Log("unused music: the main theme begins with %s", t.now == 2 ? "its own opening"
                                                                : t.now    ? "title intro 2"
@@ -153,6 +162,7 @@ static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPP
 }
 
 static void UnheardHook() {
+    TunesOff(0, 0);
     static void* read = (void*)hStreamRead;
     static const u8 f[] = { 0x56, 0x8B, 0x74, 0x24, 0x08, 0x33, 0xC0 }, r[] = { 0xFF, 0x15, 0x28, 0x11, 0x75, 0x00 };
     if (!Detour(0x6C9EF0, f, 7, (void*)hFindMusic, (void**)&oFindMusic) || !PatchCall(0x6CDBD3, 0x6CBEB0, hStartMusic))

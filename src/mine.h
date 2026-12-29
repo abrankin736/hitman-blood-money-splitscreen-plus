@@ -91,7 +91,7 @@ static int MoodOf(u32 flags, int piece) {
 
 static int TuneFor(int piece) {  // a file named after this piece of the game
     for (int i = 0; i < g_tunes && piece; i++)
-        if (g_tune[i].piece == piece) return i;
+        if (g_tune[i].piece == piece && !g_tune[i].off) return i;
     return -1;
 }
 
@@ -121,7 +121,7 @@ static u32 MineRand() {
 
 static int MineCount(int mood) {
     int n = 0;
-    for (int i = 0; i < g_tunes; i++) n += g_tune[i].mood == mood && !g_tune[i].piece;
+    for (int i = 0; i < g_tunes; i++) n += g_tune[i].mood == mood && !g_tune[i].piece && !g_tune[i].off;
     return n;
 }
 
@@ -129,10 +129,11 @@ static int MineCount(int mood) {
 static int MineNext(int mood) {
     static short bag[T_N][TUNES];
     static int left[T_N], last[T_N] = { -1, -1, -1, -1 };
+    while (left[mood] > 0 && g_tune[bag[mood][left[mood] - 1]].off) left[mood]--;  // switched off since they were shuffled
     if (left[mood] <= 0) {
         int n = 0;
         for (int i = 0; i < g_tunes; i++)
-            if (g_tune[i].mood == mood && !g_tune[i].piece) bag[mood][n++] = (short)i;
+            if (g_tune[i].mood == mood && !g_tune[i].piece && !g_tune[i].off) bag[mood][n++] = (short)i;
         if (!n) return -1;
         for (int i = n - 1; i > 0; i--) {
             int j = MineRand() % (i + 1);
@@ -248,7 +249,7 @@ static void MineMission(u8* c) {
     if (!event) g.on[T_EVENT] = false;
     // the end of one of ours: the next one, or in "Mixed" the game's piece comes back if it still runs
     const int now = alarm ? T_ALARM : event ? T_EVENT : T_CALM;
-    if (g.on[now] && DeckOver(now)) {
+    if (g.on[now] && (DeckOver(now) || g_tune[g.tune[now]].off)) {
         g.on[now] = false;
         g.hush = 0;
         if (how == 2 || now == T_ALARM) MineChoose(now, 0);
@@ -321,7 +322,7 @@ static void MineMenu() {
         if (g.said < 300) Log("own music: in the place of '%s' (%.2f)", what, *(float*)(s + 0xE8));
         if (!g.on[T_MENU] || DeckOver(T_MENU)) MineChoose(T_MENU, 0);
     }
-    if (g.on[T_MENU] && DeckOver(T_MENU)) {
+    if (g.on[T_MENU] && (DeckOver(T_MENU) || g_tune[g.tune[T_MENU]].off)) {
         g.on[T_MENU] = false;
         MineChoose(T_MENU, 0);
     }
