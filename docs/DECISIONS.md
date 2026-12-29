@@ -765,3 +765,10 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 ## Installer (29 December 2026)
 - Owner: "Maybe give the user an option to back up their saves instead of always doing it." Both installers ask; Enter means yes. No question when an identical
   copy exists or nobody can answer ("nopause", no terminal: then it is copied).
+
+## Randomiser (29 December 2026, being planned)
+- Owner: "One thing I'd like to see is if we can do a randomiser", then: "just have the option to enable randomiser. It then adds a randomiser option to the level list at
+  the top. From there randomise everything we can via an option." and "replacing the guards with random civilians in that specific level too?"
+- Known: a mission holds only its own people and weapons. The list is `ZLevelList` (Setup 0x68AC20, GetText 0x68AC70, Click 0x68AD10). A person gets another's look with
+  `CopyGeometryFrom` (slot 0x290), the variant (+0x4C) and the drawing list told (0x4682D0, +0x68): seen in M04 (rf1, test step `faces`), 20 people, 13 seconds, no fault.
+- Not looked at yet: hats and glasses, the clothes 47 takes from such a person, people in scenes, saving and loading, the other missions.

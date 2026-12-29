@@ -922,6 +922,28 @@ static void Play() {
             Log("play: music place %d: %d", (int)num(1, 1), ok);
             continue;
         }
+        // guards look like civilians of this level (guide: CopyGeometryFrom, as for a change of clothes)
+        if (!strcmp(v, "faces")) {
+            static u8 *all[900], *from[900];
+            const int n = Everybody(all, 900);
+            int m = 0, done = 0;
+            for (int k = 0; k < n; k++)
+                if (!Keen(all[k]) && *(int*)(all[k] + 0x900) != 4 && !Dead_(all[k]) && !NotHere(all[k])) from[m++] = all[k];
+            for (int k = 0; k < n && m; k++) {
+                u8* g = all[k];
+                const int role = *(int*)(g + 0x900);
+                if (!Keen(g) || Dead_(g)) continue;
+                u8* f = from[MineRand() % m];
+                if (done < 12) Log("play: '%s' (role %d) looks like '%s'", WhoIs(g), role, WhoIs(f));
+                ((void(__fastcall*)(void*, void*, void*))(*(void***)g)[0x290 / 4])(g, 0, f);
+                *(int*)(g + 0x4C) = *(int*)(f + 0x4C);
+                u8* draw = ((u8 * (__cdecl*)())0x4682D0)();
+                ((void(__fastcall*)(void*, void*, void*, int))(*(void***)draw)[0x68 / 4])(draw, 0, *(void**)(g + 4), 1);
+                done++;
+            }
+            Log("play: %d of %d people look like one of %d", done, n, m);
+            continue;
+        }
         if (!strcmp(v, "event")) {
             bool ok = g_music && ((u8 * (__fastcall*)(u8*, void*, int, int, int, float, float, float))0x6CC400)(
                                      g_music, 0, 2, (int)num(1, 1), 0, 0, 1, 0);
