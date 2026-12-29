@@ -1,0 +1,96 @@
+// "Unused music" with the game's own sound file, as the game's thread would read it: the title's other openings go over into the
+// theme without a seam, whatever the size of the stretches; and which pieces are changed, and when.
+static void Unheard() {
+    char p[MAX_PATH];
+    WIN32_FIND_DATAA f;
+    sprintf_s(p, "%s\\..\\..\\game\\pc_*.str", g_dir);
+    HANDLE d = FindFirstFileA(p, &f);
+    if (d == INVALID_HANDLE_VALUE) {
+        printf("unused music: no sound file here, left out\n");
+        return;
+    }
+    FindClose(d);
+    sprintf_s(p, "%s\\..\\..\\game\\%s", g_dir, f.cFileName);
+    HANDLE h = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0);
+    auto& t = g_title;
+    g_opt[O_UNHEARD].on = 1;
+    strcpy_s(g_scene, "HitmanBloodMoney");
+    TitleLook(h);
+    Check(t.good, "the theme and its openings are not found");
+    const DWORD FRAMES = 44100 * 45, N = FRAMES * 4;
+    static short own[FRAMES * 2], in[2][FRAMES * 2], a[FRAMES * 2], b[FRAMES * 2];
+    if (t.good) {
+        Check(FileAt(h, t.theme, own, N), "the theme cannot be read");
+        for (int k = 0; k < 2; k++) FileAt(h, t.at[k], in[k], min(N, t.len[k]));
+        // the game's thread: a place, then a stretch; stretches of any size, the first one begins before the theme
+        auto play = [&](short* to, DWORD step, int now) {
+            static u8 x[0x40000];
+            for (DWORD at = 0; at < N;) {
+                const DWORD n = min(step, N - at);
+                DWORD got = 0;
+                SetFilePointer(h, (LONG)(t.theme + at), 0, FILE_BEGIN);
+                t.now = now, t.chosen = GetTickCount();
+                Check(hStreamRead(h, x, n, &got, 0) && got == n, "read %lu", at);
+                Check(SetFilePointer(h, 0, 0, FILE_CURRENT) == t.theme + at + n, "the place afterwards, %lu", at);
+                memcpy((u8*)to + at, x, n);
+                at += n;
+            }
+        };
+        play(a, 0x8000, 2);
+        Check(!memcmp(a, own, N), "its own opening is changed");
+        const int LATE[2] = { 1200, 2300 };
+        for (int k = 0; k < 2; k++) {
+            play(a, 0x8000, k), play(b, 0x3FFFC, k);
+            Check(!memcmp(a, b, N), "opening %d depends on the size of the stretches", k + 1);
+            const int A = 44100 * 69 / 2, B = 44100 * 36;
+            Check(!memcmp(a + 2 * LATE[k], in[k], (A - LATE[k]) * 4), "opening %d is not the recording", k + 1);
+            Check(!memcmp(a + 2 * B, own + 2 * B, (FRAMES - B) * 4), "opening %d: the theme is not back", k + 1);
+            int jump = 0, most = 0;  // the largest step between two samples around the change, against the recordings' own
+            for (int i = A - 44100; i < B + 100; i++)
+                jump = max(jump, abs(a[2 * i] - a[2 * i - 2])),
+                most =
+                    max(most, max(abs(own[2 * i] - own[2 * i - 2]),
+                                  i - LATE[k] < (int)(t.len[k] / 4) ? abs(in[k][2 * (i - LATE[k])] - in[k][2 * (i - LATE[k]) - 2])
+                                                                    : 0));
+            Check(jump <= most * 5 / 4, "opening %d: a click where it changes, %d against %d", k + 1, jump, most);
+            if (getenv("DRYWAV")) {
+                sprintf_s(p, "%s\\title%d.wav", g_dir, k + 1);
+                FILE* w = 0;
+                fopen_s(&w, p, "wb");
+                const u32 head[11] = { 0x46464952, 36 + N,    0x45564157, 0x20746D66, 16, 0x20001,
+                                       44100,      44100 * 4, 0x100004,   0x61746164, N };
+                if (w) fwrite(head, 1, 44, w), fwrite(a, 1, N, w), fclose(w);
+            }
+        }
+        // the page "Listen to music": the whole piece, in the right time
+        Deck& k = g_deck[T_LISTEN];
+        g_rawFile = h;
+        k.ring = (short*)malloc(RING * 4), k.raw = t.at[0], k.rawEnd = t.at[0] + t.len[0], k.eof = false;
+        LONG all = 0;
+        for (int i = 0; i < 2000 && !k.eof; i++) RawFetch(k), all += k.in - k.out, k.out = k.in;
+        Check(abs(all - (LONG)(t.len[0] / 4 * 160LL / 147)) < HZ / 5, "listening: %ld frames", all);
+        free(k.ring), k = {};
+    }
+    CloseHandle(h);
+    g_rawFile = INVALID_HANDLE_VALUE;
+    t = {};
+
+    // which piece becomes which: a music controller with nothing but these numbers
+    static u8 c[0x2000];
+    auto now = [&](int piece) { return *(int*)(c + 0x1ABC) = piece, UnheardFor(c, piece); };
+    g_changes++;
+    int s1 = now(31), s2 = now(31), s3 = now(31);
+    Check(!s1 && s2 == 32 && !s3, "the sniper loops take turns: %d %d %d", s1, s2, s3);
+    int calm = 0;
+    for (int i = 0; i < 6; i++) calm += now(2) == 45;
+    Check(calm == 3, "the calm piece every other time: %d of 6", calm);
+    int was = now(4);
+    PauseOf(c, 4) = 60;
+    for (int i = 0; i < 4; i++) Check(now(4) == was, "a piece that goes on stays what it was");
+    for (int i = 1; i < 63; i++)
+        if (i != 2 && i != 4 && i != 7 && i != 8 && i != 31) Check(!now(i), "piece %d is changed", i);
+    *(int*)(c + 0x198) = 1;
+    Check(!now(2) && !now(31), "a list of alarms is changed");
+    *(int*)(c + 0x198) = 0, g_opt[O_UNHEARD].on = 0;
+    for (int i = 0; i < 4; i++) Check(!now(2) && !now(31), "changed though the option is off");
+}
