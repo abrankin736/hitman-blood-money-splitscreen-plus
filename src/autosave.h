@@ -160,6 +160,24 @@ static int __fastcall hNewProfile(void* t, void* e, bool check) {
     return oNewProfile(t, e, check);
 }
 
+// "Save game" first looks the profile up in a list that is read from the disk once for each level's menu. Not found, the game
+// opens a page only the consoles have, and stands still at "Checking Memory Card" (run sv4, in a run of the Randomiser). The list
+// is read again then (guide: ZSaveCheck::InitCheck, ZHM3SaveBase::GetProfileInfo; PC table 0x7A188C, slots 34 and 15 (17 is
+// SaveGame itself!)).
+typedef void*(__fastcall* ProfileInfo_t)(u8*, void*, const char*);
+static ProfileInfo_t oProfileInfo;
+
+static void* __fastcall hProfileInfo(u8* t, void* e, const char* name) {
+    void* is = oProfileInfo(t, e, name);
+    if (is) return is;
+    const u32 had = *(u32*)(t + 0xC) - *(u32*)(t + 8);
+    const int r = (*(int(__fastcall***)(void*, void*, bool))t)[15](t, 0, false);
+    is = oProfileInfo(t, e, name);
+    Log("profile: not in the list of %lu bytes, read again (%d): %lu bytes, %s", had, r, *(u32*)(t + 0xC) - *(u32*)(t + 8),
+        is ? "found" : "still not there");
+    return is;
+}
+
 static void AutoSaveHook() {
     if (!PatchCall(0x65E1B3, 0x44B020, (void*)hNewsGo)) Log("newspaper: code differs");
     void** s = (void**)0x7A18C0;
@@ -167,6 +185,10 @@ static void AutoSaveHook() {
         oSaveProfile = (SaveProfile_t)PatchSlot(s, hSaveProfile);
     else
         Log("autosave: the profile is written in another way");
+    if ((u32)s[21] == 0x6737D0 && (u32)s[2] == 0x675750)
+        oProfileInfo = (ProfileInfo_t)PatchSlot(s + 21, (void*)hProfileInfo);
+    else
+        Log("profile: looked up in another way");
     if ((u32)s[-1] == 0x675550 && (u32)s[-2] == 0x6753E0) {
         oLoadProfile = (SaveProfile_t)PatchSlot(s - 1, hLoadProfile);
         oNewProfile = (SaveProfile_t)PatchSlot(s - 2, hNewProfile);

@@ -124,7 +124,41 @@ static void PackRead(Pack& p, const char* s) {
     }
 }
 
+// Randomiser, "Upgrades on them": the steps on the three guns each player has drawn (kit.h). The same run number, the same steps.
+static struct {
+    int type;
+    u64 steps;
+} g_kitPlus[MAXP + 1][3];
+
+static bool KitPlus() {
+    memset(g_kitPlus, 0, sizeof g_kitPlus);
+    static const bool test = Ini("kitplus", 0) != 0;  // a mission started directly becomes a run too late for this
+    if (!test && (!RandBox(O_RKIT) || !Opt(O_RPLUS))) return false;
+    for (int i = 1; i <= MAXP; i++) {
+        const int types[3] = { g_kit[i].gun, g_kit[i].small_, g_kit[i].side };
+        for (int g = 0; g < 3; g++) {
+            Kinds can;
+            for (int k = 0; k < PLUSES; k++)  // not: nobody dies, fits under the suit (all of them do), more magazines
+                if (PlusFor(types[g], k) && k != PLUS_TRANQ && k != PLUS_FOLD && k != PLUS_SPARE) can.push_back(k);
+            u64 steps = 0;
+            for (int n = 1 + KitRand(4); n > 0 && !can.empty(); n--) {
+                const int at = KitRand((u32)can.size()), k = can[at];
+                can.erase(can.begin() + at);
+                steps = PlusWith(steps, k, 1 + KitRand(PLUS[k].steps));
+            }
+            g_kitPlus[i][g].type = types[g], g_kitPlus[i][g].steps = steps;
+            Log("random loadout: player %d, %s with steps %llx", i, ItemName(types[g]), steps);
+        }
+    }
+    return true;
+}
+
 static u64 PackPlus(int i, int type) {  // the steps he has fitted to it
+    if (g_kitOn) {
+        for (auto& g : g_kitPlus[max(0, min(i, MAXP))])
+            if (g.type == type) return g.steps;
+        return 0;
+    }
     Pack& p = PackOf(i);
     for (int k = 0; k < p.n; k++)
         if (p.it[k].type == type) return p.it[k].plus;
@@ -282,7 +316,7 @@ static InCase_t oInCase;
 static Owned_t oOwned;
 
 static bool GearHide(CaseThing* e) {  // false: he has nothing of the kind with him
-    if (!g_armsOn || !g_mission || !g_n || g_new || g_kitHead || g_player < 1 || g_player > MAXP) return true;
+    if (!g_armsOn || g_kitOn || !g_mission || !g_n || g_new || g_kitHead || g_player < 1 || g_player > MAXP) return true;
     if (!PackAway(g_player) && !g_gearOwn) return true;
     u32 all = 0;
     for (auto& g : GEAR)
@@ -339,7 +373,7 @@ static void PackOnes(u8* h) {
 }
 
 static bool PackOwn(const char* name) {
-    if (!g_armsOn || !name || PackShared()) return false;
+    if (!g_armsOn || g_kitOn || !name || PackShared()) return false;
     if (strstr(name, "SuitcaseSniper") || !strncmp(name, "Ammo", 4)) return true;
     for (int t : { 265, 267, 174, 8 })  // everybody got his own from the list, or left them at home
         if (!strcmp(name, ItemName(t))) return true;

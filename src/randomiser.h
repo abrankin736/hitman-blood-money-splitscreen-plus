@@ -610,6 +610,7 @@ static struct RaKept {
     RaLook look[900];
     int looks;
     short from[900];
+    u32 dressed;  // who began in other clothes: his suit is not left behind
 } g_raKept[8];
 
 static void RandKeep(int slot) {
@@ -617,6 +618,7 @@ static void RandKeep(int slot) {
     k.run = g_ra;
     memcpy(k.all, g_raAll, sizeof k.all), memcpy(k.look, g_raLook, sizeof k.look), memcpy(k.from, g_raFrom, sizeof k.from);
     k.looks = g_raLooks;
+    k.dressed = g_dressedOf == g_changes ? g_dressed : 0;
     if (RandOn()) Log("randomiser: save %d keeps run %lu", slot, g_ra.number);
 }
 
@@ -627,6 +629,7 @@ static void RandBack(int slot) {
     g_ra = k.run;
     memcpy(g_raAll, k.all, sizeof k.all), memcpy(g_raLook, k.look, sizeof k.look), memcpy(g_raFrom, k.from, sizeof k.from);
     g_raLooks = k.looks;
+    if (k.dressed) g_dressed = k.dressed, g_dressedOf = g_changes;
     g_ra.kept = now.kept, memcpy(g_ra.keep, now.keep, sizeof now.keep);
     g_ra.tries = now.tries, g_ra.begun = now.begun, g_ra.left = false;
     if (now.number != g_ra.number)
@@ -1007,7 +1010,7 @@ static void RandLast(char (&t)[40]) {  // on the page: the number of the last ru
 }
 
 // "Everything on or off": all boxes of what is drawn by lot
-static const int RA_ALL[] = { O_RPLACE, O_RKIT, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE };
+static const int RA_ALL[] = { O_RPLACE, O_RKIT, O_RPLUS, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS };
 
 static void RandAll() {
     bool all = OptNum(O_RTARGETS) != 0;

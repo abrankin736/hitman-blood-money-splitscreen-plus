@@ -251,7 +251,7 @@ The pause menu is for everybody and led by whoever paused:
 
 Switched on, "Randomiser" stands at the top of the list of missions and starts a mission by lot. Every mission comes once before one comes again. Kill the
 targets and reach an exit. The targets have the game's red mark on the map, and their names stand on the page of infos in the briefing.
-Money, ratings and the story's progress stay as they are.
+The results page comes as usual, but money, bribes, notoriety and the story's progress stay as they were.
 
 ![A woman in white stands where one of the two guards at the hospital's gate was](docs/pictures/randomiser.jpg)
 
@@ -261,12 +261,15 @@ Money, ratings and the story's progress stay as they are.
 | Everything on or off | | sets all the boxes below at once |
 | Targets | One to three | how many people are drawn as targets, or the targets of the mission |
 | Starting place | on | each player begins somewhere else, in clothes that are allowed there |
-| Your weapons | on | weapons are drawn for everybody. Large ones wait in the mission's crate. Off: you choose on the briefing's pages |
+| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. Off: you choose on the briefing's pages |
+| Upgrades on them | on | each of these guns comes with up to four of the new upgrades; taking it in the hand tells which |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
 | Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
 | Guns lying around | on | where a gun lies there is another one |
 | Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
+| Music | on | another calm piece for each calm one, another alarm for each alarm; songs that belong to a place stay |
+| Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
 | Randomise every mission you pick | off | the same for a mission picked from the list |
 | First and last mission too | off | Death of a Showman and Requiem are drawn as well |
 | When everyone dies | Try again | the same mission with everything as it was, or another one |

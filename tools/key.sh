@@ -1,5 +1,5 @@
 #!/bin/bash
-# key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about twelve minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
+# key.sh [names]: the standard check of the build that lies in the test copy, before every package. One game after the other, about fourteen minutes. Without names all of them; only then the build counts as checked (out/key_ok.txt), and package.sh asks for that.
 # BLIND=1 before it: the same without a picture (src/test/blind.h), half the load; runs are called blind_*, and it never counts for a package.
 #   (first)   the rules that need no game (tools/dry.sh, seconds): names, option pages, special rounds, loadouts, ranks
 #   save      four players, player 2 carries three things of the mission: saved, loaded, the very same things are back; both through our pause page
@@ -12,8 +12,9 @@
 #   scene     player 2 is in a scene, the others walk on and keep their cameras (report 132)
 #   gate      M00: player 1 is through the gate, player 4 stands before the guard: talk and scene are his alone (report 131)
 #   lean      a player behind a corner is out of sight, and in sight once he leans out; player 2 points with the right stick held
+#   lot       a run of the Randomiser from the menu with two players: saved, loaded, the same run goes on (it hung at "Save game")
 #   oval      player 3 opens the Oval Office: he and nobody else is in that scene, and everybody is free afterwards (report 88)
-cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Productivity/Games Etc/Mods/Hitman Blood Money Splitscreen"; ALL="save restart contracts cards extras buttons hit scene gate oval lean"; export NOBUILD=1 LINES_MAX=1; bad=0
+cd "$(dirname "$0")/.." || exit 1; D="$(cygpath -u "$USERPROFILE")/Documents/Productivity/Games Etc/Mods/Hitman Blood Money Splitscreen"; ALL="save restart contracts cards extras buttons hit scene gate oval lean lot"; export NOBUILD=1 LINES_MAX=1; bad=0
 tasklist | grep -qi hitmanbloodmoney && { echo "a game is running already, nothing done"; exit 1; }
 cmp -s "$D/out/build/dinput8.dll" "$D/game/dinput8.dll" || { echo "the test copy has another build: tools/make.sh first"; exit 1; }
 SUM=$(sha256sum < "$D/game/dinput8.dll" | cut -c1-64); K=key_; [ -n "$BLIND" ] && K=blind_; FULL=""; [ $# -eq 0 ] && [ -z "$BLIND" ] && FULL=1; [ -n "$FULL" ] && rm -f "$D/out/key_ok.txt"
@@ -46,5 +47,7 @@ oval) bash tools/play.sh ${K}oval M12 4 78 'p 3; at posHitmanNearingOutside; wai
   see oval - 'level: player 3 is locked for the showdown' 'scenecheck during: p1 locked 0 times, may move 1, menus off 0' 'scenecheck during: p3 locked [1-9]' 'level: player 3 is free again' 'scenecheck end: p1 locked 0 times, may move 1, menus off 0' 'scenecheck end: p3 locked 0 times, may move 1, menus off 0';;
 lean) bash tools/play.sh ${K}lean M05 2 32 'wait 3; corner; turn @wall 1.5; past 300; lean 0 2.5 0 on; past 300; wait 1; p 2; press rs 0.6; wait 0.5; done' lean=1 > /dev/null 2>&1
   see lean - 'stands at a corner' 'bent 0.00 .* is BLOCKED' 'lean: player 1 to the' 'bent 1.00 .* is FREE' 'point: player 2 shows';;
+lot) SECS=90 KEYS="4DA1A3A2A2A2A/*6S2DDDDDA3A3A2UA3A2LA/2A*9" bash tools/saveload.sh ${K}lot players=2 skipstart=1 randomiser=1 listrow=0 > /dev/null 2>&1
+  see lot - 'randomiser: run [0-9]+, mission' 'random loadout: player 1, .* with steps' '2 of 2 players in the level' 'people move by another collection' 'pause page: entry 5 chosen' 'randomiser: save 0 keeps run' 'saved: 1' 'pause page: entry 4 chosen' '2 of 2 players in the level' 'load: player 2 is back' '!engine check failed';;
 *) echo "there is no check '$n' (there are: $ALL)"; exit 1;; esac; echo "       $((SECONDS - T)) s"; done
 if [ $bad = 0 ]; then echo "KEY CHECKS OK"; if [ -n "$FULL" ]; then echo "$SUM" > "$D/out/key_ok.txt"; elif [ -n "$BLIND" ]; then echo "without a picture: does not count for a package"; fi; else echo "KEY CHECKS FAILED (logs: out/runs/${K}*)"; fi; exit $bad

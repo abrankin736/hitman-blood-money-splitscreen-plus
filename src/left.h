@@ -167,7 +167,14 @@ static void PurseMission(void* rating);  // purse.h
 
 static u32 __fastcall hRate(void* t, void* e, int* st) {
     g_pay.wait = g_pay.shown = false;
-    if (g_n < 2 || !GameData()) return ((Rate_t)0x6CFE80)(t, e, st);
+    if (g_n < 2 || !GameData()) {
+        // the game knows nothing of a start in other clothes: no 5,000 for a suit that never was in the level (run rs3)
+        if (g_n == 1 && GameData() && st[0xA4 / 4] && !SuitBehind(1)) {
+            st[0xA4 / 4] = 0;
+            Log("left behind: no suit, he started in other clothes");
+        }
+        return ((Rate_t)0x6CFE80)(t, e, st);
+    }
     static int on = Ini("teamleft", 1);
     if (Ini("nobody", 0)) st[0x54 / 4]++;  // test: a policeman hurt by nobody
     int held[MAXP + 1] = {}, left = st[0xF4 / 4] + GunCount(max(1, IndexOf(Current().ptr)));

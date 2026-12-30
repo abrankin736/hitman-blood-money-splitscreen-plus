@@ -292,7 +292,7 @@ static void PausePanel(int W, int H) {
         if (h > 0) box(v, one - 3, v + 120 * h, one + 3, 0xFFD61616);
         const int hand = HandOf(i);
         const bool none = i > 1 && g_dev[i] < 0 && Ini("make", -1) < 0;
-        static const char* const KIND[] = { "Keyboard", "Xbox", "PlayStation", "Nintendo" };
+        static const char* const KIND[] = { "Keyboard", "Xbox", "PlayStation", "Nintendo", "Steam Deck" };
         const float wide = p.put(right, two, none ? "No controller" : KIND[hand], none ? 0xFFE4B446 : label, 2);
         p.put(x, two, dead || down ? "Status" : "Rank", label);
         p.put(v, two,

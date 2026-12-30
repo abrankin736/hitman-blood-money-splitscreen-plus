@@ -128,6 +128,7 @@ static bool KitLarge(int type) {
     return t && *(int*)(t + 0x50) == 1;
 }
 
+static bool KitPlus();  // packs.h: upgrades for what was drawn
 static u8 g_kitList[64 * 0x20];
 static int g_kitCount[2];
 static u8* g_kitHead;
@@ -179,8 +180,8 @@ static void __fastcall hKitList(u8* gd, void* e) {
     u8* h = gd + 0xA58 + 0x48 + at * 0x16F0;
     if (i == 1) {
         ArmsForget();
-        g_armsOn = !g_kitOn && LoadExtra();
-        if (g_armsOn) PacksLoad(), PackOnes(h);
+        g_armsOn = g_kitOn ? KitPlus() : LoadExtra();
+        if (g_armsOn && !g_kitOn) PacksLoad(), PackOnes(h);
     }
     if (!g_kitOn && !g_armsOn) return;
     int &in = *(int*)(h + 0x2C), &n = *(int*)(h + 0x30);

@@ -170,10 +170,11 @@ static void KeyLabels(u8* o, int i) {
     }
     if (now == shown && (!make || g_frame - at < 30)) return;
     at = g_frame;
-    static const char* N[4][BTN_N] = { {},
+    static const char* N[5][BTN_N] = { {},
                                        { "RT", "RB", "LT", "LB", "A", "B", "X", "Y", "LS", "RS" },
                                        { "R2", "R1", "L2", "L1", "X", "O", "SQ", "TRI", "L3", "R3" },
-                                       { "ZR", "R", "ZL", "L", "B", "A", "Y", "X", "LS", "RS" } };
+                                       { "ZR", "R", "ZL", "L", "B", "A", "Y", "X", "LS", "RS" },
+                                       { "R2", "R1", "L2", "L1", "A", "B", "X", "Y", "L3", "R3" } };
     if (now != shown) {
         static int said;
         if (said++ < 12)

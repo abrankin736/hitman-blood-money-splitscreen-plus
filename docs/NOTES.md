@@ -2359,3 +2359,37 @@ A list was made of every function of the guide that asks for "Hitman", the first
 
 ### Test steps and settings new here
 `moves`, `keyhole NAME`, `mapcount`, `marks`, `places N`, `@melee2`; `rankdiff`, `rankleft`, `deck`, `randauto`, `randcover`, `randresults`, `placelist`.
+
+### 184 and 172: what is different on a Steam Deck (30 December)
+
+- The Deck runs DXVK too, but Proton keeps it in the Windows folder, so the mod took it for Windows' own Direct3D and let the game
+  lock whole buffers. Now it is measured under Proton (`PiecesPay`, `vbuf.h`): pieces are used only if they are really cheaper.
+  Test: `proton=1`.
+- The standstill of 184: frames in the report `ShapeSearch` -> `d3d9.dll` -> `memcpy`. `ShapeSearch` opened the vertex buffer for
+  every possible place of every shape. DXVK copies at `Unlock` what was locked (its source, `D3D9DeviceEx::FlushBuffer`), or all of
+  it with `d3d9.ignoreDefaultBufferLockRange = True`. **With that line in `W\game\dxvk.conf` this PC behaves like the Deck**: version
+  before stands still at the same picture (de2), now not (ded).
+- Now: one read for a search; from the third look at a buffer in one picture a copy of the whole of it is used until the game writes
+  into its buffers again (`ShapeWhole`); a red dot is looked for every 30 pictures. **Never copy a dynamic buffer** (the 128 KB list of
+  corner numbers): the game changes it behind our back, and DXVK never copies those.
+- A run that stands still now fails (`tools/check.py`, `freezeafter=15`). Before, it said "ok".
+- 172, the black level: the engine asks for the lights of a thing once (0x47FF10, about 1,000 times in the first seconds, then never),
+  see `LitAgain` in `lights.h`. Every log now has a line with models, triangles, rooms and lights every 5 s. Refuted: a restart alone
+  (rm1, rmM11), the game's debug switch 0x90C850 (nothing in the program sets it), the camera's room (`ROOT` is usual outdoors).
+
+### 169 and 170: upgrades, music and gun sounds by lot (30 December)
+- `KitPlus` (`packs.h`) draws the steps after the guns, from the same seed. `PlusFits` (`bought.h`) lets them count without having been bought; only what fits a gun in a mission asks it.
+  The pages before a mission go on asking `PlusMay`: the last mission's draw still stands there, and everything would have looked bought (found while reading, never published).
+- Test switch `kitplus=1`: a mission started directly becomes a run only after the loadout is dealt. `randomkit=2 randomkitall=1 seed=7` gives the same guns every time.
+- `RandTune` (`unheard.h`): 16 calm and 8 alarm pieces, those the mission has a sound for, in one closed ring each, so nobody keeps his place. M01 has 15 and all 8. Places to begin at
+  (+0x1AAC, `m_fLastPauseTime` in an alarm) belong to the piece asked for and are set to 0 for the call.
+- `RandShot` (`ammo.h`): the list of sounds of another gun (template +0x74), kind 1 loud, 9 and 10 silenced. M01 has 24 guns with a loud one.
+- With one player the game stands still while the inventory is held open. A test that holds it for seconds fails the check "characters wait for their turn"; no fault.
+- `die` without a name strikes down everybody near who has none. A player dies by `hurt 5000`.
+
+### Two faults of the Randomiser nobody had reported (30 December)
+- **"Save game" hung at "Checking Memory Card"** in every run (runs sv1, sv4), also in 0036. The save page looks the profile up in a list (`GetProfileInfo`, PC 0x6737D0, slot 34 of the
+  table 0x7A188C); in a mission started by lot that list was empty (0 bytes), and the page for "not found" exists only on consoles. `hProfileInfo` (`autosave.h`) has the list read again
+  (slot 15, `EnumerateProfiles` 0x675750). **Slot 17 is `SaveGame` itself**: called by mistake once, in the test copy. Check `lot` in `key.sh`.
+- **$5,000 for a suit left behind** although the run began in other clothes (run rs3). With several players `hRate` had it right, with one the game's own bill stood. Now the same for one,
+  and a save keeps the mark (`RaKept::dressed`).

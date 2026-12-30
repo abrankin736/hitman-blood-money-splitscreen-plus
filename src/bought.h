@@ -106,6 +106,10 @@ static u64 StepsOf(int i, int type) {
     return BoughtHas(i, false) ? g_bought[i].plus[k] : g_plusHas[k];
 }
 
+// What a gun in a mission really has: drawn ones (kit.h) need not be bought. Not for the pages before a mission: there the last
+// mission's draw may still stand, and everything would look bought.
+static u64 PlusFits(u64 want, int type, int who) { return g_kitOn ? want : PlusMay(want, type, who); }
+
 static u32 GearNot(int i) {  // equipment that somebody has bought, but not he
     u32 has = ~0u;
     const u32 old = (1u << OG_PICK) - 1;  // the original's

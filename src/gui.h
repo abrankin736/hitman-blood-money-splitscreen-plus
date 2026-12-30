@@ -92,7 +92,7 @@ static void __fastcall hGui(u8* t, void* e) {
         void* h = InHand(i);
         if (h) g_hadLast[i] = h;
         if (h == g_inHand[i]) continue;
-        g_inHand[i] = h;
+        g_inHand[i] = h, g_handAt[i] = GetTickCount();
         Log("player %d has in his hand: %s", i, h ? GeomName((u8*)h) : "nothing");
     }
     DropLine(g_hadLast);

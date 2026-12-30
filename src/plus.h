@@ -83,6 +83,8 @@ static u64 PlusWith(u64 steps, int k, int step) { return (steps & ~(3ull << 2 * 
 static u64 StepsOf(int i, int type);  // bought.h: all that is bought, or what he has
 static void BoughtLoad(), BoughtLook(), BoughtSave();
 
+static u64 PlusFits(u64 want, int type, int who);  // bought.h
+
 static u64 PlusMay(u64 want, int type, int who = 0) {  // no more than is bought
     u64 may = 0;
     for (int k = 0; k < PLUSES; k++)

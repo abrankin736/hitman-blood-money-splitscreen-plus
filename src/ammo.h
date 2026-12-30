@@ -24,7 +24,7 @@ static int StepOf(int i, u8* item, int k) {  // the step of a kind on this weapo
     if (!a) return 0;
     const int set = g_armWho[i][a - g_arm];
     if (set < 0 || set > MAXP || !a->set[set].on) return 0;
-    return PlusStep(PlusMay(a->set[set].plus, a->type), k);
+    return PlusStep(PlusFits(a->set[set].plus, a->type, 0), k);
 }
 
 static int HandStep(int i, int k) { return i >= 1 && i <= g_n ? StepOf(i, (u8*)InHand(i), k) : 0; }
@@ -239,6 +239,31 @@ static float NightLight(const RECT& r) {  // 0 to 1, less than 0: not known
 }
 
 static void ReticleText(int W, int H);  // reticle.h
+
+// What a drawn gun can do, above its box: for four seconds after he has taken it in his hand
+static bool KitSays(int v) { return g_kitOn && g_armsOn && g_inHand[v] && !Gone(v) && GetTickCount() - g_handAt[v] < 4000; }
+
+static void KitText(int W, int H) {
+    if (!g_mission || Paused()) return;
+    const float d = HudDots(), s = RankSize(d);
+    for (int v = 1; v <= g_n; v++) {
+        float x, y;
+        if (!KitSays(v) || HasMap(v) || ThroughScope(v) || !RankCorner(v, W, H, &x, &y)) continue;
+        // the weapon's box lies like that of the health on the other side: 48 dots from the edge
+        const float right = floorf((g_n < 2 ? W : PartOf(v, W, H).right) - 48 * d + .5f), high = floorf(13 * d + .5f);
+        for (int k = PLUSES - 1; k >= 0; k--)
+            if (const int step = HandStep(v, k)) {
+                char t[60];
+                sprintf_s(t, PLUS[k].steps > 1 ? "%s %d" : "%s", PLUS[k].name, step);
+                _strupr_s(t);
+                y -= high;
+                const float at = right - OvWordWide(t, s);
+                OvWord(at + max(1.0f, d), y + high / 2 + max(1.0f, d), s, t, 0xB0000000);
+                OvWord(at, y + high / 2, s, t, 0xFFEEF0F0);
+            }
+    }
+}
+
 static bool ReticleArch(int v);
 
 static void NightText(int W, int H) {
@@ -302,6 +327,7 @@ static void AmmoText(int W, int H) {
     if (!g_mission || Paused()) return;
     NightText(W, H);
     ReticleText(W, H);
+    KitText(W, H);
     MarkText(W, H);
 }
 
@@ -316,15 +342,41 @@ static int __fastcall hSize(u8* t, void* e) {
     static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
     if (i >= 1 && i <= MAXP && test[i] >> PLUS_FOLD & 1) return 0;
     Arm* a = i >= 1 && g_armsOn ? ArmOf(t) : 0;
-    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on && PlusStep(PlusMay(a->set[a->now].plus, a->type), PLUS_FOLD)
+    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on &&
+                   PlusStep(PlusFits(a->set[a->now].plus, a->type, 0), PLUS_FOLD)
                ? 0
                : size;
 }
 
 // ---- silencer: number 9 in a weapon's list of sounds is the silenced shot, 10 a quieter one (PC 0x64B885)
+static int RaGunType(u8* t);  // randomiser.h
+typedef u32(__fastcall* ShotOf_t)(void*, void*, int);
+
+// Randomiser, "Sounds of guns" (wish of the owner, 30 December): the list of another gun of this mission that has a sound of the
+// same kind, so a silenced one stays quiet. The same way for the whole mission, by the run's number.
+static u8* RandShot(u8* list, int what) {
+    if (!RandBox(O_RSHOTS) || (what != 1 && what != 9 && what != 10)) return list;
+    u8* has[60];
+    int n = 0, own = -1;
+    for (int type = 1; type < 60; type++) {
+        u8* t = TemplateOf(type);
+        if (!t || RaGunType(t) < 0 || !((ShotOf_t)0x4C2EF0)(t + 0x74, 0, what)) continue;
+        if (t + 0x74 == list) own = n;
+        has[n++] = t + 0x74;
+    }
+    if (own < 0 || n < 2) return list;
+    u8* const to = has[(own + 1 + RandRun() * 7919 % (n - 1)) % n];
+    static u32 said[60][3];
+    u32& once = said[own][what == 1 ? 0 : what - 8];
+    if (once != RandRun())
+        once = RandRun(),
+        Log("randomiser: '%s' sounds like '%s' (%d, one of %d)", GeomName(list - 0x74), GeomName(to - 0x74), what, n);
+    return to;
+}
+
 static u32 __fastcall hShotSound(u8* list, void* e, int what) {
-    typedef u32(__fastcall * Sound_t)(void*, void*, int);
-    const Sound_t is = (Sound_t)0x4C2EF0;
+    const ShotOf_t is = (ShotOf_t)0x4C2EF0;
+    list = RandShot(list, what);
     u32 s = is(list, 0, what);
     if (s || (what != 9 && what != 10)) return s;
     if ((s = is(list, 0, 9)) != 0) return s;

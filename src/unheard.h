@@ -28,8 +28,46 @@ static bool SomebodyAims() {
     return false;
 }
 
+// Randomiser, "Music" (wish of the owner, 30 December): in a run the calm pieces have changed places with each other, and so
+// have those of the alarm. The same way for the whole mission, by the run's number. What belongs to a place or to the story stays
+// (OfThePlace in mine.h), and so do the short pieces for an event. For the mission each stays the piece it asked for.
+static int RandTune(u8* c, int piece) {  // 0: as it is
+    static LONG level;
+    static u32 run;
+    static u8 other[63];
+    if (!RandBox(O_RMUSIC)) return 0;
+    if (level != g_changes || run != RandRun()) {
+        level = g_changes, run = RandRun();
+        memset(other, 0, sizeof other);
+        static const u8 CALM[] = { 2, 4, 7, 8, 10, 12, 13, 14, 15, 23, 28, 30, 33, 34, 45, 59 },
+                        ALARM[] = { 9, 11, 29, 54, 55, 56, 57, 58 };
+        u32 seed = run * 7919 + 5;
+        auto shuffle = [&](const u8* list, int n) {
+            u8 has[20];
+            int k = 0;
+            for (int i = 0; i < n; i++)
+                if (*(u32*)(c + 0xA8C + 0x40 * list[i])) has[k++] = list[i];
+            u8 to[20];
+            memcpy(to, has, sizeof to);
+            for (int i = k - 1; i > 0; i--) {  // Sattolo: nobody keeps his place
+                seed = seed * 1664525 + 1013904223;
+                const int at = (seed >> 16) % i;
+                const u8 t = to[i];
+                to[i] = to[at], to[at] = t;
+            }
+            for (int i = 0; i < k; i++) other[has[i]] = to[i];
+            Log("randomiser: %d of %d pieces of music change places", k, n);
+        };
+        shuffle(CALM, sizeof CALM), shuffle(ALARM, sizeof ALARM);
+    }
+    return *(u32*)(c + 0x1A94) & 0x2000 ? 0 : other[piece];  // from an object in the level: left alone
+}
+
+static u32 g_tuneNow;  // the sound that stands for the piece the mission asked for
+
 static int __fastcall hFindMusic(u8* c, void*, u32 sound) {
     int piece = oFindMusic(c, 0, sound);
+    if (sound && sound == g_tuneNow) return *(int*)(c + 0x1ABC);
     return piece == ETHNIC || piece == SNIPER_FAST ? *(int*)(c + 0x1ABC) : piece;
 }
 
@@ -56,15 +94,20 @@ static int UnheardFor(u8* c, int piece) {
 
 static void __fastcall hStartMusic(u8* c, void*) {
     const int piece = *(int*)(c + 0x1ABC);
-    const int other = piece > 0 && piece < 63 ? UnheardFor(c, piece) : 0;
+    const bool one = piece > 0 && piece < 63;
+    const int drawn = one ? RandTune(c, piece) : 0, other = drawn ? drawn : one ? UnheardFor(c, piece) : 0;
     u32 *is = (u32*)(c + 0xA8C + 0x40 * piece), *to = (u32*)(c + 0xA8C + 0x40 * other), was = *is;
     const bool swap = other && *to && was;
+    float &from = *(float*)(c + 0x1AAC), start = from;
     if (swap) *is = *to;
+    // places to begin at belong to the piece that was asked for: this one may not even be as long
+    if (swap && drawn) from = 0, *(int*)(c + 0x198) == 1 ? PauseOf(c, piece) = 0 : 0;
     ((Void1_t)0x6CBEB0)(c, 0);
-    if (swap) *is = was;
+    if (swap) *is = was, from = start;
+    g_tuneNow = swap && drawn ? *to : 0;
     if (piece > 0 && piece < 63 && g_unheard.said++ < 200 && (other || g_unheard.said < 20))
-        Log("unused music: %s%s%s (sounds %lu, %lu)", PIECE[piece], swap ? " becomes " : "", swap ? PIECE[other] : " stays", was,
-            other ? *to : 0);
+        Log("%s: %s%s%s (sounds %lu, %lu)", drawn ? "randomiser: music" : "unused music", PIECE[piece], swap ? " becomes " : "",
+            swap ? PIECE[other] : " stays", was, other ? *to : 0);
 }
 
 // The slow sniper loop plays and somebody looks through his scope: over to the fast one.

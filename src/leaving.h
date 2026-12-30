@@ -7,6 +7,7 @@ static bool g_uiMade[MAXP + 1];
 static bool Paused();  // this frame shows several views
 static void ClothForget(), BundlesForget(), FilmEnd();
 static void *g_inHand[MAXP + 1], *g_hadLast[MAXP + 1];  // what each has in his hand, and had last
+static DWORD g_handAt[MAXP + 1];  // since when
 static void ContractFrame(), ContractHit(u8* who, u32* d);
 static bool ContractOn(), PlayersHurt();
 static void MapClose();

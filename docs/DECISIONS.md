@@ -824,3 +824,12 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - "I can't skip the death timer": Start or Esc for the last stand once nobody is left to help, Start or A (Esc) for the scene. Who does not press keeps the original's three head shots.
 - "The upgrades in the list don't appear until after you've bought the first": all steps are listed, a higher one costs what is missing below it as well.
 - "I haven't matched to replicate that graphical glitch myself since restarting so just ignore it for now": left.
+
+## Decided while Aidan slept (30 December 2026, from 02:20), to go over
+- "Also maybe randomise upgrades for the loadout": box "Upgrades on them", on like the others. One to four upgrades on each of the three drawn guns, any step. Not drawn: tranquilizer rounds
+  (nobody would die), folding stock (everything drawn fits anyway) and spare magazines. For every drawn loadout of a run, not for "Random loadout" outside the Randomiser.
+  Their names stand above the weapon's picture for four seconds after it is taken in the hand, because there is no page to read them on.
+- "Also maybe randomise sounds and music?": two boxes, "Music" and "Sounds of guns", both on. An alarm still sounds like an alarm and a silenced gun stays quiet, so that the ears are not
+  deceived in what matters. Left alone: songs of a place or of the story (opera, singer, bars, wedding, funeral), short pieces for an event, voices.
+- The black level on the Deck (report 172): the cause there is not proven. Built in: if most things found no light at the start, all are looked up again, three times at most.
+- Speed on the Deck: the choice of how graphics memory is filled is measured there too, as on Windows.

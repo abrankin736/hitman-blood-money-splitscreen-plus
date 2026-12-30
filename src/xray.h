@@ -146,11 +146,14 @@ static void Skeleton(int v, u8* g, const RECT& r, D3DCOLOR col, float s, bool ar
 }
 
 static int HandStep(int i, int k);  // ammo.h
+static bool KitSays(int v);
 
 // Is there something of these to draw on the picture? (menu.h)
 static bool WackySeen() {
     if (!g_mission || Paused()) return false;
     if (Opt(O_WSURPRISE) && GetTickCount() - g_botStart <= 10000) return true;
+    for (int v = 1; v <= g_n; v++)
+        if (KitSays(v)) return true;
     for (int v = 1; v <= g_n; v++)
         if (!Gone(v) && (HandStep(v, PLUS_NIGHT) || HandStep(v, PLUS_SCOPE) || WackyHas(v, W_XRAY)) && ThroughScope(v))
             return true;
