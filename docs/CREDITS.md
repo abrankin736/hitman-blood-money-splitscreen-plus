@@ -42,6 +42,7 @@ All pictures in the mod except the one of 47 behind the profiles are our own dra
 | What | Looked at for |
 |---|---|
 | Steam store, [Hitman Wiki](https://hitman.fandom.com), [Wallpaper Cave](https://wallpapercave.com/hitman-blood-money-wallpapers) | the same picture; not found there |
+| ReWired for Hitman 2: Silent Assassin, by Pavlo Supenko | its description: ideas for better graphics and for options that switch single effects |
 | [Kenney](https://kenney.nl) | free button pictures (CC0); in the end ours were drawn new |
 | [VectorSeek](https://vectorseek.com/vector_logo/hitman-contracts-logo-vector/), [StrategyWiki](https://strategywiki.org/wiki/File:Hitman_Series_Logo.png) | other copies of the series' logo |
 | Wikimedia Commons: [GHS pictogram explosive](https://commons.wikimedia.org/wiki/File:GHS-pictogram-explos.svg), [Rod of Asclepius](https://commons.wikimedia.org/wiki/File:Rod_of_Asclepius2.svg) | the signs for explosives and medicine |
