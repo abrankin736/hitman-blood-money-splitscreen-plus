@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 265 | 30 Dec | Found in the owner's log of 30 December (version 18:30) | open, cause found. After "Quit" the run still counts as going on for a moment, and `ObjFrame` (`src/objectives.h`) ticks the objectives in the main menu, where there are none (0x6608A0, nothing at ecx). The mod catches it and switches the contract texts off until the next level; the game went on. To do: nothing of the run's objectives in the main menu |
 | 264 | 30 Dec | "Also need to add a upgrade for added range" | open, to be proposed. To find out in the game's code first: how far each gun reaches, whether damage falls off with distance, and which guns would gain from it (shotguns, pistols, submachine guns). No downside, like all upgrades |
 | 263 | 30 Dec | "Also at the start of every randomiser run the corner telling you what's happening says 'weapons taken away again'" | open. To do: find what says it at the start of a run and why; no such message there |
 | 262 | 30 Dec | "Explosive bullets also don't explode on shooting a wall." | open. Report 212 was the same and was seen repaired in one place (4 of 4 shots at a wall, M04). To do: which version was played, which kinds of wall, gun and mission; also with drawn upgrades of the Randomiser |
