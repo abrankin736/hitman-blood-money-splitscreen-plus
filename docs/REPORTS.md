@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 263 | 30 Dec | "Also at the start of every randomiser run the corner telling you what's happening says 'weapons taken away again'" | open. To do: find what says it at the start of a run and why; no such message there |
 | 262 | 30 Dec | "Explosive bullets also don't explode on shooting a wall." | open. Report 212 was the same and was seen repaired in one place (4 of 4 shots at a wall, M04). To do: which version was played, which kinds of wall, gun and mission; also with drawn upgrades of the Randomiser |
 | 261 | 30 Dec | "Drill rounds also don't work." | open. To do: shoot through a wall, a door and two people behind each other, and read in the log what the bullet did after the first hit |
 | 260 | 30 Dec | "Log the rest as an issue and we can come back to them" | for later, none agreed yet. People: everybody knows you, jumpy, half asleep, rush hour. Physics: punch power, explosive personality, slippery. You: hot potato (another weapon every 60 s), borrowed clothes (disguise for two minutes), swap (players trade places), shared health. Looks: silent film, fast or slow motion, paper people. Also: how many modifiers a run gets, and a box for each |
