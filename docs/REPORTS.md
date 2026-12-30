@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 249 | 30 Dec | Wish: "maybe we add back in the objectives of the levels that aren't targets e.g. agent smith in flat line. And enable/disable them. Or maybe ones with VIPs change it to a random NPC." | open. To be proposed first: a box for the objectives that are not targets (such as Agent Smith in Flatline), and as a second step the person of such an objective by lot instead of the VIP |
 | 248 | 30 Dec | "Escape also automatically was initiated for me without the push of a button" | open. Probably on the Deck; to be looked for in the log that is to come (controller lost, focus lost, a button of the controller) |
 | 247 | 30 Dec | "Can also still seem to holster my two handed gun in randomiser after pulling it out." | open. The two-handed gun of the random loadout lies in the inventory at first; once drawn it should behave as in the original, where it cannot be put away |
 | 246 | 30 Dec | "Also fix the randomised starting points. I keep spawning in the same spots. No way to just spawn me in any walkable space that isn't out of bounds?" and "And include restricted and non restricted." | open. Wanted: any place that can be walked on and lies inside the level, in public and in restricted areas |
@@ -32,7 +33,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 | 230 | 30 Dec | Owner, 30 December: "in the randomiser with the one to three targets on the original targets are set to VIPs?" | Being looked into **Fault found and repaired:** targets the lot no longer picks go back to what they were (run vp1). |
 | 229 | 30 Dec | Owner, 30 December: "Swap rounds also don't actually swap just teleport you to that person." | Same cause as report 222; being repaired **Repaired and seen:** both change places. |
 | 228 | 30 Dec | Owner, 30 December: "And are voice lines included to be swapped with sound effects? And vice versa?" | To be proposed |
-| 227 | 30 Dec | Owner, 30 December: "Any way to add upgrades to melee weapons too?" | To be proposed |
+| 227 | 30 Dec | Owner, 30 December: "Any way to add upgrades to melee weapons too?" | To be proposed Together with it (owner: "Yeah log it together"): choosing a melee weapon on the ordinary loadout page. |
 | 226 | 30 Dec | Measured in our own test, 30 December: 21 % faster instead of nearly twice (run st1). The game put 47 back after every small extra step | Built, measured: 2.3 times the way in the same time (run st2) |
 | 225 | 30 Dec | Seen in our own test, 30 December (run lv1) | Fixed, seen (bh1): only what lies above the base of the skull grows |
 | 224 | 30 Dec | Owner, 30 December: "can we check the upgrades screen specifically? Cycling through the upgrades looked a bit funny compared to the originala" | To be compared picture by picture with the original Looked at: the row is cut at a fixed window while it slides, the same with all our parts of the display off, so nothing of the mod cuts it. Still open. |

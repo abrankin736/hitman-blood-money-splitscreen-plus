@@ -140,6 +140,7 @@
 #include "purse.h"            // own money for each player
 #include "autosave.h"         // the profile after every mission
 #include "randomiser.h"       // a mission by lot, with everything in it
+#include "kinds.h"            // who is a guard and who a civilian in a run
 #include "voices.h"           // who speaks with whose voice in a run
 #include "noises.h"           // which other sound a sound becomes in a run
 #include "objectives.h"       // the list of objectives of a run
