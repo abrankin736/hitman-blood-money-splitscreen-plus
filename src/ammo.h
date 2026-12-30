@@ -267,8 +267,21 @@ static bool KitSays(int v) {
 
 static bool RandHides();  // randomiser.h
 
+static RECT g_cornerAt[MAXP + 1];  // the small map (cornermap.h), and when it was drawn last
+static LONG g_cornerSeen[MAXP + 1];
+
+// n lines grow upwards from y, their ends at right: above the small map, or beside it where there is not enough height
+static void CornerClear(int v, float top, int n, float high, float d, float& y, float& right) {
+    if (!n || g_frame - g_cornerSeen[v] > 1) return;
+    const RECT& c = g_cornerAt[v];
+    if (c.top - 6 * d - n * high >= top + 54 * d)  // 54: the compass
+        y = min(y, floorf(c.top - 6 * d));
+    else
+        right = min(right, floorf(c.left - 8 * d));
+}
+
 // Which things of his have been upgraded: in the same place for the first seconds of a run
-static bool GearText(int v, float x, float y, float right, float high, float d, float s) {
+static bool GearText(int v, int W, int H, float y, float right, float high, float d, float s) {
     static LONG level;
     static DWORD from;
     const DWORD now = GetTickCount();
@@ -284,6 +297,9 @@ static bool GearText(int v, float x, float y, float right, float high, float d, 
         OvWord(at, y + high / 2, s, t, c);
     };
     const int all = RandLevel(), odd = RandOdd(v);
+    int lines = (all >= 0) + (odd >= 0);
+    for (auto& g : GEAR) lines += RandGear(v, g.bit) != 0;
+    CornerClear(v, (float)PartOf(v, W, H).top, lines, high, d, y, right);
     if (all >= 0) line(WACKY[all].name, 0xFFD9A6FF);
     if (odd >= 0) line(WACKY[odd].name, 0xFFD9A6FF);
     for (auto& g : GEAR)
@@ -298,12 +314,16 @@ static void KitText(int W, int H) {
         float x, y;
         if (HasMap(v) || ThroughScope(v) || Gone(v) || !RankCorner(v, W, H, &x, &y)) continue;
         // the weapon's box lies like that of the health on the other side: 48 dots from the edge
-        const float right = floorf((g_n < 2 ? W : PartOf(v, W, H).right) - 48 * d + .5f), high = floorf(13 * d + .5f);
+        const float high = floorf(13 * d + .5f);
+        float right = floorf((g_n < 2 ? W : PartOf(v, W, H).right) - 48 * d + .5f);
         if (!KitSays(v)) {
-            GearText(v, x, y, right, high, d, s);
+            GearText(v, W, H, y, right, high, d, s);
             continue;
         }
         const int odd = RandWacky(v);
+        int lines = odd >= 0;
+        for (int k = 0; k < PLUSES; k++) lines += HandStep(v, k) != 0;
+        CornerClear(v, (float)PartOf(v, W, H).top, lines, high, d, y, right);
         for (int k = PLUSES - 1; k >= -1; k--)
             if (const int step = k < 0 ? odd >= 0 : HandStep(v, k)) {
                 char t[60];

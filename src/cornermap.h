@@ -153,7 +153,8 @@ static void CornerText(int W, int H) {
         const RECT r = PartOf(v, W, H);
         const float want = InHand(v) ? 1.0f : 0.0f;  // the weapon box shows: above it
         up[v] += max(-.12f, min(.12f, want - up[v]));
-        float x1 = r.right - 20 * d, y1 = r.bottom - (20 + 88 * up[v]) * d;
+        // in line with the weapon box, which is 132 wide and 70 high, 48 from the side and 30 from below (report 255)
+        float x1 = r.right - 48 * d, y1 = r.bottom - (30 + 78 * up[v]) * d;
         const RECT strip = EventStrip(v, W, H);  // the event picture: beside it
         if (strip.right > strip.left) {
             if (strip.bottom - strip.top > strip.right - strip.left || strip.left > r.left + 4)
@@ -161,9 +162,11 @@ static void CornerText(int W, int H) {
             else
                 y1 = min(y1, strip.top - 12 * d);
         }
-        const RECT c = { (LONG)(x1 - 150 * d), (LONG)(y1 - 100 * d), (LONG)x1, (LONG)y1 };
+        const RECT c = { (LONG)(x1 - 132 * d), (LONG)(y1 - 88 * d), (LONG)x1, (LONG)y1 };
         if (c.left < r.left || c.top < r.top) continue;
         pic->used = g_frame;
+        g_cornerAt[v] = c, g_cornerSeen[v] = g_frame;
+        SpotTaken("minimap", (float)c.left, (float)c.top, 132 * d, 88 * d);
         if (g_frame - icons[v] > 30 || of[v] != f->plan || g_frame < icons[v])
             icons[v] = g_frame, of[v] = f->plan, CornerIcons(v, map, f);
         auto& m = g_ourMap[v];

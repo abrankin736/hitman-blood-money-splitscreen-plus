@@ -2579,3 +2579,10 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Alone, "Mission failed" comes about 21 s after the death (slow motion), with four after 4 s.
 - Tests start in the profile manager: `4DA1A3A2` leads to the main menu, other keys may end at "Delete".
 - Runs: mi1 to mi7, mw1 to mw3, mr1, mr2, op1 to op5, om2 to om7, en1, en4, mj4, fd1.
+
+## 255: the small map in line with the weapon box (30 December, night)
+
+- Weapon box: 132 x 70 dots, 48 from the right, 30 from below. The map is 132 x 88 now, same right edge, 8 above the box, on its lower line with empty hands (`src/cornermap.h`; was 150 x 100, 20 from the edges).
+- Text about upgrades (`KitText`, `GearText`) begins above the map, or to its left where the view is too low (`CornerClear` in `src/ammo.h`).
+- Runs: mm2, mm4 (text, 2 and 4 players), mm5, mm6 (weapon, 1 and 4 players). Observed: in line; for a moment both lie on each other while the map moves up. Not seen in a run: the text about a weapon's upgrades together with the map.
+- Published without the release check at the owner's request ("Just skip the checks and publish it").
