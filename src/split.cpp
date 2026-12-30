@@ -140,6 +140,7 @@
 #include "purse.h"            // own money for each player
 #include "autosave.h"         // the profile after every mission
 #include "randomiser.h"       // a mission by lot, with everything in it
+#include "objectives.h"       // the list of objectives of a run
 #include "help.h"             // one line for every option
 #include "mouse.h"            // the mouse on our own pages
 #include "ownmenu.h"          // our option pages, drawn by us in the style of the game
@@ -165,6 +166,7 @@
 #include "res.h"              // every resolution, previews of weapons
 #include "upgrades.h"         // upgrades of 47's own weapons
 #include "soundfile.h"        // where a sound lies in the game's big sound file
+#include "decode.h"           // opens music files
 #include "player.h"           // plays music files of the players' own
 #include "music.h"            // the mission's music
 #include "mine.h"             // which music: the game's, mixed, or the players' own

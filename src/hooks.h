@@ -127,6 +127,7 @@ static bool HookInput() {
         NewsHook();
         CheatHook();
         RandHook();
+        ObjHook();
         KitHook();
         oCommand = (Command_t)PatchSlot(cmd, hCommand);
         oHud = (Hud_t)PatchSlot(hud, hHud);

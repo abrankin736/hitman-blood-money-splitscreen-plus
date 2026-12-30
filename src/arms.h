@@ -17,6 +17,8 @@ struct ArmSet {
     u8 v[0x5C], am[0x14];
 };
 
+const int ARMS = 40, ARM_ITEMS = 256;
+
 struct Arm {
     u8* t;
     u32 ref;
@@ -25,15 +27,15 @@ struct Arm {
     ArmSet set[MAXP + 1];
 };
 
-static Arm g_arm[16];
+static Arm g_arm[ARMS];
 static int g_armN;
 static bool g_armsOn;
-static short g_armWho[MAXP + 1][16];  // the set of the weapon he carries
+static short g_armWho[MAXP + 1][ARMS];  // the set of the weapon he carries
 
 static struct ArmItem {
     u32 ref;
     short set;
-} g_armItem[64];
+} g_armItem[ARM_ITEMS];
 
 static int g_armItems;
 static u8* g_fitting;  // the weapon the game is fitting parts to, and which
@@ -86,7 +88,7 @@ static void ArmBelongs(u8* item, int set) {
     u32 ref = IdOf(*(u8**)(item + 4));
     int k = 0;
     while (k < g_armItems && g_armItem[k].ref != ref) k++;
-    if (k == 64) return;
+    if (k == ARM_ITEMS) return;
     if (k == g_armItems) g_armItems++;
     g_armItem[k].ref = ref, g_armItem[k].set = (short)set;
 }
@@ -148,7 +150,7 @@ static void __fastcall hFit(u8* w, void* e, int what) {  // the parts of a playe
     ((void(__fastcall*)(u8*, void*, int))0x64A050)(w, e, what);
 }
 
-static u64 PackPlus(int i, int type);  // packs.h
+static u64 PackPlus(int i, int type), RandPlus(int i, int type);  // packs.h
 
 // A player's own weapon gets its parts (upgrades.h, hUpgrades). Without "effect" only the visible parts change: a pair is fitted
 // three times, but its values count once.
@@ -156,7 +158,7 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
     if (!g_armsOn || who < 1 || who > MAXP) return false;
     Arm* a = ArmOf(t);
     if (!a) {
-        if (g_armN == 16) return false;
+        if (g_armN == ARMS) return false;
         a = &g_arm[g_armN++];
         memset(a, 0, sizeof *a);
         a->t = t, a->ref = IdOf(*(u8**)(t + 4));
@@ -192,16 +194,17 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
 
 // A weapon found in a mission, which he takes along with steps of ours: called for every weapon he gets at the start (PC
 // 0x5FEEB9, guide: ZHitman3::InitializeLevelLinking)
-static void ArmPlain(u8* w, int who) {
+static void ArmPlain(u8* w, int who, bool found = false) {  // found: picked up, it keeps its bullets
     u8* t = g_armsOn && w && who >= 1 && who <= MAXP ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
     if (!t || *(u32*)t != 0x798F54) return;
     const int type = (*(int(__fastcall***)(void*, void*))t)[0x300 / 4](t, 0);
-    const u64 want = PlusFits(PackPlus(who, type), type, who);
+    u64 want = PlusFits(PackPlus(who, type), type, who);
+    if (!want) want = RandPlus(who, type);
     if (!want) return;
     u8* const am = ArmAmmo(t);
     Arm* a = ArmOf(t);
     if (!a) {
-        if (g_armN == 16) return;
+        if (g_armN == ARMS) return;
         for (int k = 0; k < g_armN; k++)
             if (am && ArmAmmo(g_arm[k].t) == am)
                 Log("own weapon: '%s' shares its ammunition with '%s'", GeomName(t), GeomName(g_arm[k].t));
@@ -220,12 +223,28 @@ static void ArmPlain(u8* w, int who) {
     a->now = who, g_armWho[who][a - g_arm] = (short)who;
     ArmBelongs(w, who);
     const ArmSet& o = a->set[0];
-    if (am) *(int*)(w + 0x94) = *(int*)(am + 0x74);
+    if (am && !found) *(int*)(w + 0x94) = *(int*)(am + 0x74);
     Log("own weapon of player %d: '%s' (kind %d, found), steps %llx: magazine %d (%d), damage %.1f (%.1f), precision %.2f (%.2f), "
         "recoil %.2f (%.2f), between shots %.3f (%.3f)",
         who, GeomName(w), type, want, am ? *(int*)(am + 0x74) : -1, *(int*)o.am, am ? *(float*)(am + 0x7C) : 0,
         *(float*)(o.am + 8), *(float*)(t + 0xC8), *(float*)(o.v + 8), *(float*)(t + 0x170), *(float*)(o.v + 4 + 0x1F + 4),
         *(float*)(t + 0xDC), *(float*)(o.v + 4 + 0x18));
+}
+
+// Randomiser, "Upgrades on guns you find": whoever takes one in his hand for the first time draws steps for it
+static void ArmsFound() {
+    if (!g_armsOn || !RandBox(O_RPLUSALL)) return;
+    static u32 had[MAXP + 1];
+    for (int i = 1; i <= g_n; i++) {
+        u8* const w = Gone(i) ? 0 : (u8*)InHand(i);
+        const u32 ref = w ? RefOf(w) : 0;
+        if (ref == had[i]) continue;
+        had[i] = ref;
+        if (!w || PlusGun(TypeOf(w)) < 0 || ArmSetOf(w)) continue;
+        const int was = SwitchTo(i);
+        ArmPlain(w, i, true);
+        SwitchTo(was);
+    }
 }
 
 static int __cdecl hTaken(u8* w) {
@@ -253,8 +272,8 @@ static void ArmsForget() {
 static struct {
     bool on, alone;  // alone: by one player
     int arms, items;
-    Arm arm[16];
-    ArmItem item[64];
+    Arm arm[ARMS];
+    ArmItem item[ARM_ITEMS];
 } g_armKept[8];
 
 static void ArmsKeep(int slot) {
@@ -287,7 +306,7 @@ static void ArmsBackAlone(int slot) {
         if (!t || *(u32*)t != (was.plain ? 0x798F54 : 0x79930C)) continue;
         Arm* a = ArmOf(t);
         if (!a) {
-            if (g_armN == 16) break;
+            if (g_armN == ARMS) break;
             a = &g_arm[g_armN++];
             *a = was, a->t = t;
             if (a->plain) ArmCopy(t, a->set[0], false, true), a->now = 0;

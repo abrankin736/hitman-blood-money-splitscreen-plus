@@ -11,7 +11,8 @@ Hitman: Blood Money, its logo, emblem, pictures, sounds and texts belong to IO I
 | [SDL 3](https://github.com/libsdl-org/SDL) | controllers | zlib |
 | [DXVK](https://github.com/doitsujin/dxvk) | speed | zlib |
 
-Both licences are in the package, in the folder `files`.
+The licences of SDL and DXVK are in the package, in the folder `files`; those of dr_libs stand at the end of its files in `src/dr_libs`.
+| [dr_libs](https://github.com/mackron/dr_libs) by David Reid (dr_flac 0.13.5, dr_mp3 0.7.5, dr_wav 0.14.7), built in | reading your own music where Windows' own reader is missing, as on a Steam Deck | public domain or MIT-0 |
 
 ## What the mod is built on
 

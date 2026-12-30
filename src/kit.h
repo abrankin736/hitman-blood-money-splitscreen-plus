@@ -62,15 +62,19 @@ static const Blow* BlowOf(int type) {
     return 0;
 }
 
+static bool HasMove(const char* m) {
+    char name[80];
+    sprintf_s(name, "/CloseCombat/%s", m);
+    return ((void*(__fastcall*)(void*, void*, const char*))0x519040)(P[1].geom, 0, name) != 0;
+}
+
 static bool CanStrike(int type) {  // has this mission all of it? True for whatever is not one of these things
     const Blow* b = BlowOf(type);
     if (!b) return true;
     if (!P[1].geom) return false;
     for (auto m : b->move) {
         if (!m) break;
-        char name[80];
-        sprintf_s(name, "/CloseCombat/%s", m);
-        if (!((void*(__fastcall*)(void*, void*, const char*))0x519040)(P[1].geom, 0, name)) return false;
+        if (!HasMove(m)) return false;
     }
     return true;
 }

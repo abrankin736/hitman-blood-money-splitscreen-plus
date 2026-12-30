@@ -2439,3 +2439,14 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - `effectlog=1`: strengths, tables, and once for each level the strongest value of every effect in all its areas (`AreasSay`).
 - All 13 missions looked through: 456 areas in twelve of them (Requiem has none), every one of importance 0. Every effect is used somewhere: glow in all twelve, grain in eleven, glare in ten, colour
   fringes in ten, last picture in six, blur far away in four (M01, M04, M05, M06).
+
+## 30 December, night: the Randomiser's reports 194 to 205
+- **Drawn upgrades (202, 205).** `PlusApply` cut the steps down to the bought ones (`PlusMay`), although `PlusFits` had already decided. Names were shown, values stayed. `StepOf` and `hSize` asked again
+  too. Now decided once, when a gun is fitted. Sign in a log: "own weapon ..., steps X" with the same number before and in brackets.
+- **Death ends the run (203).** `RaEscape` skipped dying players, so no exit was "known" and `RaFinish(now, 0)` ran ("done by player 0"). Now only with somebody alive.
+- **Crash at 0x459780 (204).** `Fires` called slot 0x2C0 of every pattern. Only weapon patterns have it (0x50E9E0); an ordinary item has SendCommand (0x4E7640) there, called with an empty message.
+  Found by the return address into our dll and the list of `RandShot` on the stack.
+- **Objectives.** `objectives.h`: the game's own list is answered with ours while a run has drawn targets; the original ticks are kept apart (`g_objStory`).
+- **Own decoder.** `decode.h`, `dr_libs`: under Proton ours first, elsewhere Windows first; each stands in for the other. Same length, loudness within 0.01 dB. `decoder=1|2` forces one.
+- **Melee weapons that can be given,** by the movements a mission has: M01 5 to 6 kinds, M02 2, M03 2 to 3, M04 4, M05 3, M06 4, M08 3, M09 1 (shovel), M10 none, M11 3.
+- **Not seen:** a found gun's steps after saving and loading; own music on a real Deck.

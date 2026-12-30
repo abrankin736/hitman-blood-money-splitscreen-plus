@@ -843,3 +843,9 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - "Enable disabling of certain effects like colour correction etc.": "yes, build the effect switches once it's published". Page "Effects" under Enhancements, each effect original, half or off,
   original at first. Chosen by me: "Red death screen" moved there from Picture; fades and that red picture are not part of "Colour correction". Later, each proposed first: picture controls
   (brightness, contrast, saturation, sharpness), contact shadows and smoother edges, sharper textures made on the player's own PC.
+
+## 30 December, evening
+- Targets: "Everything on or off" is now "All boxes on or off" and leaves "Targets" alone. A stored "Of the mission" is dropped once, on purpose.
+- Upgrades on guns that are found: on at first. Wacky ones among them: off at first.
+- Own music is read by the mod itself on the Deck (dr_libs, free to use).
+- To be proposed first: kinds of people (197), voices (201), one drawing style for all menus (199).

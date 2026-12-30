@@ -24,7 +24,7 @@ static int StepOf(int i, u8* item, int k) {  // the step of a kind on this weapo
     if (!a) return 0;
     const int set = g_armWho[i][a - g_arm];
     if (set < 0 || set > MAXP || !a->set[set].on) return 0;
-    return PlusStep(PlusFits(a->set[set].plus, a->type, 0), k);
+    return PlusStep(a->set[set].plus, k);  // held against what is bought when it was fitted
 }
 
 static int HandStep(int i, int k) { return i >= 1 && i <= g_n ? StepOf(i, (u8*)InHand(i), k) : 0; }
@@ -241,7 +241,9 @@ static float NightLight(const RECT& r) {  // 0 to 1, less than 0: not known
 static void ReticleText(int W, int H);  // reticle.h
 
 // What a drawn gun can do, above its box: for four seconds after he has taken it in his hand
-static bool KitSays(int v) { return g_kitOn && g_armsOn && g_inHand[v] && !Gone(v) && GetTickCount() - g_handAt[v] < 4000; }
+static bool KitSays(int v) {
+    return (g_kitOn || RandBox(O_RPLUSALL)) && g_armsOn && g_inHand[v] && !Gone(v) && GetTickCount() - g_handAt[v] < 4000;
+}
 
 static void KitText(int W, int H) {
     if (!g_mission || Paused()) return;
@@ -251,15 +253,16 @@ static void KitText(int W, int H) {
         if (!KitSays(v) || HasMap(v) || ThroughScope(v) || !RankCorner(v, W, H, &x, &y)) continue;
         // the weapon's box lies like that of the health on the other side: 48 dots from the edge
         const float right = floorf((g_n < 2 ? W : PartOf(v, W, H).right) - 48 * d + .5f), high = floorf(13 * d + .5f);
-        for (int k = PLUSES - 1; k >= 0; k--)
-            if (const int step = HandStep(v, k)) {
+        const int odd = RandWacky(v);
+        for (int k = PLUSES - 1; k >= -1; k--)
+            if (const int step = k < 0 ? odd >= 0 : HandStep(v, k)) {
                 char t[60];
-                sprintf_s(t, PLUS[k].steps > 1 ? "%s %d" : "%s", PLUS[k].name, step);
+                k < 0 ? strcpy_s(t, WACKY[odd].name) : sprintf_s(t, PLUS[k].steps > 1 ? "%s %d" : "%s", PLUS[k].name, step);
                 _strupr_s(t);
                 y -= high;
                 const float at = right - OvWordWide(t, s);
                 OvWord(at + max(1.0f, d), y + high / 2 + max(1.0f, d), s, t, 0xB0000000);
-                OvWord(at, y + high / 2, s, t, 0xFFEEF0F0);
+                OvWord(at, y + high / 2, s, t, k < 0 ? 0xFFD9A6FF : 0xFFEEF0F0);
             }
     }
 }
@@ -342,10 +345,7 @@ static int __fastcall hSize(u8* t, void* e) {
     static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
     if (i >= 1 && i <= MAXP && test[i] >> PLUS_FOLD & 1) return 0;
     Arm* a = i >= 1 && g_armsOn ? ArmOf(t) : 0;
-    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on &&
-                   PlusStep(PlusFits(a->set[a->now].plus, a->type, 0), PLUS_FOLD)
-               ? 0
-               : size;
+    return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on && PlusStep(a->set[a->now].plus, PLUS_FOLD) ? 0 : size;
 }
 
 // ---- silencer: number 9 in a weapon's list of sounds is the silenced shot, 10 a quieter one (PC 0x64B885)

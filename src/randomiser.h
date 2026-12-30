@@ -39,6 +39,9 @@ static struct {
     bool kept;
 } g_ra;
 
+static u8 g_objStory;  // what the mission itself has ticked off (objectives.h)
+static void ObjFrame(), ArmsFound();
+
 static bool g_raWas;  // the last mission was drawn by lot
 
 static void MenuSound(int k);
@@ -508,9 +511,13 @@ static std::vector<u32> RaBlades() {
         const bool moves = CanStrike(type), model = HasModel(name, false), seen = RaPart(t, "Ground");  // "Ground_Hammer_01_00"
         if (moves && model && seen)
             has.push_back(RefOf(t));
-        else
+        else {
             Log("  not %s:%s%s%s", name, moves ? "" : " movements missing", model ? "" : " no model",
                 seen ? "" : " not to be seen");
+            if (moves) continue;
+            for (auto m : BlowOf(type)->move)
+                if (m && !HasMove(m)) Log("    without %s", m);
+        }
     }
     return has;
 }
@@ -654,7 +661,7 @@ static void RandLevel(int from) {
     g_ra.fresh = fresh;
     if (!g_ra.begun || fresh) g_ra.begun = g_ra.at;
     g_ra.tries += fresh;
-    if (fresh) g_raNow.clear();
+    if (fresh) g_raNow.clear(), g_objStory = 0;
     if (fresh && (Opt(O_RARMS) || Opt(O_RLYING))) RaArms();
     if (fresh && Opt(O_RMELEE)) {
         const std::vector<u32> has = RaBlades();
@@ -817,9 +824,10 @@ static void RaFinish(DWORD now, int who) {
 }
 
 static void RaEscape(DWORD now) {
-    bool known = false;
+    bool known = false, alive = false;
     for (int i = 1; i <= g_n; i++) {
         if (Gone(i) || Dying(i)) continue;
+        alive = true;
         const float far_ = NearestExit(i, 0);
         known |= far_ >= 0;
         if (far_ < 0 || far_ > EXIT_THERE) continue;
@@ -827,7 +835,7 @@ static void RaEscape(DWORD now) {
         if (!m) return RaFinish(now, i);
         g_exit = { i, m, now };
     }
-    if (!known) RaFinish(now, 0);  // a mission without a way out that is known
+    if (alive && !known) RaFinish(now, 0);  // a mission without a way out that is known
 }
 
 // "Escape" is pressed at a way out: the mission's own end does not come
@@ -891,6 +899,7 @@ static void RandCover(int W, int H) {
 }
 
 static void RandFrame() {  // once a frame, in the menus as well
+    ObjFrame();
     if (!RandOn()) return;
     const DWORD now = GetTickCount();
     if (InMainMenu() && g_changes != g_ra.from) return RandEnd("main menu");
@@ -905,6 +914,7 @@ static void RandFrame() {  // once a frame, in the menus as well
         g_ra.at = now;
     }
     PlacesCheck();
+    ArmsFound();
     switch (g_ra.state) {
     case RA_START:
         if (g_ra.places || now - g_ra.at < (DWORD)(RandCovers() ? 200 : 1500)) return;
@@ -1009,14 +1019,15 @@ static void RandLast(char (&t)[40]) {  // on the page: the number of the last ru
     if (const int run = GetPrivateProfileIntA("randomiser", "run", 0, p)) sprintf_s(t, "by lot (last %d)", run);
 }
 
-// "Everything on or off": all boxes of what is drawn by lot
-static const int RA_ALL[] = { O_RPLACE, O_RKIT, O_RPLUS, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS };
+// "All boxes on or off": what is drawn by lot. Not the targets: they went to the original ones with it, and stayed there when the
+// boxes were switched on again one by one (report 194).
+static const int RA_ALL[] = { O_RPLACE, O_RKIT,   O_RPLUS,  O_RPLUSALL, O_RLOOKS, O_RMOVES,
+                              O_RARMS,  O_RLYING, O_RMELEE, O_RMUSIC,   O_RSHOTS };
 
 static void RandAll() {
-    bool all = OptNum(O_RTARGETS) != 0;
+    bool all = true;
     for (int k : RA_ALL) all &= Opt(k);
     for (int k : RA_ALL) OptSet(k, !all);
-    OptSet(O_RTARGETS, all ? 0 : 4);
     MenuSound(4);
 }
 

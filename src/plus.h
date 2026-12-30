@@ -176,8 +176,12 @@ static void PlusSave() {  // the game writes the profile (autosave.h)
 }
 
 // The record has the game's values and those of the fitted parts; ours come on top (arms.h, ArmFit)
+// "steps" has been held against what is bought already (PlusFits); drawn ones need not be bought (report 202: here they were cut
+// down to the bought ones once more, so drawn guns said "Scope 2" and had none)
 static void PlusApply(u8* t, u8* am, int type, u64 want) {
-    const u64 steps = PlusMay(want, type);
+    u64 steps = 0;
+    for (int k = 0; k < PLUSES; k++)
+        if (PlusFor(type, k)) steps = PlusWith(steps, k, PlusStep(want, k));
     if (!steps) return;
     float by[PLUSES] = {};
     for (int k = 0; k < PLUSES; k++)

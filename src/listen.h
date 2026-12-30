@@ -192,7 +192,7 @@ static void ListenText(int W, int H) {
     OvLine(F_HEADER, x0 + 4 * s, y0 - 9.2f * s, s, "LISTEN TO MUSIC", C_WHITE);
     if (!l.n)
         OvLine(F_MENU, x0, y0 + 38 * s, s,
-               g_mineFault   ? "This Windows cannot open music files"
+               g_mineFault   ? "The music player has stopped"
                : g_tunes < 0 ? "Reading the music folder..."
                              : "No music found",
                DIM);

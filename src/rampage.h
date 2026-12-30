@@ -58,7 +58,10 @@ static bool Rampant(u8* g) {  // wackyhits.h: from now on a hit is a hit, whatev
 }
 
 static bool Fires(u8* t) {  // a pattern with a magazine: no wire, no knife
-    u8* const am = t ? (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0) : 0;
+    // Only patterns of weapons have the question for their ammunition. An ordinary thing has another function in that place, and
+    // the game crashed at the first shot in Till Death Do Us Part (report 204, "Sounds of guns")
+    if (!t || (*(u32**)t)[0x2C0 / 4] != 0x50E9E0) return false;
+    u8* const am = (*(u8 * (__fastcall***)(void*, void*, int)) t)[0x2C0 / 4](t, 0, 0);
     return am && *(int*)(am + 0x74) > 0;
 }
 

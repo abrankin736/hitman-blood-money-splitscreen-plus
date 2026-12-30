@@ -130,22 +130,52 @@ static struct {
     u64 steps;
 } g_kitPlus[MAXP + 1][3];
 
+static u64 PlusDraw(int type) {  // up to four kinds that fit this gun
+    Kinds can;
+    for (int k = 0; k < PLUSES; k++)  // not: nobody dies, fits under the suit (all of them do), more magazines
+        if (PlusFor(type, k) && k != PLUS_TRANQ && k != PLUS_FOLD && k != PLUS_SPARE) can.push_back(k);
+    u64 steps = 0;
+    for (int n = 1 + KitRand(4); n > 0 && !can.empty(); n--) {
+        const int at = KitRand((u32)can.size()), k = can[at];
+        can.erase(can.begin() + at);
+        steps = PlusWith(steps, k, 1 + KitRand(PLUS[k].steps));
+    }
+    return steps;
+}
+
+// for guns that are found: always the same for this run, player and kind of gun
+static u64 RandPlus(int i, int type) {
+    if (!RandBox(O_RPLUSALL) || PlusGun(type) < 0) return 0;
+    const u32 was = g_kitSeed;
+    g_kitSeed = (RandRun() * 7919 + type * 104729 + i * 1299709) | 1;
+    KitRand(2);
+    const u64 steps = PlusDraw(type);
+    g_kitSeed = was;
+    return steps;
+}
+
+static int RandWacky(int i) {  // the wacky one of the gun in his hand, -1: none
+    static const int CAN[] = { W_LUCKY,  W_BLAST, W_CANNON, W_ZOMBIE,  W_SWAP, W_SLEEPY, W_MAGNET, W_RICOCHET, W_VAMPIRE,
+                               W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR, W_DECOY,  W_DRILL,  W_RAMPAGE };
+    if (!RandBox(O_RWACKY) || i < 1 || i > g_n || Gone(i)) return -1;
+    u8* const w = (u8*)InHand(i);
+    const int type = w ? TypeOf(w) : 0;
+    if (PlusGun(type) < 0) return -1;
+    bool drawn = RandBox(O_RPLUSALL);
+    for (auto& g : g_kitPlus[i]) drawn |= g_kitOn && g.type == type && g.steps;
+    u32 s = RandRun() * 2654435761u ^ type * 40503u ^ i * 69069u;
+    s ^= s >> 15, s *= 2246822519u, s ^= s >> 13;
+    return drawn && s & 1 ? CAN[(s >> 1) % (sizeof CAN / sizeof *CAN)] : -1;
+}
+
 static bool KitPlus() {
     memset(g_kitPlus, 0, sizeof g_kitPlus);
     static const bool test = Ini("kitplus", 0) != 0;  // a mission started directly becomes a run too late for this
-    if (!test && (!RandBox(O_RKIT) || !Opt(O_RPLUS))) return false;
+    if (!test && (!RandBox(O_RKIT) || !Opt(O_RPLUS))) return RandBox(O_RPLUSALL);
     for (int i = 1; i <= MAXP; i++) {
         const int types[3] = { g_kit[i].gun, g_kit[i].small_, g_kit[i].side };
         for (int g = 0; g < 3; g++) {
-            Kinds can;
-            for (int k = 0; k < PLUSES; k++)  // not: nobody dies, fits under the suit (all of them do), more magazines
-                if (PlusFor(types[g], k) && k != PLUS_TRANQ && k != PLUS_FOLD && k != PLUS_SPARE) can.push_back(k);
-            u64 steps = 0;
-            for (int n = 1 + KitRand(4); n > 0 && !can.empty(); n--) {
-                const int at = KitRand((u32)can.size()), k = can[at];
-                can.erase(can.begin() + at);
-                steps = PlusWith(steps, k, 1 + KitRand(PLUS[k].steps));
-            }
+            const u64 steps = PlusDraw(types[g]);
             g_kitPlus[i][g].type = types[g], g_kitPlus[i][g].steps = steps;
             Log("random loadout: player %d, %s with steps %llx", i, ItemName(types[g]), steps);
         }
@@ -360,7 +390,7 @@ static void GearSay() {  // test step "arms": who has what equipment, and what t
 }
 
 // own choice for each player, or with one player our upgrades on the game's pages
-static bool LoadExtra() { return g_want > 1 && Opt(O_OWNLOAD) ? true : Opt(O_MOREUP); }
+static bool LoadExtra() { return g_want > 1 && Opt(O_OWNLOAD) ? true : Opt(O_MOREUP) || RandBox(O_RPLUSALL); }
 
 static bool PackWants(int i) { return g_armsOn && i >= 2 && !PackShared() && g_pack[i].on; }
 

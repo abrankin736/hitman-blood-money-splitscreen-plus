@@ -31,7 +31,7 @@ The package needs a graphics driver with Vulkan 1.4, see [Problems](#problems). 
 
 ### Steam Deck and Linux
 
-The mod runs on a Steam Deck (reported on 30 December 2026). Several controllers and your own music have not been tried there yet. Reports are welcome.
+The mod runs on a Steam Deck (reported on 30 December 2026). Several controllers have not been tried there yet. The mod reads FLAC, MP3 and WAV music by itself there; the other formats depend on Proton. Reports are welcome.
 
 1. Start the game once without the mod, so that Proton sets it up. Then change to desktop mode, download the zip there and extract the whole folder.
 2. Double-click `Steam Deck.sh` and choose **Execute**. It finds the game (SD card too), asks whether to copy your saves first, and adds two files. Answer its questions with y or n and Enter; the STEAM button held with X brings up a keyboard. The `.bat` files are for Windows only.
@@ -211,11 +211,13 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Option | At first | What it does |
 |---|---|---|
 | Randomiser in the mission list | off | adds the entry |
-| Everything on or off | | sets all the boxes below at once |
-| Targets | One to three | how many people are drawn as targets, or the targets of the mission |
+| All boxes on or off | | sets all the boxes below at once; "Targets" stays as it is |
+| Targets | One to three | how many people are drawn as targets, or the original ones. The objectives on the info page name them, and each gets its tick |
 | Starting place | on | each player begins somewhere else, in clothes that are allowed there |
 | Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. Off: you choose on the briefing's pages |
 | Upgrades on them | on | each of these guns comes with up to four of the new upgrades; taking it in the hand tells which |
+| Upgrades on guns you find | on | every gun you pick up has upgrades as well, not only the drawn ones |
+| Wacky upgrades among them | off | one of the wacky upgrades may be among them; its name is shown in purple |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
 | Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |

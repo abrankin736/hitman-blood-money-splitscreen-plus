@@ -1,18 +1,13 @@
-// Plays music files of the players' own (which one and when: mine.h). Windows opens them (Media Foundation: flac, mp3, m4a, aac,
-// wma, wav), because the game's engine only knows the pieces packed into its levels. One thread fetches, one mixes and gives the
+// Plays music files of the players' own (which one and when: mine.h). They are opened by Windows or by the mod
+// (decode.h), because the game's engine only knows the pieces packed into its levels. One thread fetches, one mixes and gives the
 // sound to Windows, so the game never waits for a slow disk. Four decks, one per mood: a deck that is faded out stands still and
 // goes on at the same place later. Test mymusicwav=1: written to mymusic.wav instead of being heard.
-#include <mfapi.h>
-#include <mfidl.h>
-#include <mfreadwrite.h>
 #include <mmsystem.h>
-#pragma comment(lib, "mfuuid.lib")
-#pragma comment(lib, "ole32.lib")
 
 enum { T_CALM, T_ALARM, T_EVENT, T_MENU, T_N, T_LISTEN = T_N, DECKS };  // the last deck: listen.h
 
 static const char* const MOOD[T_N] = { "calm", "alarm", "event", "menu" };
-const int HZ = 48000, RING = HZ * 4, BLOCK = HZ / 50, TUNES = 500;
+const int RING = HZ * 4, BLOCK = HZ / 50, TUNES = 500;
 
 static struct Tune {
     wchar_t file[MAX_PATH];
@@ -38,10 +33,10 @@ static struct Deck {
     short* ring;
     volatile LONG in, out;  // frames put in and taken out
     volatile bool eof;
-    IMFSourceReader* r;
+    Piece* r;
     LONGLONG left;  // frames until the part ends, -1: no end set
-    IMFSample* sample;
-    DWORD at;
+    DWORD at;  // so many frames of its stretch are in the ring
+    bool last;  // and there is no other after it
     DWORD raw, rawEnd;  // plain sound in the game's sound file: the next place
 } g_deck[DECKS];
 
@@ -51,46 +46,6 @@ static volatile float g_mineLoud = 1, g_mineDuck = 1, g_mineRate = 1;  // rate: 
 static volatile DWORD g_mineBeat;  // the game's last frame: while it loads there is silence
 static volatile LONG g_mineRuns, g_mineFault;
 static bool g_mineWav;
-
-static HRESULT(WINAPI* pReader)(LPCWSTR, IMFAttributes*, IMFSourceReader**);
-static HRESULT(WINAPI* pType)(IMFMediaType**);
-
-static IMFSourceReader* TuneOpen(const Tune& t, float at) {
-    IMFSourceReader* r = 0;
-    IMFMediaType* m = 0;
-    if (FAILED(pReader(t.file, 0, &r)) || !r) return 0;
-    const DWORD A = (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM;
-    bool ok = SUCCEEDED(r->SetStreamSelection((DWORD)MF_SOURCE_READER_ALL_STREAMS, FALSE)) &&
-              SUCCEEDED(r->SetStreamSelection(A, TRUE)) && SUCCEEDED(pType(&m)) && m;
-    if (ok) {
-        m->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
-        m->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM);
-        m->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
-        m->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, HZ);
-        m->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
-        m->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, 4);
-        m->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, HZ * 4);
-        ok = SUCCEEDED(r->SetCurrentMediaType(A, 0, m));
-    }
-    if (m) m->Release();
-    if (ok && at > 0) {
-        PROPVARIANT v = {};
-        v.vt = VT_I8;
-        v.hVal.QuadPart = (LONGLONG)(at * 1e7);
-        ok = SUCCEEDED(r->SetCurrentPosition(GUID_NULL, v));
-    }
-    if (ok) return r;
-    r->Release();
-    return 0;
-}
-
-static IMFSample* TuneRead(IMFSourceReader* r, bool& end) {
-    DWORD f = 0;
-    IMFSample* s = 0;
-    end =
-        FAILED(r->ReadSample((DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, 0, 0, &f, 0, &s)) || (f & MF_SOURCE_READERF_ENDOFSTREAM);
-    return s;
-}
 
 // Albums differ in loudness. Six short samples of every piece bring it to that of the game's own (its calm pieces lie at about
 // -18.5 dB, the alarm ones at -16.5). Remembered in music\volumes.ini.
@@ -105,37 +60,22 @@ static void TuneMeasure(Tune& t) {
     GetPrivateProfileStringW(L"volumes", key, L"", was, 24, ini);
     float db = (float)_wtof(was);
     if (!*was) {
-        IMFSourceReader* r = TuneOpen(t, t.from);
+        Piece* r = PieceOpen(t.file, t.from);
         double sum = 0;
         LONGLONG n = 0;
-        PROPVARIANT len = {};
         float end = t.to;
-        if (r && end <= 0 && SUCCEEDED(r->GetPresentationAttribute((DWORD)MF_SOURCE_READER_MEDIASOURCE, MF_PD_DURATION, &len)))
-            end = (float)(len.uhVal.QuadPart / 1e7);
+        if (r && end <= 0) end = (float)r->Length();
         for (int k = 0; r && k < 6; k++) {
-            PROPVARIANT v = {};
-            v.vt = VT_I8;
-            v.hVal.QuadPart = (LONGLONG)((t.from + (end - t.from) * (k * 2 + 1) / 12.0f) * 1e7);
-            if (end > t.from + 12 && FAILED(r->SetCurrentPosition(GUID_NULL, v))) break;
+            if (end > t.from + 12 && !r->Seek(t.from + (end - t.from) * (k * 2 + 1) / 12.0f)) break;
             for (LONGLONG got = 0; got < HZ * 2 * 2;) {
-                bool over;
-                IMFSample* s = TuneRead(r, over);
-                IMFMediaBuffer* b = 0;
-                BYTE* p = 0;
-                DWORD bytes = 0;
-                if (s && SUCCEEDED(s->ConvertToContiguousBuffer(&b)) && SUCCEEDED(b->Lock(&p, 0, &bytes))) {
-                    short* x = (short*)p;
-                    for (DWORD i = 0; i < bytes / 2; i++) sum += (double)x[i] * x[i];
-                    got += bytes / 2;
-                    n += bytes / 2;
-                    b->Unlock();
-                }
-                if (b) b->Release();
-                if (s) s->Release();
-                if (over) break;
+                const bool more = r->Read();
+                for (short x : r->got) sum += (double)x * x;
+                got += r->got.size();
+                n += r->got.size();
+                if (!more) break;
             }
         }
-        if (r) r->Release();
+        delete r;
         db = n ? (float)(10 * log10(sum / n / 1073741824.0 + 1e-9)) : -18.0f;
         swprintf_s(was, L"%.1f", db);
         WritePrivateProfileStringW(L"volumes", key, was, ini);
@@ -145,10 +85,9 @@ static void TuneMeasure(Tune& t) {
 }
 
 static void DeckLetGo(Deck& d) {
-    if (d.sample) d.sample->Release();
-    if (d.r) d.r->Release();
-    d.sample = 0;
+    delete d.r;
     d.r = 0;
+    d.last = false;
     d.at = 0;
     d.raw = 0;
 }
@@ -270,8 +209,12 @@ static bool DeckFetch(Deck& d) {
             Tune& t = g_tune[k];
             if (t.gain <= 0) TuneMeasure(t);
             d.raw = t.raw, d.rawEnd = t.raw + t.rawLen;
-            if (!t.raw) d.r = TuneOpen(t, t.from);
-            if (!d.r && !t.raw) Log("own music: '%s' cannot be opened", t.name);
+            if (!t.raw) d.r = PieceOpen(t.file, t.from);
+            static int said;
+            if (!t.raw && !d.r)
+                Log("own music: '%s' cannot be opened", t.name);
+            else if (!t.raw && said++ < 6)
+                Log("own music: '%s' is opened by %s, level %.2f", t.name, d.r->By(), t.gain);
             d.left = t.to > t.from ? (LONGLONG)((t.to - t.from) * HZ) : -1;
         }
         EnterCriticalSection(&g_deckLock);
@@ -286,43 +229,28 @@ static bool DeckFetch(Deck& d) {
     }
     if ((!d.r && !d.raw) || d.eof || d.in - d.out > RING - HZ / 2) return false;
     if (d.raw) return RawFetch(d);
-    if (!d.sample) {
-        bool end;
-        d.sample = TuneRead(d.r, end);
-        d.at = 0;
-        if (end) {
-            if (d.sample) d.sample->Release();
-            d.sample = 0;
+    std::vector<short>& x = d.r->got;
+    if (d.at * 2 >= x.size()) {
+        if (d.last) {
             d.eof = true;
+            return true;
         }
-        if (!d.sample) return true;
+        d.at = 0;
+        d.last = !d.r->Read();
+        return true;
     }
-    IMFMediaBuffer* b = 0;
-    BYTE* p = 0;
-    DWORD bytes = 0;
-    bool done = true;
-    if (SUCCEEDED(d.sample->ConvertToContiguousBuffer(&b)) && SUCCEEDED(b->Lock(&p, 0, &bytes))) {
-        int n = min((int)(bytes / 4 - d.at), (int)(RING - (d.in - d.out)));
-        if (d.left >= 0 && n > d.left) n = (int)d.left;
-        const short* x = (const short*)p + d.at * 2;
-        for (int i = 0; i < n; i++) {
-            float f = d.left >= 0 && d.left - i < HZ * 3 / 2 ? (d.left - i) / (HZ * 1.5f) : 1.0f;  // a part ends softly
-            LONG o = (d.in + i) % RING;
-            d.ring[o * 2] = (short)(x[i * 2] * f);
-            d.ring[o * 2 + 1] = (short)(x[i * 2 + 1] * f);
-        }
-        d.at += n;
-        done = d.at >= bytes / 4;
-        MemoryBarrier();
-        d.in += n;
-        if (d.left >= 0 && !(d.left -= n)) d.eof = done = true;
-        b->Unlock();
+    int n = min((int)(x.size() / 2 - d.at), (int)(RING - (d.in - d.out)));
+    if (d.left >= 0 && n > d.left) n = (int)d.left;
+    for (int i = 0; i < n; i++) {
+        const float f = d.left >= 0 && d.left - i < HZ * 3 / 2 ? (d.left - i) / (HZ * 1.5f) : 1.0f;  // a part ends softly
+        const LONG o = (d.in + i) % RING;
+        d.ring[o * 2] = (short)(x[(d.at + i) * 2] * f);
+        d.ring[o * 2 + 1] = (short)(x[(d.at + i) * 2 + 1] * f);
     }
-    if (b) b->Release();
-    if (done) {
-        d.sample->Release();
-        d.sample = 0;
-    }
+    d.at += n;
+    MemoryBarrier();
+    d.in += n;
+    if (d.left >= 0 && !(d.left -= n)) d.eof = true;
     return true;
 }
 
@@ -453,9 +381,8 @@ static void FetchWork() {
     if (b) *(void**)&pReader = (void*)GetProcAddress(b, "MFCreateSourceReaderFromURL");
     CoInitializeEx(0, COINIT_MULTITHREADED);
     if (!start || !pType || !pReader || FAILED(start(MF_VERSION, MFSTARTUP_LITE))) {
-        Log("own music: this Windows cannot open music files (its media features are missing)");
-        g_mineFault = 1;
-        return;
+        Log("own music: the media features of Windows are missing; flac, mp3 and wav are opened by the mod");
+        pReader = 0;
     }
     TunesRead();
     for (int next = 0;;) {
@@ -589,6 +516,8 @@ static void MixWork() {
                 if (!said) Log("own music: no sound device"), said = true;
                 continue;
             }
+            static bool opened;
+            if (!opened) Log("own music: the sound device is open"), opened = true;
             for (int i = 0; i < N; i++) {
                 h[i] = {};
                 h[i].lpData = (LPSTR)buf[i];
