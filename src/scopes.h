@@ -250,6 +250,7 @@ static void MaskSides(IDirect3DDevice9* d) {
     const float bx = g_maskBlack[0], by = g_maskBlack[1];
     g_maskBlack[0] = g_maskBlack[1] = 0;
     if (!SideKeep(d)) return;
+    const StreamKeep stream(d);
     D3DVIEWPORT9 p;
     d->GetViewport(&p);
     SidePlain(d);
@@ -375,7 +376,8 @@ static std::vector<ShapePiece> ShapeSearch(IDirect3DVertexBuffer9* v, u32 at0, u
     if (!nt) return o;
     // all its corners at once
     const int least = *std::min_element(t.begin(), t.end()), most = *std::max_element(t.begin(), t.end());
-    if (least < 0 || most > 65535) {
+    // numbers above 65535 are usual in large levels (report 239: the edge of three scopes stayed angular there)
+    if (least < 0 || most - least > 65535) {
         static int said;
         if (said++ < 5)
             Log("scope: a list of %d corners from %d to %d, begins %d %d %d", (int)t.size(), least, most, t[0], t[1], t[2]);
@@ -540,6 +542,7 @@ static void ShapeRing(IDirect3DDevice9* d) {
     if (!of.v || of.stride != 24 || FAILED(d->GetViewport(&p))) return;
     std::vector<Vert> q;
     if (!ReticleRing((float)p.Width, (float)p.Height, q) || q.empty() || !SideKeep(d)) return;
+    const StreamKeep stream(d);
     for (Vert& c : q) c.x += p.X, c.y += p.Y;
     SidePlain(d);
     d->SetVertexShader(0), d->SetPixelShader(0), d->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1), d->SetTexture(0, 0);

@@ -36,7 +36,7 @@ enum {
     O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST
     = O_BTN + 10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN,
     O_WEAR, O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC,
-    O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
+    O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 46, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
     O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS,
     O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC,
     O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW,
@@ -180,6 +180,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WREST, "wackyarmed", "Everybody armed", 0, "" },
     { PG_WREST, "wackyxray", "X-ray scope", 0, "" },
     { PG_WGUNS, "wackydrill", "Drill rounds", 0, "" },
+    { PG_WGUNS, "wackytele", "Teleport rounds", 0, "" },
     { PG_SIZES, "newhud", "New display and menus", 1, "" },      // hud.h, inv.h, pausepage.h; wish of the owner, 28 December
     { PG_SIZES, "signs", "Button signs", 0, "By controller|Xbox|PlayStation|Nintendo|Steam Deck" },      // MakeOf, hud.h; wish of the owner, 30 December
     { PG_PLAY, "skipstart", "Skip start-up videos", 0, "" },      // movie.h, mainmenu.h; wish of the owner, 28 December

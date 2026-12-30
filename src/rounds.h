@@ -33,7 +33,7 @@ static void OwnHunt(int k, DWORD now) {  // player k's target, already put into 
         else if (now - g_goalGone > 3000) {
             g_goalGone = 0;
             Log("contract: '%s' has left the map, somebody else is drawn for player %d", WhoIs(t), k);
-            Role(g_c.ref, 2);
+            NoTarget(g_c.ref);
             g_c.target = 0;
             g_goalNext = now;
             return;
@@ -60,7 +60,7 @@ static void GoalsOnMap(int side) {
     if (side && !HasMap(side)) return;
     for (int k = 1; k <= g_n; k++) {
         GoalOf o(k);
-        if (g_c.target && Readable(g_c.target, 8) && !Dead_(g_c.target)) Role(g_c.ref, !side || k == side ? 3 : 2);
+        if (g_c.target && Readable(g_c.target, 8) && !Dead_(g_c.target)) !side || k == side ? Role(g_c.ref, 3) : NoTarget(g_c.ref);
     }
     hid = side != 0;
 }
@@ -74,7 +74,7 @@ static void RulesChanged(DWORD now) {
     was = is;
     if (!hunt) return;
     auto away = [](u8* t, u32 ref) {
-        if (t && Readable(t, 8) && *(u32*)t == 0x795334 && !Dead_(t)) Role(ref, 2);
+        if (t && Readable(t, 8) && *(u32*)t == 0x795334 && !Dead_(t)) NoTarget(ref);
     };
     UseGoal(0);
     away(g_c.target, g_c.ref);
@@ -290,7 +290,7 @@ static void ContractHunt(DWORD now) {
             Log("contract: '%s' has left the map, somebody else is drawn", WhoIs(t));
             g_c.state = C_WAIT;
             g_c.at = now - 2000;
-            Role(g_c.ref, 2);
+            NoTarget(g_c.ref);
             return;
         }
     }

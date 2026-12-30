@@ -62,6 +62,12 @@ static void RootTo(u8* g, const float* m, const float* p) {
     (*(void(__fastcall***)(void*, void*, const float*, const float*))g)[0x548 / 4](g, 0, m, p);
 }
 
+// The place of a person is that of his marker for walking (guide: ZActor::UpdatePosition, m_pkBoid->m_Tracker): the game puts the
+// body back there in every frame. The scripts' own function moves both (0x5A0D50, as in "bring" of the tests).
+static void PersonTo(u8* g, const float* to) {
+    ((void(__cdecl*)(u32, float, float, float))0x5A0D50)(IdOf(*(u8**)(g + 4)), to[0], to[1], to[2]);
+}
+
 // ---- the big push
 static struct Flight {
     u8* who;
@@ -114,6 +120,9 @@ static bool __fastcall hPushTurn(u8* a, void* e) {  // guide: ZHM3ActorActionPus
         float over[3] = { p[0], p[1] + 60, p[2] };
         if (Blocked(over, 0, -3000, 0, 0x40, hit)) p[1] = hit[1];
         f->who = 0;
+        RootTo(g, m, p);
+        PersonTo(g, p);  // or he slides back to where he stood (report 232)
+        return more;
     }
     RootTo(g, m, p);
     return more;
@@ -201,6 +210,7 @@ static u8* g_ownHead[32];  // heads that grew by a hit
 static int g_ownHeads;
 
 static void WackyPush(u8* g, int by, float far_, float high, bool pull), WackyPlaces(int i, u8* g);  // wackyhits.h
+static void CannonHook();
 
 static void Lucky(int i, u8* g) {
     static int always = Ini("luck", -1);
@@ -234,12 +244,6 @@ static struct {
 static void HoleWants(u8* bomb, float age, int who) {
     for (auto& h : g_hole)
         if (!h.bomb || h.bomb == bomb) return (void)(h.bomb = bomb, h.age = age, h.who = who);
-}
-
-// The place of a person is that of his marker for walking (guide: ZActor::UpdatePosition, m_pkBoid->m_Tracker): the game puts the
-// body back there in every frame. The scripts' own function moves both (0x5A0D50, as in "bring" of the tests).
-static void PersonTo(u8* g, const float* to) {
-    ((void(__cdecl*)(u32, float, float, float))0x5A0D50)(IdOf(*(u8**)(g + 4)), to[0], to[1], to[2]);
 }
 
 static struct {
@@ -454,4 +458,5 @@ static void WackyHook() {
     const u8 done[] = { 0x8B, 0x16, 0x8B, 0xCE, 0xFF, 0x92, 0x88, 0x02, 0x00, 0x00 };
     if (!Detour(0x475988, done, 10, (void*)hBodyDone, &oBodyDone)) Log("wacky: heads of other people stay as they are");
     if (!PatchCall(0x60EAE3, 0x4E0490, (void*)hThrown)) Log("wacky: a throw works in another way");
+    CannonHook();
 }

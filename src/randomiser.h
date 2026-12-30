@@ -763,8 +763,10 @@ static void RaRoles() {
             std::vector<u8*> one = { g };
             if (RaTake(g_ra.n, one)) g_ra.t[g_ra.n++].story = true;
         } else if ((role == 3 || role == 6) && g_ra.want) {
-            Role(ref, 2);
-            Log("randomiser: '%s' of the mission is like everybody else", WhoIs(g));
+            NoTarget(ref);
+            Icon* const i = (Icon*)MapIcon(ref);  // kind of person 0 civilian, 1 guard, 2 VIP; sign on the map 23: VIP
+            Log("randomiser: '%s' of the mission is like everybody else (kind %d, was %d, sign %d)", WhoIs(g),
+                *(int*)(g + 0x900), role, i ? (int)i->kind : -1);
         }
     }
 }
@@ -788,7 +790,7 @@ static void RaHunt(DWORD now) {
         if (!t.gone) t.gone = now;
         if (now - t.gone < 3000) continue;
         Log("randomiser: '%s' has left the map, somebody else is drawn", g ? WhoIs(g) : "?");
-        if (g) Role(t.ref, 2);
+        if (g) NoTarget(t.ref);
         std::vector<u8*> can = RaPeople();
         if (!RaTake(k, can)) t.dead = true;
         RaRoles();

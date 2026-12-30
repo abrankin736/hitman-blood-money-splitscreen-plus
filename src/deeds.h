@@ -418,7 +418,7 @@ static void Settle(u8* t, int mine, DWORD now) {
             sprintf_s(g_goalNote, "%s killed your target", Who(by));
         else
             strcpy_s(g_goalNote, "Target lost");
-        Role(g_c.ref, 2);
+        NoTarget(g_c.ref);
         g_c.target = 0;
         g_goalNoteAt = now;
         g_goalNext = now + 5000;

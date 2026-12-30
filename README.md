@@ -335,7 +335,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Surprise me | at every start each player gets one of them by chance; the ticked ones, or all |
 | ***Rounds*** | |
 | Explosive rounds | they explode where they hit, people, walls and things. Mind the distance |
-| Cannon rounds | whoever is hit flies through the air. The shot counts when they come down |
+| Cannon rounds | whoever is hit is flung through the air like a rag doll |
 | Zombie rounds | whoever is hit becomes a zombie. The shot itself does no harm |
 | Swap rounds | you and whoever you hit swap places. The shot itself does no harm |
 | Sleepy rounds | whoever is hit falls asleep. The shot itself does no harm |
@@ -348,9 +348,10 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Golden gun | one hit is enough, wherever it lands |
 | Endless magazine | the magazine never gets empty, and an automatic weapon fires for as long as the trigger is held |
 | Hair trigger | every gun you hold fires three times as fast |
-| Decoy rounds | where a bullet goes into a wall, people come to look. The shot itself is as loud as ever |
+| Decoy rounds | where a bullet goes into a wall, people come to look. The shot itself makes no sound |
 | Gun roulette | every kill with a gun brings you another small gun |
 | Drill rounds | bullets go through walls, doors and people |
+| Teleport rounds | you go where your bullet lands, at the foot of a wall if it hits one. Neither shot nor impact can be heard |
 | Rampage rounds | whoever you hit gets a gun and shoots at everybody near, you too, until they are killed; with nobody in sight for 10 seconds they pass out |
 | ***Mines*** | |
 | Black hole mine | with a mine in hand, Reload chooses it. After 3 seconds it pulls in everybody within 25 metres except the one who placed it, after 7 it explodes |

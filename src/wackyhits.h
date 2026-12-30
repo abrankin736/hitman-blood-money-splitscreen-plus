@@ -98,8 +98,9 @@ static void WackyPlaces(int i, u8* g) {
     float a[3], b[3], m[9];
     WorldPos(P[i].geom, a);
     RootOf(g, m, b);
-    RootTo(g, m, a);
     MovePlayer(i, b);
+    PersonTo(g, a);  // not only his body, or the game puts him back (report 229)
+    Log("wacky: player %d and %p swap places, %.0f %.0f %.0f and %.0f %.0f %.0f", i, g, a[0], a[1], a[2], b[0], b[1], b[2]);
 }
 
 // The same hit once more, on somebody else. The record (guide: SHitInfo, COLI) names the place in the world: it moves along.
@@ -323,25 +324,109 @@ static void HairTrigger(int i) {
     told[i] = last;
 }
 
-// Cannon rounds: he flies first, and the shot counts when he comes down. The other way round a dead man would just fall over.
-static struct Shot {
+// Cannon rounds: the shot counts at once, and the body that falls gets a push many times as strong (report 237). The original
+// pushes every falling body in one place (guide: CRagdoll2::Hit, PC 0x570550; +0x238 whose body it is). People only fall when
+// their script gets its turn (run ca1: 12 hits in one go, still standing). So whoever still stands after a moment is hit again;
+// whom the mission protects flies as he stands, and the shot counts when he comes down.
+struct Shot {
     u8* who;
     int by;
     u32 v[6];
     u8 coli[0x68];
     float at, from[3];
-} g_cannoned[8];
+    int hits;
+};
+
+static Shot g_flung[8], g_cannoned[8];
+
+static void ShotAgain(Shot& s) {  // the same shot, where he is now
+    float p[3];
+    WorldPos(s.who, p);
+    for (int k = 3; k <= 6; k += 3) {
+        float* c = (float*)s.coli + k;
+        if (fabsf(c[0] - s.from[0]) + fabsf(c[1] - s.from[1]) + fabsf(c[2] - s.from[2]) < 500)
+            for (int q = 0; q < 3; q++) c[q] += p[q] - s.from[q];
+    }
+    memcpy(s.from, p, 12);
+    s.v[0] = (u32)s.coli;
+    HitToo(s.by, s.who, s.who, s.v);
+}
+
+static void ShotKeep(Shot& s, int i, u8* g, void* info, float at) {
+    s.who = g, s.by = i, s.at = at, s.hits = 0;
+    memcpy(s.v, info, sizeof s.v);
+    memcpy(s.coli, (void*)s.v[0], sizeof s.coli);
+    WorldPos(g, s.from);
+}
+
+typedef void(__fastcall* BodyHit_t)(u8*, void*, const float*, const float*, float);
+static BodyHit_t oBodyHit;
+
+static void __fastcall hBodyHit(u8* body, void* e, const float* at, const float* dir, float force) {
+    u8* const who = *(u8**)(body + 0x238);
+    for (auto& f : g_flung) {
+        if (!f.who || f.who != who || GameSeconds() - f.at > 2.5f) continue;
+        static const float times = Ini("cannon", 800) / 100.0f;
+        const float l = max(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]), 1e-3f);
+        const float up[3] = { dir[0], dir[1] + l * .35f, dir[2] };  // not along the floor
+        Log("wacky: player %d, cannon: body of %p pushed with %.2f instead of %.2f", f.by, who, max(force, .5f) * times, force);
+        f.who = 0;
+        return oBodyHit(body, e, at, up, max(force, .5f) * times);
+    }
+    oBodyHit(body, e, at, dir, force);
+}
+
+static void CannonHook() {
+    const u8 was[] = { 0x81, 0xEC, 0x90, 0, 0, 0, 0x56, 0x8B, 0xB4, 0x24, 0x9C, 0, 0, 0 };
+    if (!Detour(0x570550, was, sizeof was, (void*)hBodyHit, (void**)&oBodyHit)) Log("wacky: bodies are pushed in another way");
+}
+
+static bool Flung(int i, u8* g, void* info) {
+    if (!oBodyHit) return false;
+    for (auto& f : g_flung)
+        if (f.who == g && Human(g)) return true;
+    Shot* f = &g_flung[0];
+    for (auto& o : g_flung)
+        if (!o.who || GameSeconds() - o.at > 2.5f) f = &o;
+    ShotKeep(*f, i, g, info, GameSeconds());
+    f->hits = 1;
+    Log("wacky: player %d, cannon: %p at %.0f %.0f %.0f", i, g, f->from[0], f->from[1], f->from[2]);
+    HitToo(i, g, g, info);
+    return true;
+}
+
+static void FlungTurn() {
+    for (auto& f : g_flung) {
+        const float age = GameSeconds() - f.at;
+        if (!f.who || (age < .4f && age >= 0)) continue;
+        if (!Human(f.who)) {
+            if (age > 2.5f || age < 0) f.who = 0;
+            continue;
+        }
+        if (f.hits < 6) {
+            f.at = GameSeconds(), f.hits++;
+            ShotAgain(f);
+            continue;
+        }
+        Log("wacky: cannon: %p does not fall, he flies as he stands", f.who);
+        for (auto& s : g_cannoned)
+            if (!s.who) {
+                s = f, s.at = GameSeconds() + FLY_SECS + 0.1f;
+                WackyPush(f.who, f.by, 1200, 260, false);
+                break;
+            }
+        f.who = 0;
+    }
+}
 
 static bool CannonShot(int i, u8* g, void* info) {
     if (!WackyHas(i, W_CANNON) || !Human(g) || !info || !Readable((void*)*(u32*)info, 0x68)) return false;
     for (auto& s : g_cannoned)
         if (s.who == g) return true;  // in the air already
+    if (Flung(i, g, info)) return true;
     for (auto& s : g_cannoned) {
         if (s.who) continue;
-        s.who = g, s.by = i, s.at = GameSeconds() + FLY_SECS + 0.1f;
-        memcpy(s.v, info, sizeof s.v);
-        memcpy(s.coli, (void*)s.v[0], sizeof s.coli);
-        WorldPos(g, s.from);
+        ShotKeep(s, i, g, info, GameSeconds() + FLY_SECS + 0.1f);
         WackyPush(g, i, 1200, 260, false);
         return true;
     }
@@ -349,20 +434,11 @@ static bool CannonShot(int i, u8* g, void* info) {
 }
 
 static void ShotsLand() {
+    FlungTurn();
     for (auto& s : g_cannoned) {
         if (!s.who || GameSeconds() < s.at) continue;
-        u8* g = s.who;
+        if (Human(s.who)) ShotAgain(s);
         s.who = 0;
-        if (!Human(g)) continue;
-        float p[3];
-        WorldPos(g, p);
-        for (int k = 3; k <= 6; k += 3) {
-            float* c = (float*)s.coli + k;
-            if (fabsf(c[0] - s.from[0]) + fabsf(c[1] - s.from[1]) + fabsf(c[2] - s.from[2]) < 500)
-                for (int q = 0; q < 3; q++) c[q] += p[q] - s.from[q];
-        }
-        s.v[0] = (u32)s.coli;
-        HitToo(s.by, g, g, s.v);
     }
 }
 
@@ -689,10 +765,82 @@ static void __fastcall hStabDone(u8* a, void* e) {
 }
 
 // Decoy rounds: the sound of the bullet going into a wall counts as the clink of a coin (event 17 in place of 11), so they come
-// to look instead of being alarmed. The shot itself is as loud as ever.
+// to look instead of being alarmed. The shot itself makes no sound at all, for people and for the players (report 242): the sound
+// of a shot and what people hear of it are one call (guide: ZHM3ItemWeapon::FireRound, PC 0x64DCA6 and following).
+static void __fastcall hDecoyShot(void* gun, void* e, u32 sound, u32 event) {
+    if (gun == g_loudGun && GetTickCount() - g_loudAt < 300 && (WackyHas(g_loud, W_DECOY) || WackyHas(g_loud, W_TELE))) {
+        static int said;
+        if (said++ < 20) Log("wacky: silent round of player %d, no sound %lu, event %lu", g_loud, sound, event);
+        return;
+    }
+    ((void(__fastcall*)(void*, void*, u32, u32))0x64B840)(gun, 0, sound, event);
+}
+
+// Teleport rounds (report 243): the player follows his bullet, a little before the wall and down to the floor below. Done in the
+// next frame, not while the bullet is still flying.
+static struct {
+    bool on;
+    float at[3];
+    DWORD last;
+} g_tele[MAXP + 1];
+
+static void TeleTurn() {
+    for (int i = 1; i <= g_n; i++) {
+        auto& t = g_tele[i];
+        if (!t.on) continue;
+        t.on = false;
+        if (Gone(i)) continue;
+        float a[3], on[3], h;
+        WorldPos(P[i].geom, a);
+        float d[3] = { a[0] - t.at[0], a[1] + 140 - t.at[1], a[2] - t.at[2] };
+        const float l = max(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), 1.0f);
+        bool went = false;
+        for (float back : { 50.0f, 90.0f, 140.0f }) {
+            if (went || back > l) break;
+            const float p[3] = { t.at[0] + d[0] / l * back, t.at[1] + d[1] / l * back + 10, t.at[2] + d[2] / l * back };
+            if (!Blocked(p, 0, -3000, 0, 0x40, on) || !FloorAt(on[0], on[1] + 50, on[2], &h)) continue;
+            const float foot[3] = { on[0], on[1] + 20, on[2] };
+            float roof[3];
+            if (Blocked(foot, 0, 160, 0, 0x40, roof)) continue;  // no room for him
+            const float to[3] = { on[0], on[1] + 2, on[2] };
+            MovePlayer(i, to);
+            went = true;
+            Log("wacky: player %d follows the bullet from %.0f %.0f %.0f to %.0f %.0f %.0f", i, a[0], a[1], a[2], to[0], to[1], to[2]);
+        }
+        if (!went) Log("wacky: player %d: nobody can stand at %.0f %.0f %.0f", i, t.at[0], t.at[1], t.at[2]);
+    }
+}
+
+// Every bullet that meets something (guide: ZProjectileBase::ShotImpact; bullet +0x38 the gun, COLI +0x18 the place in the world.
+// The place the sound gets is the room's own, not the world's).
+static void __cdecl TeleSeen(u8* bullet, float* coli) {
+    if (!WackyAny()) return;
+    void* const gun = GeomOf(*(u32*)(bullet + 0x38));
+    for (int i = 1; i <= g_n; i++) {
+        auto& t = g_tele[i];
+        if (!gun || gun != InHand(i) || !WackyHas(i, W_TELE) || GetTickCount() - t.last < 250) continue;
+        t.last = GetTickCount(), t.on = true;
+        memcpy(t.at, coli + 6, 12);
+    }
+}
+
+static __declspec(naked) void hLands() {
+    __asm {
+        push edi
+        push ebx
+        call TeleSeen
+        add esp, 8
+        mov eax, 0x4E5110
+        jmp eax
+    }
+}
+
 static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound, u32 event, u32 from, u32 x) {
     if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 300 && WackyHas(g_loud, W_DECOY) && WackySays(g_loud, W_DECOY))
         event = 17;
+    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 1000 && WackyHas(g_loud, W_TELE)) {
+        event = 0;
+    }
     return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
 }
 
@@ -701,6 +849,9 @@ static void RageHook();  // rampage.h
 static void WackyHitsHook() {
     SpeedHook();
     RageHook();
+    for (u32 at : { 0x64DD03, 0x64DD18, 0x64DD26, 0x64DD34, 0x64DD42, 0x64DD50 })
+        if (!PatchCall(at, 0x64B840, (void*)hDecoyShot)) Log("wacky: a shot sounds in another way (%lx)", at);
+    if (!PatchCall(0x53F4BC, 0x4E5110, (void*)hLands)) Log("wacky: bullets land in another way");
     if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
     if (!PatchCall(0x629A9E, 0x6267B0, (void*)hStabFalls) || !PatchCall(0x629ACD, 0x6265E0, (void*)hStabDone))
         Log("wacky: syringes work in another way");
@@ -714,6 +865,7 @@ static void WackyHitsHook() {
 }
 
 static void WackyTurn() {  // once a frame
+    TeleTurn();
     RageTurn();
     AmmoTurn();
     const float now = GameSeconds();
@@ -743,7 +895,7 @@ static void WackyHitsForget() {
     memset(g_bang, 0, sizeof g_bang);
     memset(g_landing, 0, sizeof g_landing);
     memset(g_iced, 0, sizeof g_iced);
-    memset(g_cannoned, 0, sizeof g_cannoned);
+    memset(g_tele, 0, sizeof g_tele), memset(g_cannoned, 0, sizeof g_cannoned), memset(g_flung, 0, sizeof g_flung);
     memset(g_livedOn, 0, sizeof g_livedOn);
     memset(g_lastHit, 0, sizeof g_lastHit);
     memset(g_ghost, 0, sizeof g_ghost);

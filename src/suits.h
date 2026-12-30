@@ -293,6 +293,15 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
 
 static IDirect3DTexture9* TieDull(IDirect3DTexture9* from, int kind);
 
+static u32 WearColour(int i, u32 own) {  // of the cloth of a disguise; own: that of the same part of his suit
+    if (OptNum(O_WEAR) == 2 && own) return own;
+    u32 c = LookMain(i);
+    if (c) return c;
+    const u32 n = ColourOf(i);
+    for (int k = 0; k < 24; k += 8) c |= (u32)((n >> k & 255) * 0.75f) << k;
+    return c | LOOK_SET;
+}
+
 static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, const Look& l) {
     static const u8 HAS[][4] = { { LK_JACKET, LK_SHIRT, LK_TIE, LK_GLOVES },
                                  { LK_LEGS, LK_BELT, LK_SHOES, LK_N },
@@ -303,13 +312,7 @@ static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, cons
     if (kind == CUT_WEAR || kind == CUT_WEARLEGS) {
         part[LK_SKIN] = l.part[LK_SKIN];
         if (int how = OptNum(O_WEAR)) {
-            u32 own = l.part[kind == CUT_WEAR ? LK_JACKET : LK_LEGS], c = how == 2 && own ? own : LookMain(g_suit);
-            if (!c) {
-                u32 n = ColourOf(g_suit);
-                for (int k = 0; k < 24; k += 8) c |= (u32)((n >> k & 255) * 0.75f) << k;
-                c |= LOOK_SET;
-            }
-            part[LK_JACKET] = c;
+            part[LK_JACKET] = WearColour(g_suit, l.part[kind == CUT_WEAR ? LK_JACKET : LK_LEGS]);
             part[LK_SHIRT] = how == 2 ? l.part[LK_SHIRT] : 0;
             part[LK_TIE] = how;
         }
@@ -508,8 +511,21 @@ static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
 // that the pixel shader makes dark with one number, 0.098 for red, green and blue (register 7 in run hn2; found here by its
 // value). In his colour that number is his colour (report 59). Black disguises have the same sleeves: only while he wears his own
 // suit. ..._1st, the cuff, has 1.0 there and stays.
+// In a disguise the sleeves (..._1st_yellow and so on, the same light grey picture) take the colour of "Disguise colours", as
+// much as the clothes (report 244).
 static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
     if (g_suitLog) ConstSay('c', at, f, n);
+    if (const int how = g_suit && strstr(g_suitPart, "/Hitman_01_1st_") && SuitLeft(g_suit) ? OptNum(O_WEAR) : 0)
+        if (at <= 7 && at + n > 7 && n <= 32) {
+            float own[32 * 4];
+            memcpy(own, f, n * 16);
+            float* const q = own + (7 - at) * 4;
+            const u32 c = WearColour(g_suit, LookOf(g_suit).part[LK_JACKET]);
+            const float by = how == 1 ? .4f : .88f, light = .3f * q[0] + .59f * q[1] + .11f * q[2];
+            if (q[3] == 1 && light > .02f && light <= 1)
+                for (int k = 0; k < 3; k++) q[k] = q[k] * (1 - by) + (c >> (16 - k * 8) & 255) / 197.0f * by;
+            return oSetPC(t, at, own, n);
+        }
     u32 c = g_suit && strstr(g_suitPart, "/Hitman_01_1st") && !SuitLeft(g_suit) ? LookOf(g_suit).part[LK_JACKET] : 0;
     float own[32 * 4];
     if (c && n <= 32) {

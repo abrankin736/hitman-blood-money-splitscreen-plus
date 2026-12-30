@@ -55,6 +55,8 @@ static std::vector<Vert> g_vert;
 static IDirect3DTexture9 *g_vertTex, *g_sharp, *g_buttons, *g_items, *g_mapSigns, *g_newsTex;
 static IDirect3DDevice9* g_ovDev;
 static IDirect3DStateBlock9* g_ovState;
+static IDirect3DVertexBuffer9* g_ovFrom;  // the game's buffer and the place in it (StreamKeep, device.h)
+static UINT g_ovAt, g_ovStride;
 
 static void OvDrop() {
     if (g_ovState) {
@@ -100,6 +102,8 @@ static bool OvBegin(IDirect3DDevice9* d, bool letters = true) {  // everything w
     }
     g_ovDev = d;
     g_ovState->Capture();
+    if (g_ovFrom) g_ovFrom->Release(), g_ovFrom = 0;
+    if (FAILED(d->GetStreamSource(0, &g_ovFrom, &g_ovAt, &g_ovStride))) g_ovFrom = 0;
     g_vert.clear();
     g_vertTex = 0;
     static const DWORD R[][2] = { { D3DRS_ZENABLE, 0 },
@@ -144,6 +148,7 @@ static bool OvBegin(IDirect3DDevice9* d, bool letters = true) {  // everything w
 static void OvEnd() {
     OvFlush();
     g_ovState->Apply();
+    if (g_ovFrom) g_ovDev->SetStreamSource(0, g_ovFrom, g_ovAt, g_ovStride), g_ovFrom->Release(), g_ovFrom = 0;
 }
 
 static void OvQuad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, D3DCOLOR c) {

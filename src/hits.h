@@ -7,10 +7,11 @@
 typedef void(__fastcall* Round_t)(u8*, void*, void*);
 static Round_t oRound, oHit;
 static void ShakeShot(int i, void* gun);
+static void* g_loudGun;  // the gun of a player that is firing just now
 
 static void __fastcall hRound(u8* t, void* e, void* gun) {
     int i = IndexOf(*(void**)(t + 4));
-    if (i) ShakeShot(i, gun);
+    if (i) ShakeShot(i, gun), g_loudGun = gun;
     if (g_n < 2 || !i) {
         if (i) g_loud = i, g_loudAt = GetTickCount();  // decoy rounds and quiet ammunition ask for it
         oRound(t, e, gun);

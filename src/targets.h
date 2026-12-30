@@ -58,7 +58,21 @@ static void __fastcall hAddIcon(void* map, void* e, Icon* icon, u32 force) {
     if (d) *d = was;
 }
 
+// What somebody was before he became a target (guide: _eCharacterType: 0 civilian, 1 enemy, 2 VIP, 3 target, 4 animal, 5 police,
+// 6 optional target). Until 30 December whoever was no target any more got 2, so he stood on the map as a VIP (report 230).
+static std::map<u32, int> g_wasRole;
+static LONG g_wasRoleOf;
+
+static void RoleNote(u32 ref) {
+    if (g_wasRoleOf != g_changes) g_wasRole.clear(), g_wasRoleOf = g_changes;
+    u8* g = GeomOf(ref);
+    if (!g || !Readable(g, 0x904) || *(u32*)g != 0x795334) return;
+    const int was = *(int*)(g + 0x900);
+    if (was != 3 && was != 6) g_wasRole[ref] = was;
+}
+
 static void Role(u32 ref, int type) {
+    if (type == 3) RoleNote(ref);
     ((void(__cdecl*)(u32, int, int))0x6A47E0)(ref, type, 0);
     if (Icon* i = (Icon*)MapIcon(ref))
         if (type == 3 || IconRefused(i->kind)) i->seen = type == 3;
@@ -66,7 +80,14 @@ static void Role(u32 ref, int type) {
 
 // The role "target". An elusive target has it without the sign on the map; without the role his death counted as a killed
 // bystander (12 points of the rating; guide: ZHM3LevelControl::CharacterKilled).
+static void NoTarget(u32 ref) {  // he is again what he was; the mission's own targets are civilians
+    if (g_wasRoleOf != g_changes) g_wasRole.clear(), g_wasRoleOf = g_changes;
+    auto it = g_wasRole.find(ref);
+    Role(ref, it == g_wasRole.end() ? 0 : it->second);
+}
+
 static void AsTarget(u8* t, u32 ref) {
+    RoleNote(ref);
     if (Elusive())
         *(int*)(t + 0x900) = 3;
     else
@@ -436,7 +457,7 @@ static bool NextTarget() {
         for (u32 r : g_c.last) mine |= r == ref && Dead_(all[k]);  // alive again on a new map: only a target if drawn
         mine |= SomebodysGoal(ref);
         if ((role == 3 || role == 6) && !mine) {
-            Role(ref, 2);
+            NoTarget(ref);
             if (g_c.stories < 8) g_c.story[g_c.stories++] = ref;
             Log("contract: '%s' of the mission is drawn like everybody else", WhoIs(all[k]));
         }

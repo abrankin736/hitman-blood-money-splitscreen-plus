@@ -138,3 +138,23 @@ static bool MakeViews(IDirect3DDevice9* d, const D3DSURFACE_DESC& s, int n) {
     Log("%d view surfaces %ux%u format %d, target multisample %d", n, s.Width, s.Height, s.Format, s.MultiSampleType);
     return true;
 }
+
+// Whoever draws from memory of his own (DrawPrimitiveUP) in the middle of the game's drawing: that takes the game's buffer away,
+// and a state block brings it back without the place in it (DXVK: SetStreamSourceWithoutOffset). The game's next drawing then
+// came from the beginning of the buffer: stripes over the scope for one picture (report 239, run ns3). Made before, it puts the
+// place back at its end; so the state block has to be applied while it is still there.
+struct StreamKeep {
+    IDirect3DDevice9* d;
+    IDirect3DVertexBuffer9* v;
+    UINT off, stride;
+
+    explicit StreamKeep(IDirect3DDevice9* dev) : d(dev), v(0), off(0), stride(0) {
+        if (FAILED(d->GetStreamSource(0, &v, &off, &stride))) v = 0;
+    }
+
+    ~StreamKeep() {
+        if (!v) return;
+        d->SetStreamSource(0, v, off, stride);
+        v->Release();
+    }
+};

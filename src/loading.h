@@ -211,6 +211,7 @@ static float __fastcall hLoadOpacity(void* script, void* e, int pic, float time)
     if (!sides && !letters) return is;
     IDirect3DStateBlock9* was = 0;
     if (FAILED(d->CreateStateBlock(D3DSBT_ALL, &was))) return is;
+    const StreamKeep stream(d);
     LoadStates(d);
     if (sides) LoadSides(d, k, left, w, LoadMultiply(script, 0, 2, time));
     if (letters) {

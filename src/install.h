@@ -51,6 +51,7 @@ static void Install() {
     OptLoad();
     g_mode = Ini("mode", 1);
     g_shotMs = Ini("shotMs", 0);
+    g_shotFrom = GetTickCount() + Ini("shotfrom", 0) * 1000;
     g_logFrames = Ini("detail", 0);
     g_ab = Ini("ab", 0);
     g_spawnAt = SpawnAfter();

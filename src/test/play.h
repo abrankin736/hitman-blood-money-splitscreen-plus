@@ -11,6 +11,7 @@
 //  where NAME     where a person is now
 //  deal NAME      this person deals with him from now on, as if he had seen or spoken to him last
 //  hold 8         an item from his pockets into his hand, by number
+//  trick NAME 0   what wacky rounds do to a person: 0 they swap places, 1 pushed away, 2 pulled near
 //  pills          the effect of painkillers or adrenaline on how fast he is (stimulant, energy drink)
 //  lay            the mine in his hand is placed where he stands
 //  tell NAME M12_StartShowDown   this person gets that message
@@ -1759,7 +1760,7 @@ static void Play() {
         const char* name = c > 1 ? a[1] : "";
         bool person = !strcmp(v, "rage") || !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") ||
                       !strcmp(v, "reach") || !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") ||
-                      !strcmp(v, "deal") || !strcmp(v, "tell");
+                      !strcmp(v, "deal") || !strcmp(v, "tell") || !strcmp(v, "trick");
         u8* g = Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
@@ -1924,6 +1925,16 @@ static void Play() {
             Log("play: '%s' is brought from %.0f %.0f %.0f to %.0f %.0f %.0f", name, w[0], w[1], w[2], to[0] + num(2, 60),
                 to[1] + num(3, 0), to[2] + num(4, 0));
             next = now + 500;
+            return;
+        }
+        if (!strcmp(v, "trick")) {  // what wacky rounds do to a person: 0 swap, 1 push, 2 pull
+            const int k = (int)num(2, 0);
+            if (k)
+                WackyPush(g, who, 700, 160, k == 2);
+            else
+                WackyPlaces(who, g);
+            Log("play: p%d plays trick %d on '%s'", who, k, name);
+            next = now + 100;
             return;
         }
         if (!strcmp(v, "runover")) {

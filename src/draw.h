@@ -170,7 +170,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
     DWORD now = GetTickCount();
     FrameLine(now);
     g_verbose = false;
-    if (g_shotMs && now - g_lastShot > (DWORD)g_shotMs) {
+    if (g_shotMs && (int)(now - g_shotFrom) >= 0 && now - g_lastShot > (DWORD)g_shotMs) {
         g_lastShot = now;
         if (g_shot) g_shotNo++;
         g_verbose = g_logFrames > 0;

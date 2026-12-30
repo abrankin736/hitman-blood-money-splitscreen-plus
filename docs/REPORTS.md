@@ -11,6 +11,24 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 245 | 30 Dec | Owner, 30 December: "Tracker also doesn't count accident kills" | Open |
+| 244 | 30 Dec | Owner, 30 December: "Disguises aren't coloured properly when set to all either." | Being looked into |
+| 243 | 30 Dec | Owner, 30 December: "Also maybe add a teleport bullet. Also completely silent that teleports you to where it lands similar to the coin version" | To be built as a wacky upgrade |
+| 242 | 30 Dec | Owner, 30 December: "Also with decoy rounds the gunfire should be completely silent. And the decoy hit should not count as an alert but rather a "check the noise"" | Being looked into |
+| 241 | 30 Dec | Owner, 30 December: "Also maybe a randomise for player colour. And maybe just as an option in splitscreen. Choose from of the set ones or a themed one." | To be built: an entry "Random" in the players' colours (Split screen) and a box in the Randomiser |
+| 240 | 30 Dec | Owner, 30 December: "Also when shot with a coloured suit/clothes the bullet holes match the colour. E.g. yellow wounds." | Being looked into |
+| 239 | 30 Dec | Owner, 30 December: "Also weird graphical artefacts when using the new scopes" | Being looked into |
+| 238 | 30 Dec | Owner, 30 December: "Also maybe allow for VIPs in the levels to become targets" | Being looked into |
+| 237 | 30 Dec | Owner, 30 December: "Cannon rounds should also ragdoll the person shot instead too" | Being looked into |
+| 236 | 30 Dec | Owner, 30 December: "Maybe add the bonus rounds/modifiers to the randomiser. All zombies for example maybe more if you can think of any" | To be proposed together with report 221 |
+| 235 | 30 Dec | Owner, 30 December: "See also if you can randomise UI sounds." | Being looked into |
+| 234 | 30 Dec | Owner, 30 December: "And allow for NPCs to get agency weapons" | Being looked into: all of a kind share one pattern with the player's own upgrades in it |
+| 233 | 30 Dec | Owner, 30 December: "Maybe also denote when a witness dies?" | To be proposed: the rank tracker says so far only "Witness gone" |
+| 232 | 30 Dec | Measured in our own test, 30 December (run fl1): big push, 7 m away, nearly back after 0.8 s. Same cause as report 222 | Being repaired |
+| 231 | 30 Dec | Owner, 30 December: "Also need to randomise the club music too" | To be built |
+| 230 | 30 Dec | Owner, 30 December: "in the randomiser with the one to three targets on the original targets are set to VIPs?" | Being looked into |
+| 229 | 30 Dec | Owner, 30 December: "Swap rounds also don't actually swap just teleport you to that person." | Same cause as report 222; being repaired |
+| 228 | 30 Dec | Owner, 30 December: "And are voice lines included to be swapped with sound effects? And vice versa?" | To be proposed |
 | 227 | 30 Dec | Owner, 30 December: "Any way to add upgrades to melee weapons too?" | To be proposed |
 | 226 | 30 Dec | Measured in our own test, 30 December: 21 % faster instead of nearly twice (run st1). The game put 47 back after every small extra step | Built, measured: 2.3 times the way in the same time (run st2) |
 | 225 | 30 Dec | Seen in our own test, 30 December (run lv1) | Fixed, seen (bh1): only what lies above the base of the skull grows |
