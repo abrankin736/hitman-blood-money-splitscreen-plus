@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 272 | 30 Dec | With a Steam Controller the signs (and what is active) keep changing between keyboard and controller. To check: which inputs Steam sends for its pads and gyro (mouse movement, keys), and what makes the mod change over. | open |
 | 271 | 30 Dec | Music of the player's own has a hiss on the Steam Deck. Not tried on Windows yet. To check: whether it is in every track or only some kinds of file (mp3, ogg, flac, sample rate), whether it depends on "Volume of my music", and whether the same track hisses on Windows. | open |
 | 270 | 30 Dec | Who people are (civilian, guard, target and so on) seems not to be drawn anew, or at least the map still shows the old type. To check: whether the box was on, whether the role changes, and which role the signs on the map read. | open |
 | 269 | 30 Dec | The music of the main menu ends after one time and it stays silent. | open |
