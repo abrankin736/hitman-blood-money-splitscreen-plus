@@ -2450,3 +2450,10 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **Own decoder.** `decode.h`, `dr_libs`: under Proton ours first, elsewhere Windows first; each stands in for the other. Same length, loudness within 0.01 dB. `decoder=1|2` forces one.
 - **Melee weapons that can be given,** by the movements a mission has: M01 5 to 6 kinds, M02 2, M03 2 to 3, M04 4, M05 3, M06 4, M08 3, M09 1 (shovel), M10 none, M11 3.
 - **Not seen:** a found gun's steps after saving and loading; own music on a real Deck.
+
+## 30 December, night: voices (report 201)
+- A person's voice is the number at +0x20C, a list of up to 72 recordings by situation (guide: `eAudioType`). Looked up at 0x63B233 (PlaySpeech) and 0x636BD3 (PlaySpeechWithFilter), both patched to
+  `hSays`. Conversations name their recording and use PlaySpeechResource. Remarks have no subtitles in the original.
+- **Observed** (`voicelog=1`, `voicetest=1`): M05 10 voices for 31 people, M03 12 for 66, M04 12 for 44. Guards have about 68 situations, others 47 to 49. 224 remarks made in M03 and M04, none
+  without a sound. Some lists differ but use the same recordings; from a quarter on they count as the same speaker.
+- **Not heard by us:** the runs are silent, so only that a sound was made is known.

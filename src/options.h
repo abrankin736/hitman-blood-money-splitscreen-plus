@@ -39,8 +39,8 @@ enum {
     O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
     O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS,
     O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RWACKY, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS,
-    O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT,
-    O_FXEDGE, O_N
+    O_RVOICES, O_RLINES, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR,
+    O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -207,6 +207,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RAND, "randlying", "Guns lying around", 1, "" },
     { PG_RAND, "randmelee", "Melee weapons lying around", 1, "" },      // wish of the owner, 30 December
     { PG_RAND, "randmusic", "Music", 1, "" }, { PG_RAND, "randshots", "Sounds of guns", 1, "" },      // the same
+    { PG_RAND, "randvoices", "Voices", 1, "" }, { PG_RAND, "randlines", "What people say", 0, "" },      // the same (voices.h)
     { PG_RAND, "randchosen", "Randomise normal missions too", 0, "" },
     { PG_RAND, "randstory", "First and last mission too", 0, "" },
     { PG_RAND, "randdeath", "When everyone dies", 0, "Try again|Another mission" },

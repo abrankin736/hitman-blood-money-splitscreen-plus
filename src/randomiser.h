@@ -898,6 +898,8 @@ static void RandCover(int W, int H) {
     if (k > 0) OvBox(0, 0, (float)W, (float)H, (D3DCOLOR)(k * 255) << 24);
 }
 
+static void VoicesTest();  // voices.h
+
 static void RandFrame() {  // once a frame, in the menus as well
     ObjFrame();
     if (!RandOn()) return;
@@ -915,6 +917,8 @@ static void RandFrame() {  // once a frame, in the menus as well
     }
     PlacesCheck();
     ArmsFound();
+    static const bool talk = Ini("voicetest", 0) != 0;
+    if (talk) VoicesTest();
     switch (g_ra.state) {
     case RA_START:
         if (g_ra.places || now - g_ra.at < (DWORD)(RandCovers() ? 200 : 1500)) return;
@@ -1022,7 +1026,7 @@ static void RandLast(char (&t)[40]) {  // on the page: the number of the last ru
 // "All boxes on or off": what is drawn by lot. Not the targets: they went to the original ones with it, and stayed there when the
 // boxes were switched on again one by one (report 194).
 static const int RA_ALL[] = { O_RPLACE, O_RKIT,   O_RPLUS,  O_RPLUSALL, O_RLOOKS, O_RMOVES,
-                              O_RARMS,  O_RLYING, O_RMELEE, O_RMUSIC,   O_RSHOTS };
+                              O_RARMS,  O_RLYING, O_RMELEE, O_RMUSIC,   O_RSHOTS, O_RVOICES };
 
 static void RandAll() {
     bool all = true;

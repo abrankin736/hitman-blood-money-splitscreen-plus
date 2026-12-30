@@ -140,6 +140,7 @@
 #include "purse.h"            // own money for each player
 #include "autosave.h"         // the profile after every mission
 #include "randomiser.h"       // a mission by lot, with everything in it
+#include "voices.h"           // who speaks with whose voice in a run
 #include "objectives.h"       // the list of objectives of a run
 #include "help.h"             // one line for every option
 #include "mouse.h"            // the mouse on our own pages

@@ -849,3 +849,5 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Upgrades on guns that are found: on at first. Wacky ones among them: off at first.
 - Own music is read by the mod itself on the Deck (dr_libs, free to use).
 - To be proposed first: kinds of people (197), voices (201), one drawing style for all menus (199).
+- Missions without melee weapons: nothing instead ("Nothing is fine").
+- Voices (201): "yes, build both boxes like that". Voices on at first, "What people say" off. Conversations stay. Several people with the same voice: "Duplicates are fine".
