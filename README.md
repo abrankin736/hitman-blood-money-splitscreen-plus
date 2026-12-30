@@ -214,7 +214,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | All boxes on or off | | sets all the boxes below at once; "Targets" stays as it is |
 | Targets | One to three | how many people are drawn as targets, or the original ones. The objectives on the info page name them, and each gets its tick |
 | Starting place | on | each player begins somewhere else, in clothes that are allowed there |
-| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. At least one is an agency weapon. Off: you choose on the briefing's pages |
+| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. Off: you choose on the briefing's pages |
 | Upgrades on them | on | each of these guns comes with up to four of the new upgrades; taking it in the hand tells which |
 | Upgrades on guns you find | on | every gun you pick up has upgrades as well, not only the drawn ones |
 | Upgrades on items | on | three upgrades for your things as well, drawn by lot: vests, coins, lock picks, mines, health items. They are listed in the corner when the mission begins |

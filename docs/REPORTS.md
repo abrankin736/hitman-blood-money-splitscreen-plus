@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 221 | 30 Dec | Owner, 30 December: "Maybe an option to include upgrade/wacky things that affect the whole level like big heads, small 47 etc." | To be built after the next release: a box of its own, one thing drawn for the whole level in each run (big heads, tiny 47s, low gravity, everybody armed, slow head shots, shared pain) |
 | 220 | 30 Dec | From the log of 1535: A New Life, many people around the player at the end of a fight: about 2,500 models in one picture instead of 600, 13 ms of work instead of 6, 65 to 75 frames instead of 90. Not known yet what the additional models are | Open |
 | 219 | 30 Dec | From the log of 1535: people armed by the wacky upgrade "Everybody armed" stop after 0 to 5 shots, even while they see the player, and start again some seconds later | Fixed: the gun stays as long as they see the player |
 | 218 | 30 Dec | From the log of 1535: three times "because:" with nothing after it. Weapon picked up again, own suit on again and camera tape taken had no words. Right after a restart the rank also jumps from Professional to Silent Assassin without a cause | Reasons written. Open: the jump right after a restart |
@@ -23,7 +24,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 | 211 | 30 Dec | Owner, 30 December: "the fast hands upgrades didn't seem to do anything". To be measured; before version 15:12 drawn upgrades did not work at all (205). | Measured: worked, but weak. Values raised to 50, 100, 200 % |
 | 210 | 30 Dec | Wish of the owner, 30 December: "can random upgrades include the item ones? E.g. vests, coins. Wacky ones included if turned on" | Built, seen: three for each player and a wacky one, listed in the corner (ge2) |
 | 209 | 30 Dec | Wish of the owner, 30 December: "can you add all sounds to the randomiser not just gun sounds? Maybe an option?" | Built, seen: 363 sounds take part in M12, steps, falls and doors change (ge3) |
-| 208 | 30 Dec | Owner, 30 December: "I don't seem to be getting agency weapons in the random draws". | Built, seen (ag1) |
+| 208 | 30 Dec | Owner, 30 December: "I don't seem to be getting agency weapons in the random draws". Later: "probably just bad rolls". | No fault: by luck alone in every second or third mission. A guaranteed one was built and taken out again before publishing, not wanted |
 | 207 | 30 Dec | Owner, 30 December: "the night vision scope still isn't working". Follows 202. | Fixed, seen (nv2) |
 | 206 | 30 Dec | Owner, 30 December: "For the random music can we not include the title music? And playing calm in alert?" Agreed: Off, Same mood (at first, title music among the calm pieces), Anything. | Built, seen with music playing: "Apocalypse becomes Hunter" (ge3) |
 | 205 | 30 Dec | Owner, 30 December: "it didn't seem like the upgrades on other guns did much at all". The steps were cut down to the bought ones when they were applied, so only the names were shown. The same reason as in report 202 (scopes). | **Fixed in 2026-12-30 15:12, tested** (run sd7: shotgun damage 5.0 to 6.0, .480 magazine 6 to 12) |

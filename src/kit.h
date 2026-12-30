@@ -144,20 +144,6 @@ static void PacksLoad(), PacksHook(), PackOnes(u8* h), PackInto(u8* h, int i), P
 static bool PackWants(int i);
 static void __fastcall hDefaults(void* t, void* e);  // menu.h: the game's 0x69D3D0
 
-// Everybody gets at least one of the agency's five weapons (report 208): by lot alone it was every second or third mission
-static void KitAgency(bool smg) {
-    for (int p = 1; p <= MAXP; p++) {
-        Kit& k = g_kit[p];
-        if (LoadOwn(k.gun) >= 0 || LoadOwn(k.small_) >= 0 || LoadOwn(k.side) >= 0) continue;
-        Kinds can;
-        for (int t : LOAD_OWN)
-            if ((t != 5 || smg) && !KitHas({ t }).empty()) can.push_back(t);
-        if (can.empty()) return;
-        const int t = can[KitRand((u32)can.size())];
-        (t == 2 ? k.small_ : t == 5 ? k.side : k.gun) = t;
-    }
-}
-
 static void __fastcall hKitList(u8* gd, void* e) {
     hDefaults(gd, e);
     int i = g_new ? g_n + 1 : 1;
@@ -191,7 +177,6 @@ static void __fastcall hKitList(u8* gd, void* e) {
                 for (int p = 1; p <= MAXP; p++)  // a second pistol, not the same one
                     for (size_t k = 0; k < small_.size(); k++)
                         if (small_[k] == g_kit[p].small_) g_kit[p].side = small_[(k + 1) % small_.size()];
-            if (KitAll()) KitAgency(std::find(side.begin(), side.end(), 5) != side.end());
         }
     }
     u32 at = *(u32*)(gd + 0xA58 + 0x5C0C);
