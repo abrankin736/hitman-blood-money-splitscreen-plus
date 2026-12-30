@@ -15,27 +15,27 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 | 247 | 30 Dec | "Can also still seem to holster my two handed gun in randomiser after pulling it out." | open. The two-handed gun of the random loadout lies in the inventory at first; once drawn it should behave as in the original, where it cannot be put away |
 | 246 | 30 Dec | "Also fix the randomised starting points. I keep spawning in the same spots. No way to just spawn me in any walkable space that isn't out of bounds?" and "And include restricted and non restricted." | open. Wanted: any place that can be walked on and lies inside the level, in public and in restricted areas |
 | 245 | 30 Dec | Owner, 30 December: "Tracker also doesn't count accident kills" | Open |
-| 244 | 30 Dec | Owner, 30 December: "Disguises aren't coloured properly when set to all either." | Being looked into |
-| 243 | 30 Dec | Owner, 30 December: "Also maybe add a teleport bullet. Also completely silent that teleports you to where it lands similar to the coin version" | To be built as a wacky upgrade |
-| 242 | 30 Dec | Owner, 30 December: "Also with decoy rounds the gunfire should be completely silent. And the decoy hit should not count as an alert but rather a "check the noise"" | Being looked into |
+| 244 | 30 Dec | Owner, 30 December: "Disguises aren't coloured properly when set to all either." | Being looked into **Arms in first person repaired and seen (slv1).** Other parts of disguises still to be gone through. |
+| 243 | 30 Dec | Owner, 30 December: "Also maybe add a teleport bullet. Also completely silent that teleports you to where it lands similar to the coin version" | To be built as a wacky upgrade **Built and seen (tel1):** the player stands where the bullet lands. |
+| 242 | 30 Dec | Owner, 30 December: "Also with decoy rounds the gunfire should be completely silent. And the decoy hit should not count as an alert but rather a "check the noise"" | Being looked into **Built and seen (dec1):** no sound and no alarm from the shot; where it lands people go to look. |
 | 241 | 30 Dec | Owner, 30 December: "Also maybe a randomise for player colour. And maybe just as an option in splitscreen. Choose from of the set ones or a themed one." | To be built: an entry "Random" in the players' colours (Split screen) and a box in the Randomiser |
 | 240 | 30 Dec | Owner, 30 December: "Also when shot with a coloured suit/clothes the bullet holes match the colour. E.g. yellow wounds." | Being looked into |
-| 239 | 30 Dec | Owner, 30 December: "Also weird graphical artefacts when using the new scopes" | Being looked into |
+| 239 | 30 Dec | Owner, 30 December: "Also weird graphical artefacts when using the new scopes" | Being looked into **Main cause found and repaired:** stripes through the picture, the game went on drawing from the wrong place after our eyepiece (nu1: none in 66 pictures). One edge (Scope_Custom_SniperRifle_02) is still angular. |
 | 238 | 30 Dec | Owner, 30 December: "Also maybe allow for VIPs in the levels to become targets" | Being looked into |
-| 237 | 30 Dec | Owner, 30 December: "Cannon rounds should also ragdoll the person shot instead too" | Being looked into |
+| 237 | 30 Dec | Owner, 30 December: "Cannon rounds should also ragdoll the person shot instead too" | Being looked into **Built:** the round throws the body 40 times as hard as a shot (ca2). |
 | 236 | 30 Dec | Owner, 30 December: "Maybe add the bonus rounds/modifiers to the randomiser. All zombies for example maybe more if you can think of any" | To be proposed together with report 221 |
 | 235 | 30 Dec | Owner, 30 December: "See also if you can randomise UI sounds." | Being looked into |
 | 234 | 30 Dec | Owner, 30 December: "And allow for NPCs to get agency weapons" | Being looked into: all of a kind share one pattern with the player's own upgrades in it |
 | 233 | 30 Dec | Owner, 30 December: "Maybe also denote when a witness dies?" | To be proposed: the rank tracker says so far only "Witness gone" |
-| 232 | 30 Dec | Measured in our own test, 30 December (run fl1): big push, 7 m away, nearly back after 0.8 s. Same cause as report 222 | Being repaired |
+| 232 | 30 Dec | Measured in our own test, 30 December (run fl1): big push, 7 m away, nearly back after 0.8 s. Same cause as report 222 | Being repaired Push seen to stay; pulling not proven yet. |
 | 231 | 30 Dec | Owner, 30 December: "Also need to randomise the club music too" | To be built |
-| 230 | 30 Dec | Owner, 30 December: "in the randomiser with the one to three targets on the original targets are set to VIPs?" | Being looked into |
-| 229 | 30 Dec | Owner, 30 December: "Swap rounds also don't actually swap just teleport you to that person." | Same cause as report 222; being repaired |
+| 230 | 30 Dec | Owner, 30 December: "in the randomiser with the one to three targets on the original targets are set to VIPs?" | Being looked into **Fault found and repaired:** targets the lot no longer picks go back to what they were (run vp1). |
+| 229 | 30 Dec | Owner, 30 December: "Swap rounds also don't actually swap just teleport you to that person." | Same cause as report 222; being repaired **Repaired and seen:** both change places. |
 | 228 | 30 Dec | Owner, 30 December: "And are voice lines included to be swapped with sound effects? And vice versa?" | To be proposed |
 | 227 | 30 Dec | Owner, 30 December: "Any way to add upgrades to melee weapons too?" | To be proposed |
 | 226 | 30 Dec | Measured in our own test, 30 December: 21 % faster instead of nearly twice (run st1). The game put 47 back after every small extra step | Built, measured: 2.3 times the way in the same time (run st2) |
 | 225 | 30 Dec | Seen in our own test, 30 December (run lv1) | Fixed, seen (bh1): only what lies above the base of the skull grows |
-| 224 | 30 Dec | Owner, 30 December: "can we check the upgrades screen specifically? Cycling through the upgrades looked a bit funny compared to the originala" | To be compared picture by picture with the original |
+| 224 | 30 Dec | Owner, 30 December: "can we check the upgrades screen specifically? Cycling through the upgrades looked a bit funny compared to the originala" | To be compared picture by picture with the original Looked at: the row is cut at a fixed window while it slides, the same with all our parts of the display off, so nothing of the mod cuts it. Still open. |
 | 223 | 30 Dec | Owner, 30 December: "since we add stuff like a healthy kit. What about an item or upgrade that makes you run faster for say 60 seconds?" | Built as an item upgrade "Stimulant", measured: 1319 instead of 1011 in the same time (st2) |
 | 222 | 30 Dec | Owner, 30 December: "Also the black hole mine didn't seem to work", chosen with Reload | Fixed, seen with one and two players (ho6 to ho8): the pull moved people, but the game puts a body back to its marker for walking in every frame. Now the marker moves too, 25 m instead of 15, and whoever placed the mine is spared |
 | 221 | 30 Dec | Owner, 30 December: "Maybe an option to include upgrade/wacky things that affect the whole level like big heads, small 47 etc." | Built, a box of its own, off at first; seen with big heads (lv1) |

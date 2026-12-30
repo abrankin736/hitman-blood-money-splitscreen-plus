@@ -2505,3 +2505,11 @@ A list was made of every function of the guide that asks for "Hitman", the first
 ### 192: picture controls (30 December)
 - picture.h, once for every view right after the game's filter, before the display. The program for the graphics card is picture.hlsl; after a change run tools/shader.py (compiler of Windows).
 - Runs pc1 and pc2 (M01, without and with), pc3 (M11, four players, 0 % colour: all four views, names and display keep their colours, 60 pictures a second).
+
+### Reports 224 to 244: what was learned (30 December)
+- Stripes with the scopes (239): under DXVK a state block of all states gives the stream back without its offset after DrawPrimitiveUP. StreamKeep (device.h) and OvEnd put it back by hand.
+- Edge of the scopes: corner numbers above 65535 are usual in large levels; what counts is the span between the smallest and the largest.
+- Targets (230): a person made a target keeps what he was in g_wasRole; the mission's own become civilians when they are not drawn.
+- Falling (237): CRagdoll2::Hit 0x570550; people fall only when their script gets its turn, never in the same call.
+- Where a bullet lands: the place given to the sound (0x53F599) belongs to the room; the one in the world is at 0x53F4BC (edi +0x18).
+- Rows of the upgrades page are cut at a fixed window while they slide (224), also with everything of ours off.
