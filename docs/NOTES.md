@@ -2286,3 +2286,19 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - M00 with `early=1` (no00): 27 people armed, 39 with another look, 2 targets.
 - **Not run:** a run number typed in, targets "Of the mission", "Your weapons" off (choosing in the briefing), "Everything on or off", its page with the mouse,
   hats and body containers with shuffled looks. Real controllers for the signs in the menus: only people can.
+
+## Wacky upgrades and the mission list, reports 158 to 162 (30 December 2026)
+- **Player 1's number when he plays alone.** `P[1].ref` was only filled in when player 2 appeared (`spawn.h`), so with one player `ByRef` and `OwnedBy` knew nobody:
+  the magazine was not refilled, armed civilians aimed at nobody. Now `frame.h` sets it together with `P[1].geom`.
+- **Automatic fire** counts on its own (guide: `ZItemWeapon::FireStart`; PC +0x9C, down at 0x514100, way of firing +0xA8 = 4). `CheatBurst` keeps that count at
+  the size of the magazine while the trigger is held. Runs en0 (`burstendless=0`: 25 shots, then nothing with a full magazine) and en1 (6 s, still firing).
+- **Being hit only leaves a note in a person's script**; the health goes in its next turn (guide: `Alllevels_Basefunc_on_actordamage` calls `ApplyDamage`, `DeadState`).
+  Whoever shoots because of us had no turns (`RageStops`), so he could not be hurt. `RageTold` gives them back for 1.5 s after a hit (0x921, 0x92F) and ends it when
+  something takes hold of him (0x924 shield, 0x92B pushed, 0x92C falling, 0x92D unconscious, 0x92E dead, 0x932 disarmed, 0x933 strangled). 0x923 is an alarm message
+  and comes all the time. `ragehurt=0`: as before.
+- **`ZActionPutItem` uses the hand's item before asking whether there is one** (begin 0x51FEF0, end 0x520080, each frame 0x520010; table 0x7748A0): crash at 0x520094 when
+  the gun was gone already (am3, am40 in M09). `RageHook`, `emptyhand=0`: as before.
+- **The mission list asks its data which row to begin with** (guide: `ZGUIList::SetFocus`, `ZListDataInterface::GetFocus`; table slot 0x7A4894) and got 0, the hideout.
+  The game opens that list by itself after a mission that was chosen in it, so one press led there (runs un1 and key_hit had shown it, unnoticed). Even the press on "Yes" of "Quit" was enough: it is still held
+  when the list opens (qt0). `ListTooSoon`: nothing counts in its first second. `listrow=0`: as before.
+- Test steps: `turn @armed`, settings `armedtest`, `armedmany`, `ragehurt`, `emptyhand`, `burstendless`, `listrow`.

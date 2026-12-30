@@ -334,7 +334,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Lucky bullets | every hit does something else: flying, sleep, health, coins, a bigger head, or you swap places |
 | Party rounds | whoever is hit goes up in the air in a shower of coins. The shot itself does no harm |
 | Golden gun | one hit is enough, wherever it lands |
-| Endless magazine | the magazine never gets empty |
+| Endless magazine | the magazine never gets empty, and an automatic weapon fires for as long as the trigger is held |
 | Hair trigger | every gun you hold fires three times as fast |
 | Decoy rounds | where a bullet goes into a wall, people come to look. The shot itself is as loud as ever |
 | Gun roulette | every kill with a gun brings you another small gun |
@@ -372,7 +372,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |
 | Low gravity | dead bodies and thrown things float down slowly |
 | X-ray scope | through a scope you see everybody's bones, behind walls too; armed people are orange |
-| Everybody armed | civilians who see you do something bad shoot at you instead of running away |
+| Everybody armed | civilians who see you do something bad shoot at you instead of running away: up to three at a time against each player, and worse shots than guards |
 
 ## What the team shares
 

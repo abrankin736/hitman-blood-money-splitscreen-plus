@@ -39,6 +39,8 @@ static struct {
     bool kept;
 } g_ra;
 
+static bool g_raWas;  // the last mission was drawn by lot
+
 static void MenuSound(int k);
 
 static u32 g_raAll[900];  // everybody of the mission
@@ -138,6 +140,7 @@ static void RandStart(u32 number, int level) {
     g_ra.level = number % RA_LEVELS;
     g_ra.number = number;
     g_ra.state = RA_LOAD;
+    g_raWas = true;
     g_ra.at = GetTickCount();
     g_ra.from = g_changes;
     u8* h = RaHead();
@@ -725,12 +728,37 @@ typedef void(__fastcall* ListClick_t)(void*, void*, int);
 static ListSetup_t oListSetup;
 static ListText_t oListText;
 static ListClick_t oListClick;
+static DWORD g_listAt;  // when the main menu opened it by itself
 static bool g_raRow;  // the list has our entry; asked when it is filled
 
 static void __fastcall hListSetup(u8* t, void* e) {
     oListSetup(t, e);
     g_raRow = Opt(O_RAND);
     if (g_raRow) ++*(int*)(t + 4);
+    static LONG of = -1;  // the first time since the main menu was loaded
+    g_listAt = of != g_changes ? GetTickCount() : 0;
+    of = g_changes;
+}
+
+// The list opened with its first row chosen, and that is the hideout: after leaving a mission one more press of a button, by any
+// of the players, and everybody stood there (report 160). The list asks which row to begin with and always got 0 (guide:
+// ZGUIList::SetFocus, ZListDataInterface::GetFocus; PC table 0x7A4894). Now it is the mission just left, or after a finished one
+// the next (guide: CompleteCurrentLevel; PC +0x64 of the profile's head). Our own first row after a run by lot. In the first
+// second after the main menu has opened the list by itself a press does not count. listrow=0: as before.
+typedef int(__fastcall* ListRow_t)(u8*, void*);
+
+static int __fastcall hListRow(u8* t, void*) {
+    static const int on = Ini("listrow", 1);
+    if (!on || (g_raRow && g_raWas)) return 0;
+    const int rows = *(int*)(t + 4), at = *(int*)(RaHead() + 0x64) + 1 + g_raRow;
+    const int row = max(0, min(rows - 1, at));
+    Log("list of missions: begins with row %d of %d", row, rows);
+    return row;
+}
+
+static bool ListTooSoon() {
+    static const int on = Ini("listrow", 1);
+    return on && g_listAt && GetTickCount() - g_listAt < 1000;
 }
 
 static void __fastcall hListText(void* t, void* e, int row, int part, void* to) {
@@ -743,6 +771,11 @@ static void __fastcall hListText(void* t, void* e, int row, int part, void* to) 
 }
 
 static void __fastcall hListClick(void* t, void* e, int row) {
+    if (ListTooSoon()) {
+        Log("list of missions: row %d pressed as it opened, does not count", row);
+        return;
+    }
+    g_raWas = false;
     RandEnd("another mission is chosen");
     if (!g_raRow) return oListClick(t, e, row);
     if (row > 1 && Opt(O_RCHOSEN)) return RandStart(0, row - 2);
@@ -777,12 +810,13 @@ static void RandAll() {
 static void RandHook() {
     static const u8 sound[] = { 0x8B, 0x44, 0x24, 0x08, 0x85, 0xC0 };
     if (!Detour(0x6A5FF0, sound, 6, (void*)hAirShot, (void**)&oAirShot)) Log("randomiser: code differs");
-    void **setup = (void**)0x7A4880, **text = (void**)0x7A4868, **click = (void**)0x7A4870;
-    if ((u32)*setup != 0x68AC20 || (u32)*text != 0x68AC70 || (u32)*click != 0x68AD10) {
+    void **setup = (void**)0x7A4880, **text = (void**)0x7A4868, **click = (void**)0x7A4870, **focus = (void**)0x7A4894;
+    if ((u32)*setup != 0x68AC20 || (u32)*text != 0x68AC70 || (u32)*click != 0x68AD10 || (u32)*focus != 0x6F7400) {
         Log("randomiser: the list of missions looks different");
         return;
     }
     oListSetup = (ListSetup_t)PatchSlot(setup, (void*)hListSetup);
     oListText = (ListText_t)PatchSlot(text, (void*)hListText);
     oListClick = (ListClick_t)PatchSlot(click, (void*)hListClick);
+    PatchSlot(focus, (void*)hListRow);
 }

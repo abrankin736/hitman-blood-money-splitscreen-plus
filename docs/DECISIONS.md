@@ -796,3 +796,10 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - The signs change to keyboard and mouse only while the controller is quiet, and moving the mouse is enough.
   "The mouse doesn't seem disabled with controllers plugged in": while the controller is used the mouse rests in the menus (no pointer, chooses nothing), until it is
   clearly moved or clicked. In a mission it still turns the camera of player 1. A stick has to be pushed half way to change them back.
+
+## Everybody armed, and where the mission list begins (30 December 2026)
+- "Giving everyone guns seems to make them play an animation then instantly kill the player". Chosen by me: at most three civilians at a time against each player, the nearest first,
+  one after the other; the first shot after 2 to 3 seconds; aim worse than a guard's. A hit makes them stagger for a moment before they fire again.
+- "When we quit the game we were put in the hideout". Chosen by me: the list begins with the mission just left (after a finished one: the next), never with the hideout;
+  after a run by lot with "Randomiser".
+- Gun roulette gives no weapons of the agency any more, only guns the mission shows.

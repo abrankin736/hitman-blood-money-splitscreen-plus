@@ -11,7 +11,10 @@ static struct Rager {
     u32 target;  // whom he shoots at; by == 0: always this one
     float from, until, next, look, seen;  // seen: when he last had somebody in sight
     int shots;
+    float hurt;  // until then his script has its turn, to take the hit
 } g_rager[40];
+
+static bool RaSeen(u8* t);  // randomiser.h
 
 static Rager* RagerOf(void* t) {
     for (auto& r : g_rager)
@@ -26,7 +29,26 @@ static bool RageStops(void* script) {  // scripts.h: no turn for his script
     u8* o = *(u8**)((u8*)script + 0x24);
     if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return false;
     Rager* const r = RagerOf(o);  // with nobody in sight he goes on as his script wants, until the next one comes along
-    return r && GameSeconds() - r->seen < 2;
+    return r && GameSeconds() - r->seen < 2 && GameSeconds() >= r->hurt;
+}
+
+// Being hit only leaves a note in his script: the health goes, he staggers or dies in its next turn (guide:
+// Alllevels_Basefunc_on_actordamage calls ApplyDamage, DeadState). Without a turn nobody who had drawn a gun could be hurt
+// (report 161). So a hit gives him his turns back for as long as it takes to stagger; whatever takes hold of him ends it
+// (guide: zscriptc_messages.h, hm3actor.cpp: a shield 0x924, pushed 0x92B, falling 0x92C, unconscious 0x92D, dead 0x92E,
+// disarmed 0x932, strangled 0x933). ragehurt=0: as before.
+static void RageTold(void* t, u32 msg) {  // guards.h: every message to a person
+    static const int on = Ini("ragehurt", 1);
+    const bool hit = msg == 0x921 || msg == 0x92F;
+    if (!on || (!hit && msg != 0x924 && msg != 0x933 && msg != 0x932 && (msg < 0x92B || msg > 0x92E))) return;
+    Rager* const r = RagerOf(t);
+    if (!r) return;
+    static int said;
+    if (said++ < 100) Log("rampage: %p is told %lx", t, msg);
+    if (hit)
+        r->hurt = GameSeconds() + 1.5f, r->next = max(r->next, r->hurt + 0.3f);
+    else
+        r->who = 0;
 }
 
 static bool Rampant(u8* g) {  // wackyhits.h: from now on a hit is a hit, whatever the rounds are
@@ -49,9 +71,13 @@ static u8* RageGun(u8* g, int by) {
         u8* const t = (*(u8 * (__fastcall***)(void*, void*)) mine)[0x274 / 4](mine, 0);
         if (Fires(t)) return t;
     }
-    for (int type : KitHas(ALL_SMALL))
-        if (u8* t = TemplateOf(type)) return t;
-    return 0;
+    u8* other = 0;
+    for (int type : KitHas(ALL_SMALL)) {
+        u8* const t = TemplateOf(type);
+        if (t && type >= 10 && RaSeen(t)) return t;  // one that can be seen, as in Roulette
+        if (t && !other) other = t;
+    }
+    return other;
 }
 
 static bool Rage(u8* g, int by, u32 target, float lasts) {
@@ -77,7 +103,8 @@ static bool Rage(u8* g, int by, u32 target, float lasts) {
     }
     ((void(__fastcall*)(void*, void*, u32, int))(*(void***)g)[0x6B8 / 4])(g, 0, gun, 8);  // 8 = LNKACTION_GetItemAlt
     const float now = GameSeconds();
-    *r = { g, by, target, now, now + lasts, now + 1.2f, 0, now };
+    // civilians are slower and worse at it than guards (whose error is 4 to 7 of 100, guide: Alllevels_Human_GetAimDelay)
+    *r = { g, by, target, now, now + lasts, now + (by ? 1.2f : 2.0f + KitRand(100) * 0.01f), 0, now };
     Log("rampage: %p starts%s", g, by ? "" : ", he is armed like everybody");
     return true;
 }
@@ -124,7 +151,7 @@ static u8* RageTarget(Rager& r) {
 
 static void RageEnd(Rager& r) {
     u8* const g = r.who;
-    Log("rampage: %p ends after %d shots", g, r.shots);
+    Log("rampage: %p ends after %d shots%s", g, r.shots, Human(g) ? "" : ", dead");
     r.who = 0;
     if (!Human(g)) return;
     ((void(__fastcall*)(void*, void*, float, int, int, int, int))(*(void***)g)[0x46C / 4])(g, 0, 0.0f, 0, 0, 0, 0);
@@ -133,7 +160,10 @@ static void RageEnd(Rager& r) {
         g, 0, ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x66C / 4])(g, 0), 1);
 }
 
-static void EverybodyArmed() {  // civilians who have seen a player do something he should not
+// Civilians who have seen a player do something he should not. Not all at once: whoever stood in a crowd was dead before he saw
+// a gun (report 159). Up to three against each player, the nearest first, one after the other. armedmany=40: all of them.
+static void EverybodyArmed() {
+    static const int most = Ini("armedmany", 3), any = Ini("armedtest", 0);  // test: nobody has to have done anything
     static DWORD at;
     const DWORD now = GetTickCount();
     int who = 0;
@@ -141,13 +171,22 @@ static void EverybodyArmed() {  // civilians who have seen a player do something
         if (WackyHas(i, W_ARMED)) who = i;
     if (!who || now - at < 700) return;
     at = now;
-    for (auto& g : g_guard) {
-        if (!g.geom || !g.civil || !Human(g.geom) || RagerOf(g.geom) || NotHere(g.geom)) continue;
-        for (int i = 1; i <= g_n; i++)
-            if (!Gone(i) && !Dying(i) && (g.sees >> i & 1) && Bad(i, &g) >= 4 && Away(&g, i) < 1500) {
-                Rage(g.geom, 0, P[i].ref, 12);
-                break;
+    for (int i = 1; i <= g_n; i++) {
+        if (Gone(i) || Dying(i)) continue;
+        int n = 0;
+        for (auto& r : g_rager) n += r.who && !r.by && r.target == P[i].ref;
+        while (n < most) {
+            u8* is = 0;
+            float best = 1500;
+            for (auto& g : g_guard) {
+                if (!g.geom || !g.civil || !Human(g.geom) || RagerOf(g.geom) || NotHere(g.geom)) continue;
+                const float away = Away(&g, i);
+                if (away < best && (any || ((g.sees >> i & 1) && Bad(i, &g) >= 4))) best = away, is = g.geom;
             }
+            if (!is || !Rage(is, 0, P[i].ref, 12)) break;
+            n++;
+            if (most < 40) break;  // the next one takes his gun out a moment later
+        }
     }
 }
 
@@ -179,6 +218,7 @@ static void RageTurn() {  // once a frame
             RageEnd(r);
             continue;
         }
+        if (now < r.hurt) continue;
         u8* at = r.target ? GeomOf(r.target) : 0;
         bool none = !at || now - r.seen > 0.7f;
         if (now >= r.look) {
@@ -214,12 +254,46 @@ static void RageTurn() {  // once a frame
             r.next = now + 0.8f;
             continue;
         }
-        r.next = now + 0.35f + KitRand(40) * 0.01f;
+        r.next = now + (r.by ? 0.35f + KitRand(40) * 0.01f : 1.2f + KitRand(120) * 0.01f);
         if (*(int*)(item + 0x94) < 5) *(int*)(item + 0x94) = 5;  // he does not reload
         Acting he(r.who);
-        ((void(__fastcall*)(void*, void*, u32, bool, float, bool))(*(void***)r.who)[0x678 / 4])(r.who, 0, gun, true, 8.0f, true);
+        ((void(__fastcall*)(void*, void*, u32, bool, float, bool))(*(void***)r.who)[0x678 / 4])(r.who, 0, gun, true,
+                                                                                                r.by ? 8.0f : 12.0f, true);
         r.shots++;
     }
+}
+
+// Putting something away ends with what the hand holds then, and the original asks whether there is anything only after it has
+// used it (guide: ZActionPutItem::CallBack; PC 0x520080, table 0x7748A0: begin, end, each frame). With a gun from us and his own
+// script both at it the hand was empty: crash at 0x520094 (report 159). Now an empty hand is the end of it. emptyhand=0: as
+// before.
+typedef bool(__fastcall* PutAway_t)(u8*, void*);
+static PutAway_t oHandBegin, oHandEnd, oHandFrame;
+
+static bool HandEmpty(u8* act) {
+    static const int on = Ini("emptyhand", 1);
+    u8* const hand = on ? *(u8**)(act + 0xC) : 0;
+    if (!hand || (*(u8 * (__fastcall***)(void*, void*)) hand)[0xC / 4](hand, 0)) return false;
+    static int said;
+    if (said++ < 20) Log("hand: nothing in it to put away (%p)", *(u8**)(act + 8));
+    return true;
+}
+
+static bool __fastcall hHandBegin(u8* t, void* e) { return !HandEmpty(t) && oHandBegin(t, e); }
+
+static bool __fastcall hHandEnd(u8* t, void* e) { return !HandEmpty(t) && oHandEnd(t, e); }
+
+static bool __fastcall hHandFrame(u8* t, void* e) { return HandEmpty(t) || oHandFrame(t, e); }
+
+static void RageHook() {
+    void** const s = (void**)0x7748A0;
+    if ((u32)s[0] != 0x51FEF0 || (u32)s[1] != 0x520080 || (u32)s[2] != 0x520010) {
+        Log("hand: things are put away in another way");
+        return;
+    }
+    oHandBegin = (PutAway_t)PatchSlot(s, (void*)hHandBegin);
+    oHandEnd = (PutAway_t)PatchSlot(s + 1, (void*)hHandEnd);
+    oHandFrame = (PutAway_t)PatchSlot(s + 2, (void*)hHandFrame);
 }
 
 static void RageForget() { memset(g_rager, 0, sizeof g_rager); }

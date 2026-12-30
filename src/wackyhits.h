@@ -188,15 +188,19 @@ static bool WackyBefore(int i, u8* g, void* info) {  // hits.h: true if the shot
 
 static bool RaSeen(u8* t);  // randomiser.h
 
+static int g_rouletteLast;  // test: "hold" without a number
+
 static void Roulette(int i) {  // a gun he does not have yet, small enough to put away
     Kinds from, all = KitHas(ALL_SMALL);
     for (int t : KitHas(ALL_SMG)) all.push_back(t);
     for (int t : all)
-        if (!Carried(i, t) && (t < 10 || RaSeen(TemplateOf(t))) && (u32)((int(__cdecl*)(int))0x648F00)(t) <= 1) from.push_back(t);
+        // below 10: the agency's own, which have a model only if somebody packed them in the menu (reports 151 and 162)
+        if (t >= 10 && !Carried(i, t) && RaSeen(TemplateOf(t)) && (u32)((int(__cdecl*)(int))0x648F00)(t) <= 1) from.push_back(t);
     if (from.empty()) return;
     const int type = from[KitRand((u32)from.size())], was = SwitchTo(i);
     ((void*(__fastcall*)(void*, void*, int, bool))0x617DC0)(P[i].geom + 0xB40, 0, type, true);
     SwitchTo(was);
+    g_rouletteLast = type;
     Log("wacky: gun roulette, player %d gets '%s'", i, ItemName(type));
 }
 
@@ -639,7 +643,10 @@ static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound,
     return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
 }
 
+static void RageHook();  // rampage.h
+
 static void WackyHitsHook() {
+    RageHook();
     if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
     if (!PatchCall(0x629A9E, 0x6267B0, (void*)hStabFalls) || !PatchCall(0x629ACD, 0x6265E0, (void*)hStabDone))
         Log("wacky: syringes work in another way");

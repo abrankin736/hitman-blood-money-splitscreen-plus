@@ -18,7 +18,7 @@
 //  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
 //      game's own function)
 //  stain NAME     a puddle of blood under this person (the game's own function), dead or not
-//  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3, @near)
+//  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3, @near, @armed)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
 //  press rt 3 0 on  the same, but the next step comes at once      hands           what he holds, and how
 //  press a 0.1    a b x y up down left right start back lt rt ls rs sticks         walk 2 0 1       seconds, stick right, stick
@@ -153,6 +153,14 @@ static u8* Named(const char* want, bool person, float* pos, int log) {
         if (i < 1 || i > g_n) return 0;
         if (pos) WorldPos(P[i].geom, pos);
         return P[i].geom;
+    }
+    if (!strcmp(want, "@armed")) {  // the first of those who shoot (rampage.h)
+        for (auto& r : g_rager) {
+            if (!r.who || !Human(r.who)) continue;
+            if (pos) WorldPos(r.who, pos), pos[1] += 110;
+            return r.who;
+        }
+        return 0;
     }
     if (!strcmp(want, "@near")) {  // who is nearest to player 1
         u8* is = 0;
@@ -788,6 +796,11 @@ static void Play() {
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked
             u8* h = (u8*)InHand(who);
             u32* f = (u32*)(P[who].geom + 0x7CC);
+            if (u8* w = (u8*)InHand(who))
+                if (IsKind(w, 0x771B64 + 0x38))
+                    Log("play: p%d has '%s', way of firing %d: %d in the magazine, %d to follow, last shot %.2f s ago", who,
+                        GeomName(w), *(int*)(w + 0xA8), *(int*)(w + 0x94), *(int*)(w + 0x9C),
+                        GameSeconds() - *(float*)(w + 0xA4));
             Log("play: trigger of p%d: state %d | %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx", who, State(P[who].geom), f[2], f[3],
                 f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
             Log("play: hands of p%d: '%s' how %d, locked %d times, map of %d", who, h ? GeomName(h) : "-",
@@ -891,7 +904,7 @@ static void Play() {
             return;
         }
         if (!strcmp(v, "hold")) {  // hold 8: that item from his pockets into his hand
-            u8* o = (u8*)Carried(who, (int)num(1, 0));
+            u8* o = (u8*)Carried(who, (int)num(1, (float)g_rouletteLast));
             const int was = SwitchTo(who);
             if (o) (*(void(__fastcall***)(void*, void*, void*, int))P[who].geom)[0x510 / 4](P[who].geom, 0, o, 0);
             SwitchTo(was);
@@ -985,6 +998,24 @@ static void Play() {
                     *(u32*)(*(u8**)(g + 4) + 0x68), *(int*)(g + 0x4C), c ? GeomName(c) : "-", t);
             }
             continue;
+        }
+        if (!strcmp(v, "near") && c == 1) {  // near, without a name: 4 m from the civilian who has most others around him
+            u8 *is = 0, *near_[40];
+            int best = -1;
+            for (auto& g : g_guard) {
+                if (!g.geom || !g.civil || !Human(g.geom) || NotHere(g.geom)) continue;
+                const int many = PeopleNear(g.geom, 1200, near_, 40);
+                if (many > best) best = many, is = g.geom;
+            }
+            if (is) {
+                float to[3];
+                WorldPos(is, to);
+                to[0] += 400, to[1] += 5;
+                MovePlayer(who, to);
+            }
+            Log("play: p%d goes to '%s', %d people around", who, is ? GeomName(is) : "-", best);
+            next = now + 500;
+            return;
         }
         if (!strcmp(v, "near")) {  // near NAME: he is put 2 m in front of this person and looks at him
             float w[3];

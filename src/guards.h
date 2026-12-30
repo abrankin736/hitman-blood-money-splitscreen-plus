@@ -104,7 +104,10 @@ static void __fastcall hFightOut(u8* t, void* e, u32 guard) {
     }
 }
 
+static void RageTold(void* t, u32 msg);  // rampage.h
+
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
+    RageTold(t, msg);
     // everybody.h, 3
     if (msg == 0x921 && data && g_n > 1 && data[10] == 16 && data[6] == 1000)
         if (int k = LastDragged(t)) {

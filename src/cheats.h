@@ -107,6 +107,15 @@ static void CheatProfile() {
     if (put) Log("cheats: %d weapons put into the collection, now %d things", put, n);
 }
 
+// With a fully automatic weapon the pull of the trigger notes how many bullets are to follow: all that are in the magazine then
+// (guide: ZItemWeapon::FireStart; PC +0x9C, counted down at 0x514100; way of firing +0xA8, 4 = automatic). The magazine stayed
+// full, but that count ran out, and he had to pull the trigger again (report 158). burstendless=0: as before.
+static void CheatBurst(u8* o) {
+    static const int on = Ini("burstendless", 1);
+    int& left = *(int*)(o + 0x9C);
+    if (on && *(int*)(o + 0xA8) == 4 && left > 0) left = max(left, *(int*)(o + 0x94));  // 0: he has let go
+}
+
 // Magazines and spare bullets go up but not down.
 static void CheatAmmo() {
     static struct {
@@ -124,7 +133,13 @@ static void CheatAmmo() {
         of = g_changes;
         return;
     }
-    if (GetTickCount() - at < 100) return;
+    if (GetTickCount() - at < 100) {
+        for (int i = 1; i <= g_n; i++) {  // what is being fired just now, in every frame
+            u8* const o = CheatOn(O_CAMMO) || WackyHas(i, W_ENDLESS) ? (u8*)InHand(i) : 0;
+            if (o && IsKind(o, 0x771B64 + 0x38)) CheatBurst(o);
+        }
+        return;
+    }
     at = GetTickCount();
     EachItem([&](u8* b, u8* o, int who) {
         if (!who || (!CheatOn(O_CAMMO) && !WackyHas(who, W_ENDLESS))) return;
@@ -140,8 +155,9 @@ static void CheatAmmo() {
                 n = w.n;
             }
             w.n = n;
-            return;
+            break;
         }
+        if (gun) CheatBurst(o);
     });
 }
 

@@ -42,6 +42,8 @@ static void __fastcall hRenderFrame(void* t, void* e) {
         if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
             g_spawnAt = 0;
             P[1].geom = now;
+            // also when he plays alone: whose gun it is, who fired, are asked by that number (report 158)
+            P[1].ref = IdOf(*(u8**)(now + 4));
             g_n = 1;
             MissionItems();
             LeftAfter();
