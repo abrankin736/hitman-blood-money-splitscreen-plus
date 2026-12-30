@@ -833,3 +833,8 @@ with player 1's; switched off again, everything anybody has bought is for everyb
   deceived in what matters. Left alone: songs of a place or of the story (opera, singer, bars, wedding, funeral), short pieces for an event, voices.
 - The black level on the Deck (report 172): the cause there is not proven. Built in: if most things found no light at the start, all are looked up again, three times at most.
 - Speed on the Deck: the choice of how graphics memory is filled is measured there too, as on Windows.
+
+## Answers of 30 December, morning
+- "It was but maybe just better word the option": "Randomise every mission you pick" is now "Randomise normal missions too".
+- "Flat line stairs. Instead of guessing check our map and the old one as well as it's code": done, see report 174. The original's own way with the basement stairs is kept.
+- "The leaning could be a deck issue. The weird graphics I'm certain are a deck issue." Leaning closed. "Both times it happened on the deck the whole thing froze", "when I tried to exit the game".

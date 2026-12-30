@@ -215,22 +215,54 @@ def make(ch, f, a, X, cap):
     g = shape(ch, x1 - x0, y1 - y0, s, b, X); return g and move(g, x0, y0)
 
 
+CAPS, SMALL, UPPER, LOWER = 'ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789ß', 'acemnorsuvwxzæœ', 'bdfhkl', 'gpqy'
+
+
+def stand(g, ch, y0, lines):
+    """g with its edges on the lines of its font: every letter was fitted alone, so they stood up to 3/8 of a dot higher or lower
+    than their neighbours, and a line of text looked wavy when it was drawn large. lines: top of the capitals, of the small letters,
+    of b d f h k l, and the foot of all; y0: where the letter's picture begins, counted as they are"""
+    n = unicodedata.normalize('NFD', ch); base = n[0] if len(n) == 2 else ch
+    cap, x, up, foot = lines; ys = [y for _, p in g for _, y, _ in p]
+    if base in CAPS: to = [cap, foot]
+    elif base in SMALL: to = [x, foot]
+    elif base in UPPER: to = [up, foot]
+    elif base == 'Q': to = [cap, None]
+    elif base in LOWER: to = [x, None]
+    elif base in 'it': to = [None, foot]
+    else: return g
+    if len(n) == 2: to[0] = None  # the accent stays where it is
+    if ch in 'Çç': to[1] = None
+    a, b = min(ys), max(ys); c, d = (a if to[0] is None else to[0] - y0), (b if to[1] is None else to[1] - y0)
+    if abs(c - a) > .7 or abs(d - b) > .7: print('  far from its line:', ascii(ch), round(c - a, 2), round(d - b, 2)); return g
+    return [(v, [(px, c + (y - a) * (d - c) / (b - a), r) for px, y, r in p]) for v, p in g]
+
+
+START = {}  # where each letter's picture begins, from the line the letters stand on
+
+
 def load(folder):
     sheets = {k: np.asarray(Image.open(f'{folder}/t{v}.png').convert('RGBA'))[..., 3].astype(np.float32) / 255 for k, v in SHEET.items()}
     glyphs = {}
     for l in open(folder + '/glyphs.txt'):
-        p = l.split('glyph ')[1].split(); glyphs[int(p[0]), chr(int(p[1], 16))] = (p[2], *map(int, p[3:7]))
+        p = l.split('glyph ')[1].split(); glyphs[int(p[0]), chr(int(p[1], 16))] = (p[2], *map(int, p[3:7])); START[int(p[0]), chr(int(p[1], 16))] = int(p[12])
     return sheets, glyphs
 
 
 def font(args):
     f, folder = args; sheets, glyphs = load(folder); cut = lambda c: (lambda t, x0, y0, x1, y1: sheets[t][y0:y1, x0:x1])(*glyphs[f, c])
     tall = lambda c: (lambda q: q[3] - q[1])(ink(cut(c))); X, cap = tall('x'), tall('H'); out = []
+    done = []
     for (k, c), where in glyphs.items():
         if k != f: continue
         a = cut(c); g = a.size and a.max() > .1 and make(c, f, a, X, cap)
         if not g: out.append((f, c, where, None, 1)); continue
-        g, e = fit(g, a); out.append((f, c, where, paint(g, a.shape[1], a.shape[0], UP), e))
+        done.append((c, where, a, *fit(g, a)))
+    def line(chars, edge):  # the middle one of theirs
+        return float(np.median([START[f, c] + edge(y for _, p in g for _, y, _ in p) for c, _, _, g, _ in done if c in chars]))
+    lines = line('BDEFHIKLMNPRTXZ', min), line('mnruvwxz', min), line('bdhkl', min), line('BDEFHIKLMNPRTXZ', max)
+    print('font', f, 'lines', [round(v, 3) for v in lines])
+    for c, where, a, g, e in done: out.append((f, c, where, paint(stand(g, c, START[f, c], lines), a.shape[1], a.shape[0], UP), e))
     return out
 
 

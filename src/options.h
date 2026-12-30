@@ -217,7 +217,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RAND, "randlying", "Guns lying around", 1, "" },
     { PG_RAND, "randmelee", "Melee weapons lying around", 1, "" },      // wish of the owner, 30 December
     { PG_RAND, "randmusic", "Music", 1, "" }, { PG_RAND, "randshots", "Sounds of guns", 1, "" },      // the same
-    { PG_RAND, "randchosen", "Randomise every mission you pick", 0, "" },
+    { PG_RAND, "randchosen", "Randomise normal missions too", 0, "" },
     { PG_RAND, "randstory", "First and last mission too", 0, "" },
     { PG_RAND, "randdeath", "When everyone dies", 0, "Try again|Another mission" },
     { PG_RAND, "randagain", "On restart", 0, "Everything the same|Drawn anew" },

@@ -270,7 +270,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
 | Music | on | another calm piece for each calm one, another alarm for each alarm; songs that belong to a place stay |
 | Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
-| Randomise every mission you pick | off | the same for a mission picked from the list |
+| Randomise normal missions too | off | every mission in the list is randomised, not only the entry RANDOMISER. Leave it off to play the missions as they are |
 | First and last mission too | off | Death of a Showman and Requiem are drawn as well |
 | When everyone dies | Try again | the same mission with everything as it was, or another one |
 | On restart | Everything the same | or drawn anew: the mission stays, targets, looks, weapons and starting places are others after each restart |

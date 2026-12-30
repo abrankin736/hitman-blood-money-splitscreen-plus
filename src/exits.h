@@ -70,7 +70,8 @@ static void ExitText(int W, int H) {  // for a few seconds after somebody wanted
         g_exit.by = 0;
         return;
     }
-    g_exit.missing &= NotThere(g_exit.by);
+    static bool always = Ini("uiclash", 0) != 0;  // test: it stays although they are near
+    if (!always) g_exit.missing &= NotThere(g_exit.by);
     if (!g_exit.missing) {
         g_exit.by = 0;
         return;

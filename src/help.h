@@ -120,7 +120,7 @@ static const struct {
     { "randmusic", "Another calm piece for each calm one, another alarm for each alarm. Songs of a place stay" },
     { "randshots", "Every gun sounds like another one, silenced ones like silenced ones" },
     { "randchosen",
-      "On: a mission picked in the list by its name is randomised as well. Off: only the entry RANDOMISER does it" },
+      "On: every mission in the list is randomised. Off: only the entry RANDOMISER is, all other missions stay as they are" },
     { "randstory", "Death of a Showman and Requiem can come up as well" },
     { "randdeath", "Try again: the same run once more, with the same targets and weapons" },
     { "randagain", "Drawn anew: the mission stays; targets, looks, weapons and places are others after each restart" },

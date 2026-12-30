@@ -306,6 +306,26 @@ static void NewsOverlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H
     if (was) d->SetRenderTarget(0, was), was->Release();
 }
 
+static void SpotsOf(int W, int H) {  // once a frame, before anything of ours is drawn: the places of the game's own parts
+    g_spots.clear();
+    if (g_n < 2 || !g_two || Paused()) return;
+    const float d = HudDots();
+    for (int v = 1; v <= g_n; v++) {
+        if (HasMap(v) || InvOpen(v)) continue;
+        const RECT r = PartOf(v, W, H);
+        const float mid = (r.left + r.right) / 2.0f;
+        if (HudTop(v)) {
+            SpotTaken("message sign", mid - 32 * d, r.top + SignTop(v) * d, 64 * d, 28 * d);
+            SpotTaken("buttons", r.left + 44 * d, r.top + 20 * d, 56 * d, 78 * d);
+            SpotTaken("compass", r.right - 134 * d, r.top + 8 * d, 86 * d, 42 * d);
+        }
+        if (HudLow(v)) {
+            SpotTaken("health", r.left + 48 * d, r.bottom - 100 * d, 64 * d, 70 * d);
+            if (InHand(v)) SpotTaken("weapon", r.right - 180 * d, r.bottom - 100 * d, 132 * d, 70 * d);
+        }
+    }
+}
+
 static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) {  // on the finished picture
     if (d && rt && NewsOn()) return NewsOverlay(d, rt, W, H);
     if (!d || !rt) return;
@@ -318,6 +338,8 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
     g_ovAsk = d;
     g_ovReady = false;
     if (Extra(X_LETTERS, [](int, int) { g_ovReady = OvBegin(g_ovAsk); }) && g_ovReady) {
+        SpotsOf(W, H);
+
         static const struct {
             int k;
             void (*f)(int, int);

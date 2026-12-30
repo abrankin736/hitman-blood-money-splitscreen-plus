@@ -292,6 +292,51 @@ static void Judge(int i) {
     }
 }
 
+static void MapCount() {
+    static u8* all[900];
+    const int many = Everybody(all, 900);
+    const MapFloor* now = g_map ? *(MapFloor**)(g_map + 0x2AC) : 0;
+    MapFloor* fl[24];
+    const int floors = now ? MapFloors(g_map, fl, 24) : 0;
+    int on[25] = {}, drawn = 0, hidden = 0, away = 0;
+    float lo[25], hi[25];
+    for (int q = 0; q < 25; q++) lo[q] = 1e9f, hi[q] = -1e9f;
+    for (int q = 0; q < many && floors; q++) {
+        const Icon* ic = (Icon*)MapIcon(RefOf(all[q]));
+        if (!ic || NotHere(all[q])) {
+            away++;
+            continue;
+        }
+        if (!ic->seen) hidden++;
+        const MapFloor* f = ((MapFloor * (__fastcall*)(void*, void*, void*))0x6651A0)(g_map, 0, all[q]);
+        float w[3];
+        WorldPos(all[q], w);
+        int k = 0;
+        while (k < floors && (!f || fl[k]->plan != f->plan)) k++;
+        on[k]++, lo[k] = min(lo[k], w[1]), hi[k] = max(hi[k], w[1]);
+        bool is = false;
+        for (int z = 0; z < g_ourMap[1].n; z++) is |= g_ourMap[1].sign[z].ref == RefOf(all[q]);
+        drawn += is;
+        if (is != (f && f->plan == now->plan && ic->seen)) Log("map: '%s' %s", WhoIs(all[q]), is ? "too many" : "missing");
+        if (k == floors) Log("map: '%s' on no floor, at %.0f %.0f %.0f", WhoIs(all[q]), w[0], w[1], w[2]);
+    }
+    for (int k = 0; k <= floors && floors; k++) {
+        char t[60] = "none";
+        if (k < floors) MapFloorName(fl[k], t, sizeof t);
+        Log("map: floor '%s'%s: %d people, heights %.0f to %.0f", t, k < floors && fl[k]->plan == now->plan ? " (shown)" : "",
+            on[k], lo[k], hi[k]);
+    }
+    for (int k = 0; k < g_ourMap[1].words; k++) {
+        const MapText& w = g_ourMap[1].word[k];
+        float p[3] = {}, fx, fz;
+        char t[140] = "";
+        const bool lies = MapFacing(GeomOf(w.ref), p, fx, fz), says = LocText(w.text, t, sizeof t);
+        Log("map: word '%s' = %s '%s', lies %d at %.0f %.0f %.0f, colour %lx, how %lx, size %.2f, side %d", w.text,
+            says ? "yes" : "no", t, lies, p[0], p[1], p[2], w.colour, w.how, w.size, w.side);
+    }
+    Log("map: %d people, %d not here, %d with a hidden sign, %d drawn on this floor", many, away, hidden, drawn);
+}
+
 static void PlaySay(const char* text) {
     for (int i = 1; i <= g_n; i++) {
         float w[3];
@@ -865,44 +910,101 @@ static void Play() {
             }
             return;
         }
-        if (!strcmp(v, "mapcount")) {  // the map is open: who belongs on which floor, and how many are drawn on this one
-            static u8* all[900];
-            const int many = Everybody(all, 900);
-            const MapFloor* now = g_map ? *(MapFloor**)(g_map + 0x2AC) : 0;
-            MapFloor* fl[24];
-            const int floors = now ? MapFloors(g_map, fl, 24) : 0;
-            int on[25] = {}, drawn = 0, hidden = 0, away = 0;
-            float lo[25], hi[25];
-            for (int q = 0; q < 25; q++) lo[q] = 1e9f, hi[q] = -1e9f;
-            for (int q = 0; q < many && floors; q++) {
-                const Icon* ic = (Icon*)MapIcon(RefOf(all[q]));
-                if (!ic || NotHere(all[q])) {
-                    away++;
-                    continue;
-                }
-                if (!ic->seen) hidden++;
-                const MapFloor* f = ((MapFloor * (__fastcall*)(void*, void*, void*))0x6651A0)(g_map, 0, all[q]);
-                float w[3];
-                WorldPos(all[q], w);
-                int k = 0;
-                while (k < floors && (!f || fl[k]->plan != f->plan)) k++;
-                on[k]++, lo[k] = min(lo[k], w[1]), hi[k] = max(hi[k], w[1]);
-                bool is = false;
-                for (int z = 0; z < g_ourMap[1].n; z++) is |= g_ourMap[1].sign[z].ref == RefOf(all[q]);
-                drawn += is;
-                if (is != (f && f->plan == now->plan && ic->seen))
-                    Log("map: '%s' %s", WhoIs(all[q]), is ? "too many" : "missing");
-                if (k == floors) Log("map: '%s' on no floor, at %.0f %.0f %.0f", WhoIs(all[q]), w[0], w[1], w[2]);
-            }
-            for (int k = 0; k <= floors && floors; k++) {
-                char t[60] = "none";
-                if (k < floors) MapFloorName(fl[k], t, sizeof t);
-                Log("map: floor '%s'%s: %d people, heights %.0f to %.0f", t,
-                    k < floors && fl[k]->plan == now->plan ? " (shown)" : "", on[k], lo[k], hi[k]);
-            }
-            Log("map: %d people, %d not here, %d with a hidden sign, %d drawn on this floor", many, away, hidden, drawn);
-            next = now ? GetTickCount() + 300 : 0;
+        if (!strcmp(v, "crowd")) {  // everything the display can show at the top at once: do the parts keep clear of each other?
+            u8* osd = *(u8**)(GameData() + 0xA4C);
+            if (osd) ((void(__fastcall*)(void*, void*, const char*, int))0x6605E0)(osd, 0, "Test", 1);
+            g_exit = { 1, (u32)((2 << g_n) - 4), GetTickCount() };
+            next = GetTickCount() + 300;
             return;
+        }
+        if (!strcmp(v, "mapcount")) {  // the map is open: who belongs on which floor, and how many are drawn on this one
+            MapCount();
+            next = GetTickCount() + 300;
+            return;
+        }
+        // mapall: the map is open; every floor one after the other: what "mapcount" says, and a picture (shotMs has to be long)
+        if (!strcmp(v, "mapall")) {
+            static int floor = -1;
+            static bool taken;
+            MapFloor* fl[24];
+            const int floors = g_map ? MapFloors(g_map, fl, 24) : 0;
+            if (floor < 0) {
+                floor = 0, taken = false;
+                Log("mapall: %d floors", floors);
+            } else if (taken)
+                taken = false, floor++;  // the picture is made in the turn after this one: only now the next floor
+            else {
+                char t[60] = "";
+                if (floor < floors) MapFloorName(fl[floor], t, sizeof t);
+                Log("mapall: floor %d '%s' is picture %d", floor, t, g_shotNo);
+                MapCount();
+                g_lastShot = GetTickCount() - g_shotMs - 1;
+                taken = true, at = from, next = GetTickCount() + 150;
+                return;
+            }
+            if (floor < floors) {
+                const MapFloor* now = *(MapFloor**)(g_map + 0x2AC);
+                if (now->plan != fl[floor]->plan) MapFloorGo(who, 0, floor);
+                at = from, next = now ? GetTickCount() + 1100 : 0;
+                return;
+            }
+            floor = -1, next = GetTickCount() + 500;
+            return;
+        }
+        // stairs TEXT N: player 1 is put on up to N places of all things whose name has TEXT; which floor the game says he is on,
+        // and
+        // ours (report 174)
+        if (!strcmp(v, "stairs")) {
+            static float to[120][3];
+            static int many = -1, k;
+            if (many < 0) {
+                many = 0;
+                const int most = min(120, (int)num(2, 60));
+                for (u32 q = 1; q < Entities() && many < most; q++) {
+                    u8* b = EntityAt(q);
+                    const char* t = b && *(char**)(b + 0x6C) && Readable(*(char**)(b + 0x6C), 4) ? *(char**)(b + 0x6C) : "";
+                    char low[80];
+                    strncpy_s(low, t, _TRUNCATE), _strlwr_s(low);
+                    if (!strstr(low, c > 1 ? a[1] : "stair")) continue;
+                    float m[9], w[3];
+                    ((GetXf_t)0x4335B0)(b, 0, m, w);
+                    for (int s = 0; s < 2200 && many < most; s++) {
+                        const float x = w[0] + (s % 10 - 5) * 60, z = w[2] + (s / 10 % 10 - 5) * 60,
+                                    y = w[1] - 900 + s / 100 * 80;
+                        float h;
+                        if (!FloorAt(x, y, z, &h)) continue;
+                        bool had = false;
+                        for (int j = 0; j < many; j++)
+                            had |= fabsf(to[j][1] - h) < 45 && fabsf(to[j][0] - x) + fabsf(to[j][2] - z) < 400;
+                        if (!had) to[many][0] = x, to[many][1] = h + 2, to[many++][2] = z;
+                    }
+                }
+                for (int i = 1; i < many; i++)
+                    for (int j = i; j > 0 && to[j][1] < to[j - 1][1]; j--)
+                        for (int d = 0; d < 3; d++) {
+                            const float t = to[j][d];
+                            to[j][d] = to[j - 1][d], to[j - 1][d] = t;
+                        }
+                Log("stairs: %d places", many), k = 0;
+            } else if (u8* map = MapObject()) {
+                const MapFloor* f = ((MapFloor * (__fastcall*)(void*, void*, void*))0x6651A0)(map, 0, P[1].geom);
+                FloorsSeen(map);
+                char is[60] = "none", ours[60] = "none";
+                MapFloorName(f, is, sizeof is), MapFloorName(g_floorOf[1], ours, sizeof ours);
+                float w[3];
+                WorldPos(P[1].geom, w);
+                u8* room = *(u8**)(P[1].geom + 0x12D0);
+                Log("stairs: %.0f %.0f %.0f (put at %.0f) in '%s': game '%s', ours '%s'", w[0], w[1], w[2], to[k][1],
+                    room && Readable(room, 8) ? GeomName(room) : "-", f ? is : "NO FLOOR", ours);
+                k++;
+            }
+            if (k < many) {
+                MovePlayer(1, to[k]);
+                at = from, next = now + 350;
+                return;
+            }
+            many = -1;
+            continue;
         }
         if (!strcmp(v, "places")) {  // places 3: drawn anew where everybody starts, as in the third run after this one
             g_ra.number += 13 * (u32)num(1, 1);

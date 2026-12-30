@@ -356,7 +356,7 @@ static void SheetFrame(int, int) {
     static void* of[3];
     static LONG level = -1;
     const float s = MenuUp() ? UiScale() : HudScale();
-    const int up = s < 1.05f ? 0 : min(6, (int)ceilf(s));
+    const int up = s < 1.005f ? 0 : min(6, (int)ceilf(s));  // 1.04 on a Steam Deck: the game's get soft there too
     void* f[3] = { OvFont(F_HEADER), OvFont(F_MENU), OvFont(F_TEXT) };
     if (f[0] && Ini("sharpletters", 1)) SharpAsk();
     if (!on || !f[0]) {
@@ -377,7 +377,8 @@ static void SheetFrame(int, int) {
                 if (!g || g->icon || (ch > 255 && g->ch != ch)) continue;
                 const SheetBox b = { g->a[0], g->a[1], (u8)g->b[0], (u8)g->b[1] };
                 if (log)
-                    Log("glyph %d %02X %X %d %d %d %d size %d %d", k, ch, g->tex, b.x0, b.y0, b.x1, b.y1, g->size[0], g->size[1]);
+                    Log("glyph %d %02X %X %d %d %d %d size %d %d start %d %d", k, ch, g->tex, b.x0, b.y0, b.x1, b.y1, g->size[0],
+                        g->size[1], g->start[0], g->start[1]);
                 ids.insert(g->tex);
                 if (b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 128 && b.y1 <= 128) g_sheetBox[g->tex].push_back(b);
             }

@@ -404,6 +404,28 @@ static void __fastcall hCompass(void* t, void* e) {
     }
 }
 
+// The game's sign for its messages ("!" and the tick): in the middle, 25 to 52 dots from the top (guide: ZOSD::m_pInfoPos, found
+// by its value because the PC has it elsewhere). In a contract the header stands there, so it goes below that
+static float g_headEnd[MAXP + 1];  // dots of the display from the top of the view
+static LONG g_headAt[MAXP + 1];
+
+static float SignTop(int v) { return HudNew() && g_frame - g_headAt[v] <= 2 && g_headAt[v] ? max(25.0f, g_headEnd[v] + 3) : 25; }
+
+static void SignPlace(u8* o, int v, int W) {
+    static int at = -1;
+    static float base, set = -1;
+    if (at < 0) {
+        at = 0;
+        for (int k = 0x60; k < 0x200 && !at; k += 4)
+            if (fabsf(*(float*)(o + k) - (W * .5f - 17)) < .6f && *(float*)(o + k + 4) > 0 && *(float*)(o + k + 4) < 60) at = k;
+        Log("display: the place of the message sign is +%X, %.1f %.1f", at, *(float*)(o + at), *(float*)(o + at + 4));
+    }
+    if (!at) return;
+    float& y = *(float*)(o + at + 4);
+    if (y != set) base = y;
+    y = set = base + SignTop(v) - 25;
+}
+
 typedef bool(__fastcall* Hud_t)(void*, void*, void*, void*);
 static Hud_t oHud;  // ZOSD slot 0xE0 (DrawBufferViewUpdate)
 
@@ -427,6 +449,7 @@ static bool __fastcall hHud(void* t, void* e, void* buf, void* cam) {
     u8* o = (u8*)t;
     P[g_side].huds++;
     int W = ScreenW();
+    SignPlace(o, g_two ? g_side : 0, W);
     bool two = g_two && g_side, stack = two && Stacked(), crop = two && g_views == 2 && !stack;
     static float hud = Ini("hud", 160) / 100.0f;
     float big = HudScale() * (two && !crop && !stack ? hud : 1);

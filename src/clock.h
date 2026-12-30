@@ -37,9 +37,14 @@ static void ClockText(int W, int H) {
             if (!g_rankWide[v] && ClockOwn()) RankRow(x, y, d, 0, false, v ? ColourOf(v) : 0xFFBED4D4, 9999, t, 0, 0);
         }
         if (how == 1 && g_n > 1 && seen) {
-            const float wide = OvWordWide(t, k * 1.05f), rows[2] = { 0, 17 * d }, y = 8 * d;
-            OvStrip(W * .5f - wide / 2, y, wide, d, rows, 2, true);
-            OvWord(W * .5f, y + 9 * d, k * 1.05f, t, 0xFFEEF0F0, true);
+            // Views side by side: below the line of the compass, whose letters reach to 48 dots from the middle (report 185). One
+            // above the other: at the top in the middle, in a contract under the compass, because its header is in the middle
+            const bool corner = Stacked() && ContractOn();
+            const float wide = OvWordWide(t, k * 1.05f), rows[2] = { 0, 17 * d }, x = corner ? W - 96 * d : W * .5f,
+                        y = (Stacked() && !corner ? 8 : 54) * d;
+            OvStrip(x - wide / 2, y, wide, d, rows, 2, true);
+            OvWord(x, y + 9 * d, k * 1.05f, t, 0xFFEEF0F0, true);
+            SpotTaken("timer", x - wide / 2 - 12 * d, y, wide + 24 * d, rows[1]);
         }
         return;
     }

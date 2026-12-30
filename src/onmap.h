@@ -5,8 +5,8 @@
 // always), 0xD8 GetIcon, 0xE0 AddText. A "%" in front means: the words themselves, not the name of a text.
 struct MapText {
     u32 ref;
-    u8 seen;
-    char text[131];
+    u8 seen, pad[3];
+    char text[128];  // at 8 on the PC (0x665BD7), not at 5 as in the guide
     u32 colour, how;
     float size;
     char side;
@@ -14,7 +14,7 @@ struct MapText {
     u8 rest[2];
 };
 
-static_assert(sizeof(MapText) == 0x98 && offsetof(MapText, colour) == 0x88, "SMapText");
+static_assert(sizeof(MapText) == 0x98 && offsetof(MapText, text) == 8 && offsetof(MapText, colour) == 0x88, "SMapText");
 // There are only so many text objects to write with (+0x4B18, used so far +0x3814); one more and the game stops. So what no
 // longer fits is left out.
 typedef void(__fastcall* AddText_t)(u8*, void*, void*);

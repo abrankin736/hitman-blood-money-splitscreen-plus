@@ -10,8 +10,11 @@ static float RankSize(float d);
 // The strip at the top in the look of the health display: whom, how, and below the line the points of all with their colours.
 // Without a name only the points. r: the view
 static void ContractHead(const RECT& r, int v, const char* name, D3DCOLOR c, const char* last, const char* way) {
-    const float d = HudDots(), k = RankSize(d), w = (r.right - r.left) * .52f, cx = (r.left + r.right) / 2.0f, x = cx - w / 2,
-                y = r.top + (r.bottom - r.top) * .03f, high = OvCapital(F_MENU);
+    // between the buttons and the compass, which begins 134 dots from the edge; where that is too narrow, below them
+    const float d = HudDots(), full = (float)(r.right - r.left), room = full - 292 * d;
+    const bool below = room < full * .4f;
+    const float k = RankSize(d), w = min(full * .52f, below ? full : room), cx = (r.left + r.right) / 2.0f, x = cx - w / 2,
+                y = r.top + max((r.bottom - r.top) * .03f, below ? 52 * d : 0), high = OvCapital(F_MENU);
 
     struct {
         char t[300];
@@ -42,13 +45,16 @@ static void ContractHead(const RECT& r, int v, const char* name, D3DCOLOR c, con
     sprintf_s(goal, "First to %d", PointsToWin());
     if (int kind = SpecialNow()) strncpy_s(extra, SPECIAL[kind].name, _TRUNCATE);
     all += OvWordWide(goal, z) + (*extra ? 9 * d + OvWordWide(extra, z) : 0);
-    const float most = (r.right - r.left) * .66f, fit = all > most ? most / all : 1;  // four long names in a small view
+    // four long names in a small view
+    const float most = min(full * .66f, below ? full : room), fit = all > most ? most / all : 1;
     wide = max(wide, all * fit);
     const float top = at > 0 ? 5 * d : 0, line = at > 0 ? floorf(at + top + 1 * d) : 0, rows[3] = { 0, line, line + 15 * d };
     if (at > 0)
         OvStrip(cx - wide / 2, y, wide, d, rows, 3, true);
     else
         OvStrip(cx - wide / 2, y, wide, d, rows + 1, 2, true);
+    SpotTaken("contract", cx - wide / 2, y, wide, rows[2]);
+    g_headEnd[v] = (y + rows[2] - r.top) / d, g_headAt[v] = g_frame;  // the game's message sign moves below it (display.h)
     float to = y + top;
     for (auto& q : row) {
         if (!*q.t) continue;
@@ -335,6 +341,7 @@ static float RankRow(float x, float y, float d, const char* rank, bool top, D3DC
     const float part = rank ? OvWordWide(rank, s) : 0, clock = time ? OvWordWide(time, s * .94f) : 0,
                 wide = 13.5f * d + part + (rank && time ? 13 * d : 0) + clock;
     float up = y - high, mid = up + high / 2 + .5f;
+    SpotTaken("rank", x, up, wide, high);
     OvStrip(x, up, wide, d, rows, 2, false, k);
     if (f > 0) OvFade(x, up, wide, max(1.0f, floorf(d + .5f)), d, FADE_LINE, 12, Fainter(who, f), false);  // it has just changed
     const float e = max(2.0f, floorf(5 * d + .5f));

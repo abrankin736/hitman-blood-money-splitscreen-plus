@@ -476,8 +476,16 @@ static void MapWords(int v) {  // what the level itself writes on its plan (guid
             strcpy_s(t, q.text + 1);
         else if (!LocText(q.text, t, sizeof t))
             continue;
-        const float s = max(MapUnits(m.xf[10]) * q.size * per, .62f * g_look[v].u), w = OvWordWide(t, s);
-        OvWord(q.side == 0 || q.side > 2 ? x - w / 2 : q.side == 2 ? x - w : x, y, s, t, 0xFF000000 | q.colour);
+        // 1.17: as wide as the original writes them (measured in Flatline)
+        const float s = max(1.17f * MapUnits(m.xf[10]) * q.size * per, .62f * g_look[v].u);
+        float w = 0, down = y - 4 * s;
+        char *line[4] = {}, *rest = 0;
+        int lines = 0;
+        for (char* l = strtok_s(t, "\r\n", &rest); l && lines < 4; l = strtok_s(0, "\r\n", &rest))
+            line[lines++] = l, w = max(w, OvWordWide(l, s));
+        x = q.side == 0 || q.side > 2 ? x - w / 2 : q.side == 2 ? x - w : x;
+        // "Salsa / Bar" in M06
+        for (int j = 0; j < lines; j++, down += 21 * s) OvWord(x, down, s, line[j], 0xFF000000 | q.colour);
     }
 }
 
@@ -557,7 +565,7 @@ static void MapFolk(int v, float by, float text, float low) {
     auto& m = g_ourMap[v];
     const auto& l = g_look[v];
     const u32 plan = m.floor ? m.floor->plan : 0;
-    const bool names = text > 0 && (Opt(O_MAPNAMES) || g_n < 2);
+    const bool names = text > 0 && g_n > 1 && Opt(O_MAPNAMES);  // alone: only the sign, as in the original
     static const bool own = Ini("mapfloor", 1) != 0;
     const bool only = own && v && by == 1;
     MapTag tag[2 * MAXP];
@@ -566,6 +574,9 @@ static void MapFolk(int v, float by, float text, float low) {
         float per;
         if (!MapAt(v, p, x, y, &per)) return false;
         z = MapUnits(m.xf[10]) * 40 * per * by;
+        // a map somebody has opened: where he is, also under the list or the buttons, as in the original. He used to be moved to
+        // their edge and stood in the wrong place
+        if (only && x > l.r.left && x < l.r.right && y > l.r.top && y < l.r.bottom) return true;
         const float e = z * .5f + 7 * l.u * min(1.0f, by + .2f), a = x, b = y;
         const float right = by == 1 && m.legend && m.beside > 0 ? min(m.beside, (float)l.r.right) : l.r.right;
         if (x < l.r.left + e || x > l.r.right - e || y < l.r.top + e || y > l.r.bottom - e - low) {
@@ -587,6 +598,7 @@ static void MapFolk(int v, float by, float text, float low) {
         if (only && !here) continue;
         float x, y, z;
         const bool in = place(g_mark[i].at, x, y, z);
+        if (!in && only && g_n < 2) continue;
         const D3DCOLOR c = Fainter(MapColour(i), here ? in ? 1 : .75f : .4f);
         MapPut(SIGN_MARK, x, y, z * 1.05f, c);
         if (names && g_n > 1 && i != v) say(x, y, z, MapName(i), "", text * .8f, c);
@@ -600,6 +612,7 @@ static void MapFolk(int v, float by, float text, float low) {
         float p[3], fx, fz, x, y, z;
         if (!MapFacing(P[i].geom, p, fx, fz)) continue;
         const bool in = place(p, x, y, z);
+        if (!in && only && g_n < 2) continue;  // alone: not in the picture, not drawn, as in the original
         const D3DCOLOR c = Fainter(MapColour(i), here ? in ? 1 : .7f : .5f);
         MapPut(MAPSIGN[10], x, y, z, c, fx, fz);
         char floor[64] = "";
@@ -693,7 +706,8 @@ static void MapList(int v, float s) {  // the floors, and who is where
     const int n = MapFloors(g_map, all, 24);
     const DWORD now = GetTickCount();
     m.box[0] = l.r.left + 150 * l.u, m.box[1] = l.r.top + 32 * l.u;  // the name above it
-    if (n < 2 || (g_two && now - m.list > 6000 && now - m.moved > 4000)) return;
+    // some seconds after opening, after a change of floor and while the mouse is moved: it covers a part of the plan
+    if (n < 2 || (now - m.list > 6000 && now - m.moved > 4000)) return;
     char t[24][64];
     float wide = 90 * l.u;
     for (int k = 0; k < n; k++) MapFloorName(all[k], t[k], 64), wide = max(wide, OvWordWide(t[k], s) + (16 + 8 * g_n) * l.u);

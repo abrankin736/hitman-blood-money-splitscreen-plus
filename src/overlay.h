@@ -210,7 +210,9 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
     void* f = OvFont(font);
     u32 was = 0;
     void* texts = *(void**)(*(u8**)0x8ABA30 + 0x14);
-    float y = top - GlyphOf(f, 'H')->start[1] * s;
+    const float up = GlyphOf(f, 'H')->start[1] * s;
+    // ours: the capitals begin half a dot of the game's below that, and there a whole dot of the screen begins
+    float y = top - up, fine = floorf(top + .5f * s + .5f) - .5f * s - up;
     while (!end || t < end) {
         u32 ch = NextChar(t);
         if (!ch || ch == '\n') break;
@@ -222,7 +224,7 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
         }
         x -= Kern(f, was, ch) * s;
         was = ch;
-        if (s > 1.05f && SharpDraw(font, ch, g, x, y, s, c)) {
+        if (SharpDraw(font, ch, g, x, fine, s, c)) {  // at every size: also a little larger or smaller the game's are soft
             x += g->step[0] * s;
             continue;
         }
@@ -345,6 +347,42 @@ static float OvWordWide(const char* t, float s) {
     return OvWidth(F_MENU, up, s);
 }
 
+// What lies where on the display in this frame, so that nothing of ours covers another part (report 185). The game's own parts
+// are
+// noted in SpotsOf (display.h). uiclash=1 (test): the log names every two that touch
+struct Spotted {
+    const char* what;
+    float x0, y0, x1, y1;
+};
+
+static std::vector<Spotted> g_spots;
+
+static void SpotTaken(const char* what, float x, float y, float wide, float high) {
+    static bool test = Ini("uiclash", 0) != 0;
+    const Spotted n = { what, x, y, x + wide, y + high };
+    if (test)
+        for (auto& q : g_spots) {
+            static std::set<std::pair<const char*, const char*>> said;
+            if (n.x0 < q.x1 - 1 && q.x0 < n.x1 - 1 && n.y0 < q.y1 - 1 && q.y0 < n.y1 - 1 && said.insert({ q.what, what }).second)
+                Log("clash: %s (%.0f %.0f to %.0f %.0f) and %s (%.0f %.0f to %.0f %.0f)", q.what, q.x0, q.y0, q.x1, q.y1, what,
+                    n.x0, n.y0, n.x1, n.y1);
+        }
+    g_spots.push_back(n);
+}
+
+// how much further down a notice has to begin to be clear of all that is there; its place is taken then
+static float NoteDown(float x, float y, float wide, float high, float gap) {
+    float at = y;
+    for (int again = 0; again < 8; again++) {
+        bool hit = false;
+        for (auto& q : g_spots)
+            if (x < q.x1 && q.x0 < x + wide && at < q.y1 + gap && q.y0 < at + high) at = q.y1 + gap + .1f, hit = true;
+        if (!hit) break;
+    }
+    SpotTaken("notice", x, at, wide, high);
+    return at - y;
+}
+
 // A message of the new display: a small heading, the words, a line below; head and under may be empty. r: the view, from where on
 static void OvMessage(const RECT& r, float s, const char* head, const char* big, const char* under, D3DCOLOR c) {
     char t[3][600] = {};
@@ -370,8 +408,9 @@ static void OvMessage(const RECT& r, float s, const char* head, const char* big,
             }
         }
         if (!pass) {
-            const float rows[2] = { 0, at - y + 5 * s };
-            OvStrip(x + (w - wide) / 2, (float)r.top, wide, s, rows, 2, true);
+            const float rows[2] = { 0, at - y + 5 * s }, down = NoteDown(x + (w - wide) / 2, (float)r.top, wide, rows[1], 4 * s);
+            y += down;
+            OvStrip(x + (w - wide) / 2, r.top + down, wide, s, rows, 2, true);
         }
     }
 }
@@ -382,6 +421,8 @@ static void OvNotice(const RECT& r, float s, const char* t, D3DCOLOR c) {
     float w = (r.right - r.left) * 0.9f, x = r.left + w / 18, top = (float)r.top, wide = 0,
           end = OvWords(F_MENU, x, top, w, s, 18 * s, t, c, true, &wide), bx = x + (w - wide) / 2 - 10 * s, bw = wide + 20 * s,
           by = top - 5 * s, bh = end - top + 4 * s;
+    const float down = NoteDown(bx, by, bw, bh, 4 * s);
+    top += down, by += down;
     OvBox(bx, by, bw, bh, 0xB0000000);
     OvBox(bx, by, bw, s, 0xFFC0C0C0);
     OvBox(bx, by + bh, bw, s, 0xFFC0C0C0);

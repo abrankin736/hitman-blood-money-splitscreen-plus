@@ -2319,6 +2319,10 @@ A list was made of every function of the guide that asks for "Hitman", the first
   pr0 without the repair 0 people, pr1 with it 20. Runs tg1 (Normal), tg2 (Expert), tg3 (Professional): the drawn ones have role 3 and the target's sign, the
   originals are ordinary people, and killing them changes nothing.
 - The original draws every sign only on the floor that is looked at (guide: `CIngameMap::IsIconVisible`). Run tg1, step `mapcount`: nobody missing or too many on four floors.
+- Which floor somebody is on: `FindMapGroup` (PC 0x6651A0) goes by the room, and only where a room belongs to several floors by boxes. Test step `stairs TEXT N` puts player 1 on places
+  of everything with that name. Flatline (sta1, sta2): `M04_MainBld_Staircase_101` is "1st floor" from height -520 to 0, the stairs to the 2nd floor change at about half height, no place
+  is on no floor. Ours is at most ten pictures behind.
+- **`SMapText` on the PC:** the words begin at +8 (0x665BD7), not at +5 as in the guide. `MapText` had it wrong, so our map left out every word a level writes itself (M04: `M04/Map/Medical1stFloor`).
 
 ### From the menu into a run and out again (165, 166, 171, 176)
 - Before a mission stands `Mxx_Premission` (briefing and weapons), after it `Mxx_postmission` (results), then the newspaper, then `saveandcontinue`, and only that
@@ -2393,3 +2397,14 @@ A list was made of every function of the guide that asks for "Hitman", the first
   (slot 15, `EnumerateProfiles` 0x675750). **Slot 17 is `SaveGame` itself**: called by mistake once, in the test copy. Check `lot` in `key.sh`.
 - **$5,000 for a suit left behind** although the run began in other clothes (run rs3). With several players `hRate` had it right, with one the game's own bill stood. Now the same for one,
   and a save keeps the mark (`RaKept::dressed`).
+
+## 30 December, midday: maps of all missions, parts of the display, letters
+
+- **Maps compared (observed):** every floor of all 13 missions, original (`newhud=0`) beside ours (`newhud=1`). Plans, floors, people and signs agree. Corrected: "Salsa / Bar" (M06) has
+  two lines; a 47 outside the picture (M09) is not drawn at its edge any more when somebody plays alone or has opened the map. In Requiem a hit closes the map, as in the original; it was
+  caught with pictures every 0.13 s. The red sign in M06 stands in another house from run to run in both maps (observed; not looked up).
+- **Places on the display (`g_spots`, overlay.h; `SpotsOf`, menu.h).** Each part notes its rectangle once a frame; `NoteDown` moves a notice below whatever is there. The game's message sign:
+  25 to 52 dots from the top, place at ZOSD+0xA8 on the PC (guide `m_pInfoPos` 0xA4), found by its value (`SignPlace`). Test: step `crowd`, setting `uiclash=1`.
+- **Letters (art/letters.py `stand`).** `fit` moved the edges of each letter by itself: feet of the capitals between 0.88 and 1.25 dots, tops between -13.88 and -13.5. All get the middle
+  value of their font now (accents, Q, descenders excepted). `letterlog=1` also writes where a letter's picture begins, which the script needs. Sharp letters from 1.005 times on (was 1.05: the
+  Deck's 1.04 fell through), our own text at every size, its lines begin on a whole dot of the screen.
