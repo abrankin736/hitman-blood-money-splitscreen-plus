@@ -862,3 +862,5 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Black hole mine reaches 25 m instead of 15 ("maybe make it a bit further", number chosen by me).
 - To be proposed: one hand for two-handed weapons (216); people with guns who move and take cover like guards (217).
 - **Order of work, from now on:** "stop keeping on trying to do these as I'm telling you. Go in the order they're logged on GitHub". New reports are only logged when they come in; work goes through the open issues from the lowest number up.
+- Picture controls (192): brightness, contrast, colour strength, sharpness; "no just one and the same", so one setting for all players.
+- Kinds of people (197): "sounds good". One hand for two-handed weapons (216): "yes".

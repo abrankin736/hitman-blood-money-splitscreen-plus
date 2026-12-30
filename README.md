@@ -251,6 +251,8 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Simpler distant models | off | faster: the game's simpler models are taken from a shorter distance in small views |
 | Full detail for people far away | off | people keep their finest model at any distance; the original changes to simpler ones after a few steps. Costs speed, most of all with several views |
 | Sharp distant surfaces | on | floors and walls stay sharp far away. The game can do it but leaves it switched off |
+| Brightness, Contrast, Colour strength | 100 % | of the level, the same for all players. The menus and the display stay as they are |
+| Sharpness | Original | clearer edges and surfaces: Low, Medium or High |
 | More blood marks | off | about twice as many stay |
 | Field of view | Original | how much you see to the left and right, from 70 to 110 degrees across the whole picture (the game: 86). Scopes, binoculars and cutscenes stay as they are |
 | Bodies falling at once | 24 | how many people can fall loosely at the same moment. The game stops at 12, after that they only play an animation |

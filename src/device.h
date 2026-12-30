@@ -65,7 +65,7 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
     return oScPresent(c, a, b, w, r, f);
 }
 
-static void OvDrop(), NightDrop(), CornerDrop(), SideDrop();
+static void OvDrop(), NightDrop(), CornerDrop(), SideDrop(), PictureDrop();
 
 static void DeviceDrop() {  // all that belongs to the device, before it is reset or when there is another
     DropViews();
@@ -73,6 +73,7 @@ static void DeviceDrop() {  // all that belongs to the device, before it is rese
     NightDrop();
     CornerDrop();
     SideDrop();
+    PictureDrop();
 }
 
 static HRESULT STDMETHODCALLTYPE hReset(IDirect3DDevice9* d, D3DPRESENT_PARAMETERS* p) {

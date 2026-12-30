@@ -2,7 +2,7 @@
 // beside the dll, because splitscreen.ini is written anew by every test run; a test can force one with its key in
 // splitscreen.ini.
 // steps: empty = a box to tick; * = something that is done when it is chosen (a name to type); otherwise a slider with a word for
-// every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the
+// every step. Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the
 // place in the list.
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_MODES, PG_ARMS, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY,
@@ -31,16 +31,16 @@ enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
     O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_ANYWAY, O_GIVEN, O_OTHER, O_TOP, O_STOP, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST =
     O_WAY + 7, O_INV, O_FILMS, O_AUTOSAVE, O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE,
-    O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_FINE, O_SHARP, O_BLOOD, O_RANK, O_CLOCK, O_UISCALE,
-    O_HUDSCALE, O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME,
-    O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST
-    = O_BTN + 10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN,
-    O_WEAR, O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC,
-    O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 46, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
-    O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS,
-    O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC,
-    O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW,
-    O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
+    O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_FINE, O_SHARP, O_BRIGHT, O_CONTRAST, O_COLOUR, O_SHARPER,
+    O_BLOOD, O_RANK, O_CLOCK, O_UISCALE, O_HUDSCALE, O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE,
+    O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS,
+    O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET,
+    O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR, O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP
+    + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 46,
+    O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD,
+    O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL, O_RLOOKS,
+    O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE, O_RCHOSEN, O_RSTORY, O_RDEATH,
+    O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -90,6 +90,10 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PICTURE, "lod", "Simpler distant models", 0, "" },
     { PG_PICTURE, "finepeople", "Full detail for people far away", 0, "" },      // lod.h; wish of the owner, 30 December
     { PG_PICTURE, "sharp", "Sharp distant surfaces", 1, "" },      // the game's own MaxAnisotropy (sharp.h)
+    { PG_PICTURE, "brightness", "Brightness", 100, "70 %|80 %|90 %|100 %|110 %|120 %|130 %|140 %|150 %|175 %|200 %" },      // picture.h
+    { PG_PICTURE, "contrast", "Contrast", 100, "70 %|80 %|90 %|100 %|110 %|120 %|130 %|140 %|150 %" },
+    { PG_PICTURE, "saturation", "Colour strength", 100, "0 %|25 %|50 %|75 %|90 %|100 %|110 %|120 %|130 %|150 %" },
+    { PG_PICTURE, "sharpness", "Sharpness", 0, "Original|Low|Medium|High" },
     { PG_PICTURE, "blood", "More blood marks", 0, "" },      // blood.h
     { PG_SIZES, "rank", "Show current rank", 1, "" },
     { PG_SIZES, "clock", "Mission timer", 0, "Off|One for all|In every view" },      // clock.h

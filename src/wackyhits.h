@@ -805,7 +805,8 @@ static void TeleTurn() {
             const float to[3] = { on[0], on[1] + 2, on[2] };
             MovePlayer(i, to);
             went = true;
-            Log("wacky: player %d follows the bullet from %.0f %.0f %.0f to %.0f %.0f %.0f", i, a[0], a[1], a[2], to[0], to[1], to[2]);
+            Log("wacky: player %d follows the bullet from %.0f %.0f %.0f to %.0f %.0f %.0f", i, a[0], a[1], a[2], to[0], to[1],
+                to[2]);
         }
         if (!went) Log("wacky: player %d: nobody can stand at %.0f %.0f %.0f", i, t.at[0], t.at[1], t.at[2]);
     }
@@ -838,9 +839,7 @@ static __declspec(naked) void hLands() {
 static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound, u32 event, u32 from, u32 x) {
     if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 300 && WackyHas(g_loud, W_DECOY) && WackySays(g_loud, W_DECOY))
         event = 17;
-    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 1000 && WackyHas(g_loud, W_TELE)) {
-        event = 0;
-    }
+    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 1000 && WackyHas(g_loud, W_TELE)) { event = 0; }
     return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
 }
 

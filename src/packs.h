@@ -216,8 +216,7 @@ static int RandLevel() {  // the wacky one for everybody in this level (report 2
 
 static int RandWacky(int i) {  // the wacky one of the gun in his hand, -1: none
     static const int CAN[] = { W_LUCKY,  W_BLAST, W_CANNON, W_ZOMBIE,  W_SWAP, W_SLEEPY, W_MAGNET, W_RICOCHET, W_VAMPIRE,
-                               W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR, W_DECOY,  W_DRILL,  W_RAMPAGE,
-                               W_TELE };
+                               W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR, W_DECOY,  W_DRILL,  W_RAMPAGE,  W_TELE };
     if (!RandBox(O_RWACKY) || i < 1 || i > g_n || Gone(i)) return -1;
     u8* const w = (u8*)InHand(i);
     const int type = w ? TypeOf(w) : 0;

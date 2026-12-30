@@ -60,7 +60,8 @@ static void GoalsOnMap(int side) {
     if (side && !HasMap(side)) return;
     for (int k = 1; k <= g_n; k++) {
         GoalOf o(k);
-        if (g_c.target && Readable(g_c.target, 8) && !Dead_(g_c.target)) !side || k == side ? Role(g_c.ref, 3) : NoTarget(g_c.ref);
+        if (g_c.target && Readable(g_c.target, 8) && !Dead_(g_c.target))
+            !side || k == side ? Role(g_c.ref, 3) : NoTarget(g_c.ref);
     }
     hid = side != 0;
 }

@@ -765,8 +765,8 @@ static void RaRoles() {
         } else if ((role == 3 || role == 6) && g_ra.want) {
             NoTarget(ref);
             Icon* const i = (Icon*)MapIcon(ref);  // kind of person 0 civilian, 1 guard, 2 VIP; sign on the map 23: VIP
-            Log("randomiser: '%s' of the mission is like everybody else (kind %d, was %d, sign %d)", WhoIs(g),
-                *(int*)(g + 0x900), role, i ? (int)i->kind : -1);
+            Log("randomiser: '%s' of the mission is like everybody else (kind %d, was %d, sign %d)", WhoIs(g), *(int*)(g + 0x900),
+                role, i ? (int)i->kind : -1);
         }
     }
 }

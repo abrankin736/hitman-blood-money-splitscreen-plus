@@ -195,6 +195,7 @@
 #include "lod.h"              // detail levels in small views
 #include "enter_view.h"       // everything that is changed around a drawn view
 #include "keep.h"             // filters that mix in the last picture
+#include "picture.h"          // brightness, contrast, colour strength, sharpness
 #include "effects.h"          // the picture effects of the game, one by one
 #include "laser.h"            // laser sights
 #include "aim.h"              // aiming

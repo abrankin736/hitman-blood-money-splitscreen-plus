@@ -2494,3 +2494,14 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - The list `g_guard` is complete with one player as well (32 people, ho7). A first theory said otherwise and was wrong.
 - **Lesson:** "seen working" on 27 December for the black hole and the energy drink was not measured. A test of an effect has to log the effect.
 - Tests: `holelog=1`, `levelodd=1..6`, `pills` (play.h).
+
+### 172 again: why the filter has no pictures (30 December, evening)
+- Log of the owner's Deck: seven repairs by the net in one evening, all in missions; twice the main menu had no "pictures made" (the net asked for a running mission), and the crash in M06 stands in our FxSay with a filter that was already gone (its memory held something else).
+- **Cause, read in the program:** 0x4AE990 makes a filter for every level (0x4A5190, noted in 0x90C668) and calls its slot 6 (0x4A93E0) with the view's rectangle. That compares it with +0x1B0 to +0x1BC and makes the pictures (slot 8) only if one differs. 0x4A5190 clears most fields, not these four. New filter in the old one's memory = same size = no pictures. A fault of the original.
+- The destructor calls the freeing function directly (0x4A947B), so a hook in the table does not see it; 0x90C668 is the only safe word on which filter exists.
+- hFxNew clears the four fields. Tests: fxstale=1 leaves the last size in new filters, fxnew=0 as in the original, fxagain=0 without the net.
+- fs3 and fs4 (main menu, then Death of a Showman, fxstale=1 fxagain=0): without hFxNew the world is black as on the photo, with it the pictures are made and all is right.
+
+### 192: picture controls (30 December)
+- picture.h, once for every view right after the game's filter, before the display. The program for the graphics card is picture.hlsl; after a change run tools/shader.py (compiler of Windows).
+- Runs pc1 and pc2 (M01, without and with), pc3 (M11, four players, 0 % colour: all four views, names and display keep their colours, 60 pictures a second).

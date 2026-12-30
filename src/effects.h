@@ -49,6 +49,7 @@ static void __fastcall hFlush(u8* f, void* e, void* view) {
     if (!*(void**)(f + 0xE0)) g_fxBare = f;
     oFlush(f, e, view);
     for (int i = 0; i < N; i++) *(float*)(f + PART[i].at) = was[i];
+    PictureDraw();
 }
 
 // what a source of colours looks like (guide: ZPostFilterInfo): +0 strength, +0x24 importance, +0x28 data; its data +0x64 the
@@ -138,13 +139,17 @@ static void __fastcall hMix(u8* ev, void* e) {
     }
 }
 
-// Report 172, the dark level on a Steam Deck. The filter has its own pictures (three of the size of the screen, three of half,
-// one of a quarter; +0xE0 the first), about 17 MB. In both logs with the fault just that much was missing after a restart. The
-// original makes them in 0x4A5BF0 (slot 8) and skips that silently if: the view's +0x16AC is set, the graphics card has no pixel
-// shaders (+0x15FC), or neither the settings nor its level ("PostFilterLOD", +0x84 of the drawing settings) ask for a filter. So
-// what those
-// say is written down, and a filter that works without its pictures in a mission gets them by the same function of the original.
-// Runs fxa (left out on purpose: black world, only the display and what shines by itself, as on the photo) and fxb (made again).
+// Report 172, the dark level or main menu, seen on a Steam Deck. The filter has its own pictures (three of the size of the
+// screen,
+// three of half, one of a quarter; +0xE0 the first), about 17 MB. Every level gets a new filter (0x4AE990), and the original
+// makes
+// its pictures (0x4A5BF0, slot 8) only when the size of the view differs from the one noted in the filter (0x4A93E0: +0x1B0 to
+// +0x1BC). A new filter does not clear that note (0x4A5190). If it comes to lie where the last one was, the old size is still
+// there
+// and no pictures are made: a dark world. So the note is cleared (hFxNew; fxnew=0: as in the original).
+// Test: fxstale=1 leaves the last size in the memory of every new filter. Below that a second net: a filter that works without
+// its
+// pictures gets them (fxagain=0: not).
 typedef void(__fastcall* FxMake_t)(u8*, void*);
 static FxMake_t oFxMake, oFxDrop;
 
@@ -152,6 +157,8 @@ static struct {
     u32 shaders;
     float level;
 } g_fxGood;  // as they were when the pictures were made the last time
+
+static u32 g_fxLast[4];  // where and how large the last filter was
 
 static void FxSay(const char* what, u8* f) {
     static int n;
@@ -171,11 +178,26 @@ static void __fastcall hFxMake(u8* f, void* e) {
         return;
     }
     oFxMake(f, e);
+    memcpy(g_fxLast, f + 0x1B0, 16);
     if (*(void**)(f + 0xE0)) {
         g_fxGood.shaders = *(u32*)(*(u8**)(f + 0x15C) + 0x15FC);
         g_fxGood.level = *(float*)(*(u8**)0x8ABA30 + 0x84);
     }
     FxSay(*(void**)(f + 0xE0) ? "pictures made" : "NO pictures made", f);
+}
+
+typedef u8*(__fastcall* FxNew_t)(u8*, void*);
+
+static u8* __fastcall hFxNew(u8* f, void* e) {
+    static const int stale = Ini("fxstale", 0), clear = Ini("fxnew", 1);
+    const u32* const last = g_fxLast;
+    if (stale && last[2]) memcpy(f + 0x1B0, last, 16);
+    g_fxBare = 0;
+    ((FxNew_t)0x4A5190)(f, e);
+    if (last[2] && !memcmp(f + 0x1B0, last, 16))
+        Log("effects: a new filter with the size of the last one (%lux%lu)%s", last[2], last[3], clear ? ", cleared" : "");
+    if (clear) memset(f + 0x1B0, 0, 16);
+    return f;
 }
 
 static void __fastcall hFxDrop(u8* f, void* e) {
@@ -200,7 +222,8 @@ static void FxFrame() {  // once a frame, outside of the drawing
     if (of != g_changes) of = g_changes, tries = 0;
     u8* const f = g_fxBare;
     g_fxBare = 0;
-    if (!f || !g_mission || tries >= 3 || GetTickCount() - at < 1000) return;
+    // it may be gone by now: the game lets go of it without our hook (0x4A947B), 0x90C668 is the one there is (report 172)
+    if (!f || f != *(u8**)0x90C668 || tries >= 3 || GetTickCount() - at < 1000) return;
     at = GetTickCount(), tries++;
     FxSay("the filter works WITHOUT its pictures", f);
     if (!on) return;
@@ -228,5 +251,6 @@ static void EffectHook() {
         oFxMake = (FxMake_t)PatchSlot(slot + 6, (void*)hFxMake);
     } else
         Log("effects: pictures are made in another way");
+    if (!PatchCall(0x4AE9F7, 0x4A5190, hFxNew)) Log("effects: filters are made in another way");
     if (!Detour(0x536400, mix, 6, hMix, (void**)&oMix)) Log("colour mixer differs");
 }
