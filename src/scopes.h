@@ -31,9 +31,46 @@ static IDirect3DDevice9* g_shapeDev;
 static bool g_shapeBad;
 static int g_shapeLast;  // the part drawn last
 
+// How often buffers are opened to look at what the game draws. DXVK may copy the whole buffer (12 MB) every time, so once for a
+// drawing and level, not once for a corner (report 184: on a Steam Deck the game stood still as soon as a scope was raised).
+static struct {
+    int corners, lists, dots, whole;
+} g_shapeReads;
+
+// The third look at the same buffer in one picture takes a copy of all of it, and the rest of the picture looks there, until the
+// game writes into its buffers again.
+struct ShapeCopy {
+    void* of;
+    LONG frame, written;
+    int looks;
+    std::vector<u8> all;
+};
+
+template<class B, class D> static const u8* ShapeWhole(ShapeCopy& c, B* b, u32 at, u32 n) {
+    if (c.of != b || c.frame != g_frame || c.written != g_vbWritten)
+        c.of = b, c.frame = g_frame, c.written = g_vbWritten, c.looks = 0, c.all.clear();
+    if (c.all.empty() && ++c.looks == 3) {
+        D q;
+        void* p = 0;
+        // what is written anew all the time is changed behind our back, and DXVK never copies it
+        if (SUCCEEDED(b->GetDesc(&q)) && !(q.Usage & D3DUSAGE_DYNAMIC) && q.Size <= 16u << 20 &&
+            SUCCEEDED(b->Lock(0, 0, &p, D3DLOCK_NOOVERWRITE))) {
+            g_shapeReads.whole++;
+            c.all.assign((u8*)p, (u8*)p + q.Size);
+            b->Unlock();
+        }
+    }
+    return c.all.size() >= (size_t)at + n ? &c.all[at] : 0;
+}
+
+static ShapeCopy g_shapeCopy[2];  // corners, lists
+
 // The game keeps the light (12 bytes a corner) in a second list, or behind the 40 bytes of the first one: then they are 52 each.
 static bool ShapeRead(IDirect3DVertexBuffer9* v, u32 at, void* to, u32 n) {
     void* p = 0;
+    if (const u8* c = ShapeWhole<IDirect3DVertexBuffer9, D3DVERTEXBUFFER_DESC>(g_shapeCopy[0], v, at, n))
+        return memcpy(to, c, n), true;
+    g_shapeReads.corners++;
     if (FAILED(v->Lock(at, n, &p, D3DLOCK_NOOVERWRITE)) && FAILED(v->Lock(at, n, &p, 0))) return false;
     memcpy(to, p, n);
     v->Unlock();
@@ -45,10 +82,15 @@ static bool ShapeList(IDirect3DIndexBuffer9* i, u32 start, int n, std::vector<in
     void* p = 0;
     if (FAILED(i->GetDesc(&q))) return false;
     const u32 each = q.Format == D3DFMT_INDEX32 ? 4 : 2;
-    if (FAILED(i->Lock(start * each, n * each, &p, q.Usage & D3DUSAGE_DYNAMIC ? D3DLOCK_NOOVERWRITE : 0))) return false;
+    const u8* const c = ShapeWhole<IDirect3DIndexBuffer9, D3DINDEXBUFFER_DESC>(g_shapeCopy[1], i, start * each, n * each);
+    if (!c) {
+        g_shapeReads.lists++;
+        if (FAILED(i->Lock(start * each, n * each, &p, q.Usage & D3DUSAGE_DYNAMIC ? D3DLOCK_NOOVERWRITE : 0))) return false;
+    } else
+        p = (void*)c;
     to.resize(n);
     for (int k = 0; k < n; k++) to[k] = each == 4 ? ((int*)p)[k] : ((WORD*)p)[k];
-    i->Unlock();
+    if (!c) i->Unlock();
     return true;
 }
 
@@ -302,6 +344,16 @@ static bool ShapeLooking() {
 static std::vector<ShapePiece> ShapeSearch(IDirect3DVertexBuffer9* v, u32 at0, u32 stride, const std::vector<int>& t) {
     std::vector<ShapePiece> o;
     const int nt = (int)t.size() / 3;
+    if (!nt) return o;
+    // all its corners at once
+    const int least = *std::min_element(t.begin(), t.end()), most = *std::max_element(t.begin(), t.end());
+    if (least < 0 || most > 65535) {
+        static int said;
+        if (said++ < 5)
+            Log("scope: a list of %d corners from %d to %d, begins %d %d %d", (int)t.size(), least, most, t[0], t[1], t[2]);
+        return o;
+    }
+    std::vector<u8> all;
     for (int from = 0; from < nt; from++) {
         int found = 0;
         for (int s = 0; s < SHAPE_N && !found; s++) {
@@ -313,9 +365,11 @@ static std::vector<ShapePiece> ShapeSearch(IDirect3DVertexBuffer9* v, u32 at0, u
             int low = t[from * 3], high = low;
             for (int k = from * 3; k < (from + n) * 3 && high - low < nv; k++) low = min(low, t[k]), high = max(high, t[k]);
             if (high - low + 1 != nv) continue;
-            std::vector<u8> c(nv * stride);
-            if (!ShapeRead(v, at0 + low * stride, &c[0], nv * stride) || ShapeWhich(&c[0], stride, nv, n, g_shapeLast) < 0)
-                continue;
+            if (all.empty()) {
+                all.resize((most - least + 1) * stride);
+                if (!ShapeRead(v, at0 + least * stride, &all[0], (u32)all.size())) return o;
+            }
+            if (ShapeWhich(&all[(low - least) * stride], stride, nv, n, g_shapeLast) < 0) continue;
             o.push_back({ from, n, low, nv, t[from * 3] });
             found = n;
         }
@@ -364,13 +418,29 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     return true;
 }
 
+static int ShapeFault(EXCEPTION_POINTERS* e) {
+    const EXCEPTION_RECORD& r = *e->ExceptionRecord;
+    g_shapeBad = true;
+    if (r.ExceptionCode == 0xE06D7363 && r.NumberParameters > 2 && r.ExceptionInformation[2])  // C++: what was thrown
+        Log("scope: %s", *(char**)(*(u8**)(*(u8**)(r.ExceptionInformation[2] + 0xC) + 4) + 4) + 8);
+    Log("scope: a fault, the original's shapes from now on (%lx at %p, address %lx, ours begins at %p)", r.ExceptionCode,
+        r.ExceptionAddress, r.NumberParameters > 1 ? (u32)r.ExceptionInformation[1] : 0, g_self);
+    std::string ours;  // where in ours: the stack of the fault, from the beginning of ours
+    const u32* at = (u32*)e->ContextRecord->Esp;
+    MEMORY_BASIC_INFORMATION m;
+    const IMAGE_DOS_HEADER* const dos = (IMAGE_DOS_HEADER*)g_self;
+    const u32 size = ((IMAGE_NT_HEADERS*)((u8*)g_self + dos->e_lfanew))->OptionalHeader.SizeOfImage;
+    const u32* const end = VirtualQuery(at, &m, sizeof m) ? (u32*)((u8*)m.BaseAddress + m.RegionSize) : at;
+    for (char t[16]; at < end && ours.size() < 200; at++)
+        if (*at - (u32)g_self < size) sprintf_s(t, " %x", *at - (u32)g_self), ours += t;
+    Log("scope: on the stack of ours:%s", ours.c_str());
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
 static bool ShapeTry(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start, u32 nt, HRESULT& hr, bool merged) {
     __try {
         return merged ? ShapeMerged(d, base, low, nv, start, nt, hr) : ShapeDraw(d, base, low, nv, start, nt, hr);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        g_shapeBad = true;
-        Log("scope: a fault, the original's shapes from now on");
-    }
+    } __except (ShapeFault(GetExceptionInformation())) {}
     return false;
 }
 
@@ -381,12 +451,30 @@ static bool ShapeDot(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 nt) {
     const ShapeFrom list(d);
     const u32 stride = list.stride;
     if (!list.v || (stride != 40 && stride != sizeof(ShapeVert))) return false;
+
+    // looked at every half second, not in every picture
+    static struct Dot {
+        void* v;
+        u32 at, nv, nt;
+        LONG frame, level;
+        bool is;
+    } seen[16];
+
+    static int next;
+    const u32 at = list.At(base, low);
+    Dot* q = 0;
+    for (auto& s : seen)
+        if (s.v == list.v && s.at == at && s.nv == nv && s.nt == nt) q = &s;
+    if (q && q->level == g_changes && g_frame - q->frame < 30) return q->is;
+    if (!q) q = &seen[next++ % 16];
     std::vector<u8> c(nv * stride);
-    if (!ShapeRead(list.v, list.At(base, low), &c[0], nv * stride)) return false;
+    g_shapeReads.dots++;
+    if (!ShapeRead(list.v, at, &c[0], nv * stride)) return false;
     bool is = false;
     for (int k = 0; k < SHAPE_N && !is; k++)
         if (SHAPES[k].own == 3 && SHAPES[k].nt * 10 >= (int)nt * 9)
             for (int from = 0; from + SHAPES[k].nv <= (int)nv && !is; from++) is = ShapeOff(k, &c[from * stride], stride) >= 0;
+    *q = { list.v, at, nv, nt, g_frame, g_changes, is };
     static int said;
     if (is && said++ < 20) Log("scope: a red dot of %lu corners, left out", nv);
     return is;
@@ -413,18 +501,17 @@ static void ShapeRing(IDirect3DDevice9* d) {
 static void ShapeRingTry(IDirect3DDevice9* d) {
     __try {
         ShapeRing(d);
-    } __except (EXCEPTION_EXECUTE_HANDLER) { g_shapeBad = true, Log("scope: a fault, the original's shapes from now on"); }
+    } __except (ShapeFault(GetExceptionInformation())) {}
 }
 
 static bool ShapeDotTry(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 nt) {
     __try {
         return ShapeDot(d, base, low, nv, nt);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        g_shapeBad = true;
-        Log("scope: a fault, the original's shapes from now on");
-    }
+    } __except (ShapeFault(GetExceptionInformation())) {}
     return false;
 }
+
+static u32 g_modelsDrawn[2];  // how often the game drew models and how many triangles, for the line in the log (draw.h)
 
 static bool ShapesOn() {
     static const bool on = Ini("scopes", 1) != 0;
@@ -439,6 +526,16 @@ static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9* d, D3DPRIMITIVETYPE ty
         return Ini("scopes", 1) != 0;
     }();
     HRESULT hr = 0;
+    g_modelsDrawn[0]++, g_modelsDrawn[1] += nt;
+    static const bool tell = Ini("scopelog", 0) != 0;
+    static LONG said;
+    if (tell && g_frame - said >= 60) {
+        auto& q = g_shapeReads;
+        if (q.corners + q.lists)
+            Log("scope: in %ld pictures corners read %d times (%d for a dot), lists %d times, whole buffers copied %d times",
+                g_frame - said, q.corners, q.dots, q.lists, q.whole);
+        memset(&q, 0, sizeof q), said = g_frame;
+    }
     if (g_portIn) {  // port.h
         IDirect3DBaseTexture9* was[8] = {};
         if (PortShape(d, nv, nt, was)) {

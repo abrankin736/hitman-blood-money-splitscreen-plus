@@ -15,6 +15,25 @@ static void WipeTest() {
 static double g_cost[2];  // of the first view and of the others, ms
 static int g_twice;  // frames with several views
 
+// Report 172 (twice on a Steam Deck, not brought about here): the whole level and 47 black, only the sky and what glows by
+// itself is seen. The game draws what can be seen from the room the camera is in (guide:
+// ZOldViewBase, ZCAMERA::FindCurrentRoom, +0x15C) and lights 47 by his: which are they, and how much was drawn?
+static void RoomLine(int frames) {
+    if (!g_mission || !P[1].geom || Paused()) return;
+    u8* const c = *(u8**)(P[1].geom + 0xB50);
+    u8* const cam = c && Readable(c, 0xD4) ? *(u8**)(c + 0x24) : 0;
+    u8* const b = *(u8**)(P[1].geom + 4);
+    u8* const at = cam && Readable(cam, 0x184) ? *(u8**)(cam + 0x15C) : 0;
+    u8* const his = b ? ((u8 * (__fastcall*)(void*, void*))0x432900)(b, 0) : 0;
+    auto name = [](u8* r) { return !r ? "none" : r == RootGroup() ? "ROOT" : Readable(r, 8) ? GeomName(r) : "?"; };
+    char a[80];
+    strcpy_s(a, name(at));
+    Log("drawn a frame: %d models, %d triangles; the camera is in '%s', player 1 in '%s'; in all of them lights looked up %d times, %d found, %d times none",
+        (int)(g_modelsDrawn[0] / max(frames, 1)), (int)(g_modelsDrawn[1] / max(frames, 1)), a, name(his), (int)g_lit[0],
+        (int)g_lit[1], (int)g_lit[2]);
+    memset(g_lit, 0, sizeof g_lit);
+}
+
 static void FrameLine(DWORD now) {  // every five seconds in the log
     static DWORD ft;
     static int fn;
@@ -32,6 +51,8 @@ static void FrameLine(DWORD now) {  // every five seconds in the log
         Log("fps %.1f, frames with %d views %d, cpu ms view 1 %.2f, each further view %.2f; address space left %lu MB",
             fn * 1000.0 / (now - ft), g_views, g_twice, g_cost[0] / fn, g_twice ? g_cost[1] / g_twice / (g_views - 1) : 0.0,
             (u32)(ms.ullAvailVirtual >> 20));
+        RoomLine(fn);
+        g_modelsDrawn[0] = g_modelsDrawn[1] = 0;
         ft = now;
         fn = g_twice = 0;
         g_cost[0] = g_cost[1] = 0;

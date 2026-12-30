@@ -171,7 +171,7 @@ static void __fastcall hDone2(void* t, void* e) {
     }
     if (RandOn()) {
         Log("randomiser: the mission's money is not counted");
-        if (RandDone()) RandNext();
+        if (RandDone() && !RandResults(t, [](void* level) { oDone2(level, 0); })) RandNext();
         return;
     }
     oDone2(t, e);

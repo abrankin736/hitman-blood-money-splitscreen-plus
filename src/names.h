@@ -5,6 +5,7 @@
 static const u32 NAME_LEN = 10;
 static char g_name[MAXP + 2][NAME_LEN + 1], g_nameNew[NAME_LEN + 1];
 static bool g_nameEnds;
+static bool OwnUp();  // ownmenu.h: one of our pages lies under this one
 static int g_nameKey;
 static DWORD g_nameNext;
 // One colour for each player (wish of the owner, 24 December): what is chosen for the suit is also the colour of his name and of

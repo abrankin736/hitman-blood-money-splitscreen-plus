@@ -11,6 +11,13 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 184 | 30 Dec | "crashed when trying to use our new upgrade scope" | **Open.** Being looked into first. |
+| 183 | 30 Dec | "the upgrades in the list don't appear in the list until after you've bought the first. Which doesn't happen with the regular vanilla ones" | **Open.** Being looked into. |
+| 182 | 30 Dec | "I can't skip the death timer on the randomiser" | **Open.** Being looked into. Alone the page "Mission failed" comes 32 s after the death. |
+| 181 | 30 Dec | "the FPS when looking through the keyhole goes really low" | **Open.** Being looked into. |
+| 180 | 30 Dec | "for randomise loadout give the player 1 handgun, 1 other gun they can holster, a two handed weapon and a melee weapon. The rest e.g. fiber wire, syringes stay the same"; "put the two handed on the players inventory. It won't be pulled out and two handed til they do" | **Built, in test.** What fits the holster is decided by the game's own size of the weapon. |
+| 179 | 30 Dec | "I can't lean when I'm in single player and using a controller" | **Open, not brought about yet.** Runs lo1 to lo3 (one player, "players = 1", M04): leaning works on the controller at the start, after the map was opened and closed, and after the inventory. The runs use a controller played by the test, not a real one. The option "Lean around corners" is off at first; whether it was on is not known |
+| 178 | 30 Dec | "Rank tracker also doesn't say/track when you leave your suit behind" | **Being built.** In the original a suit left behind costs 5 % of the rating, but only on Professional; on the other difficulties it only costs money (guide: `ZRatingSystem::CalculateRating`). The game enters it in its table only at the end of the level, so the tracker never saw it |
 | 177 | 30 Dec | Wish: random ways of moving in the Randomiser, men's and women's, where possible | Not begun; first to be looked up in the game's code |
 | 176 | 30 Dec | Randomiser: the results are skipped after a mission | It was made so, to keep money and story out of it. Now the game's results page comes, and the profile is put back as it was when that page is left. Written, not yet run |
 | 175 | 30 Dec | Randomiser: the briefing names new targets, but the map points to the original ones, and killing those counts | Same cause as 164: only the original targets could be drawn, and they were named after their new looks. On "Normal" the drawn ones are the targets, on the map too, and the originals are ordinary people (run tg1). To be repeated on "Expert" and "Professional" |

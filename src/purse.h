@@ -41,6 +41,7 @@ static int* PurseNow();
 static u32 PurseDone() { return *(u32*)(GameData() + 0xA58 + 0x50 + *(u32*)(GameData() + 0xA58 + 0x5C0C) * 0x16F0); }
 
 static void PurseMission(void* rating) {  // the level is over, the money is not there yet; everybody's own table is made (left.h)
+    if (RandShows()) return;
     if (!Opt(O_OWNMONEY)) return;
     PlusLoad();
     if (!PurseNow()) return;
@@ -91,6 +92,7 @@ static void PurseUndone(int* p) {
 }
 
 static int* PurseNow() {  // 0: one account for all
+    if (RandShows()) return 0;  // the results of a run by lot: nothing of it counts
     if (g_purseRest || !GameData() || !*g_plusOf || strcmp(PackWho(), g_plusOf)) return 0;
     if (CheatOn(O_CMONEY) || Account() >= CHEAT_LINE) return 0;  // there is enough for everybody
     int* p = g_purse[min(3u, *(u32*)(GameData() + 0xA58 + 0x5C0C))];

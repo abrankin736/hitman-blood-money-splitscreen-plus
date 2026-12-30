@@ -96,6 +96,31 @@ static bool OnTape(int i) { return g_tapedOf == g_changes && (g_taped >> i & 1);
 
 static float Lost(int* st) { return max(0.0f, 100 - (int)((u32(__fastcall*)(void*, void*, int*))0x6CFE80)(0, 0, st) / 100.0f); }
 
+static bool SuitBehind(int i) {  // whoever started in a disguise has left nothing
+    return SuitLeft(i) && !(g_dressedOf == g_changes && (g_dressed >> i & 1));
+}
+
+// What would be left behind if the level ended now, for the rank shown meanwhile (report 178): the game writes both into its
+// table only at the end (guide: ZHM3LevelControlBase, end of the level; PC 0x6AEEAD), and its rule takes 5 % off for each, on
+// Professional only. Weapons: those of the start less what is carried and what lies in the crates (+0x2C4, +0x2C8; 0x656A60).
+static void BehindNow(int i, int* st) {
+    static const int on = Ini("rankleft", 1);
+    u8* lc = GameData() ? *(u8**)(GameData() + 0xA48) : 0;
+    st[0xA4 / 4] = st[0xF4 / 4] = 0;
+    if (!on || !lc || ContractOn()) return;
+    int left = *(int*)(lc + 0x1B4);
+    bool his = false;
+    for (int k = 1; k <= g_n; k++) {
+        const int held = Dead_(P[k].geom) ? 0 : GunCount(k);
+        if (k > 1) left += g_gunsStart[k];
+        left -= held;
+        if (!i || k == i) his |= held < g_gunsStart[k], st[0xA4 / 4] |= SuitBehind(k);
+    }
+    for (int at : { 0x2C4, 0x2C8 })
+        if (void* crate = *(void**)(lc + at)) left -= ((int(__fastcall*)(void*, void*))0x656A60)(crate, 0);
+    if (left > 0) st[0xF4 / 4] = i ? his : left;
+}
+
 typedef u32(__fastcall* Rate_t)(void*, void*, int*);
 
 static void ArmName(int type, char* t, int size) {
@@ -152,7 +177,7 @@ static u32 __fastcall hRate(void* t, void* e, int* st) {
         held[i] = Dead_(P[i].geom) ? 0 : GunCount(i);
         if (i > 1) left += g_gunsStart[i];
         left -= held[i];
-        suit[i] = SuitLeft(i) && !(g_dressedOf == g_changes && (g_dressed >> i & 1));  // started in a disguise: nothing left
+        suit[i] = SuitBehind(i);
         any |= suit[i];
         sprintf_s(b + strlen(b), sizeof b - strlen(b), " | p%d weapons %d of %d%s", i, held[i], g_gunsStart[i],
                   suit[i] ? ", suit left" : "");

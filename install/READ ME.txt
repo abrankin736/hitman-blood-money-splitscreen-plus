@@ -16,12 +16,14 @@ Install
      keyboard and mouse, and then they all move player 1.
   4. Start the game from Steam as always.
 
-Steam Deck and Linux (not tried on a real Steam Deck yet)
+Steam Deck and Linux
   1. Start the game once without the mod. Then change to desktop mode and
      extract the whole folder there.
   2. Double-click "Steam Deck.sh" and choose "Execute". If it opens as a
      text instead: right-click > Properties > Permissions > "Is
-     executable". The .bat files are for Windows only.
+     executable". The .bat files are for Windows only. Answer its
+     questions with y or n and Enter (hold the STEAM button and press X
+     for a keyboard).
   3. In Steam, right-click the game > Properties > General > Launch
      options, and put in this line:
 
@@ -31,7 +33,8 @@ Steam Deck and Linux (not tried on a real Steam Deck yet)
      line (when a second mod is installed), use that one.
   4. Leave Steam Input on (the Deck's own buttons need it) and choose the
      controller layout "Gamepad".
-  To update or to take the mod out, run the script again.
+  To update, run the script of the new version. To take the mod out, run
+  it, answer n to the update and y to "Remove the mod?".
 
 Play
   - Options > Split screen: number of players, names and colours, friendly

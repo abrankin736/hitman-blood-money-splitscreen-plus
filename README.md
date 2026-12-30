@@ -31,10 +31,10 @@ The package needs a graphics driver with Vulkan 1.4, see [Problems](#problems). 
 
 ### Steam Deck and Linux
 
-**Not tried on a real Steam Deck yet.** The install script has been tested on Linux, the mod itself under Proton has not. Reports are welcome.
+The mod runs on a Steam Deck (reported on 30 December 2026). Several controllers and your own music have not been tried there yet. Reports are welcome.
 
 1. Start the game once without the mod, so that Proton sets it up. Then change to desktop mode, download the zip there and extract the whole folder.
-2. Double-click `Steam Deck.sh` and choose **Execute**. It finds the game (SD card too), asks whether to copy your saves first, and adds two files. The `.bat` files are for Windows only.
+2. Double-click `Steam Deck.sh` and choose **Execute**. It finds the game (SD card too), asks whether to copy your saves first, and adds two files. Answer its questions with y or n and Enter; the STEAM button held with X brings up a keyboard. The `.bat` files are for Windows only.
 3. In Steam: the game > Properties > General > Launch options, put in this line. Without it the game runs without the mod.
 
    ```
@@ -44,7 +44,7 @@ The package needs a graphics driver with Vulkan 1.4, see [Problems](#problems). 
    If another mod already uses `dinput8.dll`, the script shows a slightly different line: use that one.
 4. Leave Steam Input **on** here: the Deck's own buttons need it. Choose the controller layout "Gamepad".
 
-To update, run the script of the new package. To take the mod out, run it once more, press R, and empty the launch options.
+To update, run the script of the new package. To take the mod out, run it once more, answer n to the update and y to "Remove the mod?", and empty the launch options.
 
 ## Controls
 
@@ -64,6 +64,7 @@ Player 1 can use keyboard and mouse. Everybody else presses a button on a contro
 | Left stick held down, right stick pressed | throw; first person (with several players the view changes when the stick is let go) |
 | Left bumper | map (left stick moves, right stick or triggers zoom, D-pad or X changes the floor, A leaves a mark, Y shows the legend, B closes). Keyboard and mouse: W A S D or dragging moves, wheel zooms, right click marks, L legend, Esc closes |
 | Right stick held in (keyboard: F or middle mouse button) | point at something: a mark in your colour for eight seconds, for everybody |
+| Start or A while you are dead (keyboard: Esc) | cuts the death scene short; Start also ends the last stand once nobody is left to help |
 | Left bumper held and left stick left or right (keyboard: Z or C held) | lean around a corner, if "Lean around corners" is on |
 | A or Start (keyboard: Esc) in a scene | ends it, for whoever is in it. Also with Agent Smith in Flatline, where the original has no such button |
 | Start, Back | pause menu, briefing. Everybody can pause; the screen says who did it |
@@ -218,6 +219,7 @@ The pause menu is for everybody and led by whoever paused:
 | Full screen briefing, weapons | on | the briefing and the pages for weapons and upgrades fill the height of the screen. They have new backgrounds, icons and lettering, drawn after the originals for wide screens and high resolutions, and the briefing's lists and texts are as wide as the shape of the screen allows, from 5:4 to 32:9. A change counts from the next level on. Off: the original pages of 640x480 |
 | New results pages | on | what every player did, their noise, violence and rating, and the money, on pages of one style. Off: the pages of the original |
 | New display and menus | on | health, notoriety, compass, weapon and buttons, drawn new and sharp after the originals. The buttons are those of the controller each player holds, also when they have been reassigned. With several players the inventory in each view has a sign for each thing (one player has the original's window, drawn sharp, with its turning things, all of them in the picture on wide screens too), and the pause menu is one page with a line for each player, led by whoever paused (one player has the layout of the original). "Mission failed" is the same page and says for each player how and where he died. Options, saving, loading, questions and profiles keep the game's windows and have the sign of the button in front of "Back", "Cancel" and the answer that is chosen; a profile's name can be written with a controller, letter by letter, and the page of bribes looks like the results. Every page takes mouse, keyboard and controller. Crosshair, mouse pointer and the insides of all rifle scopes are round and sharp at any resolution, the picture of security cameras has a finer grain, the loading screen fills wide screens without being stretched, and the main menu has nine missions in its list and its name drawn sharp, without Eidos Online. The map is a page of our own for every size of view, with its signs drawn sharp: it zooms by itself so that everybody is seen, says on which floor the others are, and everybody can leave a mark in his colour that the others see on their maps and in their views. With two players, and on very wide screens, scopes and binoculars are fitted so that they are seen whole. The main menu changes the next time it is loaded. Off: as in the original |
+| Button signs | by controller | which controller the pictures of the buttons show: Xbox, PlayStation, Nintendo or Steam Deck. By controller: as the one each player holds, on a Steam Deck its own |
 | In-game display size | Scaled to screen | the same for health, weapon, compass and prompts |
 | Small map in the corner | off | a small map in the lower right of your view while you play, with the players and their marks. Needs "New display and menus" |
 | Keep names apart | on | names of players who stand close together are stacked, over their heads and on the map |
@@ -236,8 +238,8 @@ The pause menu is for everybody and led by whoever paused:
 | Lean around corners | off | cut from the original, whose level files still have both movements: 47 bends out to one side and the camera goes along, in first person too. Guards look at his head, as always, so they can see him as soon as it is out. Not while he sneaks, walks or drags somebody |
 | The albino disarms bombs | off | never worked in the original, though its script, the pick-up and the message "Remote bomb disarmed" are all there: in the last fight of Amendment XXV the albino runs to a remote bomb he can see and takes it, so it can no longer be set off. The words are on the briefing's page of infos, as with all the game's messages |
 | Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
-| Random loadout | off | Contracts only, or Always: everybody starts with a weapon and a pistol drawn for them, and a close-range weapon where the mission has one. Your own choice stays saved. Drawn weapons are not added to your collection |
-| All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. Many of them cannot be hidden. Large ones wait in the weapon crate, if the mission has one, as in the original |
+| Random loadout | off | Contracts only, or Always: everybody starts with a pistol, another gun that fits under the suit, a two-handed weapon and, where the mission has one, a close-range weapon, all drawn for them. Fiber wire, syringes and the rest stay as they are. Your own choice stays saved. Drawn weapons are not added to your collection |
+| All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. The two-handed one too is among your things and only seen once you take it out |
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
 | Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
 | More upgrades | on | the new upgrades and equipment stand behind the game's own on its upgrade pages, playing alone or with several players who share one loadout: what is fitted there is everybody's. With "Own loadout for each player" everybody has all of them in their own column anyway |
@@ -261,9 +263,11 @@ Money, ratings and the story's progress stay as they are.
 | Starting place | on | each player begins somewhere else, in clothes that are allowed there |
 | Your weapons | on | weapons are drawn for everybody. Large ones wait in the mission's crate. Off: you choose on the briefing's pages |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
+| Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
-| Weapons lying around | on | where a gun lies there is another one |
-| Missions you choose too | off | the same for a mission picked from the list |
+| Guns lying around | on | where a gun lies there is another one |
+| Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
+| Randomise every mission you pick | off | the same for a mission picked from the list |
 | First and last mission too | off | Death of a Showman and Requiem are drawn as well |
 | When everyone dies | Try again | the same mission with everything as it was, or another one |
 | On restart | Everything the same | or drawn anew: the mission stays, targets, looks, weapons and starting places are others after each restart |

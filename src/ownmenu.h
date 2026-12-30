@@ -5,6 +5,9 @@
 
 static void ListenStart();  // listen.h
 static bool g_ownUp;
+
+static bool OwnUp() { return g_ownUp; }
+
 static int g_ownPages[6], g_ownDeep, g_ownRow, g_ownTop, g_ownKey, g_ownClose, g_ownRows[6], g_ownWas[6][O_N];
 static DWORD g_ownNext, g_ownAt;
 static float g_ownMouse[2] = { -1, -1 };
@@ -101,9 +104,23 @@ static void OwnOpen(int k) {
     if (!g_naming) g_naming = OWNMENU;
 }
 
+static bool OwnHeld() {
+    for (int i = 1; i <= max(g_want, 1); i++)
+        if (PadOf(i).on && PadOf(i).now) return true;
+    if (KeysHere())
+        for (int k : { VK_RETURN, VK_SPACE, VK_ESCAPE, VK_LBUTTON })
+            if (GetAsyncKeyState(k) & 0x8000) return true;
+    return false;
+}
+
 // Once a frame while no screen is open: back to our page when one it had opened is done. And when our page itself is done, the
 // empty page of the game under it is left by its own way, "back"
 static bool OwnAgain() {
+    static DWORD held;
+    if (g_ownClose != 1)
+        held = GetTickCount();
+    else if (OwnHeld() && GetTickCount() - held < 3000)
+        return false;  // the page has gone at the press, and the page under it is not to take the same press for itself
     if (g_ownClose) g_ownClose--;
     if (!g_ownUp) return false;
     g_naming = OWNMENU;
@@ -114,6 +131,10 @@ static bool OwnAgain() {
 
 static bool OwnCloses(const char* w, bool& down) {
     if (!g_ownClose) return false;
+    if (!WindowName(w)) {  // Start or Esc, still held, is not to close the pause menu too
+        down = false;
+        return !strcmp(w, "IngameMenu") || !strcmp(w, "Menu");
+    }
     Pad b = {};
     b.on = true;
     if (g_ownClose >= 2 && g_ownClose <= 4) b.now = b.tap = XINPUT_GAMEPAD_B;
@@ -195,7 +216,8 @@ static void OwnFrame() {
             if (!key && (GetAsyncKeyState(k[0]) & 0x8000)) key = k[1];
     }
     if (g_nameEnds) {
-        if (!key) g_naming = 0, g_nameEnds = false, g_ownClose = 6;
+        // at the press, as the game's own pages do it, not when the button is let go of (report 167). A click ends first
+        if (!(KeysHere() && (GetAsyncKeyState(VK_LBUTTON) & 0x8000))) g_naming = 0, g_nameEnds = false, g_ownClose = 5;
         return;
     }
     static int fault = Ini("ownbreak", 0);  // test: our page fails after three seconds

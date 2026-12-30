@@ -1,5 +1,7 @@
 // Contracts: what people, things and places are called, who can be the target, choosing the next one
 
+static bool CanStrike(int type);  // kit.h
+
 static int ItemType(const char* name) {
     for (int t = 1; t < 0x141; t++) {
         const char* n = ItemName(t);
@@ -26,12 +28,18 @@ struct Icon {
 typedef void(__fastcall* AddIcon_t)(void*, void*, Icon*, u32);
 static AddIcon_t oAddIcon;
 
+static bool RandOn();  // randomiser.h
+
 static bool IconRefused(u32 kind) {
     return kind < 30 && ((u32(__fastcall*)(void*, void*))0x69CF50)(GameData(), 0) >= *(u8*)(0x79F3A9 + kind * 0x14);
 }
 
-static void __fastcall hAddIcon(void* map, void* e, Icon* icon, u32 force) {
-    u8* g = g_want > 1 && !(force & 0xFF) && IconRefused(icon->kind) ? GeomOf(icon->ref) : 0;
+static void PutIcon(void* map, Icon* icon, u32 force) {
+    static const bool test = Ini("rand", 0) != 0;
+    static const bool hide = Ini("hideicons", 1) != 0;
+    // alone too when somebody is drawn (report 164)
+    const bool draws = hide && (g_want > 1 || RandOn() || Opt(O_CONTRACT) || test);
+    u8* g = draws && !(force & 0xFF) && IconRefused(icon->kind) ? GeomOf(icon->ref) : 0;
     if (!g || !Readable(g, 8) || *(u32*)g != 0x795334) {
         oAddIcon(map, 0, icon, force);
         return;
@@ -39,6 +47,15 @@ static void __fastcall hAddIcon(void* map, void* e, Icon* icon, u32 force) {
     Icon unseen = *icon;
     unseen.seen = 0;
     oAddIcon(map, 0, &unseen, 1);
+}
+
+static void __fastcall hAddIcon(void* map, void* e, Icon* icon, u32 force) {
+    static const int test = Ini("rand", 0) ? Ini("diff", -1) : -1;  // the icons come before a test can set the difficulty
+    int* d = test >= 0 && GameData() ? (int*)(GameData() + 0x6664) : 0;
+    const int was = d ? *d : 0;
+    if (d) *d = test;
+    PutIcon(map, icon, force);
+    if (d) *d = was;
 }
 
 static void Role(u32 ref, int type) {
@@ -375,10 +392,10 @@ static bool GiveAll(int way) {  // everybody has to have what it takes; false: t
             Log("contract: everybody has %s already", tool);
             return true;
         }
-        if ((way == CM_CLOSE || way == CM_THROWN) && !HasModel(tool)) {
+        if ((way == CM_CLOSE || way == CM_THROWN) && (!HasModel(tool) || !CanStrike(type))) {
             static int told;
             if (told++ < 12) {
-                Log("contract: %s has no model in this mission", tool);
+                Log("contract: %s has no model or no movements in this mission", tool);
                 HasModel(tool, true);
             }
             continue;

@@ -290,6 +290,15 @@ static void RandomPlaces(int how) {
         all[k] = all[j];
         all[j] = t;
     }
+    if (Ini("placelist", 0))
+        for (int k = 0; k < n; k++) {
+            float w[3];
+            char room[64] = "-";
+            WorldPos(all[k], w);
+            Place(all[k], room, sizeof room);
+            Log("somebody: %.0f %.0f %.0f (%s) here %d sign %d '%s'", w[0], w[1], w[2], room, !NotHere(all[k]),
+                (int)MapIcon(RefOf(all[k])), WhoIs(all[k]));
+        }
     int from = 0;
     for (int i = 1; i <= g_n; i++) {
         bool ok = false;

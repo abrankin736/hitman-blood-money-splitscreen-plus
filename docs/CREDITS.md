@@ -57,6 +57,7 @@ All pictures in the mod except the one of 47 behind the profiles are our own dra
 | [io_scene_glacier](https://github.com/Dodylectable/io_scene_glacier) and the [file descriptions](https://github.com/Dodylectable/Research) by Dodylectable | how the files of Hitman 2, Contracts and Blood Money differ |
 | [io_scene_blood_money](https://github.com/glacier-modding/io_scene_blood_money) (2kpr), [Hitman-Blood-Money-Asset-Viewer](https://github.com/HHCHunter/Hitman-Blood-Money-Asset-Viewer), [47tools](https://github.com/AdrienTD/47tools) and [c47edit](https://github.com/AdrienTD/c47edit) (AdrienTD), [Freedom](https://github.com/minexew/Freedom) (minexew), [ReHitmanTools](https://github.com/ReGlacier/ReHitmanTools), [HMC47](https://github.com/americusmaximus/HMC47), [re47](https://github.com/0danny/re47), [Blood Money VR](https://github.com/andreystashev/hitman-blood-money-vr) and [Contracts VR](https://github.com/andreystashev/hitman-contracts-vr) | which tools there are for the older games (descriptions only) |
 | [Classic Hitman Modding Thread](https://www.hitmanforum.com/t/classic-hitman-modding-thread/8878) | the same |
+| [Steam Deck and UE4: a guide](https://forums.unrealengine.com/t/steam-deck-and-ue4-ue5-a-guide/503473) (Unreal Engine forums) and a thread in the [Klei forums](https://forums.kleientertainment.com/) | how a program sees that it runs on a Steam Deck (`SteamDeck=1`) |
 
 ## Themes
 

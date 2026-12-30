@@ -177,7 +177,12 @@ static void KeyLabels(u8* o, int i) {
     if (now != shown) {
         static int said;
         if (said++ < 12)
-            Log("prompts of player %d: %s", i, !make ? "keyboard" : make == 1 ? "Xbox" : make == 2 ? "PlayStation" : "Nintendo");
+            Log("prompts of player %d: %s", i,
+                !make       ? "keyboard"
+                : make == 1 ? "Xbox"
+                : make == 2 ? "PlayStation"
+                : make == 3 ? "Nintendo"
+                            : "Steam Deck");
     }
     for (int k = 0; k < 3; k++) {
         u8* m = *(u8**)(o + AT[k]);

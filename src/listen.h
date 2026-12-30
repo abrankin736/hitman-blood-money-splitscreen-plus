@@ -133,7 +133,7 @@ static void ListenFrame() {
         return;
     }
     if (g_nameEnds) {
-        if (!key) g_naming = 0, g_nameEnds = false;
+        if (!key || OwnUp()) g_naming = 0, g_nameEnds = false;
         return;
     }
     if (g_wheel) {

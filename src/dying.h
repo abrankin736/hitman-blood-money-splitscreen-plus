@@ -130,6 +130,33 @@ static void RedFrame() {
     was = on;
 }
 
+// The last stand cannot be cut short in the original, and alone it takes 10 s before the death scene even begins (report 182).
+// Start or Esc ends it as soon as nobody is there who could help; who does not press keeps his chance of three head shots.
+static void GiveUp() {
+    static DWORD since;
+    static bool esc;
+    const bool key = KeysHere() && (GetAsyncKeyState(VK_ESCAPE) & 0x8000), press = key && !esc;
+    esc = key;
+    int down = 0;
+    bool pad = false;
+    for (int i = 1; i <= g_n; i++) {
+        if (Fit(i)) down = -99;
+        if (!Dying(i)) continue;
+        down++;
+        pad |= PadOf(i).on && (PadOf(i).tap & XINPUT_GAMEPAD_START);
+    }
+    if (down <= 0 || Paused()) {
+        since = 0;
+        return;
+    }
+    const DWORD now = GetTickCount();
+    if (!since) since = now | 1;
+    if (now - since < 700 || !(press || pad)) return;
+    for (int i = 1; i <= g_n; i++)
+        if (Dying(i)) *(int*)(P[i].geom + 0x13F8) -= 60 * 1024;
+    Log("last stand: cut short");
+}
+
 static void DyingFrame() {  // once a frame
     static DWORD last;
     DWORD now = GetTickCount();
@@ -140,6 +167,7 @@ static void DyingFrame() {  // once a frame
     clock = tick;
     if (passed < 0 || passed > 1024) passed = 0;
     WatchFrame();
+    if (g_n) GiveUp();
     if (g_n < 2) return;
     for (int i = 1; i <= g_n; i++) {
         u8* g = P[i].geom;

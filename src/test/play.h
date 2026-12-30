@@ -162,6 +162,16 @@ static u8* Named(const char* want, bool person, float* pos, int log) {
         }
         return 0;
     }
+    if (!strncmp(want, "@melee", 6)) {  // @melee2: the second thing for close range the Randomiser has laid down
+        int left = max(1, atoi(want + 6));
+        for (auto& q : g_raNow) {
+            u8* t = GeomOf(q.second);
+            if (!t || !BlowOf(TypeOf(t)) || --left) continue;
+            if (pos) WorldPos(t, pos);
+            return t;
+        }
+        return 0;
+    }
     if (!strcmp(want, "@near")) {  // who is nearest to player 1
         u8* is = 0;
         float a[3], w[3], best = 1e30f;
@@ -793,6 +803,113 @@ static void Play() {
             Roulette(who);
             continue;
         }
+        if (!strcmp(v, "moves")) {  // which movements the mission has, for which kind of person, and who walks how
+            static u8* all[900];
+            const int many = Everybody(all, 900);
+            for (int q = 0; q < many && q < 60; q++) {
+                u8* m = all[q];
+                const int set = (signed char)m[0x480], state = (signed char)m[0x481];
+                u8* sets = set >= 0 && set < 15 ? *(u8**)(0x97A6EC + set * 4) : 0;
+                u8* h = 0;
+                if (sets && state >= 0 && state < *(int*)sets)
+                    h = ((u8 * (__fastcall*)(void*, void*, int, int, float))0x517A00)(
+                        m, 0, *(unsigned short*)(sets + state * 36 + 0x34), *(int*)(m + 0x5E8), *(float*)(m + 0x5E4));
+                const char* c = *(const char**)(m + 0x70);
+                Log("moves: '%s': collection '%s', table %p, set %d, state %d: %s", WhoIs(m),
+                    c && Readable((void*)c, 4) ? c : "-", *(void**)(m + 0x74), set, state,
+                    h && Readable(h, 0x40) ? *(const char**)(h + 0x3C) : "-");
+            }
+            std::vector<u8*> kind;  // one person of each collection
+            for (int q = 0; q < many; q++) {
+                bool had = false;
+                for (u8* o : kind) had |= *(void**)(o + 0x74) == *(void**)(all[q] + 0x74);
+                if (!had) kind.push_back(all[q]);
+            }
+            auto has = [](u8* m, int e) {
+                const int* l = *(int**)(m + 0x78);
+                return l && e < l[0] && l[1 + e] != -1;
+            };
+            for (u8* m : kind) {
+                char t[300] = "", hex[80] = "";
+                const u8* c = *(u8**)(m + 0x70);
+                for (int k = 0; k < 48 && c && Readable((void*)c, 64); k++)
+                    sprintf_s(hex + k, 2, "%c", c[k] >= 32 && c[k] < 127 ? c[k] : '.');
+                int own = 0;
+                const int all_ = *(int*)(m + 0x78) ? **(int**)(m + 0x78) : 0;
+                for (int e = 0; e < all_; e++) own += has(m, e);
+                for (u8* o : kind) {
+                    int lacks = 0;
+                    for (int e = 0; e < all_; e++) lacks += has(m, e) && !has(o, e);
+                    sprintf_s(t + strlen(t), sizeof t - strlen(t), " %d", lacks);
+                }
+                Log("kinds: %p '%s' %d of %d, lacking in the others:%s", *(void**)(m + 0x74), hex, own, all_, t);
+            }
+            u8* am = *(u8**)0x9AB398;
+            for (int q = 0, k = am ? *(int*)(am + 4) : 0; q < k; q++) {
+                u8* h = ((u8 * (__cdecl*)(int))0x588FA0)(q);
+                if (h && Readable(h, 0x40) && Readable(*(void**)(h + 0x3C), 8)) Log("moves: %d %s", q, *(const char**)(h + 0x3C));
+            }
+            next = now + 200;
+            return;
+        }
+        if (!strcmp(v, "marks")) {  // who is a target for the game, whom the map shows as one, whom the Randomiser has drawn
+            static u8* all[900];
+            const int many = Everybody(all, 900);
+            for (int q = 0; q < many; q++) {
+                const Icon* ic = (Icon*)MapIcon(RefOf(all[q]));
+                const int role = *(int*)(all[q] + 0x900), kind = ic ? (int)ic->kind : -1;
+                const bool drawn = RaChosen(RefOf(all[q]));
+                if (drawn || role == 3 || role == 6 || kind == 13 || kind == 18 || kind == 28 || kind == 29)
+                    Log("marks: '%s' role %d sign %d%s%s%s%s", WhoIs(all[q]), role, kind, ic && ic->seen ? "" : " hidden",
+                        drawn ? " DRAWN" : "", Dead_(all[q]) ? " dead" : "", NotHere(all[q]) ? " not here" : "");
+            }
+            return;
+        }
+        if (!strcmp(v, "mapcount")) {  // the map is open: who belongs on which floor, and how many are drawn on this one
+            static u8* all[900];
+            const int many = Everybody(all, 900);
+            const MapFloor* now = g_map ? *(MapFloor**)(g_map + 0x2AC) : 0;
+            MapFloor* fl[24];
+            const int floors = now ? MapFloors(g_map, fl, 24) : 0;
+            int on[25] = {}, drawn = 0, hidden = 0, away = 0;
+            float lo[25], hi[25];
+            for (int q = 0; q < 25; q++) lo[q] = 1e9f, hi[q] = -1e9f;
+            for (int q = 0; q < many && floors; q++) {
+                const Icon* ic = (Icon*)MapIcon(RefOf(all[q]));
+                if (!ic || NotHere(all[q])) {
+                    away++;
+                    continue;
+                }
+                if (!ic->seen) hidden++;
+                const MapFloor* f = ((MapFloor * (__fastcall*)(void*, void*, void*))0x6651A0)(g_map, 0, all[q]);
+                float w[3];
+                WorldPos(all[q], w);
+                int k = 0;
+                while (k < floors && (!f || fl[k]->plan != f->plan)) k++;
+                on[k]++, lo[k] = min(lo[k], w[1]), hi[k] = max(hi[k], w[1]);
+                bool is = false;
+                for (int z = 0; z < g_ourMap[1].n; z++) is |= g_ourMap[1].sign[z].ref == RefOf(all[q]);
+                drawn += is;
+                if (is != (f && f->plan == now->plan && ic->seen))
+                    Log("map: '%s' %s", WhoIs(all[q]), is ? "too many" : "missing");
+                if (k == floors) Log("map: '%s' on no floor, at %.0f %.0f %.0f", WhoIs(all[q]), w[0], w[1], w[2]);
+            }
+            for (int k = 0; k <= floors && floors; k++) {
+                char t[60] = "none";
+                if (k < floors) MapFloorName(fl[k], t, sizeof t);
+                Log("map: floor '%s'%s: %d people, heights %.0f to %.0f", t,
+                    k < floors && fl[k]->plan == now->plan ? " (shown)" : "", on[k], lo[k], hi[k]);
+            }
+            Log("map: %d people, %d not here, %d with a hidden sign, %d drawn on this floor", many, away, hidden, drawn);
+            next = now ? GetTickCount() + 300 : 0;
+            return;
+        }
+        if (!strcmp(v, "places")) {  // places 3: drawn anew where everybody starts, as in the third run after this one
+            g_ra.number += 13 * (u32)num(1, 1);
+            RandomPlaces((int)num(2, 2));
+            next = now + 2200;
+            return;
+        }
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked
             u8* h = (u8*)InHand(who);
             u32* f = (u32*)(P[who].geom + 0x7CC);
@@ -1332,6 +1449,16 @@ static void Play() {
                 p.n = max(p.n, at + 1);
                 ArmPlain(w, who);
             }
+            for (int type : LOAD_OWN) {  // and 47's own
+                u8* const w = (u8*)Carried(who, type);
+                u8* const t = w ? (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0) : 0;
+                if (!t || *(u32*)t != 0x79930C || p.n >= 40) continue;
+                int at = 0;
+                while (at < p.n && p.it[at].type != type) at++;
+                p.it[at] = { type, true, 0, steps };
+                p.n = max(p.n, at + 1);
+                ArmFit(w, t, true, who);
+            }
             continue;
         }
         if (!strcmp(v, "mouse")) {  // mouse 900 400: the hand moves the pointer there (needs mousetest=1)
@@ -1709,6 +1836,12 @@ static void Play() {
             MovePlayer(who, w);
             Log("play: p%d is put at '%s' (%s): %.0f %.0f %.0f", who, name, GeomName(g), w[0], w[1], w[2]);
             next = now + 700;
+            return;
+        }
+        if (!strcmp(v, "keyhole")) {  // keyhole NAME: he looks through the keyhole of this door (ZHitman3::OnKeyholeEnter)
+            Log("play: p%d looks through the keyhole of '%s' (%s) at %.0f %.0f %.0f", who, name, GeomName(g), w[0], w[1], w[2]);
+            AsPlayer(who, [&] { ((void(__fastcall*)(void*, void*, void*))0x5F0840)(P[who].geom, 0, g); });
+            next = now + 200;
             return;
         }
         if (!strcmp(v, "loc")) {

@@ -47,6 +47,8 @@ static u32 g_raAll[900];  // everybody of the mission
 
 static bool RandOn() { return g_ra.state != RA_OFF; }
 
+static bool g_raShows;  // the results of a run are on the screen
+
 static bool RandDone() { return g_ra.state == RA_DONE; }
 
 static bool RandBox(int k) { return RandOn() && Opt(k); }
@@ -163,7 +165,9 @@ static void RandStart(u32 number, int level) {
         RaWrite();
         sprintf_s(scene, "%s/%s_MAIN", key, key);
     } else
-        sprintf_s(scene, "%s/%s_briefing", key, key), *(int*)(RaHead() + 0x7C) = 3, RaWrite();
+        // as after a click in the list: the pages before the mission, and what comes next is LK_BRIEFING (guide:
+        // GetNextSceneName)
+        sprintf_s(scene, "%s/%s_Premission", key, key), *(int*)(RaHead() + 0x7C) = 3, RaWrite();
     Log("randomiser: run %lu, mission %d (%s), loads '%s'", g_ra.number, g_ra.level, key, scene);
     RaLoad(scene, inside);
 }
@@ -186,6 +190,45 @@ static void RandNext() {
     Log("randomiser: back to the list of missions");
     OpenMissionList();
     RaLoad("HitmanBloodMoney", true);
+}
+
+// The results (owner, 30 December: they were left out). The game counts as after any mission and opens its page; money, story,
+// weapons and best results are in the profile's block, which is copied before and put back as soon as that page is left. The game
+// saves only after the newspaper, so nothing of it is ever written. randresults=0: straight on, as before.
+static u8 g_raProfile[0x5E90];
+
+static bool RandShows() { return g_raShows; }
+
+static bool RandResults(void* level, void (*done)(void*)) {
+    static const int on = Ini("randresults", 1);
+    if (!on || g_ra.left) return false;
+    memcpy(g_raProfile, GameData() + 0xA60, sizeof g_raProfile);
+    g_raShows = true;
+    const int had = Account();
+    done(level);
+    Log("randomiser: the results are shown; the account says %d for now, %d is kept", Account(), had);
+    return true;
+}
+
+static void RandScene(char* name) {  // a level is asked for; name: which
+    if (!g_raShows || strstr(name, "postmission")) return;
+    g_raShows = false;
+    memcpy(GameData() + 0xA60, g_raProfile, sizeof g_raProfile);
+    RaWrite();
+    Log("randomiser: the results are left, %d in the account", Account());
+    char own[8];
+    sprintf_s(own, "\\%s_", RaLevelKey(g_ra.level));
+    if (strstr(name, own) && !strstr(name, "_News")) {  // "Restart" on the page
+        Log("randomiser: the profile is as before, the same mission again");
+        return;
+    }
+    if (OptNum(O_RNEXT)) {
+        Log("randomiser: the profile is as before, another mission");
+        return RandStart(0, -1);
+    }
+    Log("randomiser: the profile is as before, back to the list of missions");
+    OpenMissionList();
+    strcpy_s(name, 60, "HitmanBloodMoney");
 }
 
 // "On restart: drawn anew" (owner, 29 December): the mission stays, all the rest gets a new number. It has to happen before the
@@ -280,6 +323,105 @@ static void RaLooks(bool fresh) {
             gone);
 }
 
+// ---- ways of moving (wish of the owner, 30 December). Everybody has a collection of movements ("anmcol:...#M03_Tourist", figure
+// +0x70): a table (+0x74) and a list of places in it, one for each of the game's about 600 movements (+0x78); -1: he has not got
+// that one (guide: ZLNKOBJ::SetAnimCollectionProperty, ZAnimVariationBuffer; PC 0x430E70, asked by everything that starts a
+// movement). Women walk by "Female_Reg" or "Female_Fat", men by "Male_Reg". Here he gets a list of our own that leads to
+// somebody else's table, and to his own for what the other one lacks: at most 22 special acts, measured in M01 and M03. First the
+// way of walking is drawn, then one of the collections that have it, else hardly any would be a woman's. His place in the level
+// and the number of the run decide, so a loaded save gives him the same again.
+struct RaKind {
+    const char* name;  // of the collection
+    const char* walk;  // of the movement for walking
+    u8* table;
+    int* list;
+};
+
+// Women have several to choose from, and not all of them have a name of their own ("extra"): asked with more than one draw.
+static const char* RaWalk(u8* g) {
+    u8* set = *(u8**)0x97A6EC;  // the ordinary set of movements; +0xC: which of them is walking
+    if (!set) return 0;
+    const int walk = *(unsigned short*)(set + *(int*)(set + 0xC) * 36 + 0x34);
+    for (float draw : { 0.1f, 0.35f, 0.6f, 0.85f, 0.98f }) {
+        u8* h = ((u8 * (__fastcall*)(void*, void*, int, int, float))0x517A00)(g, 0, walk, 0, draw);
+        const char* n = h && Readable(h, 0x40) ? *(const char**)(h + 0x3C) : 0;
+        if (n && Readable((void*)n, 16) && (!strncmp(n, "anim:Male", 9) || !strncmp(n, "anim:Female", 11))) return n;
+    }
+    return 0;
+}
+
+static void RaMoves() {
+    static u8* all[900];
+    static std::vector<std::pair<int*, int*>> ours;  // list of our own, the one it stands for
+    static LONG of;
+    if (of != g_changes) {
+        for (auto& o : ours) free(o.first);
+        ours.clear();
+        of = g_changes;
+    }
+    const int n = Everybody(all, 900);
+    std::vector<RaKind> kinds;
+    std::vector<const char*> walks;
+    std::vector<u8*> who;
+    for (int k = 0; k < n; k++) {
+        u8* g = all[k];
+        int*& list = *(int**)(g + 0x78);
+        for (auto& o : ours)
+            if (list == o.first) list = o.second;
+        const char* name = *(const char**)(g + 0x70);
+        if (*(int*)(g + 0x900) == 4 || Dead_(g) || !list || !*(u8**)(g + 0x74) || !name || !Readable((void*)name, 24)) continue;
+        name += 12;
+        bool had = false;
+        for (auto& q : kinds) had |= q.list == list;
+        const char* walk = RaWalk(g);
+        if (!walk) {  // rats and dogs
+            if (!had) Log("randomiser: movements '%s' are left alone (%s)", name, WhoIs(g));
+            continue;
+        }
+        who.push_back(g);
+        if (had) continue;
+        kinds.push_back({ name, walk, *(u8**)(g + 0x74), list });
+        had = false;
+        for (auto w : walks) had |= !strcmp(w, walk);
+        if (!had) walks.push_back(walk);
+    }
+    std::sort(kinds.begin(), kinds.end(), [](const RaKind& a, const RaKind& b) { return strcmp(a.name, b.name) < 0; });
+    std::sort(walks.begin(), walks.end(), [](const char* a, const char* b) { return strcmp(a, b) < 0; });
+    for (auto& q : kinds) Log("randomiser: movements '%s', walks like '%s'", q.name, q.walk);
+    int done = 0, other = 0;
+    for (u8* g : who) {
+        g_ra.seed = g_ra.number * 6151 + RefOf(g) * 131;
+        for (int k = 0; k < 5; k++) RaRand(2);
+        const char *walk = walks[RaRand((int)walks.size())], *was = RaWalk(g);
+        std::vector<const RaKind*> may;
+        for (auto& q : kinds)
+            if (!strcmp(q.walk, walk)) may.push_back(&q);
+        const RaKind& to = *may[RaRand((int)may.size())];
+        int* own = *(int**)(g + 0x78);
+        u8* table = *(u8**)(g + 0x74);
+        if (to.list != own) {
+            int* list = (int*)malloc((max(own[0], to.list[0]) + 1) * sizeof(int));
+            if (!list) return;
+            list[0] = max(own[0], to.list[0]);
+            for (int e = 1; e <= list[0]; e++) {
+                const int his = e <= own[0] ? own[e] : -1, new_ = e <= to.list[0] ? to.list[e] : -1;
+                list[e] = new_ == -1 ? his : (int)(to.table + new_ - table);
+            }
+            ours.push_back({ list, own });
+            *(int**)(g + 0x78) = list;
+            done++;
+        }
+        other += strcmp(was, walk) != 0;
+        // How fast he walks was measured on his old movements when the set began, so it begins anew (guide: ZActor::SetMoveSet;
+        // PC 0x505460; set +0x480, its state +0x481). A special walk goes on; the next one is of the new kind.
+        const int set = (signed char)g[0x480], state = (signed char)g[0x481];
+        if (set != 0 && set != 1) continue;
+        g[0x480] = 0xFF;
+        ((void(__fastcall*)(void*, void*, int, int, int))0x505460)(g, 0, set, state, 1);
+    }
+    Log("randomiser: %d of %d people move by another collection, %d walk in another way", done, (int)who.size(), other);
+}
+
 // ---- weapons of people: whoever carries a gun gets any gun this mission has loaded, whatever it is (owner, 29 December). People
 // can shoot pistols, revolvers, submachine guns, machine guns, rifles, pump guns and shotguns (types 0 to 6; guide:
 // ZHM3Actor::GetAimAnim); a knife or a club stays what it is. He has a pattern (+0x90C) from which his weapon (+0x908) is made
@@ -293,15 +435,17 @@ static int RaGunType(u8* t) {
 }
 
 // Is its model loaded? Then the template has a part "Ground01", the gun as it is seen. Without one it would be an invisible gun.
-static bool RaSeen(u8* t) {
+static bool RaPart(u8* t, const char* part) {
     Table* all = Geoms();
     for (u32 k = 0; all && k < all->n; k++) {
         u8* const b = all->data + k * 112;
         const char* n = all->id[k] < 0 || *(u8**)(b + 0x50) != *(u8**)(t + 4) ? 0 : *(const char**)(b + 0x6C);
-        if (n && !strcmp(n, "Ground01")) return true;
+        if (n && !strncmp(n, part, strlen(part))) return true;
     }
     return false;
 }
+
+static bool RaSeen(u8* t) { return RaPart(t, "Ground01"); }
 
 // every gun of this mission that may be handed out
 static std::vector<u32> RaGuns(u8** all, int n) {
@@ -353,21 +497,45 @@ static void __cdecl hAirShot(u32 who, u32 gun) {  // a script lets a gun be hear
     oAirShot(who, gun);
 }
 
-static void RaLying(const std::vector<u32>& guns) {
+// Things for close range (owner, 30 December): the clean ones this mission has a pattern, a model and all movements of.
+// M09 has patterns of 17 kinds and the movements of one, the shovel.
+static std::vector<u32> RaBlades() {
+    std::vector<u32> has;
+    for (int type : ALL_CLOSE) {
+        const char* name = ItemName(type);
+        u8* t = name ? TemplateOf(type) : 0;
+        if (!t) continue;
+        const bool moves = CanStrike(type), model = HasModel(name, false), seen = RaPart(t, "Ground");  // "Ground_Hammer_01_00"
+        if (moves && model && seen)
+            has.push_back(RefOf(t));
+        else
+            Log("  not %s:%s%s%s", name, moves ? "" : " movements missing", model ? "" : " no model",
+                seen ? "" : " not to be seen");
+    }
+    return has;
+}
+
+// melee: guns stay as they are, and the other way round
+static void RaLying(const std::vector<u32>& guns, bool melee) {
     Table* g = Geoms();
     if (!g || g->step != 112) return;
     std::vector<u32> lie;
     for (u32 k = 0; k < g->n; k++) {
         if (g->id[k] < 0) continue;
         u8* o = *(u8**)(g->data + k * 112 + 0x60);
-        if (IsItem(o) && RaWeapon(o) && !*(u32*)(o + 0x58) && !RaKeepGun(GeomOf(*(u32*)(o + 0x50)))) lie.push_back(RefOf(o));
+        if (!IsItem(o) || !RaWeapon(o) || *(u32*)(o + 0x58)) continue;
+        if (melee ? BlowOf(TypeOf(o)) != 0 : !RaKeepGun(GeomOf(*(u32*)(o + 0x50)))) lie.push_back(RefOf(o));
     }
-    g_ra.seed = g_ra.number * 6271 + 5;
+    g_ra.seed = g_ra.number * (melee ? 5167 : 6271) + 5;
     for (int k = 0; k < 5; k++) RaRand(2);
     int done = 0;
     for (u32 ref : lie) {
         u8* const o = GeomOf(ref);
-        u8* const to = GeomOf(guns[RaRand((u32)guns.size())]);
+        u32 k = RaRand((u32)guns.size());
+        // few kinds: another one, not the same again
+        if (melee && o && guns.size() > 1 && GeomOf(guns[k]) && TypeOf(o) == *(int*)(GeomOf(guns[k]) + 0x160))
+            k = (k + 1 + RaRand((u32)guns.size() - 1)) % guns.size();
+        u8* const to = GeomOf(guns[k]);
         if (!o || !to) continue;
         const int state = *(int*)(o + 0x4C);
         float m[9], p[3];
@@ -380,21 +548,21 @@ static void RaLying(const std::vector<u32>& guns) {
         if (!now) continue;
         ((void(__fastcall*)(void*, void*, int, int))(*(void***)now)[0x25C / 4])(now, 0, 1, 0);  // lies there
         ((void(__fastcall*)(void*, void*, const float*, const float*))(*(void***)now)[0x260 / 4])(now, 0, m, p);  // Place
-        *(int*)(now + 0x94) = ((int(__fastcall*)(void*, void*))(*(void***)now)[0x2F8 / 4])(now, 0), now[0x98] = 1;  // loaded
+        if (!melee)  // loaded
+            *(int*)(now + 0x94) = ((int(__fastcall*)(void*, void*))(*(void***)now)[0x2F8 / 4])(now, 0), now[0x98] = 1;
         RaAside(o, RefOf(now));
         done++;
     }
-    Log("randomiser: %d of %d guns lying around are others", done, (int)lie.size());
+    Log("randomiser: %d of %d %s lying around are others", done, (int)lie.size(), melee ? "melee weapons" : "guns");
 }
 
 static void RaArms() {
     static u8* all[900];
     const int n = Everybody(all, 900);
     const std::vector<u32> guns = RaGuns(all, n);
-    g_raNow.clear();
     Log("randomiser: %d kinds of guns are loaded", (int)guns.size());
     if (guns.size() < 2) return;
-    if (Opt(O_RLYING)) RaLying(guns);
+    if (Opt(O_RLYING)) RaLying(guns, false);
     if (!Opt(O_RARMS)) return;
     g_ra.seed = g_ra.number * 7919 + 11;
     for (int k = 0; k < 5; k++) RaRand(2);
@@ -473,7 +641,7 @@ static void RandLevel(int from) {
         g_ra.number = test, g_ra.state = RA_LOAD, g_ra.from = -1;
         Log("randomiser: test, run %d", test);
     }
-    if (!RandOn()) return;
+    if (!RandOn()) return g_raNow.clear();  // of an earlier run
     if (fresh)
         RandAgain();
     else
@@ -483,7 +651,14 @@ static void RandLevel(int from) {
     g_ra.fresh = fresh;
     if (!g_ra.begun || fresh) g_ra.begun = g_ra.at;
     g_ra.tries += fresh;
+    if (fresh) g_raNow.clear();
     if (fresh && (Opt(O_RARMS) || Opt(O_RLYING))) RaArms();
+    if (fresh && Opt(O_RMELEE)) {
+        const std::vector<u32> has = RaBlades();
+        Log("randomiser: %d kinds of melee weapons can be used here", (int)has.size());
+        for (u32 t : has) Log("  %s", GeomName(GeomOf(t)));
+        if (has.size() > 1) RaLying(has, true);
+    }
     g_ra.places = fresh && Opt(O_RPLACE) ? g_frame + 10 : 0;
     Log("randomiser: run %lu, %s, try %d", g_ra.number, fresh ? "from the start" : "from a save", g_ra.tries);
 }
@@ -678,6 +853,40 @@ static bool RandFails(const char* why) {
     return true;
 }
 
+// Everything drawn is put in place only when the players are there, about a second after the mission has begun; it was seen
+// happening (report 171). So the picture is black from the first moment on and comes up when all is done. randcover=0: as before.
+static bool RandCovers() {
+    static const int on = Ini("randcover", 1);
+    return on != 0;
+}
+
+static float RandDark() {  // 1 black, 0 nothing
+    static DWORD from, last;
+    static const int test = Ini("rand", 0);  // a mission of the tests becomes a run only when the players are there
+    if (!RandCovers() || !(RandOn() || test)) return 0;
+    const DWORD now = GetTickCount();
+    const bool begins = !g_n && g_spawnAt && g_alive > 0 && !InMainMenu() && !SceneIs("remission");
+    if (begins || g_ra.state == RA_START) {
+        if (now - last > 1000) from = now;
+        last = now;
+        return now - from < 8000 ? 1.0f : 0.0f;  // never for good
+    }
+    return last && now - last < 500 && now - from < 8500 ? 1 - (now - last) / 500.0f : 0;
+}
+
+static bool RandHides() { return g_raShows || RandDark() > 0; }
+
+static void RandCover(int W, int H) {
+    if (g_raShows && SceneIs("postmission")) {
+        char t[100];
+        sprintf_s(t, "Randomiser, run %lu. Money, bribes and notoriety are not kept.", g_ra.number);
+        const float s = OvScale(H) * 1.1f;
+        OvLine(F_MENU, (W - OvWidth(F_MENU, t, s)) / 2, H - 30 * s, s, t, 0xE0D4D4D4);
+    }
+    const float k = RandDark();
+    if (k > 0) OvBox(0, 0, (float)W, (float)H, (D3DCOLOR)(k * 255) << 24);
+}
+
 static void RandFrame() {  // once a frame, in the menus as well
     if (!RandOn()) return;
     const DWORD now = GetTickCount();
@@ -695,8 +904,9 @@ static void RandFrame() {  // once a frame, in the menus as well
     PlacesCheck();
     switch (g_ra.state) {
     case RA_START:
-        if (g_ra.places || now - g_ra.at < 1500) return;
+        if (g_ra.places || now - g_ra.at < (DWORD)(RandCovers() ? 200 : 1500)) return;
         if (Opt(O_RLOOKS)) RaLooks(g_ra.fresh);
+        if (Opt(O_RMOVES)) RaMoves();
         if (!g_ra.drawn) RaDrawTargets();
         RaRoles();
         for (int k = 0; k < g_ra.n; k++) {  // a mission started again: alive again
@@ -797,7 +1007,7 @@ static void RandLast(char (&t)[40]) {  // on the page: the number of the last ru
 }
 
 // "Everything on or off": all boxes of what is drawn by lot
-static const int RA_ALL[] = { O_RPLACE, O_RKIT, O_RLOOKS, O_RARMS, O_RLYING };
+static const int RA_ALL[] = { O_RPLACE, O_RKIT, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE };
 
 static void RandAll() {
     bool all = OptNum(O_RTARGETS) != 0;

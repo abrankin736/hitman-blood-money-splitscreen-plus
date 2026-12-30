@@ -11,6 +11,14 @@ if [ ! -t 1 ] && [ -z "$HBM_WINDOW" ]; then  # opened with a double-click: a win
 fi
 bye() { [ ! -t 0 ] || read -rp "Press Enter to close. " _; exit "$1"; }
 no() { printf '\n%s\nNothing was changed.\n' "$1"; bye 1; }
+yes() {  # a question to answer with y or n, and Enter. Asked again until it is one of them
+    local a
+    while read -rp "$1 (y/n) " a; do
+        case "${a//[[:space:]]/}" in [yY] | [yY][eE][sS]) return 0 ;; [nN] | [nN][oO]) return 1 ;; esac
+        echo "Please type y or n."
+    done
+    no "No answer."
+}
 sum() { sha256sum < "$1" | cut -c1-64 | tr a-f A-F; }
 
 what="$1"; game="$2"; from="$(cd "$(dirname "$0")" && pwd)/files"; ID=6860
@@ -25,7 +33,8 @@ if [ -z "$game" ]; then
 fi
 [ -f "$game/HitmanBloodMoney.exe" ] || no "Hitman Blood Money was not found. Please install it in Steam first."
 game="$(cd "$game" && pwd)"; list="$game/splitscreen_files.txt"
-echo "Game folder: $game"
+printf 'Hitman Blood Money: Split Screen Plus\n\nGame folder: %s\n' "$game"
+[ ! -t 0 ] || printf 'Answer each question with y or n, then press Enter. (No keyboard? Hold the STEAM button and press X.)\n\n'
 ! pgrep -f 'HitmanBloodMoney\.exe' > /dev/null || no "The game is running. Please close it and try again."
 
 known() { [ -f "$list" ] && tr -d '\r' < "$list" | grep -qxF "$1|$(sum "$game/$1")"; }  # this very file came from the mod
@@ -33,9 +42,11 @@ foreign() { [ -e "$game/$1" ] && ! known "$1"; }
 
 if [ -z "$what" ]; then
     what=install
-    if [ -f "$list" ]; then
-        read -rp "The mod is installed. Enter: put this version in. R and Enter: take the mod out. " a
-        case "$a" in [rR]*) what=remove ;; esac
+    if [ -f "$list" ] && [ -t 0 ]; then
+        echo "The mod is already installed."
+        if yes "Update it to the version in this folder?"; then :
+        elif yes "Remove the mod?"; then what=remove
+        else printf "\nNothing was changed.\n"; bye 0; fi
     fi
 fi
 
@@ -70,10 +81,8 @@ for saves in "${game%/common/*}/compatdata/$ID/pfx/drive_c/users/steamuser/"{Doc
     [ -d "$saves" ] || continue
     found=1; same=""
     for c in "$saves - copy before split screen "*; do [ -d "$c" ] && diff -rq "$saves" "$c" > /dev/null && same="$c"; done
-    a=""  # Enter means yes; also when nobody is there to answer
-    [ -n "$same" ] || [ ! -t 0 ] || read -rp "Make a copy of your saves first? Enter: yes. N and Enter: no. " a
     if [ -n "$same" ]; then echo "Your saves are already in an earlier copy: $same"
-    elif [[ "$a" =~ ^[[:space:]]*[nN] ]]; then echo "Your saves were not copied. The mod does not change them by being installed."
+    elif [ -t 0 ] && ! yes "Copy your saves first?"; then echo "Your saves were not copied. The mod does not change them by being installed."
     else
         c="$saves - copy before split screen $(date '+%Y-%m-%d %H.%M.%S')"
         cp -a "$saves" "$c" && diff -rq "$saves" "$c" > /dev/null || no "Your saves could not be copied completely."
@@ -97,10 +106,11 @@ line="WINEDLLOVERRIDES=\"${as%.dll}=n,b\" %command%"
 clip=""
 if command -v qdbus > /dev/null && qdbus org.kde.klipper /klipper setClipboardContents "$line" > /dev/null 2>&1; then clip=1
 elif [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy > /dev/null && wl-copy "$line" 2> /dev/null; then clip=1; fi
-printf '\nThe files are in place. One step is left, only the first time:\n\n'
-echo "  In Steam, right-click the game > Properties > General > Launch options, and put this in:"
-printf '\n      %s\n\n' "$line"
-[ -z "$clip" ] || echo "  It is copied already, so you only have to paste it there."
+printf '\nThe mod is installed. One last step, needed only the first time:\n\n'
+echo "  1. In Steam, right-click Hitman: Blood Money and choose Properties, General."
+echo "  2. Put this line into the box \"Launch options\":"
+printf '\n       %s\n\n' "$line"
+[ -z "$clip" ] || echo "     It is copied already: right-click in the box and choose Paste."
 echo "  Without this line the game starts as before, without the mod."
 printf '\nIn the game: Options, Split screen. To take the mod out again, open this file once more.\n'
 bye 0

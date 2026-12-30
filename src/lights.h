@@ -5,6 +5,35 @@
 // which left out.
 typedef u32(__cdecl* Lights_t)(void*, u8*, u8*);
 static u8* g_lightBase;
+static u32 g_lit[3];  // objects whose lights were looked up, the lights on them, and how many had none (report 172, draw.h)
+
+// Report 172: the whole level black, only the sky is seen. The game looks up the lights of a thing once, when it is drawn for the
+// first time. If they are not there in that moment it stays dark for good. So when most things of a new level found none, all are
+// looked up again. litagain=0: not; darkstart=20 (test): the first 20 pictures of a level find no lights.
+static struct {
+    LONG level, from, last;
+    u32 asked, none;
+    int tries;
+} g_litStart;
+
+static void LitCount(u32& n) {
+    auto& q = g_litStart;
+    if (q.level != g_changes) memset(&q, 0, sizeof q), q.level = g_changes, q.from = q.last = g_frame;
+    static const int dark = Ini("darkstart", 0);
+    if (g_frame - q.from < dark) n = 0;
+    q.asked++, q.none += !n;
+}
+
+static bool LitAgain() {
+    static const bool on = Ini("litagain", 1) != 0;
+    auto& q = g_litStart;
+    if (!on || q.level != g_changes || q.tries == 3 || g_frame - q.last < 40 || q.asked < 100) return false;
+    const bool dark = q.none * 2 > q.asked;
+    if (dark) Log("lights: %lu of %lu things found none, all are looked up again (%d)", q.none, q.asked, q.tries + 1), q.tries++;
+    q.asked = q.none = 0, q.last = g_frame;
+    return dark;
+}
+
 // tielog=1: from where a tie is drawn
 static bool IsTie(u8* base);
 
@@ -21,6 +50,8 @@ static u32 __cdecl hLights(void* out, u8* base, u8* extra) {
     static int tie = Ini("tielog", 0);
     if (tie && g_n > 1 && IsTie(base)) TieSeen(_AddressOfReturnAddress(), base);
     u32 n = ((Lights_t)0x47FF10)(out, base, extra);
+    LitCount(n);
+    g_lit[0]++, g_lit[1] += n, g_lit[2] += !n;
     static int log = Ini("lightlog", 0);
     if (!log) return n;
     static DWORD told;
@@ -181,7 +212,7 @@ static void Poke() {
 // also for materials that are not marked as changed), 2: only for the further views, 3: only for the first.
 static void Relight(u8* draw, int view) {
     static int on = Ini("relight", 0);
-    if (!on || (on == 2 && view == 1) || (on == 3 && view > 1)) return;
+    if (!(view == 1 && LitAgain()) && (!on || (on == 2 && view == 1) || (on == 3 && view > 1))) return;
     u32 m = *(u32*)(draw + 0x27F84);
     if (m > 8192) return;
     for (u32 i = 0; i < m; i++) *(unsigned short*)(*(u32*)(draw + 0x27F88 + i * 4) + 0x30) |= 0x30;

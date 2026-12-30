@@ -308,7 +308,9 @@ static void AmmoText(int W, int H) {
 // ---- folding stock: small while his own code asks. The same number answers for "Bottomless pockets".
 static int __fastcall hSize(u8* t, void* e) {
     const int size = *(int*)(t + 0x50);
-    if (size != 1 || g_othersTurn) return size;
+    if (size != 1) return size;
+    if (KitSmall(t, g_othersTurn ? 0 : IndexOf(Current().ptr))) return 0;
+    if (g_othersTurn) return size;
     const int i = IndexOf(Current().ptr);
     if (WackyHas(i, W_POCKETS)) return WackySays(i, W_POCKETS), 0;
     static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };

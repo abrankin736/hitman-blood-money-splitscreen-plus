@@ -163,11 +163,28 @@ def strokes(ls, w):
     return mask(f)
 
 
+def digit(ch, k=8):  # 1, 2 and 3 on the buttons, drawn anew: at that size the ends of the game's 3 run into its middle bar
+    wide = {'1': 45, '2': 59, '3': 59}[ch] * k; im = Image.new('L', (wide, 100 * k)); d = ImageDraw.Draw(im)
+    R = lambda x0, y0, x1, y1, r=0, f=255: d.rounded_rectangle((x0 * k, y0 * k, x1 * k - 1, y1 * k - 1), r * k, fill=f)
+    pl = lambda p, f=255: d.polygon([(x * k, y * k) for x, y in p], fill=f)
+    if ch == '1': pl([(23, 0), (45, 0), (45, 100), (18, 100), (18, 31), (0, 31), (0, 17), (10, 14), (18, 8)])
+    if ch == '2':
+        R(0, 0, 59, 60, 17); R(25, 15, 34, 70, 3, 0); d.rectangle((0, 34 * k, 34 * k, 100 * k), fill=0); d.rectangle((0, 44 * k, wide, 100 * k), fill=0)
+        pl([(34, 43), (59, 43), (58, 51), (53, 58), (30, 74), (27, 79), (27, 83), (0, 83), (0, 76), (3, 67), (10, 60), (30, 48)]); R(0, 82, 59, 100)
+    if ch == '3':
+        R(0, 0, 59, 54, 17); R(0, 46, 59, 100, 17); pl([(59, 45), (54, 50), (59, 55), (62, 50)], 0)
+        R(25, 15, 34, 43, 3, 0); R(25, 57, 34, 85, 3, 0); R(-9, 31, 27, 69, 0, 0); R(17, 43, 40, 57)
+    return np.asarray(im.resize((round(wide * 1.2), 120 * k), Image.LANCZOS)).astype(np.float32) / 255
+
+
 def word(t, h=43, cx=50, cy=50, wide=None):  # the game's lettering, h = height of the capitals
     qs = []
     for ch in t:
+        if ch in '123': qs.append(digit(ch)); continue
         k, x0, y0, x1, y1 = G[1, ch]; q = L[k][y0 * 8:y1 * 8, x0 * 8:x1 * 8]
         r, c = np.flatnonzero((q > .4).any(1)), np.flatnonzero((q > .4).any(0)); qs.append(q[r[0]:r[-1] + 1, c[0]:c[-1] + 1])
+    if any(c in '123' for c in t):  # all as high as the first
+        qs = [np.asarray(Image.fromarray((q * 255).astype(np.uint8)).resize((round(q.shape[1] * 800 / q.shape[0]), 800), Image.LANCZOS)) / 255. for q in qs]
     high = max(q.shape[0] for q in qs); gap = round(high * .1); o = np.zeros((high, sum(q.shape[1] for q in qs) + gap * (len(qs) - 1)), np.float32); x = 0
     for q in qs: o[high - q.shape[0]:, x:x + q.shape[1]] = q; x += q.shape[1] + gap
     hh = h * N / 100; ww = hh * o.shape[1] / high
@@ -178,12 +195,12 @@ def word(t, h=43, cx=50, cy=50, wide=None):  # the game's lettering, h = height 
 
 
 class Tile:  # as the original's: grey, seen through, a dark edge, light along the upper side
-    def __init__(s, shape):
+    def __init__(s, shape, k=1):
         s.c, s.a = np.zeros((N, N, 3), np.float32), np.zeros((N, N), np.float32)
         d = nd.distance_transform_edt(shape > .5) / N * 100
         s.lay(shape, (12, 13, 14), .62); inn = np.clip((d - 4.2) * N / 100 + .5, 0, 1) * (shape > .5); s.a = s.a * (1 - inn)
         gy, gx = np.gradient(nd.gaussian_filter(np.sin(np.clip((d - 4.2) / 9, 0, 1) * np.pi / 2), 4)); l = np.clip((gy * .85 + gx * .5) * N / 100 * 7, -1, 1)
-        s.lay(inn, np.clip(.50 + .04 * YY + np.where(l > 0, l * .26, l * .16), 0, 1)[..., None] * np.array((255, 257.5, 258.8)), .74)
+        s.lay(inn, np.clip(.50 + .04 * YY + np.where(l > 0, l * .26, l * .16), 0, 1)[..., None] * np.array((255, 257.5, 258.8)), .74); s.c = np.clip(s.c * k, 0, 1)
 
     def lay(s, m, c, k=1):
         k = np.clip(m * k, 0, 1); a = k + s.a * (1 - k); c = np.array(c, np.float32) / 255 * np.ones((N, N, 1))
@@ -221,9 +238,13 @@ def buttons():  # one sheet: a line for each make, in the order of BTN_NAME in b
     # come out of the same picture; the mouse with left, right, middle, and the wheel
     mb = rect(20, 5, 80, 95, 29); ml = np.maximum(rect(48.4, 9, 51.6, 43, 0), rect(24, 42, 76, 45, 0)); none = np.zeros((N, N), np.float32)
     kb = [(rect(5, 5, 95, 95, 7), none, P)] + [(mb, np.maximum(ml, mb * rect(*q)), P) for q in ((24, 9, 47, 40, 8), (53, 9, 76, 40, 8), (45, 14, 55, 36, 5))]
-    sheet = np.zeros((4 * CELL, 16 * CELL, 4), np.uint8)
-    for y, line in enumerate((xbox, ps, sw, kb)):
-        for x, (shape, m, c) in enumerate(line): sheet[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = Tile(shape).ink(m, c).cell()
+    # the Steam Deck (owner, 30 December): dark keys, letters without colour, L1 and R1 flat, small keys for menu and view
+    dt = [(10, 93), (8, 44), (20, 14), (44, 7), (84, 7), (92, 18), (92, 93)]; db = [(5, 72), (9, 44), (26, 32), (95, 28), (95, 72)]; small = rect(16, 24, 84, 76, 26)
+    deck = [(poly(mir(dt), 8), w('R2', 32, 50, 53), P), (poly(mir(db), 7), w('R1', 27, 49, 52), P), (poly(dt, 8), w('L2', 32, 50, 53), P), (poly(db, 7), w('L1', 27, 51, 52), P), (f, w('A'), P), (f, w('B'), P), (f, w('X'), P), (f, w('Y'), P), (f, w('L3', 36), P), (f, w('R3', 36), P), cross,
+            (small, row(35, 65, (41, 50, 59), 4.8), P), (small, strokes([[(33, 36), (54, 36), (54, 43)], [(33, 36), (33, 54), (42, 54)], [(45, 46), (67, 46), (67, 64), (45, 64), (45, 46), (60, 46)]], 4.6), P)]
+    sheet = np.zeros((5 * CELL, 16 * CELL, 4), np.uint8)
+    for y, line in enumerate((xbox, ps, sw, kb, deck)):
+        for x, (shape, m, c) in enumerate(line): sheet[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = Tile(shape, .42 if line is deck else 1).ink(m, c).cell()
     Image.fromarray(sheet, 'RGBA').save(f'{OUT}/buttons.png', optimize=True)
 
 

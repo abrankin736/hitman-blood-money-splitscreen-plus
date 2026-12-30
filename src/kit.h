@@ -1,14 +1,21 @@
-// Random loadout (wish of the owner, 27 December; option "Random loadout": off, contracts only, always). Every player gets a
-// main weapon, a pistol and something for close range of his own. The game itself does the handing out, with bullets and rifle
+// Random loadout (wish of the owner, 27 December; option "Random loadout": off, contracts only, always). Every player gets
+// (owner, 30 December) a pistol, another gun that he can holster, a two-handed weapon and something for close range of his own;
+// fiber wire, syringes and all else stay as they are. The game itself does the handing out, with bullets and rifle
 // cases: ZHitman3::InitializeLevelLinking (0x5FEA50) runs once for each 47 and goes through the suitcase list in the profile.
 // Only while it runs, the weapons in that list are other ones; the profile keeps what was chosen.
-//   main weapon   the same kind for all, so that it is fair: a machine pistol, or the sniper rifle in its case (47's own; the
-//                 other three have no case and end up in the weapon crate, run kit1)
-//   "All weapons in random loadout" (owner, 27 December): machine pistols, rifles, shotguns or sniper rifles, every pistol, and
-//                 the big things for close range too; whatever this mission has a model of. Many are carried openly.
+//   holstered     what the game itself calls small (ZItemTemplate::GetItemSize, +0x50): a submachine gun; where a mission has
+//       none,
+//                 a second pistol
+//   two-handed    the same kind for all, so that it is fair: 47's own sniper rifle. It is among his things like the others and
+//                 only seen once he takes it out (owner, 30 December): it counts as small for the one who drew it (KitSmall), so
+//                 the game puts it neither into the weapon crate nor into his hand, and the rifle gets no case
+//   "All weapons in random loadout" (owner, 27 December): rifles, shotguns, sniper rifles or large submachine guns, every
+//                 pistol, and the big things for close range too; whatever this mission has a model of. Many are carried openly.
 //   not in        the training mission and Requiem, where the original gives no loadout either (guide: GiveDefaultWeapons)
 struct Kit {
-    int gun, small_, tool;
+    int gun, small_, side, tool;  // two-handed, pistol, the other one for the holster, for close range
+
+    bool drawn(int t) const { return t && (t == gun || t == small_ || t == side); }
 };
 
 static Kit g_kit[MAXP + 1];
@@ -20,14 +27,61 @@ static const Kinds KIT_SMG = { 32, 33, 34, 35, 36 }, KIT_FAR = { 4 }, KIT_SMALL 
                    KIT_CLOSE = { 40, 41, 42, 43, 44, 48 }, ALL_SMG = { 5, 32, 33, 34, 35, 36 }, ALL_RIFLE = { 6, 23, 24, 25, 27 },
                    ALL_SHOTGUN = { 7, 26 }, ALL_SNIPER = { 4, 29, 30, 31 },
                    ALL_SMALL = { 2, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20 },
-                   ALL_CLOSE = { 37, 39, 40, 41, 42, 43, 44, 46, 47, 48, 49, 50, 55, 56 };
+                   ALL_CLOSE = { 37, 39, 40, 41, 42, 43, 44, 46, 47, 48, 49, 50, 55, 56, 188, 200, 201, 202, 235, 285 };
+
+// What 47 does with a thing for close range: every mission brings only some of these movements, and with one missing the game
+// falls over at the first blow (0x6067F4, 0x58B79B; run ka5). Guide: ZHitman3::GetAnims, StartActionCloseCombat...
+struct Blow {
+    Kinds kinds;
+    const char* move[7];
+};
+
+static const Blow BLOWS[] = {
+    { { 40, 41, 42, 43, 44, 188, 200 }, { "Stab_01", "Stab_02", "UB_Hold_Knife", "UB_TightenKnife" } },
+    { { 48, 49, 50, 285 }, { "Stab_Sword_Behind", "Swing_Sword", "UB_Hold_Sword", "UB_Tighten_Sword" } },
+    { { 37 }, { "Swing_Bat_Behind", "Swing_baseballbat", "UB_Hold_Baseballbat", "UB_Tighten_baseballbat" } },
+    { { 46 }, { "Swing_Pickaxe", "Swing_Pickaxe_Behind", "UB_Hold_Baseballbat", "UB_Tighten_baseballbat" } },
+    { { 39 },
+      { "Swing_FireExtinguisher", "Swing_FireExtinguisher_Behind", "UB_Hold_Fireextinguisher", "UB_Tighten_FireExtinguisher" } },
+    { { 47 }, { "Stab_Stungun", "Stab_Stungun_Behind", "UB_Hold_Stungun", "UB_Tighten_Stungun", "UB_Tighten_Stungun_Behind" } },
+    { { 55 },
+      { "Stab_HedgeCutter", "Stab_HedgeCutter_Behind", "UB_HoldHedgeCutter", "UB_Miss_HedgeCutter", "UB_Tighten_HedgeCutter",
+        "UB_Tighten_HedgeCutter_Behind" } },
+    { { 56 }, { "Stab_Pitchfork", "Stab_Pitchfork_Behind", "UB_Hold_Pitchfork", "UB_Tighten_Pitchfork" } },
+    { { 201 }, { "Swing_Hammer", "Swing_Hammer_Behind", "UB_Hold_Hammer", "UB_Tighten_Hammer" } },
+    { { 202 }, { "Swing_Shovel", "Swing_Shovel_behind", "UB_Hold_Shovel", "UB_Thighten_Shovel" } },
+    { { 235 },
+      { "Stab_Screwdriver", "Stab_Screwdriver_Behind", "UB_Hold_Screwdriver", "UB_Tighten_Scredriver",
+        "UB_Tighten_Screwdriver_Behind" } },
+};
+
+static const Blow* BlowOf(int type) {
+    for (auto& b : BLOWS)
+        for (int t : b.kinds)
+            if (t == type) return &b;
+    return 0;
+}
+
+static bool CanStrike(int type) {  // has this mission all of it? True for whatever is not one of these things
+    const Blow* b = BlowOf(type);
+    if (!b) return true;
+    if (!P[1].geom) return false;
+    for (auto m : b->move) {
+        if (!m) break;
+        char name[80];
+        sprintf_s(name, "/CloseCombat/%s", m);
+        if (!((void*(__fastcall*)(void*, void*, const char*))0x519040)(P[1].geom, 0, name)) return false;
+    }
+    return true;
+}
+
 static bool HasModel(const char* tool, bool list);
 
-static Kinds KitHas(const Kinds& from) {  // those the mission has a model of
+static Kinds KitHas(const Kinds& from) {  // those the mission has a model of, and the movements for
     Kinds has;
     for (int t : from) {
         const char* n = ItemName(t);
-        if (n && HasModel(n, false)) has.push_back(t);
+        if (n && HasModel(n, false) && CanStrike(t)) has.push_back(t);
     }
     return has;
 }
@@ -69,6 +123,11 @@ static bool KitWanted() {  // asked once, when the mission loads
 
 static bool KitGun(int type) { return type >= 2 && type <= 36 && type != 8 && type != 9; }
 
+static bool KitLarge(int type) {
+    u8* t = TemplateOf(type);
+    return t && *(int*)(t + 0x50) == 1;
+}
+
 static u8 g_kitList[64 * 0x20];
 static int g_kitCount[2];
 static u8* g_kitHead;
@@ -87,10 +146,13 @@ static void __fastcall hKitList(u8* gd, void* e) {
         g_kitOn = KitWanted();
         if (g_kitOn) {
             memset(g_kit, 0, sizeof g_kit);
-            Kinds small_ = KIT_SMALL, gun = KitRand(3) ? KIT_SMG : KIT_FAR;
+            Kinds small_ = KIT_SMALL, gun = KIT_FAR, side, large;
+            for (int t : KitAll() ? ALL_SMG : KIT_SMG)
+                if (!KitHas({ t }).empty()) (KitLarge(t) ? large : side).push_back(t);
             if (KitAll()) {
                 std::vector<Kinds> kinds;
-                for (const Kinds* k : { &ALL_SMG, &ALL_RIFLE, &ALL_SHOTGUN, &ALL_SNIPER }) {
+                if (!large.empty()) kinds.push_back(large);
+                for (const Kinds* k : { &ALL_RIFLE, &ALL_SHOTGUN, &ALL_SNIPER }) {
                     Kinds has = KitHas(*k);
                     Log("random loadout: %d of %d main weapons like %s have a model here", (int)has.size(), (int)k->size(),
                         ItemName(k->back()));
@@ -103,6 +165,13 @@ static void __fastcall hKitList(u8* gd, void* e) {
             }
             KitDeal(gun, &Kit::gun);
             KitDeal(small_, &Kit::small_);
+            Log("random loadout: %d submachine guns fit the holster here, %d are large", (int)side.size(), (int)large.size());
+            if (!side.empty())
+                KitDeal(side, &Kit::side);
+            else
+                for (int p = 1; p <= MAXP; p++)  // a second pistol, not the same one
+                    for (size_t k = 0; k < small_.size(); k++)
+                        if (small_[k] == g_kit[p].small_) g_kit[p].side = small_[(k + 1) % small_.size()];
         }
     }
     u32 at = *(u32*)(gd + 0xA58 + 0x5C0C);
@@ -115,7 +184,7 @@ static void __fastcall hKitList(u8* gd, void* e) {
     }
     if (!g_kitOn && !g_armsOn) return;
     int &in = *(int*)(h + 0x2C), &n = *(int*)(h + 0x30);
-    if (n < 0 || n > 62) return;
+    if (n < 0 || n > 60) return;
     memcpy(g_kitList, h + 0xDE0, sizeof g_kitList);
     g_kitCount[0] = in, g_kitCount[1] = n;
     g_kitHead = h;
@@ -125,7 +194,7 @@ static void __fastcall hKitList(u8* gd, void* e) {
         PackSpare(h, i);
         return;
     }
-    for (int want : { g_kit[i].gun, g_kit[i].small_ }) {
+    for (int want : { g_kit[i].gun, g_kit[i].small_, g_kit[i].side }) {
         int k = 0;
         while (k < n && *(int*)(h + 0xDE0 + k * 0x20) != want) k++;
         if (k < n) continue;
@@ -138,10 +207,33 @@ static void __fastcall hKitList(u8* gd, void* e) {
     for (int k = 0; k < n; k++) {
         u8* it = h + 0xDE0 + k * 0x20;
         int t = *(int*)it;
-        if (KitGun(t)) it[0x18] = t == g_kit[i].gun || t == g_kit[i].small_;
+        if (KitGun(t)) it[0x18] = g_kit[i].drawn(t);
         in += it[0x18] != 0;
     }
-    Log("random loadout: player %d: %s, %s", i, ItemName(g_kit[i].gun), ItemName(g_kit[i].small_));
+    Log("random loadout: player %d: %s, %s, %s", i, ItemName(g_kit[i].gun), ItemName(g_kit[i].small_), ItemName(g_kit[i].side));
+}
+
+static int g_kitFor;  // who gets his things just now
+
+static bool KitSmall(u8* t, int i) {  // ammo.h, hSize: is it the drawn two-handed weapon of this player?
+    static LONG of = -1;
+    static u8* his[MAXP + 1];
+    if (!g_kitOn) return false;
+    if (g_kitFor) i = g_kitFor;
+    if (i < 1 || i > MAXP) return false;
+    if (of != g_changes || g_kitFor) {
+        for (int k = 1; k <= MAXP; k++) his[k] = TemplateOf(g_kit[k].gun);
+        of = g_changes;
+    }
+    return t && t == his[i];
+}
+
+static void __fastcall hCaseAdd(void* inv, void*, int type, int more) {
+    if (!g_kitOn) ((void(__fastcall*)(void*, void*, int, int))0x617DC0)(inv, 0, type, more);
+}
+
+static void* __fastcall hCaseGet(void* inv, void*, int type) {
+    return g_kitOn ? 0 : ((void*(__fastcall*)(void*, void*, int))0x6177A0)(inv, 0, type);
 }
 
 typedef void(__fastcall* Equip_t)(u8*, void*);
@@ -149,7 +241,9 @@ static Equip_t oEquip;  // 0x5FEA50
 
 static void __fastcall hEquip(u8* t, void* e) {
     g_kitHead = 0;
+    g_kitFor = g_new ? g_n + 1 : 1;
     oEquip(t, e);
+    g_kitFor = 0;
     if (!g_kitHead) return;
     memcpy(g_kitHead + 0xDE0, g_kitList, sizeof g_kitList);
     *(int*)(g_kitHead + 0x2C) = g_kitCount[0], *(int*)(g_kitHead + 0x30) = g_kitCount[1];
@@ -167,8 +261,9 @@ static void KitTools() {
         void* inv = InventoryOf(i);
         if (n && inv && !Carried(i, g_kit[i].tool))
             ((void(__fastcall*)(void*, void*, const char*))0x5C4830)(inv, 0, ItemName(g_kit[i].tool));
-        Log("random loadout: player %d has main %d, pistol %d, close range %s %d", i, Carried(i, g_kit[i].gun) != 0,
-            Carried(i, g_kit[i].small_) != 0, n ? ItemName(g_kit[i].tool) : "-", n && Carried(i, g_kit[i].tool));
+        Log("random loadout: player %d has two-handed %d, pistol %d, holstered %d, close range %s %d", i,
+            Carried(i, g_kit[i].gun) != 0, Carried(i, g_kit[i].small_) != 0, Carried(i, g_kit[i].side) != 0,
+            n ? ItemName(g_kit[i].tool) : "-", n && Carried(i, g_kit[i].tool));
         SwitchTo(was);
     }
 }
@@ -177,7 +272,7 @@ static void KitTools() {
 static bool KitOwn(const char* name) {
     if (!g_kitOn || !name) return false;
     if (strstr(name, "SuitcaseSniper") || !strncmp(name, "Ammo", 4)) return true;
-    for (int t : { g_kit[1].gun, g_kit[1].small_ })
+    for (int t : { g_kit[1].gun, g_kit[1].small_, g_kit[1].side })
         if (!strcmp(name, ItemName(t))) return true;
     return false;
 }
@@ -188,7 +283,7 @@ static bool __fastcall hKitBring(void* link, void* e, u8* item, bool upgrades) {
     if (g_kitOn) {
         int t = ((int(__cdecl*)(u8*))0x64CA70)(item);
         for (int i = 1; i <= MAXP; i++)
-            if (t == g_kit[i].gun || t == g_kit[i].small_) {
+            if (g_kit[i].drawn(t)) {
                 Log("random loadout: %s was drawn, it is not kept", ItemName(t));
                 return true;
             }
@@ -200,6 +295,7 @@ static void KitHook() {
     static const u8 equip[] = { 0x6A, 0xFF, 0x68, 0x2B, 0x4D, 0x73, 0 };
     bool ok = PatchCall(0x5FEA7A, 0x69D3D0, (void*)hKitList) && Detour(0x5FEA50, equip, 7, (void*)hEquip, (void**)&oEquip);
     for (u32 at : { 0x6AE307, 0x6AE3BD, 0x656A3B }) ok &= PatchCall(at, 0x6B08F0, (void*)hKitBring);
+    ok &= PatchCall(0x5FEE2F, 0x617DC0, (void*)hCaseAdd) && PatchCall(0x5FEE3B, 0x6177A0, (void*)hCaseGet);
     PacksHook();
     Log("random loadout: %s", ok ? "ready" : "code differs");
 }

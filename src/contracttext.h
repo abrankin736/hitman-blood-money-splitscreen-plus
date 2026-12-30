@@ -419,6 +419,17 @@ static void RankText(int W, int H) {
                 Log("rank of player %d: %s to %s, because: %s", i, was, mine[i], why[i]);
             } else if (!was)
                 when[i] = now;
+            else if (i || g_n < 2) {  // said on every difficulty: it costs money on all of them
+                const char* t = 0;
+                for (int at : { 0xF4, 0xA4 }) {
+                    const int d = g_rankOf[i][at / 4] - from[i][at / 4];
+                    if (d)
+                        t = at == 0xA4 ? d > 0 ? "Suit left behind" : "Own suit on again"
+                            : d > 0    ? "Weapon left behind"
+                                       : "Weapon taken again";
+                }
+                if (t) strcpy_s(why[i], t), when[i] = now, Log("rank of player %d stays: %s", i, t);
+            }
             memcpy(from[i], g_rankOf[i], sizeof from[i]);
         }
     }

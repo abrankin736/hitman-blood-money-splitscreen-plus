@@ -161,12 +161,14 @@ static float FloorY(u32 plan, float other) {
 static void FloorsSeen(u8* map) {  // which floor everybody is on
     static LONG at = -99, level = -1;
     static u8* of;
-    if (level != g_changes || of != map) level = g_changes, of = map, at = -99, memset(g_floorY, 0, sizeof g_floorY);
+    if (level != g_changes || of != map)
+        level = g_changes, of = map, at = -99, memset(g_floorY, 0, sizeof g_floorY), memset(g_floorOf, 0, sizeof g_floorOf);
     if (g_frame - at < 10 && g_frame >= at) return;
     at = g_frame;
     for (int i = 1; i <= g_n; i++) {
-        g_floorOf[i] = P[i].geom ? ((MapFloor * (__fastcall*)(void*, void*, void*))0x6651A0)(map, 0, P[i].geom) : 0;
-        if (!g_floorOf[i] || !Fit(i)) continue;
+        MapFloor* now = P[i].geom ? ((MapFloor * (__fastcall*)(void*, void*, void*))0x6651A0)(map, 0, P[i].geom) : 0;
+        if (now || !P[i].geom) g_floorOf[i] = now;  // on none for a moment, as in a doorway: he stays on the last one
+        if (!now || !Fit(i)) continue;
         float p[3];
         WorldPos(P[i].geom, p);
         for (auto& f : g_floorY)
@@ -545,13 +547,19 @@ static void MapTags(MapTag* q, int n, float u) {
     }
 }
 
-// Players and their marks. Whoever is outside the picture stands at its edge, whoever is on another floor is faint, with an arrow
-// up or down and the name of the floor
+// Players and their marks. Whoever is outside the picture stands at its edge. A map somebody has opened shows only who is on the
+// floor he looks at, as in the original, 47 himself as well (guide: CIngameMap::IsIconVisible; report 163); the list of floors
+// has
+// a dot for each player. The live map and the one in the corner cannot be turned to another floor: there whoever is on another
+// one
+// is faint, with an arrow up or down and the name of the floor. mapfloor=0: that on every map, as before.
 static void MapFolk(int v, float by, float text, float low) {
     auto& m = g_ourMap[v];
     const auto& l = g_look[v];
     const u32 plan = m.floor ? m.floor->plan : 0;
     const bool names = text > 0 && (Opt(O_MAPNAMES) || g_n < 2);
+    static const bool own = Ini("mapfloor", 1) != 0;
+    const bool only = own && v && by == 1;
     MapTag tag[2 * MAXP];
     int n = 0;
     auto place = [&](const float* p, float& x, float& y, float& z) {
@@ -576,6 +584,7 @@ static void MapFolk(int v, float by, float text, float low) {
     for (int i = 1; i <= g_n; i++) {
         if (!Marked(i)) continue;
         const bool here = g_mark[i].plan == plan;
+        if (only && !here) continue;
         float x, y, z;
         const bool in = place(g_mark[i].at, x, y, z);
         const D3DCOLOR c = Fainter(MapColour(i), here ? in ? 1 : .75f : .4f);
@@ -587,6 +596,7 @@ static void MapFolk(int v, float by, float text, float low) {
         if (!P[i].geom || Gone(i)) continue;
         const MapFloor* f = g_floorOf[i];
         const bool here = !f || f->plan == plan;
+        if (only && !here) continue;
         float p[3], fx, fz, x, y, z;
         if (!MapFacing(P[i].geom, p, fx, fz)) continue;
         const bool in = place(p, x, y, z);

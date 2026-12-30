@@ -3,16 +3,18 @@
 // Only the buttons for playing (MAP in pads.h, up to "Map") change places. Menus, pause, briefing and the D-pad stay, or nobody
 // would find the way back. Kept in options.ini as buttons1..buttons4, one digit for each action.
 // by g_make: the letters of a Nintendo pad sit the other way round
-static const char* const BTN_NAME[3][BTN_N] = { { "RT", "RB", "LT", "LB", "A", "B", "X", "Y", "Left stick", "Right stick" },
+static const char* const BTN_NAME[4][BTN_N] = { { "RT", "RB", "LT", "LB", "A", "B", "X", "Y", "Left stick", "Right stick" },
                                                 { "R2", "R1", "L2", "L1", "Cross", "Circle", "Square", "Triangle", "L3", "R3" },
-                                                { "ZR", "R", "ZL", "L", "B", "A", "Y", "X", "Left stick", "Right stick" } };
+                                                { "ZR", "R", "ZL", "L", "B", "A", "Y", "X", "Left stick", "Right stick" },
+                                                { "R2", "R1", "L2", "L1", "A", "B", "X", "Y", "L3", "R3" } };
 static int g_btnRow;
+static int MakeOf(int device);  // hud.h
 
 static int BtnPlayer() { return max(1, min(MAXP, OptNum(O_BPLAYER))); }
 
 static const char* BtnText(int k) {
     int p = BtnPlayer(), d = g_dev[p];
-    return BTN_NAME[d >= 0 ? min(2, (int)g_make[d]) : 0][g_btn[p][k]];
+    return BTN_NAME[MakeOf(d) - 1][g_btn[p][k]];
 }
 
 static void BtnLoad() {
@@ -76,7 +78,7 @@ static void BtnFrame() {
         return;
     }
     if (g_nameEnds) {
-        if (!any) g_naming = 0, g_nameEnds = false;
+        if (!any || OwnUp()) g_naming = 0, g_nameEnds = false;
         return;
     }
     if (esc || FootDown() || (b & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_BACK))) {

@@ -18,6 +18,7 @@ static struct {
 
 static u32 g_newFrom[2], g_newLen[2];
 static int g_rangeLock;
+static LONG g_vbWritten;  // goes up whenever the game has written into one of them (scopes.h)
 
 static struct {
     double lock, unlock;
@@ -30,8 +31,30 @@ static struct {
 static double Ms();
 
 // Pieces only pay with DXVK (measured in one and the same fight, ab=: 34 -> 52 fps); Windows' own Direct3D charges so much for
-// every single lock that it gets slower (26 -> 23 fps). DXVK = a d3d9.dll that does not come from the Windows folder.
-static bool Dxvk() {
+// every single lock that it gets slower (26 -> 23 fps). DXVK = a d3d9.dll that does not come from the Windows folder. Under
+// Proton (Steam Deck) it does come from there, and some versions copy the whole buffer whatever was asked for. So there it is
+// measured: 8 pieces of 4 KB against the whole buffer 8 times.
+static bool PiecesPay(IDirect3DVertexBuffer9* like) {
+    IDirect3DDevice9* d = 0;
+    IDirect3DVertexBuffer9* b = 0;
+    if (!like || FAILED(like->GetDevice(&d)) || !d) return false;
+    double ms[2] = {};
+    if (SUCCEEDED(d->CreateVertexBuffer(8 << 20, D3DUSAGE_WRITEONLY, 0, D3DPOOL_DEFAULT, &b, 0)) && b) {
+        for (int k = -2; k < 16; k++) {  // the first two do not count
+            const bool part = (k & 1) != 0;
+            const double t = Ms();
+            void* p = 0;
+            if (SUCCEEDED(b->Lock(part ? 4096 * (k + 2) : 0, part ? 4096 : 0, &p, 0))) b->Unlock();
+            if (k >= 0) ms[part] += Ms() - t;
+        }
+        b->Release();
+    }
+    d->Release();
+    Log("Direct3D: 8 pieces take %.2f ms, 8 whole buffers %.2f ms", ms[1], ms[0]);
+    return ms[0] > .5 && ms[1] * 4 < ms[0];
+}
+
+static bool Dxvk(IDirect3DVertexBuffer9* like) {
     static int is = -1;
     if (is < 0) {
         HMODULE m = GetModuleHandleA("d3d9.dll");
@@ -39,8 +62,13 @@ static bool Dxvk() {
         char p[MAX_PATH] = "", w[MAX_PATH] = "";
         GetModuleFileNameA(m, p, MAX_PATH);
         GetWindowsDirectoryA(w, MAX_PATH);
-        is = _strnicmp(p, w, strlen(w)) != 0;
-        Log("Direct3D: %s, buffers are filled %s", is ? "DXVK" : "Windows' own",
+        const bool own = _strnicmp(p, w, strlen(w)) != 0;
+        const bool proton = GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") || Ini("proton", 0);  // 1: test
+        is = proton ? PiecesPay(like) : own;
+        Log("Direct3D: %s, buffers are filled %s",
+            proton ? "Proton's"
+            : own  ? "DXVK"
+                   : "Windows' own",
             (g_rangeLock < 0 ? is : g_rangeLock) ? "piece by piece" : "as the game does it");
     }
     return is == 1;
@@ -62,13 +90,14 @@ static void VbFree(Vb* v) {
     double t = Ms();
     v->at = 0;
     v->b->Unlock();
+    g_vbWritten++;
     g_ls.unlock += Ms() - t;
     g_ls.frees++;
 }
 
 static u8* VbLock(Vb* v, u32 from, u32 len, u32 who) {
     int k = PartAt(v);
-    bool want = (g_rangeLock < 0 ? Dxvk() : g_rangeLock != 0) && !(g_abOld & 1) && len && k >= 0;
+    bool want = (g_rangeLock < 0 ? Dxvk(v->b) : g_rangeLock != 0) && !(g_abOld & 1) && len && k >= 0;
     // locked already: all of it, or the right piece?
     if (v->at) {
         if (k < 0 || !g_part[k].len || (want && from >= g_part[k].from && from + len <= g_part[k].from + g_part[k].len))

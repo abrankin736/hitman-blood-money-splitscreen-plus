@@ -60,6 +60,8 @@ static int Deeds(int i, int* st) {
     return others;
 }
 
+static void BehindNow(int i, int* st);  // left.h
+
 static int g_rankOf[MAXP + 1][0x120 / 4];  // what the rank was worked out from (contracttext.h, RankWhy)
 
 static const char* RankOf(int i, bool* top = 0, bool log = false) {  // i = 0: the team's, as the results page will show it
@@ -68,7 +70,13 @@ static const char* RankOf(int i, bool* top = 0, bool log = false) {  // i = 0: t
     memcpy(st, (void*)0x9B2538, 0x10C);
     int others = i ? Deeds(i, st) : 0, seen = i ? st[0x3C / 4] : SeenBy(0);
     st[0x3C / 4] = seen;
+    BehindNow(i, st);
+    static const int test = Ini("rankdiff", -1);  // test: rated as on this difficulty
+    int& diff = *(int*)(GameData() + 0x6664);
+    const int real = diff;
+    if (test >= 0) diff = test;
     ((void(__fastcall*)(void*, void*, int*))0x6CFE80)(0, 0, st);
+    diff = real;
     memcpy(g_rankOf[i], st, 0x10C);
     int v = max(0, min(6, st[2])), q = max(0, min(6, st[1]));
     const char* name = RANK[v][q];

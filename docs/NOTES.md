@@ -1344,7 +1344,8 @@ r4k (3840 wide; the window was cut to 1612 lines, so not quite 4K).
   which Proton does not have; so it is one bash script for install, update and remove, with the same list of files as on Windows.
 - Proton prefers its own dinput8.dll (dsound, winmm): hence the launch option. Our d3d9.dll is left out, Proton brings its own DXVK.
 - Saves: `compatdata/6860/pfx/drive_c/users/steamuser/Documents` in the library the game lies in.
-- Tested in Ubuntu (WSL) with a made-up folder, 14 cases. **Not tested: the mod under Proton**, Media Foundation for own music there, four controllers.
+- Questions with y or n (`yes`, 30 December); without a terminal nothing is asked and the saves are copied.
+- Tested in Ubuntu (WSL) with a made-up folder, 13 cases without and 5 with typed answers. **Reported by the owner, 30 December: "newest version works on steam deck"** (published last: 0036). Not known: own music (Media Foundation) there, four controllers.
 
 ### Unused music and "Listen to music" (`src/unheard.h`, `src/listen.h`, `src/soundfile.h`)
 
@@ -2305,3 +2306,56 @@ A list was made of every function of the guide that asks for "Hitman", the first
   Run rg1 (M09, five at once): 21 kinds, seen in hands: a scoped rifle and revolvers, in the log M14 and USP too; some guests have a revolver of their own.
 - `key.sh`, check `hit`: ends in the briefing of Curtains Down now; the last presses had led to the hideout before.
 - Test steps: `turn @armed`, settings `armedtest`, `armedmany`, `ragehurt`, `emptyhand`, `burstendless`, `listrow`.
+
+## The evening of 30 December: reports 163 to 183
+
+### Melee weapons in the Randomiser
+- The patterns are all there in every mission, but the movements are not: 47 needs four to six of his own for each kind (`BLOWS` in `kit.h`; names "/CloseCombat/..."),
+  and with one missing the game falls over at the first blow (0x6067F4, 0x58B79B; ka5). `GetAnimHeaderFromHandleName` (0x519040) answers 0 for one that is missing: `CanStrike`.
+- The hammer's part on the ground is called "Ground_Hammer_01_00", not "Ground01". Runs meM01, meM03, meM05, meM11.
+
+### Who is a target (164, 175), who is on the map (163, 174)
+- On harder difficulties the map refuses signs for people (`AddIcon` 0x663390, slot 0x79F9B8), so with one player nobody but the mission's own targets could be drawn:
+  pr0 without the repair 0 people, pr1 with it 20. Runs tg1 (Normal), tg2 (Expert), tg3 (Professional): the drawn ones have role 3 and the target's sign, the
+  originals are ordinary people, and killing them changes nothing.
+- The original draws every sign only on the floor that is looked at (guide: `CIngameMap::IsIconVisible`). Run tg1, step `mapcount`: nobody missing or too many on four floors.
+
+### From the menu into a run and out again (165, 166, 171, 176)
+- Before a mission stands `Mxx_Premission` (briefing and weapons), after it `Mxx_postmission` (results), then the newspaper, then `saveandcontinue`, and only that
+  last one writes the profile. There is no `Mxx_briefing` on the PC, and the game went back to the menu instead (rl5: now briefing, mission, death, Restart, try 2).
+- Results (rs1): the profile's 0x5E90 bytes are kept before the page comes and put back when anything else is loaded. Account 277,000 before, 422,000 on the page, 277,000 after.
+- The picture is black from the draw until places, clothes and targets are done, 0.4 s instead of 1.7 s (cv1).
+
+### Ways of moving (177; `RaMoves`)
+- The mark for kinds of people (+0x80, guide `m_iAnimVariationFlags`) is 0 for everybody in M01, M05 and M10: not used by the levels.
+- Everybody has a collection instead ("anmcol:animationdatabase#M03_TouristFemale", figure +0x70): table +0x74, list of places +0x78 (guide: `ZAnimVariationBuffer`;
+  read by 0x430E70, nothing else). M01 and M03 have 9 to 11 each with 555 to 620 of about 650 movements; one lacks at most 22 of another's. Women walk by
+  "Female_Reg" or "Female_Fat", men by "Male_Reg".
+- Each person gets a list of our own that leads to another table, and to his own for what is missing there. Places in it are distances from the start of his own table, so
+  they may lead anywhere. How fast he walks is measured when a set of movements begins (0x505460), so it begins anew.
+- mvM03: 63 of 66 people move by another collection, 42 walk in another way. Test steps `moves`. **Not run:** loading a save during such a run.
+
+### Drawn loadout (180; `kit.h`)
+- Pistol, submachine gun, two-handed weapon, something for close range. What fits the holster is the game's own size (+0x50 of the pattern): all six submachine guns are small.
+- The game puts large weapons into the crate (`InitializeLevelLinking`; without a crate into the hand) and its own sniper rifle into a case. `KitSmall` answers "small" for
+  the drawn one while its owner is asked, so it stays in the inventory; 0x5FEE2F and 0x5FEE3B give no case. Runs ktM04, k4 (four players: each has all four, player 4 took his shotgun out).
+
+### Suit and weapons left behind in the rank (178; `BehindNow` in `left.h`)
+- The game writes both into its table only at the end of the level. Worked out the same way meanwhile: weapons at the start (level control +0x1B4) less what is carried
+  and what lies in the crates (+0x2C4, +0x2C8; 0x656A60). Each costs 5 %, on Professional only. Run su1 (`rankdiff=3`): Silent Assassin to Professional, "Suit left behind".
+  On the other difficulties it is said, but the rank stays.
+
+### Dying (182; `GiveUp` in `dying.h`)
+- The death scene ends by "EndDeathSequence", Esc on the PC, Start on the consoles (guide: `pcpadbindings.cpp`); no button of ours had it. The last stand before
+  it cannot be cut short in the original. Alone both together took 32 s. Now Start or Esc ends the last stand when nobody is left to help, and Start or A the scene (de1: 5 s).
+
+### Upgrades in several steps with one player (183; `solo.h`)
+- Only the next step was listed. Now all steps are, like the original's two silencers. The price is written as its own (`CreateCostString`): "total (own)".
+
+### Not brought about
+- **Leaning alone with a controller (179):** le3, lo1, lo2 (`players=1`), lo3 (after the map and after the inventory): works. The controller is played by the test there.
+- **Keyhole slow (181):** M05, first floor, `keyhole D02A_Door_01_02$`: 59 frames a second before and while looking, at 1280x720 and at 3840x2160; four players 57.
+- **Randomised although not picked (173):** rg2. **47 outside the building (172):** 36 draws in M10 and M11, all in proper places.
+
+### Test steps and settings new here
+`moves`, `keyhole NAME`, `mapcount`, `marks`, `places N`, `@melee2`; `rankdiff`, `rankleft`, `deck`, `randauto`, `randcover`, `randresults`, `placelist`.

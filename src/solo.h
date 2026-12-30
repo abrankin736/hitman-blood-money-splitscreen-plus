@@ -3,8 +3,9 @@
 // With one player the game's own pages for weapons stay (owner, 29 December: "In single player the weapon selection screen
 // just needs to look like an improvement on the default"), and our upgrades stand in the same row of signs, after the game's.
 // The page asks a small list for everything (guide: IUpgradeInterface in weaponupgradeselector.h, fifteen functions; one list
-// for weapons, one for equipment), so ours answers for the places behind the original's. Each step is a place of its own, as
-// the original's two silencers are: the one that is bought can be fitted and taken off, the next one can be bought.
+// for weapons, one for equipment), so ours answers for the places behind the original's. Each step is a place of its own and
+// there from the start, as the original's two silencers are (report 183): a bought one can be fitted and taken off, another one
+// costs its own price and that of the steps before it that are not bought yet.
 struct SoloRow {
     int k;  // PLUS, GEAR or WACKY + LOAD_WACKY
     int step;  // of PLUS, from 1
@@ -64,8 +65,7 @@ static void SoloRows(u8* t, int list, std::vector<SoloRow>& rows) {
     for (int k = 0; k < PLUSES; k++) {
         if (!PlusFor(type, k)) continue;
         const int has = PlusStep(g_plusHas[PlusAt(type)], k);
-        if (has) rows.push_back({ k, has, false });
-        if (has < PLUS[k].steps) rows.push_back({ k, has + 1, true });
+        for (int step = 1; step <= PLUS[k].steps; step++) rows.push_back({ k, step, step > has });
     }
 }
 
@@ -84,7 +84,7 @@ static bool SoloAt(u8* t, int list, int& i, SoloRow& r) {
 }
 
 struct SoloIs {
-    int state, tier, cost, sign;  // state: guide, EState: 0 to buy, 2 fitted, 3 not fitted, 4 not yet
+    int state, tier, cost, own, sign;  // state: guide, EState: 0 to buy, 2 fitted, 3 not fitted, 4 not yet
     bool pay;
 };
 
@@ -92,7 +92,8 @@ static SoloIs SoloLook(u8* t, int list, const SoloRow& r) {
     SoloIs s = {};
     if (!list) {
         const PlusKind& q = PLUS[r.k];
-        s.sign = q.sign, s.tier = q.steps == 1 ? 3 : r.step, s.cost = LoadPrice(s.tier);
+        s.sign = q.sign, s.tier = q.steps == 1 ? 3 : r.step, s.cost = s.own = LoadPrice(s.tier);
+        for (int step = PlusStep(g_plusHas[PlusAt(SoloType(t))], r.k) + 1; step < r.step; step++) s.cost += LoadPrice(step);
         s.state = !r.next ? PlusStep(SoloPlus(SoloType(t)), r.k) == r.step ? 2 : 3 : LoadOpen(r.step) ? 0 : 4;
         s.pay = s.cost <= Account();
     } else if (r.k >= LOAD_WACKY) {
@@ -159,8 +160,6 @@ template<int L> struct SoloFn {
             u64 &has = g_plusHas[PlusAt(type)], &fit = SoloPlus(type);
             if (!s.state) has = PlusWith(has, r.k, r.step);
             fit = PlusWith(fit, r.k, s.state == 2 ? 0 : r.step);
-            // it is in the place before this one now, and here is the next step, if there is one
-            if (!s.state && r.step > 1 && g_solo_.sel) --*(int*)(g_solo_.sel + 0x2C8);
         } else if (r.k >= LOAD_WACKY)
             g_pack[1].tame[(r.k - LOAD_WACKY) / 32] ^= 1u << (r.k - LOAD_WACKY) % 32;
         else {
@@ -210,9 +209,14 @@ template<int L> struct SoloFn {
         char b[24], c[24], all[60];
         int cost, own;
         if (SoloAt(t, L, i, r)) {
-            cost = SoloLook(t, L, r).cost;
-            if (!HudNew()) return (void)((void(__cdecl*)(void*, const char*, int))0x5A4400)(out, "%d", cost);
-            MoneyText(cost, all, sizeof all);
+            const SoloIs s = SoloLook(t, L, r);
+            const bool more = !L && r.next && s.cost != s.own;  // written like the original's, see below
+            if (!HudNew() && more)
+                return (void)((void(__cdecl*)(void*, const char*, int, int))0x5A4400)(out, "%d (%d)", s.cost, s.own);
+            if (!HudNew()) return (void)((void(__cdecl*)(void*, const char*, int))0x5A4400)(out, "%d", s.cost);
+            MoneyText(s.cost, b, sizeof b);
+            strcpy_s(all, b);
+            if (more) MoneyText(s.own, c, sizeof c), sprintf_s(all, "%s (%s)", b, c);
         } else {
             // the original's: "350000 (200000)" if something that is not bought yet comes with it (guide: CreateCostString)
             ((void(__fastcall*)(u8*, void*, void*, int))g_soloWas[L][10])(t, e, out, i);

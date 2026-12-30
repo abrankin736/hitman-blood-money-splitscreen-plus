@@ -805,3 +805,22 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - "When we quit the game we were put in the hideout". Chosen by me: the list begins with the mission just left (after a finished one: the next), never with the hideout;
   after a run by lot with "Randomiser".
 - Gun roulette gives no weapons of the agency any more, only guns the mission shows.
+
+## Melee weapons in the Randomiser, and the questions on the Steam Deck (30 December 2026)
+- "Yes, add the melee swap as its own box": "Melee weapons lying around", on like the others, never the same kind again in the same place. Only kinds the mission has a pattern, a model
+  and every movement of. The box for guns is called "Guns lying around" now. Bringing movements from one mission into another is not done and nobody has looked into it.
+- Chosen by me: a drawn loadout ("Your weapons", "All weapons") can hold a hammer, shovel, stiletto, meat cleaver or screwdriver too, under the same condition.
+- "Improve the instructions on the shell script for deck. A simple y or n will suffice": every question is answered with y or n and Enter, anything else is asked again.
+  Taking the mod out is a question of its own, asked only after "n" to the update. The Windows installer still has its own wording (Enter = yes).
+
+## Wishes and reports of 30 December, night
+- "The dark ones look good. The numbers e.g. L3 need cleaned up however": draft B for the Steam Deck's signs, numbers drawn anew. By itself on a Deck; option "Button signs" for every other case.
+- "Results are also skipped in a randomiser": the results page comes, bribes and all, and afterwards the profile is as it was. A line at the lower edge says so. Chosen by me: no newspaper.
+- "Randomise animation sets e.g. male and female where possible": box "Ways of moving", on like the others. Chosen by me: first the way of walking is drawn, then a person who has it,
+  so that women's and men's come up equally often. Special acts stay the person's own if nobody else has them.
+- "Give the player 1 handgun, 1 other gun they can holster, a two handed weapon and a melee weapon. The rest e.g. fiber wire, syringes stay the same." "Put the two handed on the players
+  inventory. It won't be pulled out and two handed til they do." For every drawn loadout, in the Randomiser or not.
+- "Rank tracker also doesn't say/track when you leave your suit behind": said on every difficulty, counted where the original counts it (Professional). Own weapons the same.
+- "I can't skip the death timer": Start or Esc for the last stand once nobody is left to help, Start or A (Esc) for the scene. Who does not press keeps the original's three head shots.
+- "The upgrades in the list don't appear until after you've bought the first": all steps are listed, a higher one costs what is missing below it as well.
+- "I haven't matched to replicate that graphical glitch myself since restarting so just ignore it for now": left.

@@ -276,13 +276,15 @@ static void ExtraGone(int k) {
 }
 
 static bool g_ovAny;
+static bool RandHides();  // randomiser.h
+static void RandCover(int W, int H);
 
 // Is there anything to draw? The only place that decides it; whether it is for one player or several, each asks itself
 static void OvAsk(int, int) {
     bool any = PauseShown() || BribesShown() || g_naming || StatsShown() || ResultsShown() || VersionShown() || UpdateShown() ||
                PoorShown() || FailShown() || PadsAsk() || WackySeen() || TagsOn() || InvAny() || ExitWaits() || ContractOn() ||
                RankOn() || ClockOn() || ButtonsOn() || InvOurs() || MainBack() || MapsSeen() || CornerSeen() || EventsSeen() ||
-               WinsShown() || SoloShown() || SoloListShown() || SoloCustomShown();
+               WinsShown() || SoloShown() || SoloListShown() || SoloCustomShown() || RandHides();
     for (int i = 1; i <= g_n; i++) any |= P[i].geom[0x13F4] != 0 || MineInHand(i);  // he is dying
     g_ovAny = any;
 }
@@ -319,16 +321,16 @@ static void Overlay(IDirect3DDevice9* d, IDirect3DSurface9* rt, int W, int H) { 
         static const struct {
             int k;
             void (*f)(int, int);
-        } ALL[] = { { X_EVENT, EventBar },        { X_CORNER, CornerText },     { X_MAP, MapText_ },
-                    { X_BUTTONS, ButtonsText },   { X_NAMES, TagsText },        { X_DYING, DyingText },
-                    { X_EXIT, ExitText },         { X_RANK, RankText },         { X_CLOCK, ClockText },
-                    { X_CONTRACT, ContractText }, { X_POINT, PointText },       { X_MINE, MineText },
-                    { X_WACKY, WackyText },       { X_PADS, PadsText },         { X_INV, InvText },
-                    { X_PANEL, NameText },        { X_PAUSE, PauseText },       { X_STATS, StatsText },
-                    { X_RESULTS, ResultsText },   { X_SHARE, ShareText },       { X_FAIL, FailText },
-                    { X_VERSION, VersionText },   { X_UPDATE, UpdateText },     { X_POOR, PoorText },
-                    { X_BUTTONS, MainBackText },  { X_WINDOWS, WinText },       { X_WINDOWS, SoloDraw },
-                    { X_WINDOWS, SoloListDraw },  { X_WINDOWS, SoloCustomDraw } };
+        } ALL[] = { { X_EVENT, EventBar },        { X_CORNER, CornerText },    { X_MAP, MapText_ },
+                    { X_BUTTONS, ButtonsText },   { X_NAMES, TagsText },       { X_DYING, DyingText },
+                    { X_EXIT, ExitText },         { X_RANK, RankText },        { X_CLOCK, ClockText },
+                    { X_CONTRACT, ContractText }, { X_POINT, PointText },      { X_MINE, MineText },
+                    { X_WACKY, WackyText },       { X_CONTRACT, RandCover },   { X_PADS, PadsText },
+                    { X_INV, InvText },           { X_PANEL, NameText },       { X_PAUSE, PauseText },
+                    { X_STATS, StatsText },       { X_RESULTS, ResultsText },  { X_SHARE, ShareText },
+                    { X_FAIL, FailText },         { X_VERSION, VersionText },  { X_UPDATE, UpdateText },
+                    { X_POOR, PoorText },         { X_BUTTONS, MainBackText }, { X_WINDOWS, WinText },
+                    { X_WINDOWS, SoloDraw },      { X_WINDOWS, SoloListDraw }, { X_WINDOWS, SoloCustomDraw } };
 
         for (auto& o : ALL) Extra(o.k, o.f, W, H);
         OvEnd();

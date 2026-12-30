@@ -134,12 +134,14 @@ static void InsteadOf(char* name) {
 }
 
 static void PremissionAhead(const char* scene);  // brief.h
+static void RandScene(char* name);  // randomiser.h
 
 // briefing and weapons before a mission, results and newspaper after it are menus
 static void __fastcall hSceneChange(void* t, void* e) {
     u8* sc = *(u8**)((u8*)t + 0x24);
     if (sc && sc[0]) {
         InsteadOf((char*)sc + 2);
+        RandScene((char*)sc + 2);
         g_scene[0] = g_scene[1] = 1;
         strncpy_s(g_scene + 2, sizeof g_scene - 2, (char*)sc + 2, _TRUNCATE);
         const char* at = strstr((char*)sc + 2, "\\M");

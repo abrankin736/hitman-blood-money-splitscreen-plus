@@ -35,4 +35,5 @@ def files(r): return {os.path.relpath(os.path.join(d, f), r) for d, _, n in os.w
 a, b = files(live), files(back); dif = sorted((a ^ b) | {f for f in a & b if not filecmp.cmp(os.path.join(live, f), os.path.join(back, f), False)})
 if dif: bad += 1; print('FAIL saves differ from the backup:', dif[:6])
 else: print('saves: same as the backup (%d files)' % len(b))
+if any('==== FROZEN' in l for l in L): bad += 1; print('FAIL the game froze')
 print('RESULT', 'FAILED (%d)' % bad if bad else 'ok'); sys.exit(bad > 0)

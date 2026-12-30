@@ -247,7 +247,7 @@ static bool __fastcall hButton(void* h, void* e) {
     const char* w = *(const char**)h;
     {
         bool down;
-        if (Readable((void*)w, 8) && WindowName(w) && OwnCloses(w, down)) return down;
+        if (Readable((void*)w, 8) && OwnCloses(w, down)) return down;
     }
     if (PadMenus() && Readable((void*)w, 8) && WindowName(w) && !(g_skipFilms && !strncmp(w, "Drop", 4)))
         return (WindowsUp() && (!g_gridPads || !strcmp(w, "ZW_CANCEL")) && AnyPad([&](Pad& q) { return WindowButton(q, w); })) ||

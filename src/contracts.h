@@ -17,12 +17,14 @@ enum { CM_ANY, CM_GUN, CM_HEAD, CM_WIRE, CM_POISON, CM_CLOSE, CM_THROWN, CM_ACCI
 
 enum { C_OFF, C_WAIT, C_HUNT, C_SHOW, C_LOAD, C_OVER, C_FLEE };
 
-#define C_BLADES "CC_Knife_Kitchen_01", "CC_Hammer_01", "CC_Knife_Bowie_01", "CC_Screwdriver_01", "CC_Knife_MeatCleaver_01"
+#define C_BLADES                                                                                                                 \
+    "CC_Knife_Kitchen_01", "CC_Hammer_01", "CC_Knife_Bowie_01", "CC_Screwdriver_01", "CC_Knife_MeatCleaver_01",                  \
+        "CC_Shovel_01"  // the only one with movements in Till Death Do Us Part
 
 static const struct {
     const char* text;
     int weight;
-    const char* tool[5];
+    const char* tool[6];
 } CWAY[CM_N] = { { "Any method", 0 },
                  { "Gun", 5 },
                  { "Headshot", 4 },

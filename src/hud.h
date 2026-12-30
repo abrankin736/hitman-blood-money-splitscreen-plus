@@ -1,7 +1,7 @@
 // The signs of the buttons beside "pick up", "use" and "drop", drawn by us (pictures: art/hud.py). The game decides where they
 // are and how bright (HudButton, display.h); which sign it is comes from the controller the player holds and from his own
 // buttons.
-static const int BUTTONS_PIC = 412, CELL = 128, BUTTONS_W = 16 * CELL, BUTTONS_H = 4 * CELL;
+static const int BUTTONS_PIC = 412, CELL = 128, BUTTONS_W = 16 * CELL, BUTTONS_H = 5 * CELL;
 
 // Does player 1 use keyboard and mouse rather than his controller? The signs jumped to and fro (report 147): a stick that rests a
 // little off the middle counted as used, because lx, ly are only its direction, and Steam can send keys and mouse for what is
@@ -32,12 +32,31 @@ static bool HandKeys() {
     return keys;
 }
 
-// 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo. Player 1 may use both: what he touched last counts
+// The Steam Deck's own controls reach the game as an Xbox controller, like everything there. Its programs find "SteamDeck=1"
+// among the environment, and Wine hands that on. Option "Button signs": chosen by hand, if it is something else.
+static bool OnDeck() {
+    static const bool is = [] {
+        char v[8] = "";
+        const bool on = Ini("deck", 0) || (GetEnvironmentVariableA("SteamDeck", v, sizeof v) && *v == '1');
+        Log("signs: %s", on ? "this is a Steam Deck" : "no Steam Deck");
+        return on;
+    }();
+    return is;
+}
+
+// by g_make and the option: 1 Xbox, 2 PlayStation, 3 Nintendo, 4 Steam Deck
+static int MakeOf(int device) {
+    if (const int chosen = OptNum(O_SIGNS)) return chosen;
+    const int make = device < 0 ? 1 : 1 + min(2, (int)g_make[device]);
+    return make == 1 && OnDeck() ? 4 : make;
+}
+
+// 0 keyboard, else MakeOf. Player 1 may use both: what he touched last counts
 static int HandOf(int i) {
     static int pretend = Ini("make", -1);
-    if (pretend >= 0) return (i + pretend) % 4;
-    if (g_dev[i] < 0) return i > 1 || g_bot ? 1 : 0;
-    return i == 1 && HandKeys() ? 0 : 1 + min(2, (int)g_make[g_dev[i]]);
+    if (pretend >= 0) return (i + pretend) % 5;
+    if (g_dev[i] < 0) return i > 1 || g_bot ? MakeOf(-1) : 0;
+    return i == 1 && HandKeys() ? 0 : MakeOf(g_dev[i]);
 }
 
 static bool ButtonsReady() {
@@ -59,7 +78,7 @@ static void ButtonCell(int col, int row, float x0, float y0, float x1, float y1,
 
 // A button around (cx, cy), `u` high; `at`: its place in BTN_NAME, after them cross 10, menu 11, view 12. How wide it became
 static float ButtonAt(int make, int at, float cx, float cy, float u, D3DCOLOR c) {
-    ButtonCell(at, max(1, min(3, make)) - 1, cx - u / 2, cy - u / 2, cx + u / 2, cy + u / 2, c);
+    ButtonCell(at, make == 4 ? 4 : max(1, min(3, make)) - 1, cx - u / 2, cy - u / 2, cx + u / 2, cy + u / 2, c);
     return u;
 }
 

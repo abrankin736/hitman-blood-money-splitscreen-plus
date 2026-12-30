@@ -586,6 +586,8 @@ static const struct {
     { "DropCutSequence", P_A | XINPUT_GAMEPAD_START, TAP },
     { "DropCutSequence11", P_A, TAP },
     { "DropCutSequence22", XINPUT_GAMEPAD_START, TAP },
+    // his death: the PC only knows Esc for it, on the consoles it was Start (guide: ZHitmanActionDieIngame, pcpadbindings.cpp)
+    { "EndDeathSequence", P_A | XINPUT_GAMEPAD_START, TAP },
     { "DropVideo", P_A | XINPUT_GAMEPAD_START, TAP },
     // the map (guide: CIngameMap): B or the left bumper closes it, D-pad = floors, A = list of maps, Y = legend; moving and
     // zooming with the sticks (PadAxis)

@@ -104,7 +104,7 @@ static void SuitFrame() {
         return;
     }
     if (g_nameEnds) {
-        if (!key) g_naming = 0, g_nameEnds = false;
+        if (!key || OwnUp()) g_naming = 0, g_nameEnds = false;  // our page under it waits for the button itself
         return;
     }
     if (key == g_nameKey) {
