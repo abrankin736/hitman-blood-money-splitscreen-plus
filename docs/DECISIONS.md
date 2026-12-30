@@ -871,3 +871,4 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Every sound by lot (228): "Just randomise all sound", "And allow it to be customies" (customised): a main switch and a box for each kind.
 - Modifiers for a run: blackout, identical, one hit and no guns are brought over from Contracts ("can be bought over for now"); all other ideas are kept for later (report 260).
 - Every sound by lot (228), chosen by me: off at first, not switched by "All boxes on or off"; drawn anew every time unless "Once for the mission"; speech comes three times as often; the sound boxes of the Randomiser moved to a page "Sounds" of their own.
+- Wording (263): "Weapon recovered" instead of "Weapon taken again".
