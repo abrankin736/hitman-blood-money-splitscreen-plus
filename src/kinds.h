@@ -21,7 +21,10 @@ struct ScriptThread {  // guide: ScriptState, its first fields
 };
 
 // a guard's own data, after 0x290 of a civilian's; the sizes are compared before anything is touched
-enum { GUARD_SIZE = 0x2DC, CIVIL_SIZE = 0x290, GUARD_GUN = 0x2BC, GUARD_AIM = 0x2D8 };
+enum {
+    GUARD_SIZE = 0x2DC, CIVIL_SIZE = 0x290, GUARD_OPTIONS = 0x290, GUARD_RADIO = 0x294, GUARD_QUARTERS = 0x2B8, GUARD_GUN = 0x2BC,
+    GUARD_AIM = 0x2D8
+};
 
 typedef ScriptThread**(__fastcall* ScriptMake_t)(u8*, void*, const Creator*);
 
@@ -45,16 +48,19 @@ static const Creator* KindNamed(const Creator* one, const char* name) {  // in t
     return 0;
 }
 
-static void KindsArm() {  // a new guard gets the gun and the aim of one of the level's own
+// A new guard gets the gun, the aim, the radio and the quarters of one of the level's own. Without quarters a guard has no gun
+// and
+// nothing to do, he only stands there (guide: Alllevels_Guard_root_enter; run kd3).
+static void KindsArm() {
     if (g_kinds.armed || !g_kinds.news) return;
     for (int k = 0; k < g_kinds.olds; k++) {
         const ScriptThread* t = g_kinds.guards[k];
         const u32 gun = *(u32*)(t->vars + GUARD_GUN);
-        if (!gun) continue;
+        if (!gun || !*(u32*)(t->vars + GUARD_QUARTERS)) continue;
         for (int n = 0; n < g_kinds.news; n++) {
             u8* v = g_kinds.newGuard[n]->vars;
-            *(u32*)(v + GUARD_GUN) = gun;
-            *(u32*)(v + GUARD_AIM) = *(u32*)(t->vars + GUARD_AIM);
+            for (int at : { GUARD_OPTIONS, GUARD_RADIO, GUARD_QUARTERS, GUARD_GUN, GUARD_AIM })
+                *(u32*)(v + at) = *(u32*)(t->vars + at);
         }
         Log("kinds: %d new guards get the gun '%s' of '%s'", g_kinds.news, GeomName(GeomOf(gun)), WhoIs(GeomOf(t->ref)));
         g_kinds.armed = true;

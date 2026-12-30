@@ -2513,3 +2513,9 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - Falling (237): CRagdoll2::Hit 0x570550; people fall only when their script gets its turn, never in the same call.
 - Where a bullet lands: the place given to the sound (0x53F599) belongs to the room; the one in the world is at 0x53F4BC (edi +0x18).
 - Rows of the upgrades page are cut at a fixed window while they slide (224), also with everything of ours off.
+
+### 197: a civilian becomes a guard (trial, 30 December)
+- 0x54CCE0 (loading of ZScriptC) calls 0x548ED0 with the script the level names (SCRIPTCREATOR: name, size of the data, size of the state, state, parent). The scripts of a level are in Scriptcs/_gamerelease/Mxx.dll, exported table "Scripts" (from entry 1 on). Every level has Alllevels_Civilian (0x290 bytes) and Alllevels_Guard (0x2DC, the same beginning).
+- kinds.h makes the guard there for a chosen person (kindtest=<part of the name>); the level's data for a civilian are read into it as before.
+- kd2 (M01, HangarWorker_01, as he is): runs away from the drawn gun. kd3 (guard, only gun and aim given): stands still with empty hands, because a guard without quarters (+0x2B8) has nothing to do. kd4 (options, radio, quarters, gun, aim of one of the level's own guards): works as before, warns, draws the shotgun, raises the alarm, shoots.
+- M01: 6 plain civilians, 21 plain guards; the others have a part of their own and stay as they are.
