@@ -800,6 +800,8 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 ## Everybody armed, and where the mission list begins (30 December 2026)
 - "Giving everyone guns seems to make them play an animation then instantly kill the player". Chosen by me: at most three civilians at a time against each player, the nearest first,
   one after the other; the first shot after 2 to 3 seconds; aim worse than a guard's. A hit makes them stagger for a moment before they fire again.
+- "Yes, random guns out of whatever's loaded in the level": whoever has no gun of his own gets one by lot out of the Randomiser's list, never the same twice in a row.
+  Also for people shot with rampage rounds. Left out as there: the agency's weapons, the tranquilizer rifle, the Mausers.
 - "When we quit the game we were put in the hideout". Chosen by me: the list begins with the mission just left (after a finished one: the next), never with the hideout;
   after a run by lot with "Randomiser".
 - Gun roulette gives no weapons of the agency any more, only guns the mission shows.

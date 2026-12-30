@@ -372,7 +372,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |
 | Low gravity | dead bodies and thrown things float down slowly |
 | X-ray scope | through a scope you see everybody's bones, behind walls too; armed people are orange |
-| Everybody armed | civilians who see you do something bad shoot at you instead of running away: up to three at a time against each player, and worse shots than guards |
+| Everybody armed | civilians who see you do something bad shoot at you instead of running away: up to three at a time against each player, worse shots than guards, each with any gun the mission has |
 
 ## What the team shares
 

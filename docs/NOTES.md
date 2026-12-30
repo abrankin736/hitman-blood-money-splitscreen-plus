@@ -2301,4 +2301,7 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **The mission list asks its data which row to begin with** (guide: `ZGUIList::SetFocus`, `ZListDataInterface::GetFocus`; table slot 0x7A4894) and got 0, the hideout.
   The game opens that list by itself after a mission that was chosen in it, so one press led there (runs un1 and key_hit had shown it, unnoticed). Even the press on "Yes" of "Quit" was enough: it is still held
   when the list opens (qt0). `ListTooSoon`: nothing counts in its first second. `listrow=0`: as before.
+- **Guns by lot** (`RageGun`, `armedlot=0`: always the first small one, which was the Silverballer): the Randomiser's list (`RaGuns`) without the Mausers, made once per level.
+  Run rg1 (M09, five at once): 21 kinds, seen in hands: a scoped rifle and revolvers, in the log M14 and USP too; some guests have a revolver of their own.
+- `key.sh`, check `hit`: ends in the briefing of Curtains Down now; the last presses had led to the hideout before.
 - Test steps: `turn @armed`, settings `armedtest`, `armedmany`, `ragehurt`, `emptyhand`, `burstendless`, `listrow`.

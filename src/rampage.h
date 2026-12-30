@@ -14,7 +14,8 @@ static struct Rager {
     float hurt;  // until then his script has its turn, to take the hit
 } g_rager[40];
 
-static bool RaSeen(u8* t);  // randomiser.h
+static bool RaSeen(u8* t), RaKeepGun(u8* t);  // randomiser.h
+static std::vector<u32> RaGuns(u8** all, int n);
 
 static Rager* RagerOf(void* t) {
     for (auto& r : g_rager)
@@ -61,7 +62,7 @@ static bool Fires(u8* t) {  // a pattern with a magazine: no wire, no knife
     return am && *(int*)(am + 0x74) > 0;
 }
 
-// the pattern: of his own weapon, or like the gun he was hit with, or a small one this mission has
+// the pattern: of his own weapon, or like the gun he was hit with, or any gun this mission has
 static u8* RageGun(u8* g, int by) {
     const u32 own = ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x674 / 4])(g, 0);
     if (u8* t = GeomOf(own))
@@ -70,6 +71,27 @@ static u8* RageGun(u8* g, int by) {
     if (mine && IsKind(mine, 0x771B64 + 0x38)) {
         u8* const t = (*(u8 * (__fastcall***)(void*, void*)) mine)[0x274 / 4](mine, 0);
         if (Fires(t)) return t;
+    }
+    // by lot out of every gun this mission has loaded (owner, 30 December), never the same twice in a row. The list is the
+    // Randomiser's: none that cannot be seen, none of the agency's. armedlot=0: always the first small one
+    static const int lot = Ini("armedlot", 1);
+    static std::vector<u32> guns;
+    static LONG of = -1;
+    static u32 last;
+    if (lot && of != g_changes) {
+        static u8* all[900];
+        of = g_changes, last = 0;
+        guns = RaGuns(all, Everybody(all, 900));
+        for (size_t k = guns.size(); k-- > 0;)
+            if (RaKeepGun(GeomOf(guns[k]))) guns.erase(guns.begin() + k);
+        Log("rampage: %d kinds of guns to draw from", (int)guns.size());
+    }
+    for (int tries = 0; lot && !guns.empty() && tries < 8; tries++) {
+        const u32 ref = guns[KitRand((u32)guns.size())];
+        u8* const t = GeomOf(ref);
+        if (!t || (ref == last && guns.size() > 1)) continue;
+        last = ref;
+        return t;
     }
     u8* other = 0;
     for (int type : KitHas(ALL_SMALL)) {
@@ -105,7 +127,8 @@ static bool Rage(u8* g, int by, u32 target, float lasts) {
     const float now = GameSeconds();
     // civilians are slower and worse at it than guards (whose error is 4 to 7 of 100, guide: Alllevels_Human_GetAimDelay)
     *r = { g, by, target, now, now + lasts, now + (by ? 1.2f : 2.0f + KitRand(100) * 0.01f), 0, now };
-    Log("rampage: %p starts%s", g, by ? "" : ", he is armed like everybody");
+    u8* const has = GeomOf(gun);
+    Log("rampage: %p starts%s, with '%s'", g, by ? "" : ", he is armed like everybody", has ? GeomName(has) : "-");
     return true;
 }
 
