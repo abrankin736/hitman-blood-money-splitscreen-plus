@@ -2457,3 +2457,29 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **Observed** (`voicelog=1`, `voicetest=1`): M05 10 voices for 31 people, M03 12 for 66, M04 12 for 44. Guards have about 68 situations, others 47 to 49. 224 remarks made in M03 and M04, none
   without a sound. Some lists differ but use the same recordings; from a quarter on they count as the same speaker.
 - **Not heard by us:** the runs are silent, so only that a sound was made is known.
+
+## 30 December, late: reports 206 to 217
+- **Scope hitch (213).** While somebody looks through a scope, every new drawing of up to 1200 triangles was searched for parts of scopes (`ShapeMerged`). In the picture in which a scope goes up
+  that is about 180 drawings at once. Measured here with DXVK as on the Deck: first second 215 ms of ours; the game's own scopes (`scopes=0`) have no such picture. Now a piece is only looked for
+  where two triangles share no corner, the pair of 48 + 32 triangles is searched at once, and all other drawings get one millisecond of a picture together.
+  Tried and dropped: opening the buffers "only to read" makes DXVK wait for the graphics card (18 ms became 224). A line "scope: N pictures in ..." is written when more than 60 ms of 60 pictures were
+  ours. No merged drawing was met in M04 with all nine scopes (gl1).
+- **Quick hands (211).** Worked, but was hardly seen: 2.36 s without, 2.06 s at step 1, 1.58 s at step 3 (HK USP, M04). Values raised from 15/30/50 to 50/100/200 % faster.
+- **Explosive rounds (212).** Every bullet passes the question about piercing (0x540280) with what it has met (+0x54, place +0xC). Things and walls explode from there (`BlastAt`, in the next
+  picture), people as before. Seen: 4 of 4 shots at a wall (bl1).
+- **Night vision alone (207)** gave no scope: only the step "Scope" switched it on. Seen working (nv2).
+- **Other sounds (209, 214).** Every sound begins in `ZDllSound::AddSound` (0x4C51C0) with its place in the mission's sound data. Records there: type +0, name +8, sound: endless +0x28 bit 0; set:
+  list +0x14, number +0x18. Counts and lists by type: first word of the data, +12 and +112. The folder in the name says what it is. 47's pain is `hitman/pain` and `hitman/die`, not a voice.
+- **Rank tracker and camera (215).** The reason was only said when the rank's name changed; one time on camera often does not change it. Now said each time, also when the tape has been taken.
+- **Rampage and "Everybody armed" (217).** The hit one got the shooter's own gun, so often a Silverballer: now by lot. The movements for drawing (`UB_Pull_Gun_Right`) and holding a pistol
+  (`UB_1P_Hold_Taurus`) are 47's own for everybody in the original, guards too (`ragemoves=1`, M05). What differs from a guard is that ours stand still and turn: their script has no turn, and a
+  civilian's has no fighting in it. Open.
+- **Upgrades on items (210).** `RandGearDraw` in packs.h: by run number and player; `GearHas` and `WackyHas` answer from it. The original's own hang on the profile and are left out.
+- **The dark level on the Deck (172), brought about and repaired.** Sign in the log: "graphics memory free" 4052 instead of 4035 MB, in both logs with the fault, in none of 47 readings without.
+  Those 17 MB are the pictures of `ZPostFilter` (3 of the size of the screen at +0xE0, +0xE4, +0x154, 3 of half at +0xFC, one of a quarter at +0x14C). Table 0x764C34: slot 6 new size (0x4A93E0),
+  7 give back (0x4A6890), 8 make (0x4A5BF0), 2 work (0x4AB8F0). Slot 8 returns without a word if the view's +0x16AC is set, its +0x15FC (`PixelShaderVersion` of the card, read once at the
+  start) is 0, or +0x84 of 0x8ABA30 (`PostFilterLOD`) is 0 and slot 0x44 of 0x81F83C says no. Left out on purpose (`fxskip=2`): black world, display and lamps stay (fxa). `FxFrame` in effects.h
+  sees a filter working without pictures and calls slot 8 again, normal picture (fxb). `fxspoil=1..3` brings about one condition each. Which one it is on the Deck: lines "effects:" of the next log.
+  Refuted on the way: lights not looked up; the set of pictures of 0x4883E0 (stays the same over a restart).
+- Always look at which build a run came from: the first fxa was the build before (the new one had not compiled) and "showed" that the missing filter does no harm.
+- All three conditions brought about and repaired (fxt11, fxt21, fxt31). After the third (`PostFilterLOD` 0) the colours are a little cooler: the mission was loaded without the colour tables. Sound tests need `DisableAudio=0 mute=2`, `saveload.sh` switches the sound off.

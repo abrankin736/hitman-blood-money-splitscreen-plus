@@ -29,7 +29,8 @@ static bool SomebodyAims() {
 }
 
 // Randomiser, "Music" (wish of the owner, 30 December): in a run the calm pieces have changed places with each other, and so
-// have those of the alarm. The same way for the whole mission, by the run's number. What belongs to a place or to the story stays
+// have those of the alarm; the title music is among the calm ones. "Anything": all in one pot. The same way for the whole
+// mission, by the run's number. What belongs to a place or to the story stays
 // (OfThePlace in mine.h), and so do the short pieces for an event. For the mission each stays the piece it asked for.
 static int RandTune(u8* c, int piece) {  // 0: as it is
     static LONG level;
@@ -40,14 +41,18 @@ static int RandTune(u8* c, int piece) {  // 0: as it is
         level = g_changes, run = RandRun();
         memset(other, 0, sizeof other);
         static const u8 CALM[] = { 2, 4, 7, 8, 10, 12, 13, 14, 15, 23, 28, 30, 33, 34, 45, 59 },
-                        ALARM[] = { 9, 11, 29, 54, 55, 56, 57, 58 };
+                        // the main theme, and as it is in the game
+            ALARM[] = { 9, 11, 29, 54, 55, 56, 57, 58 }, TITLE[] = { 20, 40 };
+        const bool any = OptNum(O_RMUSIC) == 2;
         u32 seed = run * 7919 + 5;
-        auto shuffle = [&](const u8* list, int n) {
-            u8 has[20];
-            int k = 0;
-            for (int i = 0; i < n; i++)
+        u8 has[40], to[40];
+        int k = 0, n = 0, titles = 0;
+        auto add = [&](const u8* list, int many) {  // those this mission has loaded
+            n += many;
+            for (int i = 0; i < many; i++)
                 if (*(u32*)(c + 0xA8C + 0x40 * list[i])) has[k++] = list[i];
-            u8 to[20];
+        };
+        auto shuffle = [&] {
             memcpy(to, has, sizeof to);
             for (int i = k - 1; i > 0; i--) {  // Sattolo: nobody keeps his place
                 seed = seed * 1664525 + 1013904223;
@@ -56,9 +61,15 @@ static int RandTune(u8* c, int piece) {  // 0: as it is
                 to[i] = to[at], to[at] = t;
             }
             for (int i = 0; i < k; i++) other[has[i]] = to[i];
-            Log("randomiser: %d of %d pieces of music change places", k, n);
+            Log("randomiser: %d of %d pieces of music change places, %d of them the title's", k, n, titles);
+            k = n = titles = 0;
         };
-        shuffle(CALM, sizeof CALM), shuffle(ALARM, sizeof ALARM);
+        add(CALM, sizeof CALM);
+        titles = -k, add(TITLE, sizeof TITLE), titles += k;
+        if (!any) shuffle();
+        add(ALARM, sizeof ALARM);
+        shuffle();
+        for (int t : TITLE) other[t] = 0;  // where the title itself is asked for it stays
     }
     return *(u32*)(c + 0x1A94) & 0x2000 ? 0 : other[piece];  // from an object in the level: left alone
 }

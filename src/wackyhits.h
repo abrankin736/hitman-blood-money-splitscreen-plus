@@ -61,6 +61,22 @@ static void Blast(int i, const float* at) {
     BangLater(b, i, 0.05f);
 }
 
+static struct {
+    int who;
+    float at[3];
+} g_blastAt;
+
+static void BlastAt(int i, const float* at) {  // in the next picture: the bullet is still being dealt with
+    if (!g_blastAt.who) g_blastAt.who = i, memcpy(g_blastAt.at, at, 12);
+}
+
+static void BlastDue() {
+    if (!g_blastAt.who) return;
+    const int i = g_blastAt.who;
+    g_blastAt.who = 0;
+    Blast(i, g_blastAt.at);
+}
+
 static void ChainFrom(int who, u8* bomb) {  // one of his mines goes off (bombs.h)
     if (who < 1 || !WackyHas(who, W_CHAIN)) return;
     int n = 0;
@@ -222,6 +238,7 @@ static struct {
 static int HeadShots(int i) { return g_n < 2 ? *(int*)(0x9B2538 + 0x28) : g_stat[i][S_HEAD]; }  // stats.h: the game's own count
 
 static void HitsEnd() {  // once a frame
+    BlastDue();
     for (int i = 1; i <= g_n; i++) {
         auto& h = g_lastHit[i];
         if (!h.at) continue;

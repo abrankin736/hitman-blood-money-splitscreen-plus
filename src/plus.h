@@ -17,7 +17,7 @@ static const struct PlusKind {
              { "Long barrel", "%d %% more range", 361, { 15, 30, 50 } },
              { "Bigger magazine", "%d %% more rounds", 362, { 25, 50, 100 } },
              { "Faster trigger", "%d %% faster fire", 363, { 10, 20, 35 } },
-             { "Quick hands", "%d %% faster reload", 364, { 15, 30, 50 } },
+             { "Quick hands", "%d %% faster reload", 364, { 50, 100, 200 } },
              { "Piercing rounds", "Go through %d more people or doors", 359, { 1, 2, 4 } },
              { "Hollow points", "Arms and legs count %d %% of a body hit", 359, { 60, 80, 100 } },
              { "Tight choke", "%d %% tighter spread", 358, { 20, 40, 60 }, 3, 16 },
@@ -193,7 +193,8 @@ static void PlusApply(u8* t, u8* am, int type, u64 want) {
         int& is = *(int*)(t + (found ? 0x19C : 0x1AC));
         is = max(is, s + 1);
     }
-    if (PlusStep(steps, PLUS_SCOPE)) {  // guide: HasSniperMode
+    // guide: HasSniperMode. Night vision brings one (report 207)
+    if (PlusStep(steps, PLUS_SCOPE) || PlusStep(steps, PLUS_NIGHT)) {
         int& is = *(int*)(t + (found ? 0x178 : 0x1B0));
         is = max(is, 1);
     }

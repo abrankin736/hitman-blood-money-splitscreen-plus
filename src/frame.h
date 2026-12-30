@@ -1,5 +1,6 @@
 // Once a frame: makes the players, then gives every small part its turn.
 
+static void FxFrame();  // effects.h
 static void GateLate();  // near.h
 static void BodyCheck(const char* when);  // leaving.h
 static void LeftAfter();
@@ -87,6 +88,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
     Extra(X_SHEETS, SheetFrame);
     HitchFrame();
     MemFrame();
+    FxFrame();
     BundlesFrame();
     LeapFrame();
     StoodFrame();

@@ -98,6 +98,9 @@ Every report with its number is in `docs/REPORTS.md`, every decision in `docs/DE
    how it is to be done is shown to the owner first).
 6. **Randomiser** (`src/randomiser.h`, option page of its own): built 29 December. Rules agreed: `docs/DECISIONS.md`, addresses and what was tried: `docs/NOTES.md`,
    both under "Randomiser". Afterwards: cut voice lines, then the sweetheart's warning.
+8. **From the Deck, 30 December:** the dark level (172) is brought about on purpose and repaired; why the picture filter is not set up there says the next log
+   (lines "effects:"). Open: people with guns move like 47, as everybody in the original does (217); large fights at 65 frames (220); the rank's jump right after
+   a restart (218). To be proposed: one hand for two-handed weapons (216), kinds of people (197).
 7. **Speed:** 55 to 60 fps with four players in most missions, about 40 in the last one. The biggest gain left is to prepare the picture once for all views; large and hard.
 
 ## 6. Dead ends worth knowing

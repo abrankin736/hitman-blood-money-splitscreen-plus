@@ -38,10 +38,22 @@ struct Pierce {  // guide: SHM3ProjectilePenetrate
     u8* weapon;
 };
 
+static void BlastAt(int i, const float* at);  // wackyhits.h
+
+// Explosive rounds went off on people only (report 212). Here every bullet comes by with whatever it has met, and where.
+static void BlastOnThing(int i, u8* bullet) {
+    u8* const c = *(u8**)(bullet + 0x54);
+    u8* const hit = WackyHas(i, W_BLAST) && Readable(c, 0x68) ? GeomOf(*(u32*)(c + 0x3C)) : 0;
+    if (!hit || *(u32*)hit == 0x795334 || IndexOf(hit)) return;  // people: WackyHit
+    BlastAt(i, (float*)(c + 0xC));
+}
+
 static void __cdecl PierceAsk(u8* bullet, Pierce* p) {
-    if (p->on || !p->weapon || !Readable(p->weapon, 0x100)) return;
+    if (!p->weapon || !Readable(p->weapon, 0x100)) return;
     const int i = IndexOf(ItemOwner(p->weapon));
     if (i < 1) return;
+    BlastOnThing(i, bullet);
+    if (p->on) return;
     if (WackyHas(i, W_DRILL)) {
         p->on = p->hits < 14;
         if (p->on) WackySays(i, W_DRILL);
@@ -245,14 +257,43 @@ static bool KitSays(int v) {
     return (g_kitOn || RandBox(O_RPLUSALL)) && g_armsOn && g_inHand[v] && !Gone(v) && GetTickCount() - g_handAt[v] < 4000;
 }
 
+static bool RandHides();  // randomiser.h
+
+// Which things of his have been upgraded: in the same place for the first seconds of a run
+static bool GearText(int v, float x, float y, float right, float high, float d, float s) {
+    static LONG level;
+    static DWORD from;
+    const DWORD now = GetTickCount();
+    if (level != g_changes || RandHides()) level = g_changes, from = now;
+    if (!RandBox(O_RGEAR) || now - from < 1500 || now - from > 13500) return false;
+    auto line = [&](const char* name, D3DCOLOR c) {
+        char t[60];
+        strcpy_s(t, name);
+        _strupr_s(t);
+        y -= high;
+        const float at = right - OvWordWide(t, s);
+        OvWord(at + max(1.0f, d), y + high / 2 + max(1.0f, d), s, t, 0xB0000000);
+        OvWord(at, y + high / 2, s, t, c);
+    };
+    const int odd = RandOdd(v);
+    if (odd >= 0) line(WACKY[odd].name, 0xFFD9A6FF);
+    for (auto& g : GEAR)
+        if (RandGear(v, g.bit)) line(g.name, 0xFFEEF0F0);
+    return true;
+}
+
 static void KitText(int W, int H) {
     if (!g_mission || Paused()) return;
     const float d = HudDots(), s = RankSize(d);
     for (int v = 1; v <= g_n; v++) {
         float x, y;
-        if (!KitSays(v) || HasMap(v) || ThroughScope(v) || !RankCorner(v, W, H, &x, &y)) continue;
+        if (HasMap(v) || ThroughScope(v) || Gone(v) || !RankCorner(v, W, H, &x, &y)) continue;
         // the weapon's box lies like that of the health on the other side: 48 dots from the edge
         const float right = floorf((g_n < 2 ? W : PartOf(v, W, H).right) - 48 * d + .5f), high = floorf(13 * d + .5f);
+        if (!KitSays(v)) {
+            GearText(v, x, y, right, high, d, s);
+            continue;
+        }
         const int odd = RandWacky(v);
         for (int k = PLUSES - 1; k >= -1; k--)
             if (const int step = k < 0 ? odd >= 0 : HandStep(v, k)) {
@@ -448,7 +489,7 @@ static Glass_t oSelect;
 static void __fastcall hSelect(u8* cam, void* e, u8* item) {
     oSelect(cam, e, item);
     u8* const c = *(u8**)(cam + 0x9C);
-    if (c && StepOf(g_player, item, PLUS_SCOPE)) *(int*)(c + 0x68) = 3;  // m_iMaxZoom
+    if (c && (StepOf(g_player, item, PLUS_SCOPE) || StepOf(g_player, item, PLUS_NIGHT))) *(int*)(c + 0x68) = 3;  // m_iMaxZoom
 }
 
 // Bipod: how much a scope sways is set when he looks through it (guide: ZHM3CameraScope::InitializeWeaponParameters: 1, and 0.6

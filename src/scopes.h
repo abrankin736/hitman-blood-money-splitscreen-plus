@@ -35,7 +35,21 @@ static int g_shapeLast;  // the part drawn last
 // drawing and level, not once for a corner (report 184: on a Steam Deck the game stood still as soon as a scope was raised).
 static struct {
     int corners, lists, dots, whole;
+    double ms, list, copy, search;
 } g_shapeReads;
+
+static double ShapeClock() {  // ms
+    LARGE_INTEGER t, f;
+    QueryPerformanceCounter(&t);
+    QueryPerformanceFrequency(&f);
+    return t.QuadPart * 1000.0 / f.QuadPart;
+}
+
+// "Nothing in use is changed" lets DXVK open them without waiting for the graphics card. Asked "only to read" it does wait
+// (measured with report 213: 224 ms instead of 18 in the second a scope is raised). Windows' own may refuse: then plainly.
+template<class B> static bool ShapeOpen(B* b, u32 at, u32 n, void** p) {
+    return SUCCEEDED(b->Lock(at, n, p, D3DLOCK_NOOVERWRITE)) || SUCCEEDED(b->Lock(at, n, p, 0));
+}
 
 // The third look at the same buffer in one picture takes a copy of all of it, and the rest of the picture looks there, until the
 // game writes into its buffers again.
@@ -46,32 +60,53 @@ struct ShapeCopy {
     std::vector<u8> all;
 };
 
-template<class B, class D> static const u8* ShapeWhole(ShapeCopy& c, B* b, u32 at, u32 n) {
-    if (c.of != b || c.frame != g_frame || c.written != g_vbWritten)
-        c.of = b, c.frame = g_frame, c.written = g_vbWritten, c.looks = 0, c.all.clear();
-    if (c.all.empty() && ++c.looks == 3) {
+// The game goes back and forth between several buffers, so a few copies are kept (report 213: with only one, a look at another
+// buffer threw it away, and the search of a picture opened them 180 times).
+enum { SHAPE_COPIES = 6 };
+
+template<class B, class D> static const u8* ShapeWhole(ShapeCopy* of, B* b, u32 at, u32 n) {
+    ShapeCopy* c = 0;
+    for (int k = 0; k < SHAPE_COPIES && !c; k++)
+        if (of[k].of == b) c = &of[k];
+    if (!c) {  // the one not used for longest
+        c = of;
+        for (int k = 1; k < SHAPE_COPIES; k++)
+            if (of[k].frame < c->frame) c = &of[k];
+        c->of = 0;
+    }
+    if (c->of != b || g_frame - c->frame > 60 || c->written != g_vbWritten)
+        c->of = b, c->looks = 0, std::vector<u8>().swap(c->all);
+    c->frame = g_frame, c->written = g_vbWritten;
+    if (c->all.empty() && ++c->looks == 3) {
         D q;
         void* p = 0;
         // what is written anew all the time is changed behind our back, and DXVK never copies it
-        if (SUCCEEDED(b->GetDesc(&q)) && !(q.Usage & D3DUSAGE_DYNAMIC) && q.Size <= 16u << 20 &&
-            SUCCEEDED(b->Lock(0, 0, &p, D3DLOCK_NOOVERWRITE))) {
+        if (SUCCEEDED(b->GetDesc(&q)) && !(q.Usage & D3DUSAGE_DYNAMIC) && q.Size <= 16u << 20 && ShapeOpen(b, 0, 0, &p)) {
             g_shapeReads.whole++;
-            c.all.assign((u8*)p, (u8*)p + q.Size);
+            const double t0 = ShapeClock();
+            c->all.assign((u8*)p, (u8*)p + q.Size);
+            g_shapeReads.copy += ShapeClock() - t0;
             b->Unlock();
         }
     }
-    return c.all.size() >= (size_t)at + n ? &c.all[at] : 0;
+    return c->all.size() >= (size_t)at + n ? &c->all[at] : 0;
 }
 
-static ShapeCopy g_shapeCopy[2];  // corners, lists
+static ShapeCopy g_shapeCopies[2][SHAPE_COPIES];  // corners, lists
+
+static void ShapeCopiesDrop() {  // nobody looks through anything any more: their memory back
+    for (auto& kind : g_shapeCopies)
+        for (auto& c : kind)
+            if (c.of && g_frame - c.frame > 120) c.of = 0, std::vector<u8>().swap(c.all);
+}
 
 // The game keeps the light (12 bytes a corner) in a second list, or behind the 40 bytes of the first one: then they are 52 each.
 static bool ShapeRead(IDirect3DVertexBuffer9* v, u32 at, void* to, u32 n) {
     void* p = 0;
-    if (const u8* c = ShapeWhole<IDirect3DVertexBuffer9, D3DVERTEXBUFFER_DESC>(g_shapeCopy[0], v, at, n))
+    if (const u8* c = ShapeWhole<IDirect3DVertexBuffer9, D3DVERTEXBUFFER_DESC>(g_shapeCopies[0], v, at, n))
         return memcpy(to, c, n), true;
     g_shapeReads.corners++;
-    if (FAILED(v->Lock(at, n, &p, D3DLOCK_NOOVERWRITE)) && FAILED(v->Lock(at, n, &p, 0))) return false;
+    if (!ShapeOpen(v, at, n, &p)) return false;
     memcpy(to, p, n);
     v->Unlock();
     return true;
@@ -82,10 +117,10 @@ static bool ShapeList(IDirect3DIndexBuffer9* i, u32 start, int n, std::vector<in
     void* p = 0;
     if (FAILED(i->GetDesc(&q))) return false;
     const u32 each = q.Format == D3DFMT_INDEX32 ? 4 : 2;
-    const u8* const c = ShapeWhole<IDirect3DIndexBuffer9, D3DINDEXBUFFER_DESC>(g_shapeCopy[1], i, start * each, n * each);
+    const u8* const c = ShapeWhole<IDirect3DIndexBuffer9, D3DINDEXBUFFER_DESC>(g_shapeCopies[1], i, start * each, n * each);
     if (!c) {
         g_shapeReads.lists++;
-        if (FAILED(i->Lock(start * each, n * each, &p, q.Usage & D3DUSAGE_DYNAMIC ? D3DLOCK_NOOVERWRITE : 0))) return false;
+        if (!ShapeOpen(i, start * each, n * each, &p)) return false;
     } else
         p = (void*)c;
     to.resize(n);
@@ -120,13 +155,6 @@ static ShapeSeen* ShapeKnown(IDirect3DVertexBuffer9* v, u32 at, u32 stride, int 
     if (is < 0) return 0;
     g_shapeLast = is;
     return &q;
-}
-
-static double ShapeClock() {  // ms
-    LARGE_INTEGER t, f;
-    QueryPerformanceCounter(&t);
-    QueryPerformanceFrequency(&f);
-    return t.QuadPart * 1000.0 / f.QuadPart;
 }
 
 static ShapeMade* ShapeMake(IDirect3DDevice9* d, ShapeSeen& of, int height, IDirect3DVertexBuffer9* v, u32 at, u32 stride,
@@ -354,14 +382,22 @@ static std::vector<ShapePiece> ShapeSearch(IDirect3DVertexBuffer9* v, u32 at0, u
         return o;
     }
     std::vector<u8> all;
+    static std::vector<std::pair<int, int>> sizes;  // corners, triangles; two shapes with the same numbers: once is enough
+    if (sizes.empty())
+        for (auto& s : SHAPES) {
+            const std::pair<int, int> is(s.nv, s.nt);
+            if (s.own != 3 && std::find(sizes.begin(), sizes.end(), is) == sizes.end()) sizes.push_back(is);
+        }
+    // A piece has corners of its own, so it can only begin and end where two triangles share none. Without this first look the
+    // picture in which a scope was raised took 0.2 s (report 213)
+    std::vector<char> gap(nt + 1, 1);
+    for (int k = 1; k < nt; k++)
+        for (int a = 0; a < 9 && gap[k]; a++) gap[k] = t[k * 3 - 3 + a / 3] != t[k * 3 + a % 3];
     for (int from = 0; from < nt; from++) {
         int found = 0;
-        for (int s = 0; s < SHAPE_N && !found; s++) {
-            const int nv = SHAPES[s].nv, n = SHAPES[s].nt;
-            if (n > nt - from || SHAPES[s].own == 3) continue;
-            bool again = false;  // two shapes with the same numbers: once is enough
-            for (int q = 0; q < s; q++) again = again || (SHAPES[q].nv == nv && SHAPES[q].nt == n);
-            if (again) continue;
+        for (size_t s = 0; s < sizes.size() && !found && gap[from]; s++) {
+            const int nv = sizes[s].first, n = sizes[s].second;
+            if (n > nt - from || !gap[from + n]) continue;
             int low = t[from * 3], high = low;
             for (int k = from * 3; k < (from + n) * 3 && high - low < nv; k++) low = min(low, t[k]), high = max(high, t[k]);
             if (high - low + 1 != nv) continue;
@@ -377,6 +413,11 @@ static std::vector<ShapePiece> ShapeSearch(IDirect3DVertexBuffer9* v, u32 at0, u
     }
     return o;
 }
+
+// Lens edge and black surround (48 and 32 triangles) are the one pair the game is known to draw in one go: searched at once. The
+// search of all other drawings may take one millisecond of a picture and otherwise waits for the next: together they took 0.2 s
+// of the picture in which a scope was raised (report 213).
+enum { SHAPE_PAIR = 48 + 32 };
 
 static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start, u32 nt, HRESULT& hr) {
     typedef std::pair<std::pair<void*, u32>, std::pair<u32, u32>> Key;
@@ -394,12 +435,20 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     auto it = known.find(key);
     if (it != known.end() && it->second.empty()) return false;
     if (it == known.end() && known.size() > 5000) return false;
+    static LONG of;
+    static double spent;
+    if (of != g_frame) of = g_frame, spent = 0;
+    if (it == known.end() && spent > 1 && nt != SHAPE_PAIR) return false;
     if (FAILED(d->GetIndices(&i)) || !i) return false;
     i->Release();
     std::vector<int> t;
+    const double t0 = ShapeClock();
     if (!ShapeList(i, start, nt * 3, t)) return false;
+    const double t1 = ShapeClock();
+    g_shapeReads.list += t1 - t0;
     if (it == known.end()) {
         it = known.insert(std::make_pair(key, ShapeSearch(v, at0, stride, t))).first;
+        g_shapeReads.search += ShapeClock() - t1, spent += ShapeClock() - t0;
         static int say = Ini("scopelog", 0) * 40;
         if (!it->second.empty() && say > 0 && say--)
             Log("scope: %d of our shapes in a drawing of %lu corners, %lu triangles", (int)it->second.size(), nv, nt);
@@ -438,8 +487,11 @@ static int ShapeFault(EXCEPTION_POINTERS* e) {
 }
 
 static bool ShapeTry(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start, u32 nt, HRESULT& hr, bool merged) {
+    const double t0 = ShapeClock();
     __try {
-        return merged ? ShapeMerged(d, base, low, nv, start, nt, hr) : ShapeDraw(d, base, low, nv, start, nt, hr);
+        const bool is = merged ? ShapeMerged(d, base, low, nv, start, nt, hr) : ShapeDraw(d, base, low, nv, start, nt, hr);
+        g_shapeReads.ms += ShapeClock() - t0;
+        return is;
     } __except (ShapeFault(GetExceptionInformation())) {}
     return false;
 }
@@ -528,13 +580,16 @@ static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9* d, D3DPRIMITIVETYPE ty
     HRESULT hr = 0;
     g_modelsDrawn[0]++, g_modelsDrawn[1] += nt;
     static const bool tell = Ini("scopelog", 0) != 0;
-    static LONG said;
-    if (tell && g_frame - said >= 60) {
+    static LONG said, slow;
+    if (g_frame - said >= 60) {
         auto& q = g_shapeReads;
-        if (q.corners + q.lists)
-            Log("scope: in %ld pictures corners read %d times (%d for a dot), lists %d times, whole buffers copied %d times",
-                g_frame - said, q.corners, q.dots, q.lists, q.whole);
-        memset(&q, 0, sizeof q), said = g_frame;
+        static double from;
+        const double now = ShapeClock();
+        if ((tell && q.corners + q.lists) || (q.ms > 60 && slow++ < 30))
+            Log("scope: %ld pictures in %.0f ms, %.1f of them ours: corners %d times (%d for a dot), lists %d (%.1f ms), whole buffers %d (%.1f), searching %.1f",
+                g_frame - said, now - from, q.ms, q.corners, q.dots, q.lists, q.list, q.whole, q.copy, q.search);
+        memset(&q, 0, sizeof q), said = g_frame, from = now;
+        ShapeCopiesDrop();
     }
     if (g_portIn) {  // port.h
         IDirect3DBaseTexture9* was[8] = {};

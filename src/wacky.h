@@ -22,14 +22,14 @@ static bool WackyAny() {
 
 static bool WackyTame(int i, int k) { return PackOf(i).tame[k / 32] >> k % 32 & 1; }
 
-static int RandWacky(int i);  // packs.h
+static int RandWacky(int i), RandOdd(int i);  // packs.h
 
 static bool WackyHas(int i, int k) {
     static int test[] = { 0, Ini("wacky1", 0), Ini("wacky2", 0), Ini("wacky3", 0), Ini("wacky4", 0) };
     static int more[] = { 0, Ini("wackyb1", 0), Ini("wackyb2", 0), Ini("wackyb3", 0), Ini("wackyb4", 0) };  // from the 33rd on
     if (i < 1 || i > MAXP) return false;
     if ((k < 32 ? test : more)[i] >> k % 32 & 1) return true;
-    if (RandBox(O_RWACKY) && RandWacky(i) == k) return true;
+    if (RandBox(O_RWACKY) && (RandWacky(i) == k || RandOdd(i) == k)) return true;
     if (Opt(O_WSURPRISE)) return g_wackyDraw[i] == k + 1;
     return WackyBox(k) && !(g_armsOn && !g_kitOn && WackyTame(i, k));
 }

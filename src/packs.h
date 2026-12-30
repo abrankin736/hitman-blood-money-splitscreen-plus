@@ -154,6 +154,51 @@ static u64 RandPlus(int i, int type) {
     return steps;
 }
 
+// Randomiser, "Upgrades on items" (report 210): three of our own upgrades for things, and one wacky one if those are allowed.
+// The same run number and player, the same ones. Not the original's own: those hang on the profile.
+static struct {
+    u32 run, has[MAXP + 1];
+    int odd[MAXP + 1], players;
+} g_raGear;
+
+static void RandGearDraw() {
+    if (g_raGear.run == RandRun() && g_raGear.players == g_want) return;
+    g_raGear.run = RandRun(), g_raGear.players = g_want;
+    static const int ODD[] = {
+        W_COINS,      W_SWAPCOIN, W_BLASTCOIN, W_GIANT,  W_RUBBER, W_SECOND,    W_ENERGY, W_MOON, W_TRUTH,
+        W_ZOMBIEDART, W_KEY,      W_HOLE,      W_BOUNCY, W_FREEZE, W_PARTYMINE, W_GHOST,  W_HIDE, W_CLOTHES
+    };
+    const u32 was = g_kitSeed;
+    for (int i = 1; i <= MAXP; i++) {
+        g_kitSeed = (RandRun() * 7919 + i * 611953) | 1;
+        KitRand(2);
+        Kinds can;
+        for (auto& g : GEAR)
+            if (g.bit >= OG_PICK && (g.bit != OG_AID || g_want > 1)) can.push_back(g.bit);
+        u32 has = 0;
+        for (int n = 0; n < 3; n++) {
+            const int at = KitRand((u32)can.size());
+            has |= 1u << can[at];
+            can.erase(can.begin() + at);
+        }
+        g_raGear.has[i] = has;
+        g_raGear.odd[i] = ODD[KitRand(sizeof ODD / sizeof *ODD)];
+    }
+    g_kitSeed = was;
+}
+
+static bool RandGear(int i, int bit) {
+    if (!RandBox(O_RGEAR) || i < 1 || i > MAXP) return false;
+    RandGearDraw();
+    return g_raGear.has[i] >> bit & 1;
+}
+
+static int RandOdd(int i) {  // the wacky one, -1: none
+    if (!RandBox(O_RGEAR) || !RandBox(O_RWACKY) || i < 1 || i > MAXP) return -1;
+    RandGearDraw();
+    return g_raGear.odd[i];
+}
+
 static int RandWacky(int i) {  // the wacky one of the gun in his hand, -1: none
     static const int CAN[] = { W_LUCKY,  W_BLAST, W_CANNON, W_ZOMBIE,  W_SWAP, W_SLEEPY, W_MAGNET, W_RICOCHET, W_VAMPIRE,
                                W_SHARED, W_PARTY, W_GOLDEN, W_ENDLESS, W_HAIR, W_DECOY,  W_DRILL,  W_RAMPAGE };

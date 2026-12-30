@@ -851,3 +851,10 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - To be proposed first: kinds of people (197), voices (201), one drawing style for all menus (199).
 - Missions without melee weapons: nothing instead ("Nothing is fine").
 - Voices (201): "yes, build both boxes like that". Voices on at first, "What people say" off. Conversations stay. Several people with the same voice: "Duplicates are fine".
+- Music in the Randomiser (206), "Sounds like a good idea": Original, Same mood (at first; title music among the calm pieces), Anything.
+- Agency weapons (208): at least one of the five for each player with drawn weapons.
+- "Upgrades on items" (210): on at first. Three of our own item upgrades for each player, and a wacky one if "Wacky upgrades among them" is on. The original's own item upgrades stay as bought.
+- "Other sounds" (209, 214): Same kind at first, as with the music; also Original and Anything. "What people say" now mixes short cries of pain among themselves too.
+- Quick hands (211): 50, 100, 200 % instead of the approved 15, 30, 50, because it was not noticed. **To be confirmed by the owner.**
+- Rampage rounds (217): a random gun of the mission instead of the same gun as the shooter's.
+- To be proposed: one hand for two-handed weapons (216); people with guns who move and take cover like guards (217).

@@ -214,19 +214,21 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | All boxes on or off | | sets all the boxes below at once; "Targets" stays as it is |
 | Targets | One to three | how many people are drawn as targets, or the original ones. The objectives on the info page name them, and each gets its tick |
 | Starting place | on | each player begins somewhere else, in clothes that are allowed there |
-| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. Off: you choose on the briefing's pages |
+| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. At least one is an agency weapon. Off: you choose on the briefing's pages |
 | Upgrades on them | on | each of these guns comes with up to four of the new upgrades; taking it in the hand tells which |
 | Upgrades on guns you find | on | every gun you pick up has upgrades as well, not only the drawn ones |
+| Upgrades on items | on | three upgrades for your things as well, drawn by lot: vests, coins, lock picks, mines, health items. They are listed in the corner when the mission begins |
 | Wacky upgrades among them | off | one of the wacky upgrades may be among them; its name is shown in purple |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
 | Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
 | Guns lying around | on | where a gun lies there is another one |
 | Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
-| Music | on | another calm piece for each calm one, another alarm for each alarm; songs that belong to a place stay |
+| Music | Same mood | Same mood: calm stays calm and alarm stays alarm, with the title music among the calm pieces. Anything: all mixed, calm music in a shoot-out too. Songs that belong to a place stay |
 | Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
 | Voices | on | everybody speaks with the voice of somebody else of the mission, men's and women's mixed. Conversations and phone calls stay as they are |
 | What people say | off | any remark at any moment. Funny, but you no longer hear whether a guard has noticed you |
+| Other sounds | Same kind | pain, hits, steps, doors, things, animals. "Same kind": a cry stays a cry, only another one. "Anything": all mixed. Speech, music and scenes stay |
 | Randomise normal missions too | off | every mission in the list is randomised, not only the entry RANDOMISER. Leave it off to play the missions as they are |
 | First and last mission too | off | Death of a Showman and Requiem are drawn as well |
 | When everyone dies | Try again | the same mission with everything as it was, or another one |
@@ -331,7 +333,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | All of them | all of the following at once |
 | Surprise me | at every start each player gets one of them by chance; the ticked ones, or all |
 | ***Rounds*** | |
-| Explosive rounds | every hit explodes. Mind the distance |
+| Explosive rounds | they explode where they hit, people, walls and things. Mind the distance |
 | Cannon rounds | whoever is hit flies through the air. The shot counts when they come down |
 | Zombie rounds | whoever is hit becomes a zombie. The shot itself does no harm |
 | Swap rounds | you and whoever you hit swap places. The shot itself does no harm |
@@ -472,7 +474,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Long barrel: more range | 15 % | 30 % | 50 % |
   | Bigger magazine: more rounds | 25 % | 50 % | 100 % |
   | Faster trigger: faster fire | 10 % | 20 % | 35 % |
-  | Quick hands: faster reload | 15 % | 30 % | 50 % |
+  | Quick hands: faster reload | 50 % | 100 % | 200 % |
 
   Twelve more change what the weapon does:
 

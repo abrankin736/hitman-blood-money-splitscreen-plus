@@ -65,19 +65,20 @@ static bool Fires(u8* t) {  // a pattern with a magazine: no wire, no knife
     return am && *(int*)(am + 0x74) > 0;
 }
 
-// the pattern: of his own weapon, or like the gun he was hit with, or any gun this mission has
+// the pattern: of his own weapon, or any gun this mission has
 static u8* RageGun(u8* g, int by) {
     const u32 own = ((u32(__fastcall*)(void*, void*))(*(void***)g)[0x674 / 4])(g, 0);
     if (u8* t = GeomOf(own))
         if (Fires(t)) return t;
-    u8* const mine = by ? (u8*)InHand(by) : 0;
+    // like the gun he was hit with only if there is no choice: it was often 47's own Silverballer (report 217)
+    static const int lot = Ini("armedlot", 1);
+    u8* const mine = by && !lot ? (u8*)InHand(by) : 0;
     if (mine && IsKind(mine, 0x771B64 + 0x38)) {
         u8* const t = (*(u8 * (__fastcall***)(void*, void*)) mine)[0x274 / 4](mine, 0);
         if (Fires(t)) return t;
     }
     // by lot out of every gun this mission has loaded (owner, 30 December), never the same twice in a row. The list is the
     // Randomiser's: none that cannot be seen, none of the agency's. armedlot=0: always the first small one
-    static const int lot = Ini("armedlot", 1);
     static std::vector<u32> guns;
     static LONG of = -1;
     static u32 last;
@@ -103,6 +104,24 @@ static u8* RageGun(u8* g, int by) {
         if (t && !other) other = t;
     }
     return other;
+}
+
+// Which movement a person has for drawing a gun and for holding a pistol (the places of both in the game's list of movements)
+static const char* RageMove(u8* g, u32 at) {
+    u8* const h = ((u8 * (__fastcall*)(void*, void*, int, int, float))0x517A00)(g, 0, *(WORD*)at, 0, 0.5f);
+    const char* const n = h && Readable(h, 0x40) ? *(const char**)(h + 0x3C) : 0;
+    return n && Readable((void*)n, 16) ? n : "none";
+}
+
+static void RageMoves() {  // test (ragemoves=1): everybody's, once in a mission
+    static LONG of;
+    static u8* all[900];
+    if (of == g_changes) return;
+    of = g_changes;
+    const int n = Everybody(all, 900);
+    for (int k = 0; k < n; k++)
+        Log("rampage: '%s' (kind %d) draws like '%s', holds like '%s'", WhoIs(all[k]), *(int*)(all[k] + 0x900),
+            RageMove(all[k], 0x7FB9B4), RageMove(all[k], 0x801CC4));
 }
 
 static bool Rage(u8* g, int by, u32 target, float lasts) {
@@ -234,6 +253,8 @@ static void ShootBack(u8* at) {  // guards near him who are not busy with a play
 }
 
 static void RageTurn() {  // once a frame
+    static const bool moves = Ini("ragemoves", 0) != 0;
+    if (moves) RageMoves();
     EverybodyArmed();
     const float now = GameSeconds();
     for (auto& r : g_rager) {
@@ -252,6 +273,9 @@ static void RageTurn() {  // once a frame
             at = RageTarget(r);
             if (r.by) r.target = at ? RefOf(at) : 0;
             if (at) r.seen = now;
+            // as long as he sees him he does not put the gun away (report 217: it was gone after twelve seconds, whatever
+            // happened)
+            if (at && !r.by) r.until = max(r.until, now + 8);
             none = !at;
             if (at && r.by) ShootBack(r.who);
         }

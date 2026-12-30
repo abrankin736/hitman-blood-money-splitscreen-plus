@@ -58,7 +58,7 @@ static const struct {
                  { "Black hole mine", "Pulls everybody in, then explodes", 370 },
                  { "Coin rain", "One throw, twenty coins", 366 },
                  { "Big heads", "Everybody has one", 335 },
-                 { "Explosive rounds", "Every hit explodes", 360 },
+                 { "Explosive rounds", "They explode where they hit", 360 },
                  { "Cannon rounds", "Whoever is hit flies", 360 },
                  { "Zombie rounds", "Whoever is hit becomes a zombie", 335 },
                  { "Swap rounds", "You swap places", 335 },

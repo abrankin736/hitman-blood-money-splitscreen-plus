@@ -12,6 +12,7 @@
 static bool GearHas(int i, int bit) {
     static int test[] = { 0, Ini("gear1", 0), Ini("gear2", 0), Ini("gear3", 0), Ini("gear4", 0) };  // test: without any menu
     if (i >= 1 && i <= 4 && test[i] >> bit & 1) return true;
+    if (RandGear(i, bit)) return true;
     return g_armsOn && !g_kitOn && i >= 1 && i <= MAXP && g_gearOwn >> bit & 1 && !(PackAway(i) >> bit & 1);
 }
 
@@ -285,7 +286,7 @@ static bool PatchSlotCall(u32 at, void* to) {  // call [edx+0x364], six bytes
 // ---- things there are two of: handed out when a mission begins, not after loading (then they are in the save)
 static void GearItems() {
     GearForget();
-    if (!g_armsOn || g_kitOn) return;
+    if ((!g_armsOn || g_kitOn) && !RandBox(O_RGEAR)) return;
     for (int i = 1; i <= g_n; i++) {
         auto more = [&](int type) {
             if (!Carried(i, type)) return;

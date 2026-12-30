@@ -1025,8 +1025,8 @@ static void RandLast(char (&t)[40]) {  // on the page: the number of the last ru
 
 // "All boxes on or off": what is drawn by lot. Not the targets: they went to the original ones with it, and stayed there when the
 // boxes were switched on again one by one (report 194).
-static const int RA_ALL[] = { O_RPLACE, O_RKIT,   O_RPLUS,  O_RPLUSALL, O_RLOOKS, O_RMOVES,
-                              O_RARMS,  O_RLYING, O_RMELEE, O_RMUSIC,   O_RSHOTS, O_RVOICES };
+static const int RA_ALL[] = { O_RPLACE, O_RKIT,   O_RPLUS,  O_RPLUSALL, O_RGEAR,  O_RLOOKS,  O_RMOVES,
+                              O_RARMS,  O_RLYING, O_RMELEE, O_RMUSIC,   O_RSHOTS, O_RVOICES, O_RNOISE };
 
 static void RandAll() {
     bool all = true;

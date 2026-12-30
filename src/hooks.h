@@ -129,6 +129,7 @@ static bool HookInput() {
         RandHook();
         ObjHook();
         VoicesHook();
+        NoisesHook();
         KitHook();
         oCommand = (Command_t)PatchSlot(cmd, hCommand);
         oHud = (Hud_t)PatchSlot(hud, hHud);

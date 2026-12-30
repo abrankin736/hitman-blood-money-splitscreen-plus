@@ -397,7 +397,20 @@ static void RankWhy(const int* was, const int* now, char* out, size_t n) {
         strcat_s(out, n, d > 1 ? w.more : w.one);
         if (++k == 2) break;
     }
-    if (!k && now[0x3C / 4] < was[0x3C / 4]) strcpy_s(out, n, "Witness gone");
+    if (k) return;
+
+    static const struct {
+        short at;
+        const char* text;
+    } LESS[] = {
+        { 0x3C, "Witness gone" }, { 0xF4, "Weapon taken again" }, { 0xA4, "Own suit on again" }, { 0xEC, "Camera tape taken" }
+    };
+
+    for (auto& w : LESS)
+        if (now[w.at / 4] < was[w.at / 4]) {
+            strcpy_s(out, n, w.text);
+            return;
+        }
 }
 
 static float g_rankWide[MAXP + 1];  // how wide the plate of this view is just now, 0: none (clock.h stands beside it)
@@ -426,14 +439,15 @@ static void RankText(int W, int H) {
                 Log("rank of player %d: %s to %s, because: %s", i, was, mine[i], why[i]);
             } else if (!was)
                 when[i] = now;
-            else if (i || g_n < 2) {  // said on every difficulty: it costs money on all of them
+            else if (i || g_n < 2) {  // said even if the rank keeps its name (the camera: report 215)
                 const char* t = 0;
-                for (int at : { 0xF4, 0xA4 }) {
+                for (int at : { 0xF4, 0xA4, 0xEC }) {
                     const int d = g_rankOf[i][at / 4] - from[i][at / 4];
                     if (d)
-                        t = at == 0xA4 ? d > 0 ? "Suit left behind" : "Own suit on again"
-                            : d > 0    ? "Weapon left behind"
-                                       : "Weapon taken again";
+                        t = at == 0xEC   ? d > 0 ? "Caught on camera" : "Camera tape taken"
+                            : at == 0xA4 ? d > 0 ? "Suit left behind" : "Own suit on again"
+                            : d > 0      ? "Weapon left behind"
+                                         : "Weapon taken again";
                 }
                 if (t) strcpy_s(why[i], t), when[i] = now, Log("rank of player %d stays: %s", i, t);
             }

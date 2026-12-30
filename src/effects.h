@@ -22,6 +22,7 @@ static bool EffectLog() {
 
 typedef void(__fastcall* Flush_t)(u8*, void*, void*);
 static Flush_t oFlush;
+static u8* g_fxBare;  // a filter that works without its pictures (FxFrame)
 
 static void __fastcall hFlush(u8* f, void* e, void* view) {
     static const struct {
@@ -45,6 +46,7 @@ static void __fastcall hFlush(u8* f, void* e, void* view) {
                 was[3], was[9], was[10], was[11], *(float*)(*(u8**)0x8ABA30 + 0x84));
         }
     }
+    if (!*(void**)(f + 0xE0)) g_fxBare = f;
     oFlush(f, e, view);
     for (int i = 0; i < N; i++) *(float*)(f + PART[i].at) = was[i];
 }
@@ -136,6 +138,83 @@ static void __fastcall hMix(u8* ev, void* e) {
     }
 }
 
+// Report 172, the dark level on a Steam Deck. The filter has its own pictures (three of the size of the screen, three of half,
+// one of a quarter; +0xE0 the first), about 17 MB. In both logs with the fault just that much was missing after a restart. The
+// original makes them in 0x4A5BF0 (slot 8) and skips that silently if: the view's +0x16AC is set, the graphics card has no pixel
+// shaders (+0x15FC), or neither the settings nor its level ("PostFilterLOD", +0x84 of the drawing settings) ask for a filter. So
+// what those
+// say is written down, and a filter that works without its pictures in a mission gets them by the same function of the original.
+// Runs fxa (left out on purpose: black world, only the display and what shines by itself, as on the photo) and fxb (made again).
+typedef void(__fastcall* FxMake_t)(u8*, void*);
+static FxMake_t oFxMake, oFxDrop;
+
+static struct {
+    u32 shaders;
+    float level;
+} g_fxGood;  // as they were when the pictures were made the last time
+
+static void FxSay(const char* what, u8* f) {
+    static int n;
+    if (n++ > 60) return;
+    u8* const view = *(u8**)(f + 0x15C);
+    const u8* const draw = *(u8**)0x8ABA30;
+    const bool wanted = (*(bool(__fastcall***)(void*, void*)) * (void**)0x81F83C)[0x44 / 4](*(void**)0x81F83C, 0);
+    Log("effects: %s, filter %p, view %p, first picture %p, %lux%lu | off %d, shaders %lx, wanted %d, level %.3f, device lost %d",
+        what, f, view, *(void**)(f + 0xE0), *(u32*)(f + 0x1B8), *(u32*)(f + 0x1BC), view ? view[0x16AC] : -1,
+        view ? *(u32*)(view + 0x15FC) : 0, wanted, draw ? *(float*)(draw + 0x84) : -1.0f, *(u8*)0x909F04);
+}
+
+static void __fastcall hFxMake(u8* f, void* e) {
+    static int skip = Ini("fxskip", 0);  // test: the n-th time nothing is made
+    if (skip && !--skip) {
+        FxSay("pictures left out for a test", f);
+        return;
+    }
+    oFxMake(f, e);
+    if (*(void**)(f + 0xE0)) {
+        g_fxGood.shaders = *(u32*)(*(u8**)(f + 0x15C) + 0x15FC);
+        g_fxGood.level = *(float*)(*(u8**)0x8ABA30 + 0x84);
+    }
+    FxSay(*(void**)(f + 0xE0) ? "pictures made" : "NO pictures made", f);
+}
+
+static void __fastcall hFxDrop(u8* f, void* e) {
+    if (g_fxBare == f) g_fxBare = 0;
+    oFxDrop(f, e);
+    // test: one of the three conditions is brought about when a mission is left
+    static const int spoil = Ini("fxspoil", 0);
+    static int n;
+    u8* const view = *(u8**)(f + 0x15C);
+    if (!spoil || !view || n++ != Ini("fxspoilat", 1)) return;
+    if (spoil == 1) *(u32*)(view + 0x15FC) = 0;
+    if (spoil == 2) view[0x16AC] = 1;
+    if (spoil == 3) *(float*)(*(u8**)0x8ABA30 + 0x84) = 0;
+    FxSay("condition brought about for a test", f);
+}
+
+static void FxFrame() {  // once a frame, outside of the drawing
+    static const int on = Ini("fxagain", 1);
+    static int tries;
+    static LONG of;
+    static DWORD at;
+    if (of != g_changes) of = g_changes, tries = 0;
+    u8* const f = g_fxBare;
+    g_fxBare = 0;
+    if (!f || !g_mission || tries >= 3 || GetTickCount() - at < 1000) return;
+    at = GetTickCount(), tries++;
+    FxSay("the filter works WITHOUT its pictures", f);
+    if (!on) return;
+    // what made the original skip it is put back to how it was when it last worked
+    u8* const view = *(u8**)(f + 0x15C);
+    u8* const draw = *(u8**)0x8ABA30;
+    if (!view || !draw) return;
+    if (g_fxGood.shaders && !(*(u32*)(view + 0x15FC) & 0xFFFF)) *(u32*)(view + 0x15FC) = g_fxGood.shaders;
+    if (g_fxGood.shaders && view[0x16AC]) view[0x16AC] = 0;
+    if (g_fxGood.level > 0 && *(float*)(draw + 0x84) <= 0) *(float*)(draw + 0x84) = g_fxGood.level;
+    oFxMake(f, 0);
+    FxSay("made again", f);
+}
+
 static void EffectHook() {
     static const u8 mix[] = { 0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8 };
     void** slot = (void**)0x764C3C;
@@ -144,5 +223,10 @@ static void EffectHook() {
         return;
     }
     oFlush = (Flush_t)PatchSlot(slot, hFlush);
+    if ((u32)slot[5] == 0x4A6890 && (u32)slot[6] == 0x4A5BF0) {
+        oFxDrop = (FxMake_t)PatchSlot(slot + 5, (void*)hFxDrop);
+        oFxMake = (FxMake_t)PatchSlot(slot + 6, (void*)hFxMake);
+    } else
+        Log("effects: pictures are made in another way");
     if (!Detour(0x536400, mix, 6, hMix, (void**)&oMix)) Log("colour mixer differs");
 }

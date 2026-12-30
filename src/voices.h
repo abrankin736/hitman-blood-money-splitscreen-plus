@@ -5,7 +5,7 @@
 // PlaySpeechWithFilter (PC 0x636BB0). Conversations and phone calls name their recording and do not come by here, so scenes that
 // wait for a line stay as they are. Remarks have no subtitles in the original.
 //   Voices  everybody has the voice of somebody else of this mission, the same one for the whole run
-//   Lines   whatever is said, it is any line of that voice. Cries of pain stay cries of pain
+//   Lines   whatever is said, it is any line of that voice; a short cry is any of its short cries
 enum { SAYS = 72, VOICES = 120 };
 
 static struct Voice {
@@ -21,6 +21,8 @@ static LONG g_voicesOf;
 static bool Cry(int what) {  // PAIN, DIE, CUTTHROAT, STRANGLE, PUSHED, MOANING, SUFFERING, PUSHSHORT, PAINSEVERE
     return what <= 2 || what == 33 || what == 34 || what == 46 || what == 47 || what == 69 || what == 70;
 }
+
+static bool CryShort(int what) { return what <= 1 || what == 34 || what == 69 || what == 70; }  // the others may go on for long
 
 static u32 SaidBy(u32 def, int what) {
     void* list[8] = { (void*)def };  // the function reads only the number of the voice
@@ -94,10 +96,10 @@ static u32 __fastcall hSays(u8* list, void* e, int what) {
     u8* const g = list - 0x20C;
     const Voice* v = voices ? VoiceFor(g, own) : own;
     int say = what;
-    if (lines && !Cry(what)) {
+    if (lines && (!Cry(what) || CryShort(what))) {
         int can[SAYS], n = 0;
         for (int s = 0; s < SAYS; s++)
-            if (v->has[s] && !Cry(s)) can[n++] = s;
+            if (v->has[s] && (Cry(what) ? CryShort(s) : !Cry(s))) can[n++] = s;
         if (n) say = can[rand() % n];
     }
     if (!v->has[say]) v = own, say = what;
