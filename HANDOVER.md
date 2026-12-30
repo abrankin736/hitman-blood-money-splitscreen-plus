@@ -1,6 +1,6 @@
 # Handover
 
-State of 30 December 2026 (published last: `package-2026-12-30-1512`). Read this first. `docs/NOTES.md` has the history with addresses, test runs and dead ends; older versions of this file are in git.
+State of 30 December 2026 (published last: `package-2026-12-30-1535`). Read this first. `docs/NOTES.md` has the history with addresses, test runs and dead ends; older versions of this file are in git.
 
 Labels: **observed** = seen in a run or read directly in the program or guide; **derived** = concluded from that; **unknown** = nobody has checked.
 
