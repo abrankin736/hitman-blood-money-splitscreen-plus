@@ -368,7 +368,7 @@ static const char* ClockOwn();  // clock.h: the time in every player's own corne
 
 // Why the rank has changed (option, wish of the owner, 27 December): what went up in the table the game rates by (guide:
 // ZRatingSystem::CalculateRating), the heaviest first, at most two. Only a witness can also go away: he is dead.
-static void RankWhy(const int* was, const int* now, char* out, size_t n) {
+static void RankWhy(const int* was, const int* now, char* out, size_t n, bool early) {
     static const struct {
         short at;
         const char *one, *more;
@@ -403,11 +403,11 @@ static void RankWhy(const int* was, const int* now, char* out, size_t n) {
         short at;
         const char* text;
     } LESS[] = {
-        { 0x3C, "Witness gone" }, { 0xF4, "Weapon taken again" }, { 0xA4, "Own suit on again" }, { 0xEC, "Camera tape taken" }
+        { 0x3C, "Witness gone" }, { 0xF4, "Weapon recovered" }, { 0xA4, "Own suit on again" }, { 0xEC, "Camera tape taken" }
     };
 
     for (auto& w : LESS)
-        if (now[w.at / 4] < was[w.at / 4]) {
+        if (now[w.at / 4] < was[w.at / 4] && !(early && w.at == 0xF4)) {
             strcpy_s(out, n, w.text);
             return;
         }
@@ -425,9 +425,12 @@ static void RankText(int W, int H) {
     static int from[MAXP + 1][0x120 / 4];
     static char why[MAXP + 1][80];
     DWORD now = GetTickCount();
-    if (of != g_changes) of = g_changes, memset(mine, 0, sizeof mine), memset(why, 0, sizeof why);
+    static DWORD began;
+    if (of != g_changes) of = g_changes, began = now, memset(mine, 0, sizeof mine), memset(why, 0, sizeof why);
     if (now - at > 500 || !mine[0] || !mine[g_n]) {
         at = now;
+        // A run hands out the weapons after the start, which looks as if left ones had been picked up (report 263)
+        const bool early = now - began < 15000;
         for (int i = 0; i <= g_n; i++) {
             const char* was = mine[i];
             bool t = false;
@@ -435,7 +438,7 @@ static void RankText(int W, int H) {
             top[i] = t;
             if (was && strcmp(was, mine[i])) {
                 RankOf(i, 0, true), when[i] = now;
-                RankWhy(from[i], g_rankOf[i], why[i], sizeof why[i]);
+                RankWhy(from[i], g_rankOf[i], why[i], sizeof why[i], early);
                 Log("rank of player %d: %s to %s, because: %s", i, was, mine[i], why[i]);
             } else if (!was)
                 when[i] = now;
@@ -443,11 +446,11 @@ static void RankText(int W, int H) {
                 const char* t = 0;
                 for (int at : { 0xF4, 0xA4, 0xEC }) {
                     const int d = g_rankOf[i][at / 4] - from[i][at / 4];
-                    if (d)
+                    if (d && !(early && d < 0 && at == 0xF4))
                         t = at == 0xEC   ? d > 0 ? "Caught on camera" : "Camera tape taken"
                             : at == 0xA4 ? d > 0 ? "Suit left behind" : "Own suit on again"
                             : d > 0      ? "Weapon left behind"
-                                         : "Weapon taken again";
+                                         : "Weapon recovered";
                 }
                 if (t) strcpy_s(why[i], t), when[i] = now, Log("rank of player %d stays: %s", i, t);
             }

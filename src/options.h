@@ -223,7 +223,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RSND, "rsguns", "  Guns and explosions", 1, "" }, { PG_RSND, "rsspeech", "  Voice lines", 1, "" },
     { PG_RSND, "rssteps", "  Steps and clothes", 1, "" }, { PG_RSND, "rshits", "  Hits and cries", 1, "" },
     { PG_RSND, "rsthings", "  Doors and things", 1, "" }, { PG_RSND, "rsbeasts", "  Animals", 1, "" },
-    { PG_RSND, "rsplaces", "  Songs and background", 1, "" }, { PG_RSND, "rsmenus", "  Menus and display", 1, "" },
+    { PG_RSND, "rsplaces", "  Background", 1, "" }, { PG_RSND, "rsmenus", "  Menus and display", 1, "" },
     { PG_RSND, "rssame", "  Drawn", 0, "Every time anew|Once for the mission" },
     { PG_RAND, "randchosen", "Randomise normal missions too", 0, "" },
     { PG_RAND, "randstory", "First and last mission too", 0, "" },

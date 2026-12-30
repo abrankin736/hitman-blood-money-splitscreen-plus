@@ -710,6 +710,8 @@ static float RubberVest(int i, float hurt) {  // gear.h: a shot hits him
 static float g_ghost[MAXP + 1];  // seconds of the game when it began
 
 static bool GhostNow(int i) {  // hits.h: is he to be seen?
+    static const int test = Ini("unseen", 0);  // test: never
+    if (test) return true;
     const float t = GameSeconds() - g_ghost[i];
     return g_ghost[i] > 0 && t >= 0 && t < 10;
 }
@@ -814,9 +816,13 @@ static void TeleTurn() {
 
 // Every bullet that meets something (guide: ZProjectileBase::ShotImpact; bullet +0x38 the gun, COLI +0x18 the place in the world.
 // The place the sound gets is the room's own, not the world's).
+static int g_landsBy;  // whose bullet it is that lands just now, 0: nobody's of the players
+
 static void __cdecl TeleSeen(u8* bullet, float* coli) {
+    g_landsBy = 0;
     if (!WackyAny()) return;
     void* const gun = GeomOf(*(u32*)(bullet + 0x38));
+    if (gun && Readable(gun, 0x100)) g_landsBy = IndexOf(ItemOwner(gun));
     for (int i = 1; i <= g_n; i++) {
         auto& t = g_tele[i];
         if (!gun || gun != InHand(i) || !WackyHas(i, W_TELE) || GetTickCount() - t.last < 250) continue;
@@ -837,9 +843,12 @@ static __declspec(naked) void hLands() {
 }
 
 static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound, u32 event, u32 from, u32 x) {
-    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 300 && WackyHas(g_loud, W_DECOY) && WackySays(g_loud, W_DECOY))
-        event = 17;
-    if (event == 11 && g_loudAt && GetTickCount() - g_loudAt < 1000 && WackyHas(g_loud, W_TELE)) { event = 0; }
+    // Whose bullet it is, and not who has fired just now: at a short distance it lands before the shot is known, and a guard's
+    // could
+    // be taken for his (report 242, run rr1)
+    const int i = g_landsBy;
+    if (event == 11 && i && WackyHas(i, W_DECOY) && WackySays(i, W_DECOY)) event = 17;
+    if (event == 11 && i && WackyHas(i, W_TELE)) event = 0;
     return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
 }
 

@@ -183,7 +183,7 @@ static void Ranks() {
             float r = Rate(st);
             if (r >= best) continue;
             memset(st, 0, 12);  // the first three are the answer
-            RankWhy(none, st, why, sizeof why);
+            RankWhy(none, st, why, sizeof why, false);
             cost.insert({ r - best, why });
             Check(*why != 0, "+%02x costs %.0f, but there is no reason to show", at, best - r);
         }
@@ -198,9 +198,9 @@ static void Ranks() {
                 float ra = Rate(one), rb = Rate(two);
                 if (ra >= rb || rb >= best) continue;
                 memset(st, 0, sizeof st), st[a / 4] = st[b / 4] = 1;
-                RankWhy(none, st, why, sizeof why);
+                RankWhy(none, st, why, sizeof why, false);
                 char first[80];
-                memset(one, 0, 12), RankWhy(none, one, first, sizeof first);
+                memset(one, 0, 12), RankWhy(none, one, first, sizeof first, false);
                 Check(!strncmp(why, first, strlen(first)), "'%s' although '%s' costs more", why, first);
             }
     }

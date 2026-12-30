@@ -2540,7 +2540,19 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **Observed** (`anylog=1`): sounds of 4.6 s last 4.4 to 4.9 s although a click plays (as1). The gate of M00: conversation, scene, scene over, all four free. Shots become remarks, bullets flying past
   a door, a hit a syringe (as3). Doors, speech and the sounds of the pause page change in a run of M04 (as2).
 - More than half of all recordings are the rustling of clothes, so the kind is drawn first (speech three times as likely), then the sound.
+- **30 December, later (report 266).** At most 56 swapped ones at a time instead of 11 (the program holds 512 sources). Drawing one costs 0.03 ms; 60 pictures a second with and without (as6, as7, as8). A
+  stand-in for 2 s and more lasts from half as long (8 s are always enough) to twice as long. Scenes: either one recording (`cutscenes/`, M00 M02 M03 M06 M09 M11 M13), swapped as a whole, or
+  single lines (`dialog/mXX/startscene`); both are speech. Music only becomes music: all of `music/` plus `tv_music*`, `*_yard_music` and `*vip_club*` elsewhere (all missions looked through).
 - Stays: the score (`music/m..`, box "Music"), unknown lengths (about 60 of 3500 in M04), the main menu and the briefing (no run is going on there yet).
 - **Not heard by us:** the runs are silent.
 - Tests: `anytest=1` in any mission without a run, `anylog=1` how long they last.
 - `tools/key.sh` compiles the source for its first check: do not edit `src` in its first minute (it failed that way on 30 December, all checks in the game were right).
+
+## 242, 261, 262, 263, 265: rounds, a message, objectives (30 December, late evening)
+
+- **COLI again.** +0 the start, +0xC the direction, +0x18 the place of the hit. Explosive rounds had used +0xC (`BlastOnThing`, `src/ammo.h`). Counting explosions is no proof; their place has to be logged.
+- **Whose bullet lands.** `ZProjectileBase::ShotImpact`: `hLands` (0x53F4BC) notes the owner of the bullet's gun (+0x38) in `g_landsBy`, `hImpact` (0x53F599) uses it. The time of the last shot (`g_loudAt`) is
+  wrong here: at a short distance the impact comes first in the same picture.
+- **Where people go.** `Alllevels_Civilian_InvestigateDistractionSound` walks to the place in the message, which is the sound's. Guards only do it on some levels of difficulty.
+- **Drill rounds** go through (rv2): `CheckHit` leaves out what was hit last, up to 14 hits a bullet.
+- Tests: `shotlog=1` every hit, what is heard and where those who heard a distraction walk; `unseen=1` nobody sees a player; `at !NAME`, `turn !NAME`: the person of that name, not a way point.

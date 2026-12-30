@@ -199,8 +199,28 @@ typedef void(__fastcall* Sound_t)(u8*, void*, void*);
 static bool QuietAny(), TooQuiet(const Heard* h);  // ammo.h
 static Sound_t oSound;
 
+static struct {  // test (shotlog=1): who heard a distraction, and whether he goes there
+    u8* who;
+    float was[3], at[3];
+    DWORD when;
+    int said;
+} g_heardLog[12];
+
+static void HeardLook() {
+    for (auto& h : g_heardLog) {
+        if (!h.who || GetTickCount() - h.when < 3000u * (h.said + 1)) continue;
+        float me[3], own[3];
+        WorldPos(h.who, me), WorldPos(P[1].geom, own);
+        auto far_ = [&](const float* a) { return sqrtf((a[0] - me[0]) * (a[0] - me[0]) + (a[2] - me[2]) * (a[2] - me[2])); };
+        Log("heard: %p after %d s: %.0f from where he was, %.0f from the sound, %.0f from player 1", h.who, 3 * (h.said + 1),
+            far_(h.was), far_(h.at), far_(own));
+        if (++h.said == 4) h.who = 0;
+    }
+}
+
 static void __fastcall hSound(u8* t, void* e, void* list) {
-    if (!list || (*HEAR[0] <= 6 && !QuietAny())) return oSound(t, e, list);
+    static const int log = Ini("shotlog", 0);  // test: what is heard, and where it comes from
+    if (!list || (*HEAR[0] <= 6 && !QuietAny() && !log)) return oSound(t, e, list);
     typedef void(__fastcall * Init_t)(void*, void*, int*);
     typedef Heard*(__fastcall * Next_t)(void*, void*, int*);
     int run[8] = {}, n = 0, what[16];
@@ -208,6 +228,19 @@ static void __fastcall hSound(u8* t, void* e, void* list) {
     ((Init_t)(*(void***)list)[0x50 / 4])(list, 0, run);
     for (Heard* h = ((Next_t)(*(void***)list)[0x68 / 4])(list, 0, run); h && n < 16;
          h = ((Next_t)(*(void***)list)[0x68 / 4])(list, 0, run)) {
+        if (log && h->what != 8) {
+            float me[3];
+            WorldPos(t, me);
+            Log("heard: %p at %.0f %.0f %.0f hears %d at %.0f %.0f %.0f, %.0f away, of %x", t, me[0], me[1], me[2], h->what,
+                h->at[0], h->at[1], h->at[2], h->far_, h->whose);
+            bool known = h->what != 17;
+            for (auto& q : g_heardLog) known |= q.who == t;
+            for (auto& q : g_heardLog)
+                if (!known && !q.who) {
+                    known = true, q.who = t, q.when = GetTickCount(), q.said = 0;
+                    memcpy(q.was, me, 12), memcpy(q.at, h->at, 12);
+                }
+        }
         if (TooQuiet(h)) {
             what[n] = h->what, h->what = 0, out[n++] = h;
             continue;
@@ -241,6 +274,7 @@ static void CoinsLook() {
 }
 
 static void GearFrame() {  // once a frame
+    HeardLook();
     bool any = false;
     for (int i = 1; i <= g_n; i++) any |= GearHas(i, OG_COIN);
     for (float* f : HEAR)

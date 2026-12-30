@@ -106,7 +106,8 @@ static void ObjFrame() {  // RandFrame: the ticks go with the dead
     if (!oGetText && oObjTick && RandOn() && Engine() && Locale())  // the texts are there only after the start
         oGetText = (GetText_t)PatchSlot(*(void***)Locale(), (void*)hGetText);
     strcpy_s(g_objPicture, ObjOn() ? "%sNoPicture" : "%sPicture");
-    if (!c || !ObjOn() || !g_ra.drawn || (g_ra.state != RA_HUNT && g_ra.state != RA_ESCAPE)) return;
+    // not in the main menu after leaving a run: there the tick has no mission to go to (report 265, fault at 0x6608A0)
+    if (!c || !g_mission || !ObjOn() || !g_ra.drawn || (g_ra.state != RA_HUNT && g_ra.state != RA_ESCAPE)) return;
     u8 want = 0;
     for (int k = 0; k < g_ra.n; k++) want |= g_ra.t[k].dead << k;
     c[0x71] = 0;

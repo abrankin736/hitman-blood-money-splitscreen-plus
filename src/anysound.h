@@ -2,13 +2,17 @@
 // whatever begins to sound in a mission becomes any other sound of the mission, drawn anew each time. noises.h catches the start.
 // Conversations, scenes and doors wait until their sound has ended, whichever it is (guide: ZHM3DialogControl::Command,
 // ZCutSequencePlayer), and the game ends a sound when its time is up (+0xD8; guide: m_fTimeLeft). So:
-//   without end   becomes another one without end (engines, music out of a loudspeaker, wind)
-//   2 s and more  (speech, scenes) becomes anything, and has the time of the right one
+//   without end   becomes another one without end (engines, wind, crowds)
+//   2 s and more  (speech, scenes) becomes anything from half as long (8 s are always enough) to twice as long, and has the time
+//                 of the right one. A scene of 11 s once became a click, and then nothing was heard
 //   short         (shots, steps, hits) becomes anything of up to 3 seconds
 // More than half of all recordings are the rustling of clothes, so the kind is drawn first, then the sound.
 // Each kind has a box of its own: without it that kind stays as it is and is not drawn either.
-// The score of a mission stays: that is the box "Music".
-enum { ANY_GUNS, ANY_SPEECH, ANY_STEPS, ANY_HITS, ANY_THINGS, ANY_BEASTS, ANY_PLACES, ANY_MENUS, ANY_KINDS };
+// Music never becomes something else and nothing else becomes music (wish of the owner, 30 December). A song that a place plays
+// (club, radio, television) becomes another piece of music, if the box "Music" is on; the score of a mission has that box only.
+enum {
+    ANY_GUNS, ANY_SPEECH, ANY_STEPS, ANY_HITS, ANY_THINGS, ANY_BEASTS, ANY_PLACES, ANY_MENUS, ANY_KINDS, ANY_MUSIC = ANY_KINDS
+};
 
 static const struct {
     const char* folder;  // the first that fits
@@ -26,9 +30,8 @@ static const struct {
                { "impacts_bullet", ANY_HITS },
                { "action/", ANY_HITS },
                { "animals/", ANY_BEASTS },
-               { "music/", ANY_PLACES },
                { "ambient/", ANY_PLACES },
-               { "cutscenes/", ANY_PLACES },
+               { "cutscenes/", ANY_SPEECH },  // a whole scene in one recording
                { "osd/", ANY_MENUS },
                { "", ANY_THINGS } };  // doors, items, machines, water, what a level has of its own
 
@@ -44,13 +47,23 @@ static AnySound g_any[ANYS];
 static int g_anys;
 static const u8* g_anyOf;
 static u32 g_anySize;
-static DWORD g_anyEnds[16];  // when the drawn ones that are playing now end
+static DWORD g_anyEnds[64];  // when the drawn ones that are playing now end
 static float g_anyTime;  // the one just drawn has to last as long as this; 0: as long as it does
 
 static int AnyKind(const char* name) {  // without "audio:"
     for (auto& k : ANY_OF)
         if (!_strnicmp(name, k.folder, strlen(k.folder))) return k.kind;
     return ANY_THINGS;
+}
+
+// All but five pieces lie in one folder; those are a television, a courtyard and the club on the ship (all missions looked
+// through).
+static bool AnyMusic(const char* name) {  // without "audio:"
+    return !_strnicmp(name, "music/", 6) || strstr(name, "_music") || strstr(name, "vip_club");
+}
+
+static bool AnySong(const char* name) {  // what a place plays; all other music is the score
+    return AnyMusic(name) && (_strnicmp(name, "music/", 6) || !_strnicmp(name, "music/licensed", 14));
 }
 
 // Length of a sound, a set (its longest) or a sequence; 0: not known
@@ -83,23 +96,30 @@ static void AnyLook(const u8* data) {  // once for each mission's sound data; th
     if (g_anyOf == data && g_anySize == info) return;
     g_anyOf = data, g_anySize = info, g_anys = 0;
     memset(g_anyEnds, 0, sizeof g_anyEnds);
-    int endless = 0, of[ANY_KINDS] = {};
+    int endless = 0, of[ANY_KINDS + 1] = {};
     for (int type = 1; type <= 2; type++) {  // single sounds, sets
         const int n = *(int*)(data + info + 12 + 4 * type);
         const u32* const at = (u32*)(data + *(u32*)(data + info + 112 + 4 * type));
         for (int k = 0; k < n && g_anys < ANYS; k++) {
             const char* name = NoiseName(data, at[k]);
-            if (strncmp(name, "audio:", 6)) continue;
+            if (strncmp(name, "audio:", 6) || !strncmp(name, "audio:music/m", 13)) continue;
             const float len = AnyLen(data, info, at[k], 0);
             if (len >= 0 ? len < .08f : type != 1) continue;  // too short to be heard, or not known
-            const int kind = len < 0 ? ANY_PLACES : AnyKind(name + 6);
+            const int kind = AnyMusic(name + 6) ? ANY_MUSIC : len < 0 ? ANY_PLACES : AnyKind(name + 6);
             g_any[g_anys++] = { at[k], len, kind };
             endless += len < 0, of[kind]++;
         }
     }
     Log("randomiser: every sound: %d, %d without end; guns %d, speech %d, steps and clothes %d, hits and cries %d, things %d, "
-        "animals %d, places %d, menus %d",
-        g_anys, endless, of[0], of[1], of[2], of[3], of[4], of[5], of[6], of[7]);
+        "animals %d, places %d, menus %d, music %d",
+        g_anys, endless, of[0], of[1], of[2], of[3], of[4], of[5], of[6], of[7], of[8]);
+}
+
+static u32 AnyStays(const char* name, u32 is, const char* why) {  // test (anylog=1): which ones stay as they are, and why
+    static const int log = Ini("anylog", 0);
+    static int said;
+    if (log && said++ < 3000) Log("randomiser: stays (%s): '%s'", why, name);
+    return is;
 }
 
 static u32 AnyFor(u8* snd, u32 is) {
@@ -108,31 +128,43 @@ static u32 AnyFor(u8* snd, u32 is) {
     const u8* const data = o - is;
     AnyLook(data);
     const char* const name = NoiseName(data, is);
-    if (strncmp(name, "audio:", 6) || !strncmp(name, "audio:music/m", 13)) return is;
+    if (strncmp(name, "audio:", 6)) return AnyStays(name, is, "name");
+    const bool music = AnyMusic(name + 6);
+    if (music && !AnySong(name + 6)) return AnyStays(name, is, "score");
     const float len = AnyLen(data, g_anySize, is, 0);
-    if (!len || !Opt(O_RSGUNS + (len < 0 ? ANY_PLACES : AnyKind(name + 6)))) return is;
-    // the game has room for a limited number of sounds: if many are playing, the short ones stay as they are
+    if (!len) return AnyStays(name, is, "length");
+    if (music ? !OptNum(O_RMUSIC) : !Opt(O_RSGUNS + (len < 0 ? ANY_PLACES : AnyKind(name + 6)))) return AnyStays(name, is, "box");
+    // The game has room for 512 sounds (0x4C789E). With 11 here most of what was heard in a full casino stayed as it was, speech
+    // too (report 266, run as4: 442 of 649).
     const DWORD now = GetTickCount();
     int place = -1, busy = 0;
-    for (int k = 0; k < 16; k++)
+    for (int k = 0; k < 64; k++)
         if ((int)(g_anyEnds[k] - now) > 0)
             busy++;
         else
             place = k;
     const bool brief = len > 0 && len < 2;
-    if (brief && busy > 11) return is;
+    if (brief && busy > 56) return AnyStays(name, is, "busy");
     static int can[ANYS];
-    int of[ANY_KINDS] = {}, sum = 0;
+    int of[ANY_KINDS + 1], sum = 0;
+    float least = min(len * .5f, 8.0f);
     auto fits = [&](const AnySound& a) {
-        return a.at != is && (len < 0 ? a.len < 0 : brief ? a.len > 0 && a.len <= 3 : a.len > .25f);
+        return a.at != is && music == (a.kind == ANY_MUSIC) &&
+               (len < 0 ? a.len < 0
+                : brief ? a.len > 0 && a.len <= 3
+                        : a.len >= least && a.len <= len * 2);
     };
-    for (int k = 0; k < g_anys; k++)
-        if (fits(g_any[k])) of[g_any[k].kind]++;
-    for (int k = 0; k < ANY_KINDS; k++) {
-        if (!Opt(O_RSGUNS + k)) of[k] = 0;
-        if (of[k]) sum += k == ANY_SPEECH ? 3 : 1;
+    for (;; least = .25f) {
+        memset(of, 0, sizeof of);
+        for (int k = 0; k < g_anys; k++)
+            if (fits(g_any[k])) of[g_any[k].kind]++;
+        for (int k = 0; k <= ANY_KINDS; k++) {
+            if (k != ANY_MUSIC && !Opt(O_RSGUNS + k)) of[k] = 0;
+            if (of[k]) sum += k == ANY_SPEECH ? 3 : 1;
+        }
+        if (sum || len < 2 || least == .25f) break;  // nothing as long as that: shorter ones too
     }
-    if (!sum) return is;
+    if (!sum) return AnyStays(name, is, "nothing fits");
     u32 h = (is * 2654435761u) ^ RandRun() * 7919;  // the same all mission long
     h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
     if (!OptNum(O_RSSAME)) h = rand() * 32768u + rand();

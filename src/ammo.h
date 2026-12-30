@@ -45,7 +45,7 @@ static void BlastOnThing(int i, u8* bullet) {
     u8* const c = *(u8**)(bullet + 0x54);
     u8* const hit = WackyHas(i, W_BLAST) && Readable(c, 0x68) ? GeomOf(*(u32*)(c + 0x3C)) : 0;
     if (!hit || *(u32*)hit == 0x795334 || IndexOf(hit)) return;  // people: WackyHit
-    BlastAt(i, (float*)(c + 0xC));
+    BlastAt(i, (float*)(c + 0x18));  // +0xC is the direction (report 262)
 }
 
 static void __cdecl PierceAsk(u8* bullet, Pierce* p) {
@@ -53,6 +53,14 @@ static void __cdecl PierceAsk(u8* bullet, Pierce* p) {
     const int i = IndexOf(ItemOwner(p->weapon));
     if (i < 1) return;
     BlastOnThing(i, bullet);
+    static const int log = Ini("shotlog", 0);  // test
+    if (log) {
+        u8* const c = *(u8**)(bullet + 0x54);
+        const float* const at = (float*)(c + 0x18);
+        void* const hit = GeomOf(*(u32*)(c + 0x3C));
+        Log("shot: hit %d of player %d, %p kind %x at %.0f %.0f %.0f after %.0f, drill %d, on already %d", p->hits, i, hit,
+            hit ? *(u32*)hit : 0, at[0], at[1], at[2], *(float*)(bullet + 0x60), WackyHas(i, W_DRILL), p->on);
+    }
     if (p->on) return;
     if (WackyHas(i, W_DRILL)) {
         p->on = p->hits < 14;

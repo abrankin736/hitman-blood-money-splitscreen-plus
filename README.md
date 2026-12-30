@@ -243,7 +243,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | What people say | off | any remark at any moment. Funny, but you no longer hear whether a guard has noticed you |
 | Other sounds | Same kind | pain, hits, steps, doors, things, animals. "Same kind": a cry stays a cry, only another one. "Anything": all mixed. Speech, music and scenes stay |
 | Every sound can be any other | off | a shot can be a voice line, a voice line a door, a step a dog. It takes the place of the boxes for guns, voices and other sounds. Conversations and scenes take as long as always, and the words on the screen stay right |
-| Guns and explosions, Voice lines, Steps and clothes, Hits and cries, Doors and things, Animals, Songs and background, Menus and display | on | what takes part in it. A kind without its box keeps its own sounds, and nothing else gets them. "Songs and background": radios, clubs, wind, engines |
+| Guns and explosions, Voice lines, Steps and clothes, Hits and cries, Doors and things, Animals, Background, Menus and display | on | what takes part in it. A kind without its box keeps its own sounds, and nothing else gets them. Cutscenes count as voice lines; one that is a single recording changes as a whole. "Background": wind, engines, crowds. Music never becomes something else, and nothing else becomes music: with "Music" on, a song in a club or on a radio becomes another piece of music |
 | Drawn | Every time anew | or once for the mission, so that a gun keeps its new sound |
 
 ### Enhancements

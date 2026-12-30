@@ -123,12 +123,27 @@ static u32 NoiseTry(u8* snd, u32 is) {
 static void* __fastcall hAddSound(u8* snd, void* e, u32 is, void* parent, float* turned, float* at) {
     g_anyTime = 0;
     static const int test = Ini("anytest", 0);  // test: in any mission, not only in a run
+    static const int log = Ini("anylog", 0);
+    LARGE_INTEGER t0, t1, t2, hz;
+    if (log) QueryPerformanceCounter(&t0);
     if (is && g_mission && (test || RandBox(O_RSALL)))
         is = AnyTry(snd, is);
     else if (is && g_mission && RandBox(O_RNOISE))
         is = NoiseTry(snd, is);
     const float time = g_anyTime;
+    if (log) QueryPerformanceCounter(&t1);
     u8* const s = (u8*)oAddSound(snd, 0, is, parent, turned, at);
+    if (log) {  // test: what the drawing and the start cost
+        QueryPerformanceCounter(&t2), QueryPerformanceFrequency(&hz);
+        static double draw, start, worst;
+        static int n;
+        const double a = (t1.QuadPart - t0.QuadPart) * 1e3 / hz.QuadPart, b = (t2.QuadPart - t1.QuadPart) * 1e3 / hz.QuadPart;
+        draw += a, start += b, worst = max(worst, b);
+        if (++n % 100 == 0) {
+            Log("sounds: 100 starts: drawing %.2f ms, starting %.2f ms, the longest %.2f ms", draw, start, worst);
+            draw = start = worst = 0;
+        }
+    }
     if (s && time > 0) *(float*)(s + 0xD8) = time, AnyWatch(s, time);
     return s;
 }

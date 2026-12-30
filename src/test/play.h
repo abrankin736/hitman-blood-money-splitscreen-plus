@@ -582,7 +582,9 @@ static void Play() {
         float w[3];
         const bool wall = !strcmp(face, "@wall");
         if (wall) memcpy(w, wallAt, 12);
-        if (wall || Named(face, false, w)) {
+        const bool man = *face == '!';  // "turn !NAME": the person of that name, at the height of his chest
+        if (wall || (man ? Named(face + 1, true, w) : Named(face, false, w))) {
+            if (man) w[1] += 115;
             float* c = CamXf(who);
             float d[3] = { w[0] - c[9], w[1] - c[10], w[2] - c[11] }, f, r, u, p[3];
             WorldPos(P[who].geom, p);
@@ -1761,7 +1763,7 @@ static void Play() {
         bool person = !strcmp(v, "rage") || !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") ||
                       !strcmp(v, "reach") || !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") ||
                       !strcmp(v, "deal") || !strcmp(v, "tell") || !strcmp(v, "trick");
-        u8* g = Named(name, person, w);
+        u8* g = *name == '!' ? Named(name + 1, true, w) : Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
             continue;
