@@ -2530,3 +2530,17 @@ A list was made of every function of the guide that asks for "Hitman", the first
   A guard made a civilian has empty hands and lets a drawn gun beside him pass (kl4).
 - M03, M08, M10, M12 with many more changed at once than the option does (`kindtest=_0`: 2, 28, 27, 29 people): no fault, every new guard armed (kqM03 to kqM12). M02 only counted.
 - Tests: `kindtest=<part of a name>` changes exactly those, `kindlog=1` lists everybody's script.
+
+## 228, 231, 235: every sound can be any other (30 December, night; `src/anysound.h`, option `randsounds`)
+
+- **Where.** `ZDllSound::AddSound` (0x4C51C0), as for "Other sounds". Records: sound type 1 (wave record +0x14, endless +0x28 bit 0, loops +0x2A), wave type 4 (length in seconds +0x18), set type 2
+  (list +0x14, number +0x18), sequence type 3 (keys of 12 bytes: kind, time in ms, sound; loops +0x1D).
+- **What waits for a sound.** Conversations (`ZHM3DialogControl::Command`), scenes (`ZCutSequencePlayer`), doors and the radio of M06 only want to know that THIS OBJECT has ended, never which
+  recording it was. It ends when its time is up: +0xD8 of the object (guide: `m_fTimeLeft`; set at 0x4C7929). So whatever stands in for a sound of 2 s and more gets the time of the right one.
+- **Observed** (`anylog=1`): sounds of 4.6 s last 4.4 to 4.9 s although a click plays (as1). The gate of M00: conversation, scene, scene over, all four free. Shots become remarks, bullets flying past
+  a door, a hit a syringe (as3). Doors, speech and the sounds of the pause page change in a run of M04 (as2).
+- More than half of all recordings are the rustling of clothes, so the kind is drawn first (speech three times as likely), then the sound.
+- Stays: the score (`music/m..`, box "Music"), unknown lengths (about 60 of 3500 in M04), the main menu and the briefing (no run is going on there yet).
+- **Not heard by us:** the runs are silent.
+- Tests: `anytest=1` in any mission without a run, `anylog=1` how long they last.
+- `tools/key.sh` compiles the source for its first check: do not edit `src` in its first minute (it failed that way on 30 December, all checks in the game were right).

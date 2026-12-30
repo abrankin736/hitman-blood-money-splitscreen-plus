@@ -118,9 +118,19 @@ static u32 NoiseTry(u8* snd, u32 is) {
     return is;
 }
 
+#include "anysound.h"
+
 static void* __fastcall hAddSound(u8* snd, void* e, u32 is, void* parent, float* turned, float* at) {
-    if (is && g_mission && RandBox(O_RNOISE)) is = NoiseTry(snd, is);
-    return oAddSound(snd, 0, is, parent, turned, at);
+    g_anyTime = 0;
+    static const int test = Ini("anytest", 0);  // test: in any mission, not only in a run
+    if (is && g_mission && (test || RandBox(O_RSALL)))
+        is = AnyTry(snd, is);
+    else if (is && g_mission && RandBox(O_RNOISE))
+        is = NoiseTry(snd, is);
+    const float time = g_anyTime;
+    u8* const s = (u8*)oAddSound(snd, 0, is, parent, turned, at);
+    if (s && time > 0) *(float*)(s + 0xD8) = time, AnyWatch(s, time);
+    return s;
 }
 
 static void NoisesHook() {

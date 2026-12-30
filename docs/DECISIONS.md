@@ -869,3 +869,5 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Starting places (246): any walkable place inside the level, restricted and open areas alike. Map signs (251): check all signs of all missions. Skipping (252): the scenes inside the levels.
 - Every sound by lot (228): "I want every sound randomised as an option."
 - Every sound by lot (228): "Just randomise all sound", "And allow it to be customies" (customised): a main switch and a box for each kind.
+- Modifiers for a run: blackout, identical, one hit and no guns are brought over from Contracts ("can be bought over for now"); all other ideas are kept for later (report 260).
+- Every sound by lot (228), chosen by me: off at first, not switched by "All boxes on or off"; drawn anew every time unless "Once for the mission"; speech comes three times as often; the sound boxes of the Randomiser moved to a page "Sounds" of their own.

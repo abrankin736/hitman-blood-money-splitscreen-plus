@@ -226,17 +226,25 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
 | Guns lying around | on | where a gun lies there is another one |
 | Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
-| Music | Same mood | Same mood: calm stays calm and alarm stays alarm, with the title music among the calm pieces. Anything: all mixed, calm music in a shoot-out too. Songs that belong to a place stay |
-| Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
-| Voices | on | everybody speaks with the voice of somebody else of the mission, men's and women's mixed. Conversations and phone calls stay as they are |
-| What people say | off | any remark at any moment. Funny, but you no longer hear whether a guard has noticed you |
-| Other sounds | Same kind | pain, hits, steps, doors, things, animals. "Same kind": a cry stays a cry, only another one. "Anything": all mixed. Speech, music and scenes stay |
 | Randomise normal missions too | off | every mission in the list is randomised, not only the entry RANDOMISER. Leave it off to play the missions as they are |
 | First and last mission too | off | Death of a Showman and Requiem are drawn as well |
 | When everyone dies | Try again | the same mission with everything as it was, or another one |
 | On restart | Everything the same | or drawn anew: the mission stays, targets, looks, weapons and starting places are others after each restart |
 | After a mission | Mission list | or the next mission at once |
 | Run number | | type a number to play that run. The same number gives the same mission, targets, looks and weapons |
+
+**Sounds** (a page of its own below the others)
+
+| Option | At first | What it does |
+|---|---|---|
+| Music | Same mood | Same mood: calm stays calm and alarm stays alarm, with the title music among the calm pieces. Anything: all mixed, calm music in a shoot-out too. Songs that belong to a place stay |
+| Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
+| Voices | on | everybody speaks with the voice of somebody else of the mission, men's and women's mixed. Conversations and phone calls stay as they are |
+| What people say | off | any remark at any moment. Funny, but you no longer hear whether a guard has noticed you |
+| Other sounds | Same kind | pain, hits, steps, doors, things, animals. "Same kind": a cry stays a cry, only another one. "Anything": all mixed. Speech, music and scenes stay |
+| Every sound can be any other | off | a shot can be a voice line, a voice line a door, a step a dog. It takes the place of the boxes for guns, voices and other sounds. Conversations and scenes take as long as always, and the words on the screen stay right |
+| Guns and explosions, Voice lines, Steps and clothes, Hits and cries, Doors and things, Animals, Songs and background, Menus and display | on | what takes part in it. A kind without its box keeps its own sounds, and nothing else gets them. "Songs and background": radios, clubs, wind, engines |
+| Drawn | Every time anew | or once for the mission, so that a gun keeps its new sound |
 
 ### Enhancements
 

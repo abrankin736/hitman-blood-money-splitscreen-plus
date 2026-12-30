@@ -7,7 +7,7 @@
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_MODES, PG_ARMS, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY,
     PG_FIXES, PG_PADS, PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_WSHOTS, PG_WGUNS, PG_WMINES,
-    PG_WTHINGS, PG_WBODY, PG_WREST, PG_RAND, PG_FX, PG_N
+    PG_WTHINGS, PG_WBODY, PG_WREST, PG_RAND, PG_FX, PG_RSND, PG_N
 };
 
 static const char* const PAGE[PG_N] = {
@@ -16,13 +16,13 @@ static const char* const PAGE[PG_N] = {
     "Menus and display", "Gameplay",   "Bug fixes",    "Controllers",     "Controller buttons",
     "Look settings",     "Points",     "Cheats",       "Special rounds",  "Music",
     "Wacky upgrades",    "Rounds",     "Guns",         "Mines",           "Coins and tools",
-    "On the player",     "Whole game", "Randomiser",   "Effects"
+    "On the player",     "Whole game", "Randomiser",   "Effects",         "Sounds"
 };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows.
-static const int UNDER[PG_N] = { -1,       PG_MODES, -1,       -1,       -1,      PG_SPLIT, PG_SPLIT, PG_SPLIT,
-                                 PG_RACE,  PG_EXTRA, PG_EXTRA, PG_EXTRA, -1,      -1,       PG_PADS,  PG_PADS,
-                                 PG_RACE,  -1,       PG_RACE,  PG_EXTRA, PG_ARMS, PG_WACKY, PG_WACKY, PG_WACKY,
-                                 PG_WACKY, PG_WACKY, PG_WACKY, PG_MODES, PG_EXTRA };
+static const int UNDER[PG_N] = { -1,       PG_MODES, -1,       -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT,
+                                 PG_RACE,  PG_EXTRA, PG_EXTRA, PG_EXTRA, -1,       -1,       PG_PADS,  PG_PADS,
+                                 PG_RACE,  -1,       PG_RACE,  PG_EXTRA, PG_ARMS,  PG_WACKY, PG_WACKY, PG_WACKY,
+                                 PG_WACKY, PG_WACKY, PG_WACKY, PG_MODES, PG_EXTRA, PG_RAND };
 // the entries in the game's own options, in their order (agreed with the owner, 30 December, report 190). By a letter from A on,
 // so these have to be among the first 26 pages
 static const int TOPS[] = { PG_SPLIT, PG_PADS, PG_MODES, PG_EXTRA, PG_ARMS, PG_FIXES, PG_CHEATS };
@@ -39,8 +39,9 @@ enum {
     + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 46,
     O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD,
     O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL, O_RLOOKS,
-    O_RKINDS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE, O_RCHOSEN, O_RSTORY,
-    O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
+    O_RKINDS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE, O_RSALL, O_RSGUNS,
+    O_RSSPEECH, O_RSSTEPS, O_RSHITS, O_RSTHINGS, O_RSBEASTS, O_RSPLACES, O_RSMENUS, O_RSSAME, O_RCHOSEN, O_RSTORY, O_RDEATH,
+    O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -214,9 +215,16 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RAND, "randarms", "Weapons of people", 1, "" },
     { PG_RAND, "randlying", "Guns lying around", 1, "" },
     { PG_RAND, "randmelee", "Melee weapons lying around", 1, "" },      // wish of the owner, 30 December
-    { PG_RAND, "randmusic", "Music", 1, "Original|Same mood|Anything" }, { PG_RAND, "randshots", "Sounds of guns", 1, "" },      // the same
-    { PG_RAND, "randvoices", "Voices", 1, "" }, { PG_RAND, "randlines", "What people say", 0, "" },      // the same (voices.h)
-    { PG_RAND, "randnoise", "Other sounds", 1, "Original|Same kind|Anything" },                               // report 209
+    { PG_RSND, "randmusic", "Music", 1, "Original|Same mood|Anything" }, { PG_RSND, "randshots", "Sounds of guns", 1, "" },      // the same
+    { PG_RSND, "randvoices", "Voices", 1, "" }, { PG_RSND, "randlines", "What people say", 0, "" },      // the same (voices.h)
+    { PG_RSND, "randnoise", "Other sounds", 1, "Original|Same kind|Anything" },                               // report 209
+    // anysound.h; report 228, in the order of its kinds
+    { PG_RSND, "randsounds", "Every sound can be any other", 0, "" },
+    { PG_RSND, "rsguns", "  Guns and explosions", 1, "" }, { PG_RSND, "rsspeech", "  Voice lines", 1, "" },
+    { PG_RSND, "rssteps", "  Steps and clothes", 1, "" }, { PG_RSND, "rshits", "  Hits and cries", 1, "" },
+    { PG_RSND, "rsthings", "  Doors and things", 1, "" }, { PG_RSND, "rsbeasts", "  Animals", 1, "" },
+    { PG_RSND, "rsplaces", "  Songs and background", 1, "" }, { PG_RSND, "rsmenus", "  Menus and display", 1, "" },
+    { PG_RSND, "rssame", "  Drawn", 0, "Every time anew|Once for the mission" },
     { PG_RAND, "randchosen", "Randomise normal missions too", 0, "" },
     { PG_RAND, "randstory", "First and last mission too", 0, "" },
     { PG_RAND, "randdeath", "When everyone dies", 0, "Try again|Another mission" },
