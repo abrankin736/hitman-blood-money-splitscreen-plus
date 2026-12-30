@@ -838,3 +838,5 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - "It was but maybe just better word the option": "Randomise every mission you pick" is now "Randomise normal missions too".
 - "Flat line stairs. Instead of guessing check our map and the old one as well as it's code": done, see report 174. The original's own way with the basement stairs is kept.
 - "The leaning could be a deck issue. The weird graphics I'm certain are a deck issue." Leaning closed. "Both times it happened on the deck the whole thing froze", "when I tried to exit the game".
+- "Maybe we can make things like this separate?" The pages of options: Split screen, Controllers, Game modes (Contracts, Randomiser), Enhancements, Weapons and upgrades, Bug fixes, Cheats. "Sounds good for now".
+- "Yes add the character lod disable": "Full detail for people far away", under Picture, off at first.

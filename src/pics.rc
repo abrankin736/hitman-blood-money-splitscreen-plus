@@ -129,3 +129,5 @@
 370 RCDATA "../art/signs/mine-small.png"
 // the metal parts of a column of upgrades (art/column.py)
 371 RCDATA "../art/signs/column.png"
+// the compass of the map (art/mapcompass.py)
+372 RCDATA "../art/hud/mapcompass.png"

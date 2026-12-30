@@ -89,7 +89,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 | Player 1 controls | Keyboard and mouse | or a controller; then player 1 presses a button first. With one player both always work |
 | Names and colours | | a page of its own, see below |
 
-"Player statistics" shows what everybody has done in all missions so far. "Controllers" is the same page as under Enhancements.
+"Player statistics" shows what everybody has done in all missions so far.
 
 **Names and colours**
 
@@ -145,7 +145,15 @@ The pause menu is for everybody and led by whoever paused:
 
 ![Mission failed with four players: what became of each of them and where](docs/pictures/failed.jpg)
 
-### Contracts
+### Controllers
+
+Vibration for each player and giving out the controllers anew, with two pages below it: "Controller buttons" and "Look settings" (speed, inverted look). They count with two or more players; alone, the game reads its own controls.
+
+### Game modes
+
+Two pages: Contracts and Randomiser.
+
+#### Contracts
 
 | Option | At first | What it does |
 |---|---|---|
@@ -190,6 +198,38 @@ The pause menu is for everybody and led by whoever paused:
 | The eight methods | all on | which ways of killing can be asked for |
 | Any method after | 5 minutes | 1 to 20 minutes |
 
+#### Randomiser
+
+(One to four players.)
+
+Switched on, "Randomiser" stands at the top of the list of missions and starts a mission by lot. Every mission comes once before one comes again. Kill the
+targets and reach an exit. The targets have the game's red mark on the map, and their names stand on the page of infos in the briefing.
+The results page comes as usual, but money, bribes, notoriety and the story's progress stay as they were.
+
+![A woman in white stands where one of the two guards at the hospital's gate was](docs/pictures/randomiser.jpg)
+
+| Option | At first | What it does |
+|---|---|---|
+| Randomiser in the mission list | off | adds the entry |
+| Everything on or off | | sets all the boxes below at once |
+| Targets | One to three | how many people are drawn as targets, or the targets of the mission |
+| Starting place | on | each player begins somewhere else, in clothes that are allowed there |
+| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. Off: you choose on the briefing's pages |
+| Upgrades on them | on | each of these guns comes with up to four of the new upgrades; taking it in the hand tells which |
+| Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
+| Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
+| Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
+| Guns lying around | on | where a gun lies there is another one |
+| Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
+| Music | on | another calm piece for each calm one, another alarm for each alarm; songs that belong to a place stay |
+| Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
+| Randomise normal missions too | off | every mission in the list is randomised, not only the entry RANDOMISER. Leave it off to play the missions as they are |
+| First and last mission too | off | Death of a Showman and Requiem are drawn as well |
+| When everyone dies | Try again | the same mission with everything as it was, or another one |
+| On restart | Everything the same | or drawn anew: the mission stays, targets, looks, weapons and starting places are others after each restart |
+| After a mission | Mission list | or the next mission at once |
+| Run number | | type a number to play that run. The same number gives the same mission, targets, looks and weapons |
+
 ### Enhancements
 
 | Option | At first | What it does |
@@ -202,6 +242,7 @@ The pause menu is for everybody and led by whoever paused:
 |---|---|---|
 | Simpler shadows | off | faster: with three or four views bodies cast no shadows on themselves once the game falls below 50 frames per second |
 | Simpler distant models | off | faster: the game's simpler models are taken from a shorter distance in small views |
+| Full detail for people far away | off | people keep their finest model at any distance; the original changes to simpler ones after a few steps. Costs speed, most of all with several views |
 | Sharp distant surfaces | on | floors and walls stay sharp far away. The game can do it but leaves it switched off |
 | More blood marks | off | about twice as many stay |
 | Red death screen | on | off: no red, smeared picture while a player goes down |
@@ -238,72 +279,9 @@ The pause menu is for everybody and led by whoever paused:
 | Lean around corners | off | cut from the original, whose level files still have both movements: 47 bends out to one side and the camera goes along, in first person too. Guards look at his head, as always, so they can see him as soon as it is out. Not while he sneaks, walks or drags somebody |
 | The albino disarms bombs | off | never worked in the original, though its script, the pick-up and the message "Remote bomb disarmed" are all there: in the last fight of Amendment XXV the albino runs to a remote bomb he can see and takes it, so it can no longer be set off. The words are on the briefing's page of infos, as with all the game's messages |
 | Save after every mission | on | the game saves by itself instead of asking, then opens the list of missions, without the hideout. The three profiles before it are kept beside it (`Profile.bak1` is the newest). If it cannot save, the game says so and asks as before |
-| Random loadout | off | Contracts only, or Always: everybody starts with a pistol, another gun that fits under the suit, a two-handed weapon and, where the mission has one, a close-range weapon, all drawn for them. Fiber wire, syringes and the rest stay as they are. Your own choice stays saved. Drawn weapons are not added to your collection |
-| All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. The two-handed one too is among your things and only seen once you take it out |
 | Quick wire and syringe | off | the short attack that the game uses on stairs and near walls is used everywhere. Somebody who sits, lies or is unconscious is not affected |
-| Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
-| More upgrades | on | the new upgrades and equipment stand behind the game's own on its upgrade pages, playing alone or with several players who share one loadout: what is fitted there is everybody's. With "Own loadout for each player" everybody has all of them in their own column anyway |
-| All upgrades available | as in the original | from which point every upgrade can be bought: the original goes by the money your missions have brought in; or after 8, 6, 4 or 2 missions, or from the start. They still cost money |
 
 ![Four players lean to the left, each in his own view](docs/pictures/lean.jpg)
-
-**Randomiser** (one to four players)
-
-Switched on, "Randomiser" stands at the top of the list of missions and starts a mission by lot. Every mission comes once before one comes again. Kill the
-targets and reach an exit. The targets have the game's red mark on the map, and their names stand on the page of infos in the briefing.
-The results page comes as usual, but money, bribes, notoriety and the story's progress stay as they were.
-
-![A woman in white stands where one of the two guards at the hospital's gate was](docs/pictures/randomiser.jpg)
-
-| Option | At first | What it does |
-|---|---|---|
-| Randomiser in the mission list | off | adds the entry |
-| Everything on or off | | sets all the boxes below at once |
-| Targets | One to three | how many people are drawn as targets, or the targets of the mission |
-| Starting place | on | each player begins somewhere else, in clothes that are allowed there |
-| Your weapons | on | weapons are drawn for everybody. Everybody gets a pistol, a second gun that fits under the suit, a large one and a weapon for close range, all in the inventory. Off: you choose on the briefing's pages |
-| Upgrades on them | on | each of these guns comes with up to four of the new upgrades; taking it in the hand tells which |
-| Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
-| Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
-| Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
-| Guns lying around | on | where a gun lies there is another one |
-| Melee weapons lying around | on | where a knife, a hammer or the like lies there is another one. Only those the mission has the movements for, so the choice is small: one to six kinds, and none lie around in Flatline and A House of Cards |
-| Music | on | another calm piece for each calm one, another alarm for each alarm; songs that belong to a place stay |
-| Sounds of guns | on | every gun sounds like another one of the mission, silenced ones like silenced ones |
-| Randomise normal missions too | off | every mission in the list is randomised, not only the entry RANDOMISER. Leave it off to play the missions as they are |
-| First and last mission too | off | Death of a Showman and Requiem are drawn as well |
-| When everyone dies | Try again | the same mission with everything as it was, or another one |
-| On restart | Everything the same | or drawn anew: the mission stays, targets, looks, weapons and starting places are others after each restart |
-| After a mission | Mission list | or the next mission at once |
-| Run number | | type a number to play that run. The same number gives the same mission, targets, looks and weapons |
-
-**Bug fixes** (faults of the original game)
-
-| Option | At first | What it does |
-|---|---|---|
-| No falling through floors | on | a climb through a window that is broken off could leave 47 without collision for the rest of the mission |
-| Best lock pick works | on | the best lock pick did nothing for whoever had bought the cheaper one before |
-| Bars keep their music | on | The Murder of Crows: the three bars had no music of their own while a piece of the mission played, and the rock bar allowed no alarm music. The piece comes back when you leave, from its beginning |
-| Bribes need enough money | on | bribes and a new identity worked in full with an empty account |
-| Keep the best mission result | on | a worse replay could replace the better result of a mission. The higher earnings count, with the lower notoriety of the two |
-| Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects. The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
-
-**Cheats** (all off at first)
-
-![The page with the cheats](docs/pictures/cheats.jpg)
-
-| Option | What it does |
-|---|---|
-| Unlimited money | you can buy anything, nothing is taken off |
-| All weapons | every weapon that can be collected is there to choose |
-| All upgrades for sale | upgrades need no earlier missions, but still cost money |
-| Unlimited ammunition | magazines and spare bullets do not go down |
-| Cannot be hurt | for everyone or for one player. Not in contracts |
-| No notoriety | missions add none |
-| All missions | every mission can be chosen |
-| Zombies | the Easter egg of Death on the Mississippi in any mission: everyone drops what they hold and staggers after the nearest player. They get up again unless shot in the head. What the mission had planned for them no longer happens. To end it, switch it off and restart |
-
-Money and weapons from cheats are left out whenever the game saves your profile. Switch them off and you have what you had before, plus what you earned; upgrades you bought stay. A mission played with a cheat (All missions aside) counts for the player statistics, but does not replace an earlier result. The profile from before your first cheat is kept as `Profile.beforecheats`.
 
 **Music** (see [Your own music](#your-own-music))
 
@@ -314,13 +292,19 @@ Money and weapons from cheats are left out whenever the game saves your profile.
 | Unused music | off | music that lies in the game's files and is never played: a calm piece in most missions, a faster sniper loop in Death of a Showman, and two other openings of the main theme. The main menu then takes turns between Ave Maria, the theme and these two |
 | Listen to music | | a list of your own tracks and the unused pieces: choose one to hear it right there, with every setting of "Music". Every track can be switched on or off, or all at once; one that is off is never picked, its file stays |
 
-**Controllers**
-
-Vibration for each player and giving out the controllers anew, with two pages below it: "Controller buttons" and "Look settings" (speed, inverted look). They count with two or more players; alone, the game reads its own controls.
-
 **Resolutions:** Graphics > Render options > Screen resolution lists every size your graphics driver offers. The game alone only knows 16 sizes from 2006.
 
-### Wacky upgrades
+### Weapons and upgrades
+
+| Option | At first | What it does |
+|---|---|---|
+| Random loadout | off | Contracts only, or Always: everybody starts with a pistol, another gun that fits under the suit, a two-handed weapon and, where the mission has one, a close-range weapon, all drawn for them. Fiber wire, syringes and the rest stay as they are. Your own choice stays saved. Drawn weapons are not added to your collection |
+| All weapons in random loadout | off | draws from every weapon the mission has: rifles, shotguns, sniper rifles, all pistols and larger melee weapons. The two-handed one too is among your things and only seen once you take it out |
+| More upgrades | on | the new upgrades and equipment stand behind the game's own on its upgrade pages, playing alone or with several players who share one loadout: what is fitted there is everybody's. With "Own loadout for each player" everybody has all of them in their own column anyway |
+| All upgrades available | as in the original | from which point every upgrade can be bought: the original goes by the money your missions have brought in; or after 8, 6, 4 or 2 missions, or from the start. They still cost money |
+| Vests work under disguises | on | a bought vest protects in all clothes. In the original only the most expensive one does, the others count only while you wear your suit |
+
+#### Wacky upgrades
 
 On a page of their own under *Cheats*. They are free, all off at first and never written into your profile. With *Own loadout for each player* they stand in purple in the equipment list, and everybody can leave them at home; otherwise everybody has them.
 
@@ -381,10 +365,43 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | X-ray scope | through a scope you see everybody's bones, behind walls too; armed people are orange |
 | Everybody armed | civilians who see you do something bad shoot at you instead of running away: up to three at a time against each player, worse shots than guards, each with any gun the mission has |
 
+### Bug fixes
+
+Faults of the original game.
+
+| Option | At first | What it does |
+|---|---|---|
+| No falling through floors | on | a climb through a window that is broken off could leave 47 without collision for the rest of the mission |
+| Best lock pick works | on | the best lock pick did nothing for whoever had bought the cheaper one before |
+| Bars keep their music | on | The Murder of Crows: the three bars had no music of their own while a piece of the mission played, and the rock bar allowed no alarm music. The piece comes back when you leave, from its beginning |
+| Bribes need enough money | on | bribes and a new identity worked in full with an empty account |
+| Keep the best mission result | on | a worse replay could replace the better result of a mission. The higher earnings count, with the lower notoriety of the two |
+| Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects. The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
+
+### Cheats
+
+All off at first.
+
+![The page with the cheats](docs/pictures/cheats.jpg)
+
+| Option | What it does |
+|---|---|
+| Unlimited money | you can buy anything, nothing is taken off |
+| All weapons | every weapon that can be collected is there to choose |
+| All upgrades for sale | upgrades need no earlier missions, but still cost money |
+| Unlimited ammunition | magazines and spare bullets do not go down |
+| Cannot be hurt | for everyone or for one player. Not in contracts |
+| No notoriety | missions add none |
+| All missions | every mission can be chosen |
+| Zombies | the Easter egg of Death on the Mississippi in any mission: everyone drops what they hold and staggers after the nearest player. They get up again unless shot in the head. What the mission had planned for them no longer happens. To end it, switch it off and restart |
+
+Money and weapons from cheats are left out whenever the game saves your profile. Switch them off and you have what you had before, plus what you earned; upgrades you bought stay. A mission played with a cheat (All missions aside) counts for the player statistics, but does not replace an earlier result. The profile from before your first cheat is kept as `Profile.beforecheats`.
+
 ## What the team shares
 
 - **Keycards** count for everybody, in every mission: one player with the card is enough. Real keys, passes and invitations only work for whoever carries them.
 - **Clothes that lie ready** in a mission can be taken once by each player; clothes from a body are for one player.
+- **Requiem:** everybody lies there at the beginning, player 1 on the table and the others beside it, and all get up together.
 - **Weapons in the crate** of a mission are there once for the whole team.
 - **Saving during a mission** keeps place, health, clothes, weapons and items of everybody.
 - **The pages after a mission** are new, playing alone as well. "Mission accomplished": a column for each player and one for the team, with kills by kind, shots and accuracy, preferred weapon, disguises, bodies hidden and found, witnesses, and each player's part of the rating lost. "Mission performance": noise, violence and rating of everybody. "Mission breakdown": the money. There is one rating for the team, as before, and "Upload scores" is gone (Enhancements > Menus and display, "New results pages": off brings the original pages back).

@@ -131,6 +131,26 @@ static void __fastcall hPutBribes(u8* link, void* e, Result now) {
     ((PutResult_t)0x6B0C00)(link, 0, now);
 }
 
+// A script lets somebody put down what he holds: the game asks where the thing is in his hand and leaves it there (0x59DAA0).
+// Once,
+// 12 s after loading a run of the randomiser, that place was no number and the engine's own check stopped it (key_lot, 30
+// December; the same run did not do it again, why is not known). Then it goes where he stands
+static void __fastcall hPutDown(u8* item, void* e, float* turn, float* at) {
+    static int test = Ini("putbad", 0);
+    ((GetXf_t)0x4E5E70)(item, e, turn, at);
+    if (test && test-- == 1) at[0] = NAN;
+    bool good = true;
+    for (int k = 0; k < 12; k++) good &= fabsf(k < 9 ? turn[k] : at[k - 9]) < 1e7f;  // also false for what is no number
+    if (good) return;
+    u8* who = (*(u8 * (__fastcall***)(void*, void*)) item)[0x280 / 4](item, 0);
+    float t[9], p[3] = {};
+    if (who) GetXf(who, t, p);
+    for (int k = 0; k < 9; k++) turn[k] = k % 4 ? 0.0f : 1.0f;
+    at[0] = p[0], at[1] = p[1] + 100, at[2] = p[2];
+    Log("fix: '%s' put down by '%s' had no place, it goes to %.0f %.0f %.0f", GeomName(item), who ? GeomName(who) : "?", at[0],
+        at[1], at[2]);
+}
+
 static void LeanHook();  // lean.h
 
 static void FixHook() {
@@ -142,6 +162,7 @@ static void FixHook() {
     a = Detour(0x6786F0, click, 7, (void*)hBribes, (void**)&oBribes);
     b = PatchCall(0x6AF0F1, 0x6B0C00, (void*)hPutEnd) && PatchCall(0x6788A4, 0x6B0C00, (void*)hPutBribes);
     Log("fixes of the game: bribes %s, best result %s", a ? "yes" : "NO", b ? "yes" : "NO");
+    if (!PatchCall(0x59DAE2, 0x4E5E70, (void*)hPutDown)) Log("fixes of the game: things are put down in another way");
     TimingHook();
     LeanHook();
     BodiesHook();

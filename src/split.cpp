@@ -10,6 +10,7 @@
 // Players
 #include "copies.h"           // players 2 to 4 are copies of 47
 #include "gather.h"           // the rescue button: everybody comes to player 1
+#include "waking.h"
 #include "spawn.h"            // making a player
 #include "mem.h"              // memory at every start of a level
 #include "frame.h"            // once a frame: gives every small part its turn

@@ -129,8 +129,7 @@ static void ListenFrame() {
         if (!key && g_windows[0x1DD]) key = L_CLICK;
     }
     if (g_nameKey == 1) {  // what opened the page is still held down
-        if (!key) g_nameKey = 0;
-        return;
+        if (OpenedBy(key, g_nameKey)) return;
     }
     if (g_nameEnds) {
         if (!key || OwnUp()) g_naming = 0, g_nameEnds = false;

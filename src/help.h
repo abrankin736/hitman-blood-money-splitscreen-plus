@@ -95,6 +95,7 @@ static const struct {
     { "swapstart", "Asks at the start of a mission if a player has no controller yet" },
     { "slim", "Faster: with three or four views, when the game gets slow" },
     { "lod", "Faster: small views use simpler models sooner" },
+    { "finepeople", "People keep their finest model at any distance. Costs speed, most of all with several views" },
     { "sharp", "Floors and walls stay sharp far away" },
     { "blood", "About twice as many marks stay" },
     { "rank", "Your rank so far, above your health" },

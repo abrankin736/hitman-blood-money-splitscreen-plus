@@ -776,14 +776,20 @@ static void MapFoot(int v, float s) {  // what the buttons do: the signs of what
     }
 }
 
-static void MapCompass(const RECT& r, float u) {
-    const float x = r.right - 27 * u, y = r.top + 27 * u;
-    MapRound(x, y, 16.8f * u, 0x731E2826);
-    OvWord(x, y - 11 * u, .92f * u, MapLoc("North", "N"), 0xFFECF0F0, true);
-    OvWord(x + 12 * u, y, .6f * u, MapLoc("East", "E"), 0xFFB4C0BC, true);
-    OvWord(x, y + 11.4f * u, .6f * u, MapLoc("South", "S"), 0xFFB4C0BC, true);
-    OvWord(x - 12 * u, y, .6f * u, MapLoc("West", "W"), 0xFFB4C0BC, true);
-    MapRound(x, y, 1.4f * u, 0xFFC83C32);
+// The original's compass (report 189): the ring, the star with the emblem cut into it and the letters around, sizes, places and
+// tones measured on its page at 1280x720. There it stands at a fixed place of the page, here in the corner of the view
+static void MapCompass(const RECT& r, float u, bool live) {
+    const float d = u / (live ? 2.1f : 1.5f), x = r.right - 60 * d, y = r.top + 58 * d, in = 32 * d;
+    if (IDirect3DTexture9* t = Sign(372)) {
+        OvTex(t);
+        OvQuad(x - in, y - in, x + in, y + in, 0, 0, 1, 1, 0xFFFFFFFF);
+    }
+    const float s = .92f * d;
+    const D3DCOLOR c = 0xFF8D938E;
+    OvWord(x, y - 37 * d, s, MapLoc("North", "N"), c, true);
+    OvWord(x + 38 * d, y, s, MapLoc("East", "E"), c, true);
+    OvWord(x, y + 38 * d, s, MapLoc("South", "S"), c, true);
+    OvWord(x - 38 * d, y, s, MapLoc("West", "W"), c, true);
 }
 
 static void MapPage(int v, const RECT& r, int W, int H) {
@@ -808,7 +814,7 @@ static void MapPage(int v, const RECT& r, int W, int H) {
     }
     strcat_s(t, floor);
     OvWord(r.left + 20 * l.u, r.top + 20 * l.u, s * 1.1f, t, 0xFFECF0F0);
-    MapCompass(r, l.u);
+    MapCompass(r, l.u, !v);
     if (v) {
         const bool mouse = v == 1 && m.moved && GetTickCount() - m.moved < 4000;
         if (!mouse) {  // where a mark would be set

@@ -48,3 +48,21 @@ static void LodView(int side) {
         Log("detail levels, from which place in the table on (old/new):%s", b);
     }
 }
+
+// People keep their finest model at any distance (wish of the owner, 30 December, report 191). The makers had a setting for it,
+// DisableCharacterLOD: the PC program still asks for it (0x46843C) and does nothing with the answer. The finest level is 0
+// everywhere in the table, as in the row of the original's own that stands for "never simpler" (guide: ZRender::SetLOD)
+static void PeopleFine() {
+    static u8 was[256];
+    static u8* of;
+    u8* sys = Sys();
+    u8* r = sys ? *(u8**)(sys + 0x97C) : 0;
+    if (!r || g_lodIn) return;
+    const bool on = OptNum(O_FINE) != 0;
+    if (on == (of == r)) return;
+    if (on)
+        memcpy(was, r + 0x110, 256), memset(r + 0x110, 0, 256), of = r;
+    else if (of)
+        memcpy(r + 0x110, was, 256), of = 0;
+    Log("detail levels: people %s", on ? "always in full detail" : "as in the original");
+}

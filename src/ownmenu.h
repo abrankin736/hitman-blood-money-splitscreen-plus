@@ -24,7 +24,7 @@ static int OwnItems(int page, OwnItem* it) {
     for (int k = 0; k < O_N; k++)
         if (g_opt[k].page == page) it[n++] = { OW_OPT, k };
     for (int g = 0; g < PG_N; g++)
-        if (UNDER[g] == page || (g == PG_PADS && page == PG_SPLIT)) it[n++] = { OW_PAGE, g };
+        if (UNDER[g] == page) it[n++] = { OW_PAGE, g };
     it[n++] = { OW_ACCEPT, 0 };
     it[n++] = { OW_CANCEL, 0 };
     return n;
@@ -247,8 +247,7 @@ static void OwnFrame() {
     }
     if (const int w = key || g_ownKey == 1 ? 0 : WheelTurn()) key = w > 0 ? UP : DOWN, g_ownKey = 0;
     if (g_ownKey == 1) {  // what opened the page is still held down
-        if (!key) g_ownKey = 0;
-        return;
+        if (OpenedBy(key, g_ownKey)) return;
     }
     // the button is held down on a slider: its marker goes along
     const bool drags = key == CLICK && g_ownKey == CLICK && over >= 0 && over == g_ownRow && it[over].kind == OW_OPT &&
@@ -311,13 +310,19 @@ static void OwnText(int W, int H) {
     const OwnPlace p = OwnWhere(W, H);
     const float s = p.s;
     const DWORD now = GetTickCount();
-    const u32 in = min(255u, (now - g_ownAt) * 255 / 200);
+    static const u32 fade = Ini("ownfade", 0);  // there at once, like the game's own pages (report 188); before: 200 ms
+    const u32 in = fade ? min(255u, (now - g_ownAt) * 255 / fade) : 255;
     auto see = [&](D3DCOLOR c, u32 a = 255) { return (c & 0xFFFFFF) | a * in / 255 << 24; };
     // the chosen row breathes, as in the game: its words go from full to a third and back
     const u32 beat = (u32)(170 + 85 * cosf((now - g_ownAt) * 0.0063f));
     char t[100];
     auto word = [&](int font, float x, float y, const char* w, bool right, D3DCOLOR c, float room = 0) {
-        strcpy_s(t, w);
+        int n = 0;  // the font of the headings has hardly any space between words: two of them
+        for (const char* q = w; *q && n < 97; q++) {
+            t[n++] = *q;
+            if (*q == ' ' && font == F_HEADER) t[n++] = ' ';
+        }
+        t[n] = 0;
         _strupr(t);
         float z = s, wide = OvWidth(font, t, z);
         if (room && wide > room) y += (font == F_HEADER ? 7.25f : 5.25f) * s * (1 - room / wide), z *= room / wide, wide = room;

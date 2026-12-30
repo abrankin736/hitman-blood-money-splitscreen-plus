@@ -2408,3 +2408,20 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **Letters (art/letters.py `stand`).** `fit` moved the edges of each letter by itself: feet of the capitals between 0.88 and 1.25 dots, tops between -13.88 and -13.5. All get the middle
   value of their font now (accents, Q, descenders excepted). `letterlog=1` also writes where a letter's picture begins, which the script needs. Sharp letters from 1.005 times on (was 1.05: the
   Deck's 1.04 fell through), our own text at every size, its lines begin on a whole dot of the screen.
+
+## 30 December, afternoon: Requiem together, the pages of options, compass, people far away
+
+- **All lie down in Requiem (`waking.h`, report 186; `wakeup=0` switches it off).** The others are made when player 1 *begins* to get up instead of when he is up, and get his movement
+  (PC table 0x7943FC) with +0x4D8 to +0x4E0 copied; `StartGetUp` is 0x6268E0. The movement carries everybody 46 and 119 units the way player 1 gets off the table, so they lie on that side
+  (`WakePlace`: floor where he lies and where he ends, nothing between). Its places are those of the hips, 100 above the feet: held at the height of the feet all three went through the floor
+  (runs wk1 to wk4). The priest as a shield stays player 1's alone.
+- **Our pages react faster (report 188).** The 200 ms of fading in are gone (`ownfade`). `OpenedBy` (options.h): after a page has opened only the key that did it is ignored until it is let go
+  of, every other key counts at once; before, all had to be let go of (`keyfast=0`). Holding a direction: the game's own menus repeat after 0.2 s + 0.15 s, then every 0.15 s
+  (guide: ZWinInput::Update); ours after 0.4 s, then every 0.11 s: left as it is.
+- **New order of the pages (report 190).** `TOPS` in options.h: the entries in the game's options, in their order; a page may hold only pages ("Game modes"). Keys in options.ini unchanged.
+- **Compass of the map (report 189, `art/mapcompass.py`).** Measured on the original's map at 1280x720. The emblem's place and size were fitted by calculation against four maps.
+- **People far away (report 191, `PeopleFine` in lod.h).** `DisableCharacterLOD` does nothing on the PC: 0x46843C asks for it, the next call uses fixed numbers. So the table of the levels for
+  people (render object +0x110) is set to 0, the finest, as in the game's own row for "never simpler". M06 lobby, one view: 110,157 triangles without, 128,401 with it, both 60 fps.
+- **An alarm that came once.** Check `lot`, M06, 12 s after loading: engine check at 0x433F47 and 0x4BC605, a place that is no number, on the way from 0x59DAA0 (a script lets somebody put down what
+  he holds). In no run before; the same run number did not do it again, with or without loading. Cause not known. `hPutDown` (fixes.h) puts such a thing where the person stands, and the recorder
+  now names the things involved (`CheckWho`). Whether the bad number came from there is derived, not seen.

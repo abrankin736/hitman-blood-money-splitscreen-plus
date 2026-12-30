@@ -94,6 +94,8 @@ static void Options() {
         while (steps < 60 && OptWord(o, steps) != -1) steps++;
         if (!Row(o) && o.steps && *o.steps) Check(steps > 1, "'%s' has %d steps", o.key, steps);
     }
+    for (int p = 0; p < PG_N; p++)
+        if (UNDER[p] >= 0) rows[UNDER[p]]++;  // a page may hold only pages
     for (int p = 0; p < PG_N; p++) Check(rows[p] > 0, "page '%s' is empty", PAGE[p]);
 }
 

@@ -993,7 +993,7 @@ static void __fastcall hListClick(void* t, void* e, int row) {
     if (!g_raRow) return oListClick(t, e, row);
     if (row > 1 && Opt(O_RCHOSEN)) return RandStart(0, row - 2);
     if (row) return oListClick(t, e, row - 1);
-    const int typed = atoi(g_name[MAXP + 1]);
+    const int typed = Ini("randrun", 0) ? Ini("randrun", 0) : atoi(g_name[MAXP + 1]);  // randrun: test
     if (typed > 0) {  // counts once
         char p[MAX_PATH];
         OptFile(p);

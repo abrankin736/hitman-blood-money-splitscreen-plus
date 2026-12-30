@@ -5,55 +5,41 @@
 // every step (at most eight). Words that begin with a digit are the value itself ("150 %" = 150), otherwise the value is the
 // place in the list.
 enum {
-    PG_SPLIT, PG_RACE, PG_EXTRA, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY, PG_FIXES, PG_PADS,
-    PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_WSHOTS, PG_WGUNS, PG_WMINES, PG_WTHINGS,
-    PG_WBODY, PG_WREST, PG_RAND, PG_N
+    PG_SPLIT, PG_RACE, PG_EXTRA, PG_MODES, PG_ARMS, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY,
+    PG_FIXES, PG_PADS, PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_WSHOTS, PG_WGUNS, PG_WMINES,
+    PG_WTHINGS, PG_WBODY, PG_WREST, PG_RAND, PG_N
 };
 
-static const char* const PAGE[PG_N] = { "Split screen",
-                                        "Contracts",
-                                        "Enhancements",
-                                        "Names and colours",
-                                        "Team rules",
-                                        "Views",
-                                        "Allowed methods",
-                                        "Picture",
-                                        "Menus and display",
-                                        "Gameplay",
-                                        "Bug fixes",
-                                        "Controllers",
-                                        "Controller buttons",
-                                        "Look settings",
-                                        "Points",
-                                        "Cheats",
-                                        "Special rounds",
-                                        "Music",
-                                        "Wacky upgrades",
-                                        "Rounds",
-                                        "Guns",
-                                        "Mines",
-                                        "Coins and tools",
-                                        "On the player",
-                                        "Whole game",
-                                        "Randomiser" };
+static const char* const PAGE[PG_N] = {
+    "Split screen",      "Contracts",  "Enhancements", "Game modes",      "Weapons and upgrades",
+    "Names and colours", "Team rules", "Views",        "Allowed methods", "Picture",
+    "Menus and display", "Gameplay",   "Bug fixes",    "Controllers",     "Controller buttons",
+    "Look settings",     "Points",     "Cheats",       "Special rounds",  "Music",
+    "Wacky upgrades",    "Rounds",     "Guns",         "Mines",           "Coins and tools",
+    "On the player",     "Whole game", "Randomiser"
+};
 // opened from which page (-1: from the game's own options), in this order below the page's own rows.
-static const int UNDER[PG_N] = { -1,        -1,       -1,       PG_SPLIT, PG_SPLIT, PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA,
-                                 PG_EXTRA,  PG_EXTRA, PG_EXTRA, PG_PADS,  PG_PADS,  PG_RACE,  PG_EXTRA, PG_RACE,  PG_EXTRA,
-                                 PG_CHEATS, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_EXTRA };
+static const int UNDER[PG_N] = { -1,       PG_MODES, -1,       -1,       -1,       PG_SPLIT, PG_SPLIT,
+                                 PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA, PG_EXTRA, -1,       -1,
+                                 PG_PADS,  PG_PADS,  PG_RACE,  -1,       PG_RACE,  PG_EXTRA, PG_ARMS,
+                                 PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_MODES };
+// the entries in the game's own options, in their order (agreed with the owner, 30 December, report 190). By a letter from A on,
+// so these have to be among the first 26 pages
+static const int TOPS[] = { PG_SPLIT, PG_PADS, PG_MODES, PG_EXTRA, PG_ARMS, PG_FIXES, PG_CHEATS };
 
 enum {
     O_PLAYERS, O_PAD1, O_REVIVE, O_FAILS, O_SLOW, O_EXIT, O_HURT, O_WARN, O_SHARE, O_OWNFILM, O_LAYOUT, O_LIVEMAP, O_CONTRACT,
     O_RULES, O_POINTS, O_SAMEMAP, O_TIME, O_ANYWAY, O_GIVEN, O_OTHER, O_TOP, O_STOP, O_SEEN, O_OWN, O_PLACES, O_WAY, O_WAYLAST =
     O_WAY + 7, O_INV, O_FILMS, O_AUTOSAVE, O_TURN, O_TURNLAST = O_TURN + 3, O_INVERT, O_INVERTLAST = O_INVERT + 3, O_SHAKE,
-    O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_SHARP, O_BLOOD, O_RANK, O_CLOCK, O_UISCALE, O_HUDSCALE,
-    O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST =
-    O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN +
-    10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR,
-    O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD,
-    O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN, O_DISARM,
-    O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE,
-    O_RKIT, O_RPLUS, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN,
-    O_RNEXT, O_RNUMBER, O_N
+    O_SHAKELAST = O_SHAKE + 3, O_SWAP, O_SWAPSTART, O_SLIM, O_LOD, O_FINE, O_SHARP, O_BLOOD, O_RANK, O_CLOCK, O_UISCALE,
+    O_HUDSCALE, O_RED, O_FOV, O_BODIES, O_APART, O_FIXFLOOR, O_FIXPICK, O_FIXBRIBE, O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME,
+    O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS, O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST
+    = O_BTN + 10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET, O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN,
+    O_WEAR, O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC,
+    O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
+    O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS,
+    O_RPLACE, O_RKIT, O_RPLUS, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RCHOSEN, O_RSTORY, O_RDEATH,
+    O_RAGAIN, O_RNEXT, O_RNUMBER, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -101,6 +87,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_PADS, "swapstart", "Assign at mission start", 1, "" },
     { PG_PICTURE, "slim", "Simpler shadows", 0, "" },
     { PG_PICTURE, "lod", "Simpler distant models", 0, "" },
+    { PG_PICTURE, "finepeople", "Full detail for people far away", 0, "" },      // lod.h; wish of the owner, 30 December
     { PG_PICTURE, "sharp", "Sharp distant surfaces", 1, "" },      // the game's own MaxAnisotropy (sharp.h)
     { PG_PICTURE, "blood", "More blood marks", 0, "" },      // blood.h
     { PG_SIZES, "rank", "Show current rank", 1, "" },
@@ -128,10 +115,10 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_CHEATS, "cheatupgrades", "All upgrades for sale", 0, "" }, { PG_CHEATS, "cheatammo", "Unlimited ammunition", 0, "" },
     { PG_CHEATS, "cheatgod", "Cannot be hurt", 0, "Off|Everyone|Player 1|Player 2|Player 3|Player 4" },
     { PG_CHEATS, "cheatquiet", "No notoriety", 0, "" }, { PG_CHEATS, "cheatmissions", "All missions", 0, "" },
-    { PG_PLAY, "randomkit", "Random loadout", 0, "Off|Contracts only|Always" },      // kit.h
+    { PG_ARMS, "randomkit", "Random loadout", 0, "Off|Contracts only|Always" },      // kit.h
     { PG_FIXES, "fixmusic", "Bars keep their music", 1, "" },       // music.h, any47.h
     { PG_NAMES, "teamtheme", "Team theme", 0, "Off|Sonic|Mario|Shrek|Turtles|Ghosts|Neon|Noir" }, { PG_NAMES, "skin", "Skin colours", 1, "" }, { PG_NAMES, "wear", "Disguise colours", 0, "Original|Tinted|Full" },      // looks.h
-    { PG_PLAY, "randomkitall", "All weapons in random loadout", 0, "" },      // kit.h; wish of the owner, 27 December
+    { PG_ARMS, "randomkitall", "All weapons in random loadout", 0, "" },      // kit.h; wish of the owner, 27 December
     { PG_CHEATS, "zombies", "Zombies", 0, "" },      // zombies.h
     { PG_SIZES, "rankwhy", "Explain rank changes", 1, "" },      // RankWhy, contracttext.h; wish of the owner, 27 December
     { PG_SPECIAL, "specials", "How often", 0, "Off|Random|Every round|Every 2nd round|Every 3rd round|Every 5th round" },      // special.h, in the order of SR_
@@ -144,7 +131,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_MUSIC, "mymusic", "Music", 0, "Game only|Mixed|Mine only" },      // mine.h
     { PG_MUSIC, "mymusicloud", "Volume of my music", 100, "25 %|50 %|75 %|100 %|125 %|150 %|200 %" },
     { PG_RULES, "ownload", "Own loadout for each player", 0, "" },      // packs.h; wish of the owner, 27 December
-    { PG_PLAY, "vests", "Vests work under disguises", 1, "" },      // felt.h; wish of the owner, 27 December
+    { PG_ARMS, "vests", "Vests work under disguises", 1, "" },      // felt.h; wish of the owner, 27 December
     { PG_WACKY, "wackyall", "All of them", 0, "" }, { PG_WACKY, "wackydraw", "Surprise me", 0, "" },      // wacky.h, in the order of W_
     { PG_WBODY, "wackypush", "Big push", 0, "" },
     { PG_WGUNS, "wackyluck", "Lucky bullets", 0, "" },
@@ -198,12 +185,12 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "cornermap", "Small map in the corner", 0, "" },      // cornermap.h; wish of the owner, 27 December
     { PG_PLAY, "lean", "Lean around corners", 0, "" },      // lean.h; cut content, wish of the owner, 29 December
     { PG_PLAY, "disarm", "The albino disarms bombs", 0, "" },      // disarm.h; the same
-    { PG_PLAY, "moreupgrades", "More upgrades", 1, "" },      // solo.h; wish of the owner, 29 December
+    { PG_ARMS, "moreupgrades", "More upgrades", 1, "" },      // solo.h; wish of the owner, 29 December
     { PG_RULES, "bump", "Players bump into each other", 0, "" },      // four.h; wish of the owner, 29 December
     { PG_RULES, "ownmoney", "Own money for each player", 0, "" },      // purse.h; wish of the owner, 29 December
     { PG_RULES, "ownpay", "Own money: mission pay", 0, "By own rating|The same for all" },      // purse.h; wish of the owner, 29 December
     { PG_RULES, "ownup", "Own upgrades for each player", 0, "" },      // bought.h; wish of the owner, 29 December
-    { PG_PLAY, "allup", "All upgrades available", 0, "As in the original|After 8 missions|After 6 missions|After 4 missions|After 2 missions|From the start" },      // AllForSale, cheats.h; wish of the owner, 29 December
+    { PG_ARMS, "allup", "All upgrades available", 0, "As in the original|After 8 missions|After 6 missions|After 4 missions|After 2 missions|From the start" },      // AllForSale, cheats.h; wish of the owner, 29 December
     { PG_MUSIC, "unheard", "Unused music", 0, "" },      // unheard.h; wish of the owner, 29 December
     { PG_MUSIC, "listen", "Listen to music", 0, "!" },      // listen.h; the same
     { PG_RAND, "randomiser", "Randomiser in the mission list", 0, "" },      // randomiser.h; wish of the owner, 29 December, all of this page
@@ -309,12 +296,45 @@ static void OptLoad() {
 
 static void PadsWant(), PlayersWant(), Shake(int p, int kind, bool menu = false);
 
+// A page has just been opened: the key that did it is still held down and is not to act on the page as well. Every other key
+// counts
+// at once (report 188; before, everything had to be let go of first). keyfast=0: as before
+static bool OpenedBy(int key, int& held) {
+    static const int fast = Ini("keyfast", 1);
+
+    static struct {
+        int* of;
+        int by;
+        DWORD at;
+    } all[8];
+
+    int n = 0;
+    while (n < 7 && all[n].of && all[n].of != &held) n++;
+    auto& a = all[n];
+    const DWORD now = GetTickCount();
+    if (a.of != &held || now - a.at > 200) a.by = 0;
+    a.of = &held, a.at = now;
+    if (!key) {
+        a.by = held = 0;
+        return true;
+    }
+    if (!a.by) a.by = key;
+    if (key == a.by || !fast) return true;
+    a.by = held = 0;
+    return false;
+}
+
 static void OptSet(int k, int v) {
     char p[MAX_PATH], t[12];
     OptFile(p);
     g_opt[k].on = v;
     sprintf_s(t, "%d", v);
+    static const int log = Ini("ownlog", 0);
+    LARGE_INTEGER a, b, f;
+    QueryPerformanceCounter(&a);
     WritePrivateProfileStringA("options", g_opt[k].key, t, p);
+    QueryPerformanceCounter(&b), QueryPerformanceFrequency(&f);
+    if (log) Log("own menu: written in %.2f ms", (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart);
     OptSay(g_opt[k]);
     if (k >= O_SHAKE && k <= O_SHAKELAST && v) Shake(k - O_SHAKE + 1, 12, true);
     if (k == O_PLAYERS && g_n < 1)

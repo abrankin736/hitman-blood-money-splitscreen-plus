@@ -185,8 +185,7 @@ static void PauseFrame() {
     }
     if (const int w = key || g_pp.key < 0 || lead > 1 ? 0 : WheelTurn()) key = w > 0 ? UP : DOWN, g_pp.key = 0;
     if (g_pp.key < 0) {  // what opened the page is still held down
-        if (!key) g_pp.key = 0;
-        return;
+        if (OpenedBy(key, g_pp.key)) return;
     }
     if (key == g_pp.key) {
         if ((key != UP && key != DOWN) || (int)(now - g_pp.next) < 0) return;

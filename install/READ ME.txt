@@ -46,7 +46,7 @@ Play
   - Controllers can be plugged in, taken away and swapped at any time. To
     give them out anew, hold the two small middle buttons (View and Menu)
     for a second, or press F8: everybody then presses a button in turn.
-    Also under Options > Enhancements > Controllers. A player without a
+    Also under Options > Controllers. A player without a
     controller is told so in his own part of the screen.
   - When a mission starts and somebody has no controller yet, the game asks
     for it by itself ("Assign at mission start" switches that off).
@@ -94,11 +94,13 @@ Play
   - Your rank so far is shown above your health.
   - Left bumper: map, everybody has his own. Hold it to point at something
     for the others (player 1 on the keyboard: F or middle mouse button).
-  - Options > Enhancements: things that also help with one player, and
-    under "Bug fixes" repaired faults of the original game. Each one can
-    be switched off. "Picture" has the field of view. Under
-    "Controllers" (two or more players) there are look speed, vibration
+  - Options > Enhancements: things that also help with one player.
+    "Picture" has the field of view. Options > Bug fixes: repaired faults
+    of the original game. Each one can be switched off.
+  - Options > Controllers (two or more players): look speed, vibration
     and your own buttons.
+  - Options > Game modes: Contracts and the Randomiser. Options > Weapons
+    and upgrades: random loadout, more and wacky upgrades.
   - Options > Graphics > Render options > Screen resolution now lists every
     size your screen can do. Choose a high one: with four players everybody
     has a quarter of the screen. Menus and display grow with it. Still too
@@ -133,8 +135,7 @@ Only for the Steam version. Needs a graphics driver with Vulkan 1.4, so
 update the driver first if yours is old. If the game does not start after
 the installation, delete "d3d9.dll" from the game's folder: the split
 screen works without it, only slower.
-Which version you have: bottom right on the pages Split screen, Contracts
-and Enhancements in the options.
+Which version you have: bottom right on our pages in the options.
 Other mods: if one already uses the file "dinput8.dll", this mod is put
 in as "dsound.dll" or "winmm.dll" by itself, and both can stay. If you
 add such a mod later, let it replace the file and run "Install split

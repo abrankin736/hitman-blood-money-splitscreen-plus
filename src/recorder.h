@@ -74,6 +74,27 @@ static void DrawnPart(u32* sp, u8* entry) {
 static volatile DWORD g_faultAt;
 static void CrashAgain(), CrashFirst(EXCEPTION_POINTERS* x);  // crash.h
 
+// which things of the level it was about: every one that an address on the stack points to, with its place
+static void CheckWho(u32* sp) {
+    u32 had[8] = {};
+    for (int i = 0, n = 0; i < 400 && n < 8 && Readable(sp + i, 4); i++) {
+        u8* p = (u8*)sp[i];
+        if ((u32)p < 0x800000 || ((u32)p & 3) || !Readable(p, 0x40)) continue;
+        if (*(u32*)p < 0x755000 || *(u32*)p > 0x7F0000) continue;  // a table of functions of the game
+        const char* c = ClassName(p);
+        u8* base = *(u8**)(p + 4);
+        if (!c || !Readable(base, 0x68) || *(u8**)(base + 0x60) != p) continue;  // geom +4 its base, base +0x60 its geom
+        bool old = false;
+        for (int k = 0; k < n; k++) old |= had[k] == (u32)p;
+        if (old) continue;
+        had[n++] = (u32)p;
+        const float* f = (float*)base;
+        const char* name = GeomName(p);
+        Log("   about %p %s '%s' flags %x, base %x %x %x | %.1f %.1f %.1f", p, c, name ? name : "?", *(u32*)(base + 0x3C),
+            *(u32*)base, *(u32*)(base + 0xC), *(u32*)(base + 0x18), f[9], f[10], f[11]);
+    }
+}
+
 static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
     u32 c = x->ExceptionRecord->ExceptionCode, a = x->ContextRecord->Eip;
     static u32 seen[64];
@@ -86,6 +107,7 @@ static LONG CALLBACK Recorder(EXCEPTION_POINTERS* x) {
             seen[ns++] = a;
             Log("engine check failed at %lx", a);
             LogStack((void*)x->ContextRecord->Esp);
+            CheckWho((u32*)x->ContextRecord->Esp);
             u32* o = (u32*)x->ContextRecord->Ecx;
             if (Readable(o, 64)) {
                 const char* n = Readable((void*)o[0], 4) ? ClassName(o) : 0;

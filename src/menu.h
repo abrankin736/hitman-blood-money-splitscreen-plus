@@ -144,11 +144,10 @@ static int __fastcall hParse(void* t, void* e, const char* text, int size, int l
     std::string links,
         page =
             "\n<ButtonGraphicDefinition Name=\"SplitScreenEmpty\" H=\"14\" GraphicsOnly=\"True\"></ButtonGraphicDefinition>\n<Template Name=\"SplitScreenRow\" Type=\"CheckBox\" BGChecked=\"SplitScreenEmpty\" BGUnchecked=\"SplitScreenEmpty\" Template=\"LeftPosX\" />";
-    for (int g = PG_N - 1; g >= 0; g--) {
-        if (UNDER[g] >= 0) continue;  // opened from our own pages, the game does not know them
+    for (int g : TOPS) {  // the others are opened from our own pages, the game does not know them
         char d[2] = { (char)('A' + g), 0 };  // letters: there are more than ten pages
-        links.insert(0, std::string("\n<GuiElement Type=\"OpenWindow\" Text=\"Options/SplitScreen") + d +
-                            "\" Window=\"SplitScreenMenu" + d + "\" Template=\"LeftPosX\" />");
+        links += std::string("\n<GuiElement Type=\"OpenWindow\" Text=\"Options/SplitScreen") + d + "\" Window=\"SplitScreenMenu" +
+                 d + "\" Template=\"LeftPosX\" />";
         page +=
             std::string("\n<Window Name=\"SplitScreenMenu") + d +
             "\" Template=\"Window\"><GuiElement Template=\"Header\" /><GuiElement Template=\"SplitScreenRow\" Option=\"SplitScreen_Open" +

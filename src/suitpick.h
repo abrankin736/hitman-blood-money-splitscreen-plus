@@ -100,8 +100,7 @@ static void SuitFrame() {
     }
     // 1: what opened the screen is still held down
     if (g_nameKey == 1) {
-        if (!key) g_nameKey = 0;
-        return;
+        if (OpenedBy(key, g_nameKey)) return;
     }
     if (g_nameEnds) {
         if (!key || OwnUp()) g_naming = 0, g_nameEnds = false;  // our page under it waits for the button itself

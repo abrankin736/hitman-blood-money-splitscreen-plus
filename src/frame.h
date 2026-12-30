@@ -27,7 +27,10 @@ static void WarnLine();
 static void NotPaused();  // bodies.h
 static void PoolLine(const char* when);
 
+static void PeopleFine();  // lod.h
+
 static void __fastcall hRenderFrame(void* t, void* e) {
+    PeopleFine();
     // Counted in frames alone, a PC with 144 frames a second would make the others after 0.4 s instead of 1 s; everything was
     // tested with 1 s. So the time has to have passed as well.
     if (g_spawnAt && g_alive >= g_spawnAt && GetTickCount() - g_aliveAt >= (DWORD)g_spawnAt * 1000 / 60) {
@@ -39,7 +42,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             lay = lies;
             Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up");
         }
-        if (!lies && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
+        if ((!lies || Waking(now)) && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
             g_spawnAt = 0;
             P[1].geom = now;
             // also when he plays alone: whose gun it is, who fired, are asked by that number (report 158)
@@ -50,6 +53,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             if (Ini("survey", 0)) Survey();
             if (int far_ = Ini("by", 0) ? 1 : Ini("me", 0)) MoveFirst(far_);
             for (int i = 2; i <= g_want && TrySpawn(i); i++) {}
+            for (int i = 2; i <= g_n; i++) WakeStart(i);
             NotPaused();
             g_botStart = GetTickCount() - Ini("botskip", 0) * 1000;
             Log("%d of %d players in the level", g_n, g_want);

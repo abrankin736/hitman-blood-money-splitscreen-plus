@@ -628,8 +628,7 @@ static void LoadFrame() {
         auto& q = g.hand[i];
         const int k = key[i];
         if (q.key == 1) {  // what opened the page is still held down
-            if (!k) q.key = 0;
-            continue;
+            if (OpenedBy(k, q.key)) continue;
         }
         if (k == q.key) {
             if (i == 1 && k == LK_READY && now - q.since > 1500) return LoadLeave(true);

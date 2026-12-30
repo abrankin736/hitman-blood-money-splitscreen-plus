@@ -137,17 +137,15 @@ static bool Spawn(int who) {
     (*(Void_t**)c)[0x614 / 4](c, 0);
     Log("handlers made: highest %d, %p %p %p", *(int*)(c + 0x658), *(void**)(c + 0x5D4), *(void**)(c + 0x5D8),
         *(void**)(c + 0x5EC));
-    // he does not have to get up from the table of the last mission (guide: ZHM3MovementOnTable::m_bDone)
-    for (int o = 0x5C0; o < 0x658; o += 4)
-        if (u8* mv = *(u8**)(c + o))
-            if (Readable(mv, 4) && *(u32*)mv == 0x7943FC) mv[0x4E4] = 1;
+    WakeSet(c, g_p1);  // the last mission: up, or getting up from the floor
     MatchEvents(g_p1, c);
     // only where there is floor and nothing in between: in mission 9 two of them fell off the map
     float gp[3];
     GetXf(pg, m, gp);
     {
         float to[3];
-        Beside(who, PLACE[who][0] * (float)Ini("dx", 120), PLACE[who][1] * (float)Ini("dz", 120), to);
+        if (!WakePlace(who, g_p1, to))
+            Beside(who, PLACE[who][0] * (float)Ini("dx", 120), PLACE[who][1] * (float)Ini("dz", 120), to);
         for (int k = 0; k < 3; k++) gp[k] += to[k] - w[k];
     }
     ((GetXf_t)0x4E5E40)(top, 0, m, gp);
