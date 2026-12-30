@@ -2519,3 +2519,14 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - kinds.h makes the guard there for a chosen person (kindtest=<part of the name>); the level's data for a civilian are read into it as before.
 - kd2 (M01, HangarWorker_01, as he is): runs away from the drawn gun. kd3 (guard, only gun and aim given): stands still with empty hands, because a guard without quarters (+0x2B8) has nothing to do. kd4 (options, radio, quarters, gun, aim of one of the level's own guards): works as before, warns, draws the shotgun, raises the alarm, shoots.
 - M01: 6 plain civilians, 21 plain guards; the others have a part of their own and stay as they are.
+
+## 197: who people are (30 December, evening; `src/kinds.h`, option `randkinds`)
+
+- Who takes part: people with the plain script of the game, and crowds that share one script of the mission (`CROWD`, `WATCH`; counted in runs of all missions). Whoever searches people, opens a gate or
+  watches a detector stays (`KindStays`). Every fifth civilian, eight at most; every fourth guard. Run number and person decide, so a restart gives the same people.
+- A new guard needs gun, radio, options and quarters of a real one before his first turn; in the first frame it is too late (kd5), without quarters he stands idle (kd3).
+- **Observed.** M01: a worker warns, draws and shoots (kd6). M09, M06, M11, M04, M05 with the box on: 8, 8, 2, 2, 0 new guards, all armed; 3, 2, 2, 0, 3 guards became civilians; no fault (ki2 to ki6).
+  After saving and loading the worker is still a guard and shoots (kl1): the save holds the script itself (guide: `ZScriptC::PostSave`), so `hScriptMake` is not asked again.
+  A guard made a civilian has empty hands and lets a drawn gun beside him pass (kl4).
+- M03, M08, M10, M12 with many more changed at once than the option does (`kindtest=_0`: 2, 28, 27, 29 people): no fault, every new guard armed (kqM03 to kqM12). M02 only counted.
+- Tests: `kindtest=<part of a name>` changes exactly those, `kindlog=1` lists everybody's script.

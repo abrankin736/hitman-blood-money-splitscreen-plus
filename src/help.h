@@ -117,6 +117,7 @@ static const struct {
     { "randtarget", "How many people are drawn as targets, or the original targets of the mission" },
     { "randplace", "Each player starts somewhere else, in a disguise where one is needed" },
     { "randkit", "Drawn weapons for each player. Off: you choose before the mission" },
+    { "randkinds", "Some civilians become guards with a gun, some guards civilians. You cannot tell by the clothes" },
     { "randlooks", "Everybody looks like somebody else of the mission. Clothes are what you see" },
     { "randplus", "Each of these guns comes with up to four of the new upgrades, others in every run" },
     { "randplusall", "Every gun you pick up has upgrades drawn by lot too, not only those you start with" },

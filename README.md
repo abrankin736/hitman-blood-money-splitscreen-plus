@@ -221,6 +221,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Wacky upgrades among them | off | one of the wacky upgrades may be among them; its name is shown in purple |
 | Something wacky for the whole level | off | one thing for everybody in each run: big heads, tiny 47s, low gravity, everybody armed, slow head shots or shared pain. Its name is shown in purple at the start |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
+| Who people are | off | some civilians become guards, with a gun and all that belongs to it, and some guards civilians. Only people without a part of their own in the mission; whoever searches people or minds a gate stays as he is. You cannot tell by the clothes |
 | Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
 | Guns lying around | on | where a gun lies there is another one |

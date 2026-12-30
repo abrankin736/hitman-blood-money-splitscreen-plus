@@ -864,3 +864,8 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - **Order of work, from now on:** "stop keeping on trying to do these as I'm telling you. Go in the order they're logged on GitHub". New reports are only logged when they come in; work goes through the open issues from the lowest number up.
 - Picture controls (192): brightness, contrast, colour strength, sharpness; "no just one and the same", so one setting for all players.
 - Kinds of people (197): "sounds good". One hand for two-handed weapons (216): "yes".
+- **Sound options of the Randomiser come next, before the menus** ("Can you do those randomiser options next?", 30 December evening): 228 every sound out of one pot, with 235 menu sounds and 231 club music. After that the GitHub order again.
+- Who people are (197), chosen by me: every fifth civilian (eight at most) and every fourth guard; off at first; not switched by "All boxes on or off", like the other wild ones.
+- Starting places (246): any walkable place inside the level, restricted and open areas alike. Map signs (251): check all signs of all missions. Skipping (252): the scenes inside the levels.
+- Every sound by lot (228): "I want every sound randomised as an option."
+- Every sound by lot (228): "Just randomise all sound", "And allow it to be customies" (customised): a main switch and a box for each kind.
