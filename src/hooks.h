@@ -61,6 +61,7 @@ static void GuardHooks() {
 
 static void PartHook();
 static void KeepHook();
+static void EffectHook();
 
 static bool HookInput() {
     static const u8 ax[] = { 0x51, 0x56, 0x57, 0x8B, 0xF9 },
@@ -79,6 +80,7 @@ static bool HookInput() {
         EventRamHook();
         MapMarkHook();
         KeepHook();
+        EffectHook();
         DeadHook();
         RestHook();
         FilmHook();

@@ -53,8 +53,8 @@ Play
   - A cutscene in the middle of a mission plays only for the player who
     sets it off (Options > Split screen > Views).
   - Red, smeared picture while somebody is dying: Options > Enhancements >
-    Picture > "Red death screen" switches it off.
-  - Options > Contracts, for 2 to 4 players. Everybody gets the same random
+    Effects > "Red death screen" switches it off.
+  - Options > Game modes > Contracts, for 2 to 4 players. Everybody gets the same random
     target and the method to use. Whoever makes the kill is marked and has
     to reach the exit; from then on the others can shoot him. Escaping
     gives 1 point, or 2 with the rank Silent Assassin or Professional. If

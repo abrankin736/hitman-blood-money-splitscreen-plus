@@ -185,7 +185,32 @@ static void ColourGroup(int first) {  // one step for everybody
     ColourSend();
 }
 
+// effectlog=1 (effects.h): the strongest value of every effect in all areas of the level, and how important the areas are
+// (guide: ZPostFilterBoxEntry, +0x34 data, +0x38 importance, +0x39 the last one)
+static void AreasSay(const u8* list) {
+    static const u8* of;
+    static int on = Ini("effectlog", 0);
+    if (!on || !list || of == list) return;
+    of = list;
+    float top[6] = {};
+    int kind[4] = {}, n = 0;
+    for (const u8* a = list; n < AREAS; a += 0x48) {
+        n++;
+        kind[a[0x38] & 3]++;
+        const float* d = *(const float**)(a + 0x34);
+        if (d) {
+            static const int AT[] = { 3, 0, 8, 11, 19, 23 };
+            for (int i = 0; i < 6; i++) top[i] = max(top[i], d[AT[i]]);
+            for (int i = 11; i < 17; i++) top[3] = max(top[3], (float)fabs(d[i]));
+        }
+        if (a[0x39]) break;
+    }
+    Log("effects in %d areas, importance 0-3: %d %d %d %d, strongest: far %.3f last %.3f soft %.3f edge %.4f grain %.3f glow %.3f",
+        n, kind[0], kind[1], kind[2], kind[3], top[0], top[1], top[2], top[3], top[4], top[5]);
+}
+
 static void __fastcall hColour(u8* ev, void* e) {
+    AreasSay(*(u8**)(ev + 0x30));
     static int on = Ini("colour", 1);
     if (!on || g_n < 2 || !g_cam) {
         oColour(ev, e);

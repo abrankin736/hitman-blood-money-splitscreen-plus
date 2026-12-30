@@ -79,7 +79,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 
 | The page "Split screen" | The look of a player |
 |---|---|
-| ![Options page](docs/pictures/options.jpg) | ![Page with the theme, one colour for everything and each part by itself](docs/pictures/suit-colours.jpg) |
+| ![The game's options in the main menu, with the seven entries of the mod](docs/pictures/options.jpg) | ![Page with the theme, one colour for everything and each part by itself](docs/pictures/suit-colours.jpg) |
 
 ### Split screen
 
@@ -93,7 +93,7 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 
 **Names and colours**
 
-![Four players as Sonic, Shrek, Mario and Joker](docs/pictures/themes.jpg)
+![Four players as Mario, Sonic, Shrek and Joker](docs/pictures/themes.jpg)
 
 | Option | At first | What it does |
 |---|---|---|
@@ -167,7 +167,7 @@ Two pages: Contracts and Randomiser.
 
 **Special rounds** (page of its own, off at first): at random, every round, or every 2nd, 3rd or 5th round. Each kind can be switched off. The map starts again before and after one, even with "Keep the map".
 
-![Three players in the special round Open season: player 1 gets a point for taking down player 2](docs/pictures/special-round.jpg)
+![A contract with three players: player 2 was taken down and is back in three seconds, the arrows point to the target](docs/pictures/contract.jpg)
 
 | Special round | What is different |
 |---|---|
@@ -245,9 +245,23 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Full detail for people far away | off | people keep their finest model at any distance; the original changes to simpler ones after a few steps. Costs speed, most of all with several views |
 | Sharp distant surfaces | on | floors and walls stay sharp far away. The game can do it but leaves it switched off |
 | More blood marks | off | about twice as many stay |
-| Red death screen | on | off: no red, smeared picture while a player goes down |
 | Field of view | Original | how much you see to the left and right, from 70 to 110 degrees across the whole picture (the game: 86). Scopes, binoculars and cutscenes stay as they are |
 | Bodies falling at once | 24 | how many people can fall loosely at the same moment. The game stops at 12, after that they only play an animation |
+
+**Effects** (each one original, half or off; they need "Post filters" in the game's own graphics options. While the game is paused its own dark background covers the picture, so the change is seen after "Resume game")
+
+| Option | At first | What it does |
+|---|---|---|
+| Red death screen | on | off: no red, smeared picture while a player goes down |
+| Colour correction | Original | the tint of a mission and of its areas. Fades and the red death screen stay |
+| Glow | Original | bright things shine over their edges (bloom) |
+| Film grain | Original | fine noise over the picture |
+| Distance blur | Original | things far away are soft |
+| Motion blur | Original | traces of the picture before, such as when 47 is hurt or drugged |
+| Glare | Original | light places dazzle, such as the snow in You Better Watch Out |
+| Colour fringes | Original | red, green and blue stand slightly apart |
+
+![The same room in The Murder of Crows six times: original, and with single effects off](docs/pictures/effects.jpg)
 
 **Menus and display**
 
@@ -402,6 +416,9 @@ Money and weapons from cheats are left out whenever the game saves your profile.
 - **Keycards** count for everybody, in every mission: one player with the card is enough. Real keys, passes and invitations only work for whoever carries them.
 - **Clothes that lie ready** in a mission can be taken once by each player; clothes from a body are for one player.
 - **Requiem:** everybody lies there at the beginning, player 1 on the table and the others beside it, and all get up together.
+
+![Requiem: four players in white suits get up together from the floor of the church](docs/pictures/requiem.jpg)
+
 - **Weapons in the crate** of a mission are there once for the whole team.
 - **Saving during a mission** keeps place, health, clothes, weapons and items of everybody.
 - **The pages after a mission** are new, playing alone as well. "Mission accomplished": a column for each player and one for the team, with kills by kind, shots and accuracy, preferred weapon, disguises, bodies hidden and found, witnesses, and each player's part of the rating lost. "Mission performance": noise, violence and rating of everybody. "Mission breakdown": the money. There is one rating for the team, as before, and "Upload scores" is gone (Enhancements > Menus and display, "New results pages": off brings the original pages back).

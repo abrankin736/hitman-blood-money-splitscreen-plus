@@ -2425,3 +2425,17 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **An alarm that came once.** Check `lot`, M06, 12 s after loading: engine check at 0x433F47 and 0x4BC605, a place that is no number, on the way from 0x59DAA0 (a script lets somebody put down what
   he holds). In no run before; the same run number did not do it again, with or without loading. Cause not known. `hPutDown` (fixes.h) puts such a thing where the person stands, and the recorder
   now names the things involved (`CheckWho`). Whether the bad number came from there is derived, not seen.
+
+## 30 December, evening: the picture effects one by one (report 192, `effects.h`)
+- **Where they are.** Guide: `ZPostFilter`, `ZPostFilterEvent::MixPalettes`. PC: the filter works through its effects in 0x4AB8F0 (table 0x764C34, third place), once for every view: 0x4AAB10 glow,
+  0x4AAD40 blur far away and the colours near/far, 0x4A9B40 shimmer (+0x78), 0x4AB720 glare, 0x4AB500 last picture (`keep.h`), 0x4A8140 colour fringes, 0x4A8710 grain, 0x4A5500 end. Each leaves itself out at
+  strength 0. Strengths in the filter as in the guide: +0x10, +0x18, +0x30, +0x3C to +0x50, +0x5C, +0x60, +0x70.
+- **Colours.** Mixer 0x536400 (only caller 0x538A01), event +0x30 filter, +0x34 base data, +0x38 number of sources, from +0x3C on the sources (+0 strength, +0x24 importance, +0x28 data; data +0x64
+  the numbers of the tables). Result: 12 textures from filter +0x110 on, 256x1 or 1x256, A8R8G8B8. A plain table is i<<16, i<<8, i (seen in stages 2 and 3 of M06).
+- **The trap.** The fade at the start and end of a mission (`ZHM3LevelControl::PostFilterFade`), waking up in Requiem and the red picture go through the same tables, as more important sources.
+  So only the share of importance 0 (level and areas) is replaced. While something more important is there, the mixer runs once more with the level alone, to know its part.
+- **Observed.** fx2 (M06): average red 87, 78, 67 for original, half, off, and 87 again after switching back. fy4/fy5: the fade takes the same time with and without. fy3 (M05, four players): the red
+  picture comes in the view of the one who is dying only, with colours off. fy1 (M02): glare off takes the dazzling white from the snow.
+- `effectlog=1`: strengths, tables, and once for each level the strongest value of every effect in all its areas (`AreasSay`).
+- All 13 missions looked through: 456 areas in twelve of them (Requiem has none), every one of importance 0. Every effect is used somewhere: glow in all twelve, grain in eleven, glare in ten, colour
+  fringes in ten, last picture in six, blur far away in four (M01, M04, M05, M06).

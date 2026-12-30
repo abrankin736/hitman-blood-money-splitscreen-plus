@@ -840,3 +840,6 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - "The leaning could be a deck issue. The weird graphics I'm certain are a deck issue." Leaning closed. "Both times it happened on the deck the whole thing froze", "when I tried to exit the game".
 - "Maybe we can make things like this separate?" The pages of options: Split screen, Controllers, Game modes (Contracts, Randomiser), Enhancements, Weapons and upgrades, Bug fixes, Cheats. "Sounds good for now".
 - "Yes add the character lod disable": "Full detail for people far away", under Picture, off at first.
+- "Enable disabling of certain effects like colour correction etc.": "yes, build the effect switches once it's published". Page "Effects" under Enhancements, each effect original, half or off,
+  original at first. Chosen by me: "Red death screen" moved there from Picture; fades and that red picture are not part of "Colour correction". Later, each proposed first: picture controls
+  (brightness, contrast, saturation, sharpness), contact shadows and smoother edges, sharper textures made on the player's own PC.

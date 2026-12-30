@@ -7,7 +7,7 @@
 enum {
     PG_SPLIT, PG_RACE, PG_EXTRA, PG_MODES, PG_ARMS, PG_NAMES, PG_RULES, PG_SCREEN, PG_WAYS, PG_PICTURE, PG_SIZES, PG_PLAY,
     PG_FIXES, PG_PADS, PG_BUTTONS, PG_LOOK, PG_POINTS, PG_CHEATS, PG_SPECIAL, PG_MUSIC, PG_WACKY, PG_WSHOTS, PG_WGUNS, PG_WMINES,
-    PG_WTHINGS, PG_WBODY, PG_WREST, PG_RAND, PG_N
+    PG_WTHINGS, PG_WBODY, PG_WREST, PG_RAND, PG_FX, PG_N
 };
 
 static const char* const PAGE[PG_N] = {
@@ -16,13 +16,13 @@ static const char* const PAGE[PG_N] = {
     "Menus and display", "Gameplay",   "Bug fixes",    "Controllers",     "Controller buttons",
     "Look settings",     "Points",     "Cheats",       "Special rounds",  "Music",
     "Wacky upgrades",    "Rounds",     "Guns",         "Mines",           "Coins and tools",
-    "On the player",     "Whole game", "Randomiser"
+    "On the player",     "Whole game", "Randomiser",   "Effects"
 };
 // opened from which page (-1: from the game's own options), in this order below the page's own rows.
-static const int UNDER[PG_N] = { -1,       PG_MODES, -1,       -1,       -1,       PG_SPLIT, PG_SPLIT,
-                                 PG_SPLIT, PG_RACE,  PG_EXTRA, PG_EXTRA, PG_EXTRA, -1,       -1,
-                                 PG_PADS,  PG_PADS,  PG_RACE,  -1,       PG_RACE,  PG_EXTRA, PG_ARMS,
-                                 PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_WACKY, PG_MODES };
+static const int UNDER[PG_N] = { -1,       PG_MODES, -1,       -1,       -1,      PG_SPLIT, PG_SPLIT, PG_SPLIT,
+                                 PG_RACE,  PG_EXTRA, PG_EXTRA, PG_EXTRA, -1,      -1,       PG_PADS,  PG_PADS,
+                                 PG_RACE,  -1,       PG_RACE,  PG_EXTRA, PG_ARMS, PG_WACKY, PG_WACKY, PG_WACKY,
+                                 PG_WACKY, PG_WACKY, PG_WACKY, PG_MODES, PG_EXTRA };
 // the entries in the game's own options, in their order (agreed with the owner, 30 December, report 190). By a letter from A on,
 // so these have to be among the first 26 pages
 static const int TOPS[] = { PG_SPLIT, PG_PADS, PG_MODES, PG_EXTRA, PG_ARMS, PG_FIXES, PG_CHEATS };
@@ -39,7 +39,7 @@ enum {
     O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
     O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS,
     O_RPLACE, O_RKIT, O_RPLUS, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RCHOSEN, O_RSTORY, O_RDEATH,
-    O_RAGAIN, O_RNEXT, O_RNUMBER, O_N
+    O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -94,7 +94,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "clock", "Mission timer", 0, "Off|One for all|In every view" },      // clock.h
     { PG_SIZES, "uiscale", "Menu size", 1, "Original|Scaled to screen|Large|Largest" },
     { PG_SIZES, "hudscale", "In-game display size", 1, "Original|Scaled to screen|Large|Largest" },
-    { PG_PICTURE, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
+    { PG_FX, "redscreen", "Red death screen", 1, "" },      // off: no red picture, and the last picture is never mixed into the new one either (keep.h)
     { PG_PICTURE, "fov", "Field of view", 0, "Original|70 degrees|80 degrees|90 degrees|95 degrees|100 degrees|105 degrees|110 degrees" },      // FOVS, camera.h; the original is 86
     { PG_PICTURE, "bodies", "Bodies falling at once", 24, "12 (original)|16|24|32" },      // ragdolls.h
     { PG_SIZES, "apart", "Keep names apart", 1, "" },      // over the heads (names.h) and on the map (onmap.h)
@@ -210,6 +210,14 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RAND, "randagain", "On restart", 0, "Everything the same|Drawn anew" },
     { PG_RAND, "randnext", "After a mission", 0, "Mission list|Next mission" },
     { PG_RAND, "randnumber", "Run number", 0, "*" },
+    // effects.h; wish of the owner, 30 December
+    { PG_FX, "fxcolour", "Colour correction", 0, "Original|Half|Off" },
+    { PG_FX, "fxglow", "Glow", 0, "Original|Half|Off" },
+    { PG_FX, "fxgrain", "Film grain", 0, "Original|Half|Off" },
+    { PG_FX, "fxfar", "Distance blur", 0, "Original|Half|Off" },
+    { PG_FX, "fxlast", "Motion blur", 0, "Original|Half|Off" },
+    { PG_FX, "fxsoft", "Glare", 0, "Original|Half|Off" },
+    { PG_FX, "fxedge", "Colour fringes", 0, "Original|Half|Off" },
 };
 
 // clang-format on
