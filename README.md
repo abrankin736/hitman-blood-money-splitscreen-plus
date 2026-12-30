@@ -219,6 +219,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Upgrades on guns you find | on | every gun you pick up has upgrades as well, not only the drawn ones |
 | Upgrades on items | on | three upgrades for your things as well, drawn by lot: vests, coins, lock picks, mines, health items. They are listed in the corner when the mission begins |
 | Wacky upgrades among them | off | one of the wacky upgrades may be among them; its name is shown in purple |
+| Something wacky for the whole level | off | one thing for everybody in each run: big heads, tiny 47s, low gravity, everybody armed, slow head shots or shared pain. Its name is shown in purple at the start |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
 | Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
 | Weapons of people | on | whoever carries a gun gets one of 22 kinds instead, from pistol to sniper rifle. The agency's weapons, the tranquilizer rifle and the Mausers of Curtains Down are not drawn |
@@ -352,7 +353,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Drill rounds | bullets go through walls, doors and people |
 | Rampage rounds | whoever you hit gets a gun and shoots at everybody near, you too, until they are killed; with nobody in sight for 10 seconds they pass out |
 | ***Mines*** | |
-| Black hole mine | with a mine in hand, Reload chooses it. It pulls everybody in for 4 seconds, then explodes |
+| Black hole mine | with a mine in hand, Reload chooses it. After 3 seconds it pulls in everybody within 25 metres except the one who placed it, after 7 it explodes |
 | Bouncy mine | with a mine in hand, Reload chooses it. It hops about for 6 seconds, then explodes |
 | Freeze mine | with a mine in hand, Reload chooses it. Whoever comes near and everybody around stands still for 10 seconds |
 | Party mine | with a mine in hand, Reload chooses it. Everybody around goes up in the air. It does not explode |
@@ -372,7 +373,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Second life | once per mission you go on with full health instead of dying |
 | Rubber vest | shots do a fifth of the harm and push the shooter away |
 | Ghost suit | once per mission, when your health falls below 40 %, nobody sees you for 10 seconds |
-| Energy drink | painkillers and adrenaline make you nearly twice as fast for 20 seconds |
+| Energy drink | painkillers and adrenaline make you two and a half times as fast for 20 seconds |
 | Moon boots | no fall hurts you, however deep |
 | Bottomless pockets | large weapons can be put away like a pistol |
 | Hide anything | no search and no metal detector finds what is in your pockets |
@@ -504,7 +505,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
   ![Playing alone: one of the new upgrades for the Silverballer](docs/pictures/upgrades-alone.jpg)
 
-- Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home. There are thirteen new pieces, also without drawbacks:
+- Equipment such as vests, lock picks, painkillers and the extra mine is bought once too. Everybody has it, and can leave it at home. There are seventeen new pieces, also without drawbacks:
 
   | Equipment | What it does |
   |---|---|
@@ -515,6 +516,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Strong painkillers | give back full health |
   | Second pack | two painkillers and two adrenaline |
   | Long adrenaline | nothing hurts for 8 seconds as well |
+  | Stimulant | painkillers and adrenaline make you a third faster for 60 seconds |
   | First-aid kit | partners are revived twice as fast |
   | Second syringes | one more sedative and one more poison syringe |
   | Longer fiber wire | reaches people a step further away, from behind |

@@ -11,6 +11,7 @@
 //  where NAME     where a person is now
 //  deal NAME      this person deals with him from now on, as if he had seen or spoken to him last
 //  hold 8         an item from his pockets into his hand, by number
+//  pills          the effect of painkillers or adrenaline on how fast he is (stimulant, energy drink)
 //  lay            the mine in his hand is placed where he stands
 //  tell NAME M12_StartShowDown   this person gets that message
 //  judge          what every search gate of the level thinks of this player's clothes
@@ -1129,6 +1130,11 @@ static void Play() {
             SwitchTo(was);
             Log("play: p%d takes %p into his hand", who, o);
             next = now + 1200;
+            return;
+        }
+        if (!strcmp(v, "pills")) {  // what our upgrades do after painkillers or adrenaline
+            EnergyDrink(who);
+            next = now + 100;
             return;
         }
         if (!strcmp(v, "lay")) {  // as if he pulled the trigger looking at the ground

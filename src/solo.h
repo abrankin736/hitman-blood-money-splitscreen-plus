@@ -296,7 +296,7 @@ static const struct {
 } SOLO_THING[] = { { OG_PICK, "CrattSchultzLockPick" }, { OG_QUIET, "ImprovedLockPick" }, { OG_PLATE, "FlexibleFlakVest" },
                    { OG_PADDED, "FlakVest" },           { OG_STRONG, "Painkillers" },     { OG_SECOND, "Painkillers" },
                    { OG_LONG, "Adrenaline" },           { OG_SYRINGE, "Adrenaline" },     { OG_TRIP, "ExtraBomb" },
-                   { OG_TIMED, "ExtraBomb" },           { OG_NEAR, "ExtraBomb" } };
+                   { OG_TIMED, "ExtraBomb" },           { OG_NEAR, "ExtraBomb" },         { OG_STIM, "Adrenaline" } };
 
 static struct {  // a part of another weapon hangs in this weapon's group after it was shown: it goes back before anything else
     u8 *part, *home;

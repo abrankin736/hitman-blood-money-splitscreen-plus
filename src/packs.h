@@ -47,7 +47,8 @@ enum {  // ours
     OG_HOLSTER,
     OG_TRIP,
     OG_TIMED,
-    OG_NEAR
+    OG_NEAR,
+    OG_STIM
 };
 
 static const struct Gear {
@@ -84,7 +85,9 @@ static const struct Gear {
              { OG_HOLSTER, 0, 4, 0, "Hidden holster", 369, "Searches miss pistols and submachine guns" },
              { OG_TRIP, 0, 1, 0, "Trip wire mine", 370, "On a wall: goes off when crossed" },
              { OG_TIMED, 0, 1, 0, "Timed mine", 370, "10, 30 or 60 seconds" },
-             { OG_NEAR, 0, 3, 0, "Proximity mine", 370, "Goes off when somebody comes near" } };
+             { OG_NEAR, 0, 3, 0, "Proximity mine", 370, "Goes off when somebody comes near" },
+             { OG_STIM, 0, 3, 0, "Stimulant", 336, "Painkillers and adrenaline: faster for 60 s", "Needs one of them",
+               1 << 0 | 1 << 5 } };
 
 static const int GEARS = sizeof GEAR / sizeof *GEAR;
 
@@ -197,6 +200,18 @@ static int RandOdd(int i) {  // the wacky one, -1: none
     if (!RandBox(O_RGEAR) || !RandBox(O_RWACKY) || i < 1 || i > MAXP) return -1;
     RandGearDraw();
     return g_raGear.odd[i];
+}
+
+static int RandLevel() {  // the wacky one for everybody in this level (report 221), -1: none
+    static const int CAN[] = { W_HEADS, W_TINY, W_GRAVITY, W_ARMED, W_SLOWHEAD, W_SHARED };
+    static const int test = Ini("levelodd", 0);  // counted from 1
+    if (!RandBox(O_RLEVEL)) return -1;
+    u32 s = RandRun() * 2246822519u ^ 0x5BD1E995;
+    s ^= s >> 15, s *= 2654435761u, s ^= s >> 13;
+    const int k = CAN[(test ? test - 1 : s) % (sizeof CAN / sizeof *CAN)];
+    static u32 said;
+    if (said != RandRun()) said = RandRun(), Log("randomiser: '%s' for the whole level", WACKY[k].name);
+    return k;
 }
 
 static int RandWacky(int i) {  // the wacky one of the gun in his hand, -1: none

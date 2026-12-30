@@ -11,7 +11,13 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
-| 221 | 30 Dec | Owner, 30 December: "Maybe an option to include upgrade/wacky things that affect the whole level like big heads, small 47 etc." | To be built after the next release: a box of its own, one thing drawn for the whole level in each run (big heads, tiny 47s, low gravity, everybody armed, slow head shots, shared pain) |
+| 227 | 30 Dec | Owner, 30 December: "Any way to add upgrades to melee weapons too?" | To be proposed |
+| 226 | 30 Dec | Measured in our own test, 30 December: 21 % faster instead of nearly twice (run st1). The game put 47 back after every small extra step | Built, measured: 2.3 times the way in the same time (run st2) |
+| 225 | 30 Dec | Seen in our own test, 30 December (run lv1) | Fixed, seen (bh1): only what lies above the base of the skull grows |
+| 224 | 30 Dec | Owner, 30 December: "can we check the upgrades screen specifically? Cycling through the upgrades looked a bit funny compared to the originala" | To be compared picture by picture with the original |
+| 223 | 30 Dec | Owner, 30 December: "since we add stuff like a healthy kit. What about an item or upgrade that makes you run faster for say 60 seconds?" | Built as an item upgrade "Stimulant", measured: 1319 instead of 1011 in the same time (st2) |
+| 222 | 30 Dec | Owner, 30 December: "Also the black hole mine didn't seem to work", chosen with Reload | Fixed, seen with one and two players (ho6 to ho8): the pull moved people, but the game puts a body back to its marker for walking in every frame. Now the marker moves too, 25 m instead of 15, and whoever placed the mine is spared |
+| 221 | 30 Dec | Owner, 30 December: "Maybe an option to include upgrade/wacky things that affect the whole level like big heads, small 47 etc." | Built, a box of its own, off at first; seen with big heads (lv1) |
 | 220 | 30 Dec | From the log of 1535: A New Life, many people around the player at the end of a fight: about 2,500 models in one picture instead of 600, 13 ms of work instead of 6, 65 to 75 frames instead of 90. Not known yet what the additional models are | Open |
 | 219 | 30 Dec | From the log of 1535: people armed by the wacky upgrade "Everybody armed" stop after 0 to 5 shots, even while they see the player, and start again some seconds later | Fixed: the gun stays as long as they see the player |
 | 218 | 30 Dec | From the log of 1535: three times "because:" with nothing after it. Weapon picked up again, own suit on again and camera tape taken had no words. Right after a restart the rank also jumps from Professional to Silent Assassin without a cause | Reasons written. Open: the jump right after a restart |

@@ -265,7 +265,7 @@ static bool GearText(int v, float x, float y, float right, float high, float d, 
     static DWORD from;
     const DWORD now = GetTickCount();
     if (level != g_changes || RandHides()) level = g_changes, from = now;
-    if (!RandBox(O_RGEAR) || now - from < 1500 || now - from > 13500) return false;
+    if ((!RandBox(O_RGEAR) && !RandBox(O_RLEVEL)) || now - from < 1500 || now - from > 13500) return false;
     auto line = [&](const char* name, D3DCOLOR c) {
         char t[60];
         strcpy_s(t, name);
@@ -275,7 +275,8 @@ static bool GearText(int v, float x, float y, float right, float high, float d, 
         OvWord(at + max(1.0f, d), y + high / 2 + max(1.0f, d), s, t, 0xB0000000);
         OvWord(at, y + high / 2, s, t, c);
     };
-    const int odd = RandOdd(v);
+    const int all = RandLevel(), odd = RandOdd(v);
+    if (all >= 0) line(WACKY[all].name, 0xFFD9A6FF);
     if (odd >= 0) line(WACKY[odd].name, 0xFFD9A6FF);
     for (auto& g : GEAR)
         if (RandGear(v, g.bit)) line(g.name, 0xFFEEF0F0);

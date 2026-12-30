@@ -89,7 +89,7 @@ static const struct {
                  { "Rubber duck", "People come to it, then it explodes", 370 },
                  { "Giant coin", "Knocks out everybody where it lands", 366 },
                  { "Truth syringe", "Every lock opens for 2 minutes", 367 },
-                 { "Energy drink", "Painkillers make you fast for 20 seconds", 336 },
+                 { "Energy drink", "Painkillers make you very fast for 20 seconds", 336 },
                  { "Moon boots", "No fall hurts you", 368 },
                  { "Bottomless pockets", "Large weapons fit in as well", 369 },
                  { "Hide anything", "No search finds your weapons", 369 },

@@ -857,4 +857,7 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - "Other sounds" (209, 214): Same kind at first, as with the music; also Original and Anything. "What people say" now mixes short cries of pain among themselves too.
 - Quick hands (211): 50, 100, 200 % instead of the approved 15, 30, 50, because it was not noticed. **To be confirmed by the owner.**
 - Rampage rounds (217): a random gun of the mission instead of the same gun as the shooter's.
+- Wacky things for the whole level (221), wish of the owner: "Maybe an option to include upgrade/wacky things that affect the whole level like big heads, small 47 etc." A box of its own, off at first, one thing in each run. Chosen by me: big heads, tiny 47s, low gravity, everybody armed, slow head shots, shared pain.
+- Stimulant (223), approved ("Ok sounds good"): an item upgrade, a third faster for 60 s after painkillers or adrenaline, countdown by the health. "Maybe make the wacky one be a bigger speed": Energy drink 2.5 times instead of 1.8, 20 s as before (number chosen by me).
+- Black hole mine reaches 25 m instead of 15 ("maybe make it a bit further", number chosen by me).
 - To be proposed: one hand for two-handed weapons (216); people with guns who move and take cover like guards (217).

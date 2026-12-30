@@ -522,27 +522,63 @@ static bool WackyKey(int i) {  // gear.h, cards.h: every lock opens for him
     return left > 0 && left <= 120 && WackySays(i, W_TRUTH, "opens a lock");
 }
 
-static void EnergyDrink(int i) {  // gear.h: painkillers or adrenaline
-    if (WackyHas(i, W_ENERGY) && WackySays(i, W_ENERGY)) g_fast[i] = GameSeconds() + 20;
+// Stimulant (a normal upgrade, report 223): a third faster for 60 s. Energy drink (wacky): two and a half times as fast for 20 s.
+// The faster one counts.
+static const float STIM_FOR = 60, STIM_MORE = 0.35f, DRINK_FOR = 20, DRINK_MORE = 1.5f;
+static float g_stim[MAXP + 1];  // until when, seconds of the game
+
+static float Left(const float* until, int i, float most) {  // 0: not, or a saved game has turned the clock back
+    const float left = until[i] - GameSeconds();
+    return left > 0 && left <= most ? left : 0;
 }
 
-static void EnergyFrame(int i) {  // every step he takes on a floor gets longer, as far as nothing is in the way
-    static float was[MAXP + 1][3];
-    const float left = g_fast[i] - GameSeconds();
-    float p[3], h;
-    if (Gone(i)) return;
-    WorldPos(P[i].geom, p);
-    const float x = (p[0] - was[i][0]) * 0.8f, z = (p[2] - was[i][2]) * 0.8f, l = sqrtf(x * x + z * z);
-    if (left > 0 && left <= 20 && l > 0.3f && l < 60 && !Dying(i)) {
-        const float knee[3] = { p[0], p[1] + 45, p[2] }, chest[3] = { p[0], p[1] + 120, p[2] };
-        const float dx = x + x / l * 35, dz = z + z / l * 35;
-        if (!Blocked(knee, dx, 0, dz, 0x40, 0) && !Blocked(chest, dx, 0, dz, 0x40, 0) &&
-            FloorAt(p[0] + x, p[1] + 50, p[2] + z, &h) && fabsf(h - p[1]) < 25) {
-            p[0] += x, p[1] = h, p[2] += z;
-            MovePlayer(i, p);
-        }
+static void EnergyDrink(int i) {  // gear.h: painkillers or adrenaline
+    if (i < 1 || i > MAXP) return;
+    if (WackyHas(i, W_ENERGY) && WackySays(i, W_ENERGY)) g_fast[i] = GameSeconds() + DRINK_FOR;
+    if (!GearHas(i, OG_STIM)) return;
+    g_stim[i] = GameSeconds() + STIM_FOR;
+    Log("health: the stimulant makes player %d faster for %.0f s", i, STIM_FOR);
+}
+
+// The original works out his step in one place (guide: ZHM3MovementPrimaryMove::CalcNewSpeed, PC 0x61D710, slot 27 of the table
+// at
+// 0x793274) and then looks for walls, floors and stairs and turns the legs by the way he has gone: so all of that fits by itself.
+// (Pushing him along afterwards did not work: the game puts a 47 back after a small step. Run st1: nothing at all instead of a
+// third, a fifth instead of twice as fast.)
+typedef void(__fastcall* Speed_t)(u8*, void*, const float*, const float*, float*, float*);
+static Speed_t oSpeed;
+
+static void __fastcall hSpeed(u8* t, void* e, const float* m, const float* p, float* speed, float* angle) {
+    oSpeed(t, e, m, p, speed, angle);
+    const int i = IndexOf(*(u8**)(t + 0x38));
+    if (i < 1 || i > MAXP || !speed) return;
+    const float more = Left(g_fast, i, DRINK_FOR) ? DRINK_MORE : Left(g_stim, i, STIM_FOR) ? STIM_MORE : 0;
+    speed[0] *= 1 + more, speed[2] *= 1 + more;
+}
+
+static void SpeedHook() {
+    void** s = (void**)0x793274 + 27;
+    if ((u32)*s == 0x61D710)
+        oSpeed = (Speed_t)PatchSlot(s, (void*)hSpeed);
+    else
+        Log("wacky: walking differs, nobody gets faster");
+}
+
+static bool ThroughScope(int v);
+
+static void EnergyText(int W, int H) {  // above the health: how long he stays fast
+    if (!g_mission || Paused()) return;
+    const float d = HudDots(), s = RankSize(d);
+    for (int v = 1; v <= g_n; v++) {
+        const float drink = Left(g_fast, v, DRINK_FOR), left = drink ? drink : Left(g_stim, v, STIM_FOR);
+        float x, y;
+        if (!left || Gone(v) || ThroughScope(v) || !RankCorner(v, W, H, &x, &y)) continue;
+        char t[40];
+        sprintf_s(t, "%s %d", drink ? "ENERGY DRINK" : "STIMULANT", (int)ceilf(left));
+        y -= floorf(42 * d + .5f);
+        OvWord(x + max(1.0f, d), y + max(1.0f, d), s, t, 0xB0000000);
+        OvWord(x, y, s, t, drink ? 0xFFD9A6FF : 0xFFEEF0F0);
     }
-    memcpy(was[i], p, 12);
 }
 
 // Quick change: both ways to change clothes play their movement at a speed that stands in the program as a number (guide:
@@ -663,6 +699,7 @@ static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound,
 static void RageHook();  // rampage.h
 
 static void WackyHitsHook() {
+    SpeedHook();
     RageHook();
     if (!PatchCall(0x53F599, 0x4E9F30, (void*)hImpact)) Log("wacky: a bullet's impact works in another way");
     if (!PatchCall(0x629A9E, 0x6267B0, (void*)hStabFalls) || !PatchCall(0x629ACD, 0x6265E0, (void*)hStabDone))
@@ -698,7 +735,7 @@ static void WackyTurn() {  // once a frame
     ShotsLand();
     HitsEnd();
     LowGravity();
-    for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i), EnergyFrame(i);
+    for (int i = 1; i <= g_n; i++) HairTrigger(i), GhostFrame(i);
 }
 
 static void WackyHitsForget() {
@@ -712,5 +749,6 @@ static void WackyHitsForget() {
     memset(g_ghost, 0, sizeof g_ghost);
     memset(g_truth, 0, sizeof g_truth);
     memset(g_fast, 0, sizeof g_fast);
+    memset(g_stim, 0, sizeof g_stim);
     if (g_slowUntil) SlowTime(false);
 }

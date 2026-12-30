@@ -14,7 +14,7 @@ static bool WackyBox(int k) { return Opt(O_WALL) || Opt(O_W + k); }
 
 static bool WackyAny() {
     static bool test = Ini("wacky1", 0) || Ini("wacky2", 0) || Ini("wackyb1", 0) || Ini("wackyb2", 0);
-    if (test || RandBox(O_RWACKY)) return true;
+    if (test || RandBox(O_RWACKY) || RandBox(O_RLEVEL)) return true;
     for (int k = 0; k < W_N; k++)
         if (WackyBox(k)) return true;
     return Opt(O_WSURPRISE);
@@ -22,7 +22,7 @@ static bool WackyAny() {
 
 static bool WackyTame(int i, int k) { return PackOf(i).tame[k / 32] >> k % 32 & 1; }
 
-static int RandWacky(int i), RandOdd(int i);  // packs.h
+static int RandWacky(int i), RandOdd(int i), RandLevel();  // packs.h
 
 static bool WackyHas(int i, int k) {
     static int test[] = { 0, Ini("wacky1", 0), Ini("wacky2", 0), Ini("wacky3", 0), Ini("wacky4", 0) };
@@ -30,6 +30,7 @@ static bool WackyHas(int i, int k) {
     if (i < 1 || i > MAXP) return false;
     if ((k < 32 ? test : more)[i] >> k % 32 & 1) return true;
     if (RandBox(O_RWACKY) && (RandWacky(i) == k || RandOdd(i) == k)) return true;
+    if (RandLevel() == k) return true;
     if (Opt(O_WSURPRISE)) return g_wackyDraw[i] == k + 1;
     return WackyBox(k) && !(g_armsOn && !g_kitOn && WackyTame(i, k));
 }
@@ -223,38 +224,86 @@ static void Lucky(int i, u8* g) {
 }
 
 // ---- the black hole
-static void HolePull(u8* bomb, float age) {  // once a frame, 3 to 7 s after it was placed
-    static LONG frame;
-    static float last;
+// The mine's turn only says that it pulls; WackyFrame does it, once a frame for everybody.
+static struct {
+    u8* bomb;
+    float age;
+    int who;
+} g_hole[8];
+
+static void HoleWants(u8* bomb, float age, int who) {
+    for (auto& h : g_hole)
+        if (!h.bomb || h.bomb == bomb) return (void)(h.bomb = bomb, h.age = age, h.who = who);
+}
+
+// The place of a person is that of his marker for walking (guide: ZActor::UpdatePosition, m_pkBoid->m_Tracker): the game puts the
+// body back there in every frame. The scripts' own function moves both (0x5A0D50, as in "bring" of the tests).
+static void PersonTo(u8* g, const float* to) {
+    ((void(__cdecl*)(u32, float, float, float))0x5A0D50)(IdOf(*(u8**)(g + 4)), to[0], to[1], to[2]);
+}
+
+static struct {
+    float to[3], at;  // seconds of the game
+} g_holeOwn[MAXP + 1];
+
+static void HolePull(u8* bomb, float age, int who, float step) {  // once a frame, 3 to 7 s after it was placed
     float at[3], p[3], m[9];
-    const float now = GameSeconds(), step = min(0.1f, now - last);
-    if (frame == g_frame) return;
-    frame = g_frame;
-    last = now;
-    if (step <= 0) return;
+    const float now = GameSeconds();
     WorldPos(bomb, at);
+    static const bool tell = Ini("holelog", 0) != 0;  // test: once a second, who is how far away and what stops him
+    static float told;
+    const bool say = tell && (now - told >= 1 || now < told);
+    if (say) told = now;
+    int pl = 0;
     auto pull = [&](const float* from, float* to) {  // false: too far away, or there already
         const float x = at[0] - from[0], z = at[2] - from[2], l = sqrtf(x * x + z * z);
-        if (l > 1500 || l < 70 || fabsf(at[1] - from[1]) > 300) return false;
+        if (l > 2500 || l < 70 || fabsf(at[1] - from[1]) > 300) return false;  // 25 m, wish of the owner (it was 15)
         const float go = min(l - 60, (150 + 60 * (age - 3) * (age - 3) * (1 + 600 / l)) * step);
         const float knee[3] = { from[0], from[1] + 50, from[2] };
-        if (Blocked(knee, x / l * (go + 30), 0, z / l * (go + 30), 0x40, 0)) return false;
+        float stop[3] = {};
+        const bool no = Blocked(knee, x / l * (go + 30), 0, z / l * (go + 30), 0x40, stop);
+        if (say)
+            Log("mine: %s %d at %.0f %.0f %.0f, %.0f away, step %.1f%s, hit %.0f %.0f %.0f", pl ? "player" : "person", pl,
+                from[0], from[1], from[2], l, go, no ? ", BLOCKED" : "", stop[0], stop[1], stop[2]);
+        if (no) return false;
         to[0] = from[0] + x / l * go, to[1] = from[1], to[2] = from[2] + z / l * go;
         float over[3] = { to[0], to[1] + 60, to[2] }, hit[3];
         if (Blocked(over, 0, -160, 0, 0x40, hit)) to[1] = hit[1];
         return true;
     };
+    int pulled = 0;
     for (auto& g : g_guard) {
-        if (!g.geom || !Human(g.geom)) continue;
+        if (!g.geom || !Human(g.geom) || NotHere(g.geom)) continue;
         RootOf(g.geom, m, p);
         float to[3];
-        if (pull(p, to)) RootTo(g.geom, m, to);
+        if (pull(p, to)) PersonTo(g.geom, to), pulled++;
     }
+    static u8* said;
+    static float until;
+    if (said != bomb || now > until || now < until - 10)
+        if (pulled) said = bomb, until = now + 10, Log("mine: the black hole %p pulls %d people", bomb, pulled);
     for (int i = 1; i <= g_n; i++) {
         float to[3];
-        if (Gone(i)) continue;
+        if (Gone(i) || i == who) continue;  // whoever placed it could not get away from it any more
+        // a 47 is put back after a small step, but not after a large one: so it goes on from where he was pulled to, not from
+        // where the game shows him
+        auto& own = g_holeOwn[i];
         WorldPos(P[i].geom, p);
-        if (pull(p, to)) MovePlayer(i, to);
+        if (now - own.at < 0.3f && now >= own.at) memcpy(p, own.to, 12);
+        pl = i;
+        if (!pull(p, to)) continue;
+        MovePlayer(i, to);
+        memcpy(own.to, to, 12), own.at = now;
+    }
+}
+
+static void HoleFrame() {
+    static float last;
+    const float now = GameSeconds(), step = min(0.1f, now - last);
+    last = now;
+    for (auto& h : g_hole) {
+        if (h.bomb && step > 0) HolePull(h.bomb, h.age, h.who, step);
+        h.bomb = 0;
     }
 }
 
@@ -309,10 +358,18 @@ static void BigHead(u8* geom) {
         if (x * x + y * y + z * z < 130 * 130) return;
     }
     const int hand[2] = { nr(20), nr(25) };
+    // from the neck to the head: what lies back towards the neck are his shoulders, which swelled instead (report 225)
+    float up[3] = { 0, 1, 0 };
+    if (neck > 0 && neck < n) {
+        const float* o = b + neck * 12;
+        const float x = at[0] - o[9], y = at[1] - o[10], z = at[2] - o[11], l = sqrtf(x * x + y * y + z * z);
+        if (l > 1) up[0] = x / l, up[1] = y / l, up[2] = z / l;
+    }
     int grown = 0;
     for (int j = 1; j < n; j++) {  // the face hangs on small bones of its own round the head: all of them, away from its middle
         float *v = b + j * 12, x = v[9] - at[0], y = v[10] - at[1], z = v[11] - at[2];
         if (j == neck || j == chest || x * x + y * y + z * z > (i && g_tiny ? 14 * 14 : 25 * 25)) continue;
+        if (j != k && x * up[0] + y * up[1] + z * up[2] < -6) continue;
         bool arm = false;  // a hand held up to the face is no part of it
         for (int m : hand) {
             const float* o = b + max(m, 0) * 12;
@@ -331,6 +388,7 @@ static void BigHead(u8* geom) {
 static void WackyTurn(), WackyHitsForget(), AmmoForget();  // wackyhits.h, ammo.h
 
 static void WackyFrame() {
+    HoleFrame();
     WackyTurn();
     PortTurn();  // port.h
     g_bigHeads = g_tiny = false;
@@ -348,9 +406,12 @@ static void WackyForget() {
 
 static void XrayText(int W, int H), AmmoText(int W, int H);  // xray.h, ammo.h
 
+static void EnergyText(int W, int H);  // wackyhits.h
+
 static void WackyText(int W, int H) {  // what he drew, for the first seconds
     AmmoText(W, H);
     XrayText(W, H);
+    EnergyText(W, H);
     if (!Opt(O_WSURPRISE) || Paused() || GetTickCount() - g_botStart > 10000) return;
     const float s = OvScale(H);
     for (int v = 1; v <= g_n; v++) {

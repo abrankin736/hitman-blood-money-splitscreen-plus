@@ -2483,3 +2483,14 @@ A list was made of every function of the guide that asks for "Hitman", the first
   Refuted on the way: lights not looked up; the set of pictures of 0x4883E0 (stays the same over a restart).
 - Always look at which build a run came from: the first fxa was the build before (the new one had not compiled) and "showed" that the missing filter does no harm.
 - All three conditions brought about and repaired (fxt11, fxt21, fxt31). After the third (`PostFilterLOD` 0) the colours are a little cooler: the mission was loaded without the colour tables. Sound tests need `DisableAudio=0 mute=2`, `saveload.sh` switches the sound off.
+
+## 30 December, night: reports 221 to 227
+
+- **Moving people:** a person's body is put back to his marker for walking in every frame (guide: `ZActor::UpdatePosition`, `m_pkBoid->m_Tracker`).
+  `RootTo` alone does nothing for somebody who stands (ho4: 493 away for 4 s). 0x5A0D50, the scripts' function, moves both (`PersonTo`).
+- **Moving a 47:** `MovePlayer` with a small step is undone too, a large one stays. Whoever pulls has to go on from his own last place (`g_holeOwn`).
+- **Speed of a 47:** `ZHM3MovementPrimaryMove::CalcNewSpeed`, PC 0x61D710, slot 27 of 0x793274, player at +0x38, speed in the third argument.
+  Walls, stairs and legs fit by themselves. `GetSpeedModifier` is never asked. st1/st2: 1011 without, 1319 stimulant, 2334 energy drink.
+- The list `g_guard` is complete with one player as well (32 people, ho7). A first theory said otherwise and was wrong.
+- **Lesson:** "seen working" on 27 December for the black hole and the energy drink was not measured. A test of an effect has to log the effect.
+- Tests: `holelog=1`, `levelodd=1..6`, `pills` (play.h).

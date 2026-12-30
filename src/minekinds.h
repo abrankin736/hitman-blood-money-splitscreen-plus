@@ -27,7 +27,7 @@ static u8* g_mineHeld[MAXP + 1];  // the mine in his hand a moment ago
 static float GameSeconds();  // gear.h
 static int __fastcall hBombMsg(u8* t, void* e, u32 msg, void* data);  // bombs.h
 
-static void HolePull(u8* bomb, float age);  // wacky.h
+static void HoleWants(u8* bomb, float age, int who);  // wacky.h
 static void MineTrick(u8* bomb, int who, bool freeze), MineHop(u8* bomb), DuckTurn(u8* bomb);  // wackyhits.h
 
 static bool MineHas(int i, int kind) {
@@ -159,7 +159,7 @@ static void MineTurn(u8* t) {  // the turn of a bomb (bombs.h)
     static const float SECS[] = { 0, 0, 10, 30, 60, 0, 7, 6, 0, 0, 30 };
     bool go = SECS[m->kind] > 0 && age >= SECS[m->kind];
     if (m->kind == MINE_NEAR && age >= 3) go = SomebodyNear(t, in);
-    if (m->kind == MINE_HOLE && age >= 3 && !in) HolePull(t, age);
+    if (m->kind == MINE_HOLE && age >= 3 && !in) HoleWants(t, age, m->who);
     if (m->kind == MINE_DUCK && age >= 2 && !in) DuckTurn(t);
     if (m->kind == MINE_DUCK && age >= 10 && SomebodyNear(t, in)) go = true;
     if (m->kind == MINE_BOUNCY && age >= 1 && !in) MineHop(t);

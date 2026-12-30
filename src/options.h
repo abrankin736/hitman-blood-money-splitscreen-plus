@@ -38,9 +38,9 @@ enum {
     O_WEAR, O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC,
     O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 45, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN,
     O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS,
-    O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS,
-    O_RVOICES, O_RLINES, O_RNOISE, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN,
-    O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
+    O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL, O_RLOOKS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC,
+    O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW,
+    O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -202,6 +202,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RAND, "randplusall", "Upgrades on guns you find", 1, "" },      // wishes of the owner, 30 December, both
     { PG_RAND, "randgear", "Upgrades on items", 1, "" },               // report 210
     { PG_RAND, "randwacky", "Wacky upgrades among them", 0, "" },
+    { PG_RAND, "randlevel", "Something wacky for the whole level", 0, "" },      // report 221
     { PG_RAND, "randlooks", "Looks of everybody", 1, "" },
     { PG_RAND, "randmoves", "Ways of moving", 1, "" },      // wish of the owner, 30 December
     { PG_RAND, "randarms", "Weapons of people", 1, "" },
