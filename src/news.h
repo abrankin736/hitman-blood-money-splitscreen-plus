@@ -5,7 +5,7 @@
 static const int NEWS_PIC = 427;
 
 static struct {
-    DWORD seen;  // when the page last asked
+    DWORD seen, born;  // when the page last asked, and first
     u8* page;
     LONG level;
     bool ready, hidden;
@@ -53,11 +53,12 @@ static void NewsStep(int, int) {
     u8* t = g_newsT;
     float* v = g_newsV;
     auto& n = g_news;
-    if (n.page != t || n.level != g_changes) memset(&n, 0, sizeof n), n.page = t, n.level = g_changes, g_newsClick = false;
+    if (n.page != t || n.level != g_changes)
+        memset(&n, 0, sizeof n), n.page = t, n.level = g_changes, n.born = GetTickCount(), g_newsClick = false;
     n.seen = GetTickCount();
     u8* sys = (*(u8 * (__fastcall***)(void*, void*)) t)[0x90 / 4](t, 0);
     if (!g_windows && Readable(sys, 0x200) && *(u32*)sys == 0x77C484) g_windows = sys;  // forgotten when the level came
-    NewsHide(n.ready);
+    NewsHide(n.ready || GetTickCount() - n.born < 1500);  // "Press Enter" showed until ours was loaded (report 199)
     if (v[2]) NewsZoom(t, v[2] > 0 ? 1 : -1), v[2] = 0;  // wheel, cross
     for (int i = 1; i <= MAXP; i++) {
         const Pad& p = PadOf(i);

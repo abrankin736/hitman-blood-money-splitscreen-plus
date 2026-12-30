@@ -341,6 +341,10 @@ static IDirect3DTexture9* SheetTake(u32 sum, int up, IDirect3DTexture9* like) {
     return big;
 }
 
+// How much larger the sheet is for letters drawn at s: as fine as the card can take without leaving dots out (it mixes two by
+// two), so all pages come out alike (report 199)
+static int SheetUp(float s) { return s < 0.95f ? 0 : max(2, min(6, (int)floorf(2 * s))); }
+
 // a page will need them this large soon
 static void SheetsAhead(int up) {
     static bool on = Ini("sharpsheets", 1) && Ini("sharpletters", 1);
@@ -356,7 +360,8 @@ static void SheetFrame(int, int) {
     static void* of[3];
     static LONG level = -1;
     const float s = MenuUp() ? UiScale() : HudScale();
-    const int up = s < 1.005f ? 0 : min(6, (int)ceilf(s));  // 1.04 on a Steam Deck: the game's get soft there too
+    // 1.04 on a Steam Deck: the game's get soft there too, and at 1 (the newspaper) they are softer than on every other page
+    const int up = SheetUp(s);
     void* f[3] = { OvFont(F_HEADER), OvFont(F_MENU), OvFont(F_TEXT) };
     if (f[0] && Ini("sharpletters", 1)) SharpAsk();
     if (!on || !f[0]) {

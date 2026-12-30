@@ -293,7 +293,7 @@ static void NameLetters(int W, int H) {
     p.sign(420, 617.75f, 6, 0);
     const float x = p.x0 + 420 * s, y = p.y0 + 612.5f * s, w = OvWidth(F_MENU, "DELETE", s);
     OvLine(F_MENU, x + s, y + s, s, "DELETE", 0xFF000000);
-    OvLine(F_MENU, x, y, s, "DELETE", C_WHITE);
+    OvLine(F_MENU, x, y, s, "DELETE", C_ENTRY);
     GridFoot(0, 0, 0, 0, 0);  // "Back" and "Create profile" are the game's, and it takes their clicks
     GridFoot(1, x - 22 * s, y - 6 * s, x + w + 6 * s, y + 20 * s);
     GridFoot(2, 0, 0, 0, 0);

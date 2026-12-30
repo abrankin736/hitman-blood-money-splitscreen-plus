@@ -252,7 +252,7 @@ static void PausePanel(int W, int H) {
         p.put(25, first + k * PP_STEP, t,
               PauseOff(e[k])  ? 0xFF6E7174
               : k == g_pp.row ? breath
-                              : C_WHITE,
+                              : C_ENTRY,
               0, F_MENU, PP_RULE - 35);
     }
     const bool alone = g_n < 2;  // one player: the original's layout, nothing beside the entries (owner, 29 December)
@@ -300,7 +300,7 @@ static void PausePanel(int W, int H) {
                      : rank[i],
               dead || down ? bad
               : top[i]     ? good
-                           : C_WHITE,
+                           : C_ENTRY,
               0, F_MENU, right - v - wide - 8);
         if (none || !ButtonsReady()) continue;  // his button for "yes"
         if (hand)
@@ -319,7 +319,7 @@ static void PausePanel(int W, int H) {
             else
                 at_ += KeyAt("ESC", p.X(at_), p.Y(mid), 14 * p.s, 0xFFFFFFFF) / p.s + 5;
         }
-        at_ += p.put(at_, mid, Word("Buttons/Back", "Back"), C_WHITE);
+        at_ += p.put(at_, mid, Word("Buttons/Back", "Back"), C_ENTRY);
         g_pp.foot[0] = p.X(15), g_pp.foot[1] = p.X(at_ + 10);
     }
     if (PauseLeads() < 2) MouseDraw(H, hand == 0);

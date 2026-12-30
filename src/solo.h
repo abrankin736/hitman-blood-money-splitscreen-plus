@@ -711,6 +711,19 @@ static void SoloCustomDraw(int W, int H) {
     }
 }
 
+// "Back" on the briefing's pages in a mission had no sign, as it has on every other page (report 199). Its place is measured
+static bool BriefBackShown() { return HudNew() && BriefOn() && !PreMission(); }
+
+static void BriefBackDraw(int W, int H) {
+    if (!BriefBackShown() || !ButtonsReady()) return;
+    const u8* top = WinTop();
+    if (!top || !Readable((void*)(top + 4), 32)) return;
+    static char said[32];
+    if (strncmp(said, (const char*)top + 4, 31)) strncpy_s(said, (const char*)top + 4, 31), Log("briefing: page '%s'", said);
+    if (!strstr((const char*)top + 4, "Briefing")) return;
+    WinPlace(W, H, 640, 480).sign(155, 421, 5, "ESC");
+}
+
 static const char* SoloTitle(const char* where, const char* n) {  // "DESERT EAGLE UPGRADES"
     if (!where || !n || strcmp(n, "UpgradeName") || strncmp(where, "AllLevels/Items/", 16)) return 0;
     for (int k = 10; k < 37; k++)

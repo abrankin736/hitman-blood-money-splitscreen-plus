@@ -5,6 +5,7 @@
 enum { F_HEADER, F_MENU, F_TEXT };
 
 static const D3DCOLOR C_WHITE = 0xFFECECEC, C_BLUE = 0xFFBED4D4;
+static const D3DCOLOR C_ENTRY = 0xFFFDFDFD;  // what can be chosen on the game's menus is brighter than their headings
 static u8 *g_letters, *g_windows;  // and the window system (guide: ZWINDOWS)
 
 static void __fastcall hGroups(void* t, void* e, void* win, void* fonts) {
@@ -84,6 +85,17 @@ static void OvTex(IDirect3DTexture9* t) {
             return q && (q == g_sharp || q == g_buttons || q == g_items || q == g_mapSigns || q == g_newsTex);
         };
         if (fine(t) != fine(g_vertTex)) g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, fine(t) ? D3DTEXF_LINEAR : D3DTEXF_NONE);
+        // Letters: the one copy that is at least as large as they are drawn, as the game's own pages have them (SheetFrame).
+        // Mixed with the next smaller one they were softer than there (report 199). evenletters=0: mixed
+        static const bool even = Ini("evenletters", 1) != 0;
+        if (even && (t == g_sharp) != (g_vertTex == g_sharp)) {
+            const float less = t && t == g_sharp ? -0.5f : 0.0f;
+            g_ovDev->SetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, *(const DWORD*)&less);
+            if (t && t == g_sharp)
+                g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_POINT);
+            else if (fine(t))
+                g_ovDev->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
+        }
         g_vertTex = t;
     }
 }
@@ -138,9 +150,14 @@ static bool OvBegin(IDirect3DDevice9* d, bool letters = true) {  // everything w
     for (auto& t : T) d->SetTextureStageState(0, (D3DTEXTURESTAGESTATETYPE)t[0], t[1]);
     d->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
     d->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-    static const DWORD S[][2] = { { D3DSAMP_MINFILTER, D3DTEXF_LINEAR },   { D3DSAMP_MAGFILTER, D3DTEXF_LINEAR },
-                                  { D3DSAMP_MIPFILTER, D3DTEXF_NONE },     { D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP },
-                                  { D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP }, { D3DSAMP_SRGBTEXTURE, 0 } };
+    static const DWORD S[][2] = { { D3DSAMP_MINFILTER, D3DTEXF_LINEAR },
+                                  { D3DSAMP_MAGFILTER, D3DTEXF_LINEAR },
+                                  { D3DSAMP_MIPFILTER, D3DTEXF_NONE },
+                                  { D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP },
+                                  { D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP },
+                                  { D3DSAMP_SRGBTEXTURE, 0 },
+                                  { D3DSAMP_MIPMAPLODBIAS, 0 },
+                                  { D3DSAMP_MAXMIPLEVEL, 0 } };
     for (auto& s : S) d->SetSamplerState(0, (D3DSAMPLERSTATETYPE)s[0], s[1]);
     return true;
 }
@@ -218,6 +235,10 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
     const float up = GlyphOf(f, 'H')->start[1] * s;
     // ours: the capitals begin half a dot of the game's below that, and there a whole dot of the screen begins
     float y = top - up, fine = floorf(top + .5f * s + .5f) - .5f * s - up;
+    // Every word begins on a whole dot: one line of a list was sharp and the next, a third of a dot further, soft (report 199)
+    static const bool whole = Ini("wholewords", 1) != 0;
+    float on = 0;
+    bool begins = true;
     while (!end || t < end) {
         u32 ch = NextChar(t);
         if (!ch || ch == '\n') break;
@@ -225,11 +246,17 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
         if (ch == ' ') {
             x += g->step[0] * s;
             was = 0;
+            begins = true;
             continue;
         }
         x -= Kern(f, was, ch) * s;
         was = ch;
-        if (SharpDraw(font, ch, g, x, fine, s, c)) {  // at every size: also a little larger or smaller the game's are soft
+        if (begins && whole) {
+            const float at = x + g->start[0] * s;
+            on = floorf(at + .5f) - at;
+        }
+        begins = false;
+        if (SharpDraw(font, ch, g, x + on, fine, s, c)) {  // at every size: also a little larger or smaller the game's are soft
             x += g->step[0] * s;
             continue;
         }
@@ -239,7 +266,7 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
         if (d3) {
             if (g_dumpLetters) LetterDump(font, ch, g, d3);
             OvTex(d3);
-            float gx = x + g->start[0] * s, gy = y + g->start[1] * s, w = g->size[0], h = g->size[1], u = g->a[0] / 128.0f,
+            float gx = x + on + g->start[0] * s, gy = y + g->start[1] * s, w = g->size[0], h = g->size[1], u = g->a[0] / 128.0f,
                   v = g->a[1] / 128.0f, du = g->b[0] / 128.0f - u, dv = g->b[1] / 128.0f - v, ex = 0.5f / max(w, 1.0f),
                   ey = 0.5f / max(h, 1.0f);
             OvQuad(gx + w * ex * s, gy + h * ey * s, gx + w * (1 - ex) * s, gy + h * (1 - ey) * s, u + du * ex, v + dv * ey,

@@ -2556,3 +2556,26 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - **Where people go.** `Alllevels_Civilian_InvestigateDistractionSound` walks to the place in the message, which is the sound's. Guards only do it on some levels of difficulty.
 - **Drill rounds** go through (rv2): `CheckHit` leaves out what was hit last, up to 14 hits a bullet.
 - Tests: `shotlog=1` every hit, what is heard and where those who heard a distraction walk; `unseen=1` nobody sees a player; `at !NAME`, `turn !NAME`: the person of that name, not a way point.
+
+## 199: the menus are drawn alike (30 December, night)
+
+Observed: width of the edges of letters in dots of the screen (step / steepest place, median; smaller is sharper), 1280x800, before and after:
+
+| Page | Drawn by | Before | After |
+|---|---|---|---|
+| Options (pause) | game | 1.20 | 1.20 |
+| Enhancements (pause) | mod | 1.56 | 1.23 |
+| Enhancements, Picture (main menu) | mod | 1.47, 1.50 | 1.12, 1.18 |
+| Music page, four rows | mod | 1.60 to 1.82 | 1.05 to 1.30 |
+| Inventory, map list | mod | 1.54, 1.57 | 1.21, 1.36 |
+| Briefing | game | 1.53 | 1.33 |
+
+- **Cause 1:** `OvTex` mixed two sizes of our picture of letters (4 times and smaller copies). Now the one copy that is just larger than needed (point between the copies, bias -0.5), as the game's pages have it. `evenletters=0`: old.
+- **Cause 2:** a word aligned to the right began between two dots, each row differently. Now every word begins on a whole dot (`OvLine`; the width stays). `wholewords=0`: old.
+- **Cause 3:** the game's sheets were enlarged ceil(scale) times, and not at all at scale 1 (newspaper). Now floor(2 x scale), 2 to 6 (`SheetUp`), prepared ahead for the briefing too.
+- **White:** the game's entries are 253, its headings 236 in a mission and 253 in the main menu; ours were 236 throughout (`C_ENTRY`).
+- Overlay draws on a page only if `OvAsk` says so: the briefing's "Back" needed `BriefBackShown` there. Its page is called "MissionBriefing".
+- The pointer in the corner of test pictures is not a fault: it rests for a controller, but not in tests. `mouserests=2` for pictures.
+- Alone, "Mission failed" comes about 21 s after the death (slow motion), with four after 4 s.
+- Tests start in the profile manager: `4DA1A3A2` leads to the main menu, other keys may end at "Delete".
+- Runs: mi1 to mi7, mw1 to mw3, mr1, mr2, op1 to op5, om2 to om7, en1, en4, mj4, fd1.

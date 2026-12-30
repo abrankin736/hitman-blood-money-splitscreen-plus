@@ -54,6 +54,7 @@ static struct {
 static float BriefScale(), LoadoutScale();
 static bool PreMission();
 static void SheetsAhead(int up);  // letters.h
+static int SheetUp(float s);
 
 static bool BriefLog() {
     static bool on = Ini("brieflog", 0) != 0;
@@ -152,14 +153,14 @@ static void PremissionAhead(const char* scene) {
     char s[80];
     strncpy_s(s, scene, _TRUNCATE);
     _strlwr_s(s);
-    auto dots = [](float scale) { return scale < 1.05f ? 0 : min(6, (int)ceilf(scale)); };
     if (!strstr(s, "premission")) {  // the display and the menus in the mission
-        SheetsAhead(dots(HudScale()));
-        SheetsAhead(dots(SizeOf(false) ? FitScale() * Larger(false) : 1));
+        SheetsAhead(SheetUp(HudScale()));
+        SheetsAhead(SheetUp(SizeOf(false) ? FitScale() * Larger(false) : 1));
+        if (Opt(O_WIDEBRIEF)) SheetsAhead(SheetUp(LoadoutScale()));  // the briefing in the mission, and the results
         return;
     }
     if (!Opt(O_WIDEBRIEF)) return;
-    SheetsAhead(min(6, (int)ceilf(LoadoutScale())));
+    SheetsAhead(SheetUp(LoadoutScale()));
     for (int k = 0; k < BK_N; k++) BriefAsk(k);
     SignsAhead();
 }

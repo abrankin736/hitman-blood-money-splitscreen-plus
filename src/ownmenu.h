@@ -330,11 +330,11 @@ static void OwnText(int W, int H) {
         OvLine(font, at + s, y + s, z, t, c & 0xFF000000);
         OvLine(font, at, y, z, t, c);
     };
-    word(F_HEADER, p.x, p.head, PAGE[page], !p.left, see(C_WHITE));
+    word(F_HEADER, p.x, p.head, PAGE[page], !p.left, see(p.left ? C_WHITE : C_ENTRY));
     for (int r = g_ownTop; r < min(rows, g_ownTop + p.rows); r++) {
         const float y = p.top + (r - g_ownTop) * p.step;
         const bool on = r == g_ownRow;
-        const D3DCOLOR c = see(C_WHITE, on ? beat : 255);
+        const D3DCOLOR c = see(C_ENTRY, on ? beat : 255);
         if (it[r].kind == OW_PAGE) {
             word(F_MENU, p.x, y, PAGE[it[r].k], !p.left, c, p.room);
             continue;
@@ -380,8 +380,8 @@ static void OwnText(int W, int H) {
     if (g_ownTop) arrow(p.top - 5 * s, p.top - 12 * s);
     if (rows > g_ownTop + p.rows) arrow(p.last - 14 * s, p.last - 7 * s);
     const float yes = p.x + (p.left && HudNew() ? 31 * s : 0);  // room for its sign
-    word(F_MENU, yes, p.last, "Accept", !p.left, see(C_WHITE, g_ownRow == n - 2 ? beat : 255));
-    word(F_MENU, p.cancel, p.last, "Cancel", p.left, see(C_WHITE, g_ownRow == n - 1 ? beat : 255));
+    word(F_MENU, yes, p.last, "Accept", !p.left, see(C_ENTRY, g_ownRow == n - 2 ? beat : 255));
+    word(F_MENU, p.cancel, p.last, "Cancel", p.left, see(C_ENTRY, g_ownRow == n - 1 ? beat : 255));
     if (HudNew() && ButtonsReady()) {  // what leaves the page
         const int make = HandOf(1);
         const float y = p.last + 5.25f * s;

@@ -485,6 +485,9 @@ static void MapWords(int v) {  // what the level itself writes on its plan (guid
             line[lines++] = l, w = max(w, OvWordWide(l, s));
         x = q.side == 0 || q.side > 2 ? x - w / 2 : q.side == 2 ? x - w : x;
         // "Salsa / Bar" in M06
+        // none behind the row of buttons at the lower edge
+        const float last = v ? g_look[v].r.bottom - 28 * g_look[v].u : 1e9f;
+        if (down + 21 * s * (lines - 1) + 9 * s > last) continue;
         for (int j = 0; j < lines; j++, down += 21 * s) OvWord(x, down, s, line[j], 0xFF000000 | q.colour);
     }
 }
