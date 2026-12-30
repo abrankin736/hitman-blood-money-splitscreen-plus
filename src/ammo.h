@@ -418,6 +418,54 @@ static int __fastcall hSize(u8* t, void* e) {
     return a && a->now >= 0 && a->now <= MAXP && a->set[a->now].on && PlusStep(a->set[a->now].plus, PLUS_FOLD) ? 0 : size;
 }
 
+// ---- one-handed grip (report 216). The game asks everywhere whether a weapon needs one hand or two (guide: GetItemHands, PC
+// 0x6D0900), and which kind it is (GetWeaponType, 0x50EA90) for how 47 holds it. Such a weapon says "one" to its owner, and
+// "pistol"
+// where the game chooses how it is held (0x5FC91E) and how it is reloaded while the other hand is full (0x62EC43). With both
+// hands
+// free the weapon's own reloading stays. Through a scope both hands hold it. Put away it goes into the left hand like any large
+// weapon (0x60540C and 0x605450; "one" would drop it), and there it counts as before.
+static bool OneHand(u8* t) {
+    static const int on = Ini("onehand", 1);
+    static const int test[] = { 0, Ini("ammo1", 0), Ini("ammo2", 0), Ini("ammo3", 0), Ini("ammo4", 0) };
+    if (!on || g_othersTurn) return false;
+    const int i = IndexOf(Current().ptr);
+    if (i < 1 || i > MAXP) return false;
+    if (!(test[i] >> PLUS_ONEHAND & 1)) {
+        Arm* a = g_armsOn ? ArmOf(t) : 0;
+        if (!a || a->now < 0 || a->now > MAXP || !a->set[a->now].on || !PlusStep(a->set[a->now].plus, PLUS_ONEHAND)) return false;
+    }
+    auto holds = [&](int slot) {
+        u8* const g = Current().ptr;
+        u8* const o = (*(u8 * (__fastcall***)(void*, void*)) g)[slot / 4](g, 0);
+        return o && IsKind(o, 0x771B64 + 0x38) && (*(u8 * (__fastcall***)(void*, void*)) o)[0x274 / 4](o, 0) == t;
+    };
+    if (holds(0x4C0) && !holds(0x4C4)) return false;  // in the left hand only
+    return !ThroughScope(i);
+}
+
+static int __fastcall hHands(u8* t, void* e) {
+    const int hands = *(int*)(t + 0x4C);
+    const u32 from = (u32)_ReturnAddress();
+    if (hands != 2 || from == 0x605412 || from == 0x605456) return hands;
+    if (from >= 0x632050 && from < 0x6322D0) return hands;  // how far off people see it (guide: CheckArmedHitman)
+    return OneHand(t) ? 1 : hands;
+}
+
+static int __fastcall hGunType(u8* t, void* e) {
+    const int type = *(int*)(t + 0xA4);
+    if (type < 2 || type > 6) return type;
+    const u32 from = (u32)_ReturnAddress();
+    return (from == 0x5FC924 || from == 0x62EC49) && *(int*)(t + 0x4C) == 2 && OneHand(t) ? 0 : type;
+}
+
+// 47's own submachine gun and rifle with a short barrel or pistol grip have a hold of their own for two hands (guide:
+// GetCurrentUBAnim, m_pAnimUpperBodyHoldSMGHorizontalHandle)
+static int __cdecl hHoldType(u8* w) {
+    u8* const t = (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0);
+    return t && *(int*)(t + 0x4C) == 2 && OneHand(t) ? 0 : ((int(__cdecl*)(u8*))0x64CA70)(w);
+}
+
 // ---- silencer: number 9 in a weapon's list of sounds is the silenced shot, 10 a quieter one (PC 0x64B885)
 static int RaGunType(u8* t);  // randomiser.h
 typedef u32(__fastcall* ShotOf_t)(void*, void*, int);
@@ -573,6 +621,7 @@ static void AmmoHook() {
         !Detour(0x5DF790, select, 7, (void*)hSelect, (void**)&oSelect) ||
         !Detour(0x5E55C0, zoom, 6, (void*)hZoom, (void**)&oZoom))
         Log("ammo: silencer and scope work in another way");
+    if (!PatchCall(0x5FC8AD, 0x64CA70, (void*)hHoldType)) Log("ammo: 47's own guns are held in another way");
     if (!PatchCall(0x5E5C08, 0x5E56B0, (void*)hSteady)) Log("ammo: scopes sway in another way");
     if (!PatchCall(0x633F4C, 0x51CB40, (void*)hBoneMult)) Log("ammo: damage by body part works in another way");
     for (u32 table : { 0x798F54, 0x79930C, 0x79993C }) {  // the patterns of weapons and mines
@@ -581,5 +630,11 @@ static void AmmoHook() {
             PatchSlot(s, hSize);
         else
             Log("ammo: the size of a weapon is asked in another way");
+        void** const hands = (void**)(table + 0x27C);
+        void** const kind = (void**)(table + 0x2B4);
+        if ((u32)*hands == 0x6D0900 && (u32)*kind == 0x50EA90)
+            PatchSlot(hands, hHands), PatchSlot(kind, hGunType);
+        else
+            Log("ammo: the hands for a weapon are asked in another way");
     }
 }

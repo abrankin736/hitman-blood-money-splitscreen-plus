@@ -2586,3 +2586,13 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Text about upgrades (`KitText`, `GearText`) begins above the map, or to its left where the view is too low (`CornerClear` in `src/ammo.h`).
 - Runs: mm2, mm4 (text, 2 and 4 players), mm5, mm6 (weapon, 1 and 4 players). Observed: in line; for a moment both lie on each other while the map moves up. Not seen in a run: the text about a weapon's upgrades together with the map.
 - Published without the release check at the owner's request ("Just skip the checks and publish it").
+
+## 216: one-handed grip (30 December, night)
+
+- The original asks a weapon's pattern "how many hands" (guide `ZItemTemplate::GetItemHands`, slot 0x27C, PC 0x6D0900, number at +0x4C: 1 or 2) and "which kind" (`GetWeaponType`, slot 0x2B4, PC 0x50EA90, +0xA4). Both answered in the three tables 0x798F54, 0x79930C, 0x79993C (`src/ammo.h`: `OneHand`, `hHands`, `hGunType`). Observed: owner 1, a player beside him with the same rifle 2.
+- "Pistol" is said only where the hold is chosen (`GetCurrentUBAnim`, 0x5FC91E) and where the reload with a full left hand is chosen (0x62EC43). 47's own submachine gun and rifle with a short barrel or pistol grip choose a hold of their own before that (0x5FC8AD).
+- Stays "two": through a scope; in the left hand only; when it is put away (0x60540C, 0x605450: with "one" the rifle was dropped, run oh1); for how far off people see it (0x632050 to 0x6322D0 and `Armed` in `src/judge.h`: with "one" people noticed him later, runs oha and ohb).
+- Runs: oh1 to oh9, oha to ohh, ohn (47's own four), ohv (fitted the real way), ohs/oht (page: the M4's part "PistolGrip" is shown). The same steps with and without the grip gave the same course for putting away, taking back and reloading (oh4/oh5, oh7/oh8, ohe/ohf).
+- Real numbers of all guns found in six missions: every rifle, shotgun and sniper rifle 2; Custom_SubMachineGun, FAMAE and MP5 2; MP7, Ruger MP9, TMP and all pistols 1.
+- **Not seen:** a case in the left hand beside the rifle (the briefcases of M10 go into the right hand; the sniper case could not be given), ladders, doors, dragging. Derived from the guide only.
+- Test: `ammo1=1048576` gives it to player 1; bot steps `hands` and `guns` say the numbers.

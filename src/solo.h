@@ -288,6 +288,8 @@ static const SoloPart SOLO_PART[] = { { PLUS_AIM, 0, 0, "LongSlide" },
                                       { PLUS_SPARE, 0, 0, "ClipX2" },
                                       { PLUS_SPARE, 0, 0, "ClipX3" },
                                       { PLUS_BIPOD, 0, 0, "BiPod" },
+                                      { PLUS_ONEHAND, 0, 0, "PistolGrip" },
+                                      { PLUS_ONEHAND, 0, 6, "PistolGrip" },
                                       { PLUS_TRANQ, 0, -1, "Adrenaline" } };
 
 static const struct {

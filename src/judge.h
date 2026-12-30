@@ -52,9 +52,9 @@ static float SmallGun(bool keen) {
 
 // Visibly armed (guide: ZHM3Actor::CheckArmedHitman, PC 0x632050): the right hand, then the left one. The fibre wire only when it
 // is drawn tight; what can be hidden at most 5 m away, one-handed by the difficulty, two-handed 30 m.
+// By its real number: "One-handed grip" (ammo.h) does not hide a rifle.
 static bool Armed(int i, Guard* g, float away) {
     typedef u8*(__fastcall * F)(void*, void*);
-    typedef int(__fastcall * H)(void*, void*);
     u8* p = P[i].geom;
     float small_ = SmallGun(Keen(g->geom));
     bool right = true;
@@ -66,7 +66,7 @@ static bool Armed(int i, Guard* g, float away) {
         if (((int(__cdecl*)(void*))0x64CA70)(w) == 0x26 && !((bool(__fastcall*)(void*, void*))0x5EC800)(p, 0)) return false;
         u8* kind = (*(F**)w)[0x2E4 / 4](w, 0);
         float far_ = ((bool(__fastcall*)(void*, void*, void*))0x5EE560)(p, 0, w) ? (r ? min(small_, 500.0f) : 500.0f)
-                     : (*(H**)kind)[0x27C / 4](kind, 0) == 1                     ? small_
+                     : *(int*)(kind + 0x4C) == 1                                 ? small_
                                                                                  : 3000.0f;
         if (away < far_) return true;
     }

@@ -29,13 +29,15 @@ static const struct PlusKind {
              { "Silencer", "Shots are heard from %d m", 341, { 7, 3, 0 }, 3, 31, { 0, 0, "Nobody hears the shots" } },
              { "Scope", "Zooms in %d %% further", 340, { 0, 50, 100 }, 3, 31, { "A scope with four zoom levels" } },
              { "Spare magazines", "%d more magazines at the start", 362, { 3 }, 1, 31 | 32 },
-             { "Bipod", "The scope sways %d %% less", 358, { 40 }, 1, 30 } };
+             { "Bipod", "The scope sways %d %% less", 358, { 40 }, 1, 30 },
+             { "One-handed grip", "Leaves the other hand free", 364, { 1 }, 1, 2 | 4 | 8 | 16 } };
 
 static const int PLUSES = sizeof PLUS / sizeof *PLUS;
 
 enum {
     PLUS_RECOIL, PLUS_AIM, PLUS_HARD, PLUS_HEAVY, PLUS_FAR, PLUS_MAGAZINE, PLUS_FAST, PLUS_HANDS, PLUS_PIERCE, PLUS_HOLLOW,
-    PLUS_CHOKE, PLUS_QUIET, PLUS_MARK, PLUS_TRANQ, PLUS_FOLD, PLUS_NIGHT, PLUS_MUTE, PLUS_SCOPE, PLUS_SPARE, PLUS_BIPOD
+    PLUS_CHOKE, PLUS_QUIET, PLUS_MARK, PLUS_TRANQ, PLUS_FOLD, PLUS_NIGHT, PLUS_MUTE, PLUS_SCOPE, PLUS_SPARE, PLUS_BIPOD,
+    PLUS_ONEHAND
 };
 
 static const int LOAD_OWN[5] = { 2, 4, 5, 6, 7 };  // 47's own weapons
@@ -58,6 +60,7 @@ static int PlusAt(int type) { return type == 3 ? 2 : type; }  // the pair
 
 static bool PlusFor(int type, int k) {
     const int gun = PlusGun(type);
+    if (k == PLUS_ONEHAND && type >= 34 && type <= 36) return false;  // MP7, Ruger MP9 and TMP need one hand anyway
     return gun >= 0 && PLUS[k].guns >> gun & 1 && (LoadOwn(type) >= 0 || !(PLUS[k].guns & 32));
 }
 

@@ -23,6 +23,7 @@
 //  goto x y z / move dx dy dz                           turn NAME            looks at it (2 s; @player3, @near, @armed)
 //  press rt 1.5 0.4  that long, walking forward meanwhile
 //  press rt 3 0 on  the same, but the next step comes at once      hands           what he holds, and how
+//  guns           every gun of this mission and how many hands it needs
 //  press a 0.1    a b x y up down left right start back lt rt ls rs sticks         walk 2 0 1       seconds, stick right, stick
 //      forward
 //      (then the other stick: right, up; and "all": everybody)
@@ -1016,6 +1017,13 @@ static void Play() {
             next = now + 2200;
             return;
         }
+        if (!strcmp(v, "guns")) {  // how many hands every gun of this mission needs, by the pattern's own number
+            for (int k = 1; k < 37; k++)
+                if (u8* t = PlusGun(k) >= 0 ? TemplateOf(k) : 0)
+                    Log("play: gun %d '%s': like %d, hands %d, size %d", k, GeomName(t), PlusGun(k), *(int*)(t + 0x4C),
+                        *(int*)(t + 0x50));
+            continue;
+        }
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked
             u8* h = (u8*)InHand(who);
             u32* f = (u32*)(P[who].geom + 0x7CC);
@@ -1024,6 +1032,15 @@ static void Play() {
                     Log("play: p%d has '%s', way of firing %d: %d in the magazine, %d to follow, last shot %.2f s ago", who,
                         GeomName(w), *(int*)(w + 0xA8), *(int*)(w + 0x94), *(int*)(w + 0x9C),
                         GameSeconds() - *(float*)(w + 0xA4));
+            if (u8* w = (u8*)InHand(who))
+                if (IsKind(w, 0x771B64 + 0x38)) {  // what the game is told about its pattern while it is his turn
+                    const int was = SwitchTo(who);
+                    u8* const t = (*(u8 * (__fastcall***)(void*, void*)) w)[0x274 / 4](w, 0);
+                    int(__fastcall * * const f)(void*, void*) = *(int(__fastcall***)(void*, void*))t;
+                    Log("play: '%s' of p%d needs %d hands (really %d), is of kind %d, through a scope %d", GeomName(w), who,
+                        f[0x27C / 4](t, 0), *(int*)(t + 0x4C), f[0x2B4 / 4](t, 0), ThroughScope(who));
+                    SwitchTo(was);
+                }
             Log("play: trigger of p%d: state %d | %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx", who, State(P[who].geom), f[2], f[3],
                 f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11]);
             Log("play: hands of p%d: '%s' how %d, locked %d times, map of %d", who, h ? GeomName(h) : "-",

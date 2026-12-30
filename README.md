@@ -476,7 +476,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
 
 - Each player takes up to one pistol, one submachine gun and one large weapon, as in the original. Large weapons that cannot be hidden wait in the ICA crate.
 - The upgrades open in the player's own column, with what they do under the list. Money and everything bought are shared: an upgrade is paid for once, and then each player decides whether to fit it.
-- Below the game's upgrades are twenty more. Eight change numbers, in three steps each:
+- Below the game's upgrades are twenty-one more. Eight change numbers, in three steps each:
 
   | Upgrade | Step 1 | Step 2 | Step 3 |
   |---|---|---|---|
@@ -489,7 +489,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Faster trigger: faster fire | 10 % | 20 % | 35 % |
   | Quick hands: faster reload | 50 % | 100 % | 200 % |
 
-  Twelve more change what the weapon does:
+  Thirteen more change what the weapon does:
 
   | Upgrade | Step 1 | Step 2 | Step 3 | For |
   |---|---|---|---|---|
@@ -505,6 +505,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Night-vision scope: the darker it is, the brighter the picture in the scope. With its own marks and a rubber eyepiece | yes | | | all; needs a scope |
   | Spare magazines: more magazines at the start, on top of the game's own extra ammo | 3 | | | 47's own weapons |
   | Bipod: the scope sways less | 40 % | | | all except pistols; needs a scope |
+  | One-handed grip: a large weapon is carried and fired with one hand, the other stays free. Reloading and looking through a scope still take both. It is seen from as far away as before | yes | | | all that need two hands |
 
   Weapons you brought home from missions, the TMP for example, can have these too, except the spare magazines. Guards who carry the same weapon are not affected.
 

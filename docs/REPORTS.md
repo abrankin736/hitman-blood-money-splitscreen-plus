@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 273 | 30 Dec | Owner, 30 December: "With two players and player 1 has his map open player 2 can't open his inventory". To check: what locks the inventory of the others while a map is open (the map belongs to the player who opened it, maps.h), the same the other way round, and with 3 and 4 players and with keyboard and mouse. | open |
 | 272 | 30 Dec | With a Steam Controller the signs (and what is active) keep changing between keyboard and controller. To check: which inputs Steam sends for its pads and gyro (mouse movement, keys), and what makes the mod change over. | open |
 | 271 | 30 Dec | Music of the player's own has a hiss on the Steam Deck. Not tried on Windows yet. To check: whether it is in every track or only some kinds of file (mp3, ogg, flac, sample rate), whether it depends on "Volume of my music", and whether the same track hisses on Windows. | open |
 | 270 | 30 Dec | Who people are (civilian, guard, target and so on) seems not to be drawn anew, or at least the map still shows the old type. To check: whether the box was on, whether the role changes, and which role the signs on the map read. | open |
@@ -67,7 +68,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 | 219 | 30 Dec | From the log of 1535: people armed by the wacky upgrade "Everybody armed" stop after 0 to 5 shots, even while they see the player, and start again some seconds later | Fixed: the gun stays as long as they see the player |
 | 218 | 30 Dec | From the log of 1535: three times "because:" with nothing after it. Weapon picked up again, own suit on again and camera tape taken had no words. Right after a restart the rank also jumps from Professional to Silent Assassin without a cause | Reasons written. Open: the jump right after a restart |
 | 217 | 30 Dec | Owner, 30 December: "with the rampage rounds or all people armed they use 47s animation and silverballer? Instead of acting like a random NPC with a gun". Seen in 15:12. | Random gun instead of the same as the shooter's; the gun stays as long as they see the player. Moving like a guard: open |
-| 216 | 30 Dec | Owner, 30 December: "Also maybe an idea for an upgrade to one hand two armed weapons". To be looked into and proposed first. | Idea, to be proposed Approved ("yes"). |
+| 216 | 30 Dec | Owner, 30 December: "Also maybe an idea for an upgrade to one hand two armed weapons". To be looked into and proposed first. | **Built**: upgrade "One-handed grip". Approved ("yes"). Seen with nine guns, among them all four of 47's own that need two hands; from the log also: two hands through the scope, one again after it. Not seen: a case in the left hand beside the rifle, ladders, doors and dragging with it. |
 | 215 | 30 Dec | Owner, 30 December: "Also getting caught on camera doesn't seem to come up with the rank tracker". | Fixed: said each time |
 | 214 | 30 Dec | Owner, 30 December: "Also pain sounds aren't randomised". | Covered by "Other sounds": 121 cries take part (ge3) |
 | 213 | 30 Dec | Owner, 30 December: "Also big slowdown on scope in with some of the scopes", with a log from the Steam Deck. | Fixed: 60 pictures in 1004 ms instead of 1186 in the first second (sr4) |
