@@ -873,7 +873,11 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
                                           Soft(p.r, cheek.l < 75 ? 70.0f : 50.0f, cheek.l < 75 ? 110.0f : 80.0f);
         float where = woman ? Soft(u, .15f, .165f) * (1 - Soft(u, .83f, .845f)) * (1 - Soft(v, .585f, .6f))
                             : Soft(u, .165f, .18f) * (1 - Soft(u, .82f, .835f)) * Soft(v, .03f, .05f);
-        if (!woman && v > .5f) where *= max(Soft(side, .2f, .23f) * (1 - Soft(v, .72f, .75f)), 1 - Soft(v, .5f, .54f));
+        if (!woman && v > .5f)
+            where *= max(Soft(side, v < .565f ? .14f : .2f, v < .565f ? .17f : .23f) * (1 - Soft(v, .72f, .75f)),
+                         1 - Soft(v, .5f, .54f));
+        // grey at the temples of dark hair (the Don): neither like the top nor like skin
+        if (has) hair[i] = max(hair[i], Soft(cheek.r / cheek.l - p.r / p.l, .16f, .28f));
         hair[i] *= where * (1 - blood);
         if (!woman) {
             const float d = lip(u, v);
@@ -895,7 +899,7 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     ClothBlur(hair, W, H, max(1, H / 170));
     for (float& x : hair) x = Soft(x, .2f, .5f);  // so is painted hair
     // dark only under the nose: that is the shadow of the nose
-    for (float& x : beard) x = sure > W * H / 1200 ? Soft(x, .2f, .5f) : 0;
+    for (float& x : beard) x = sure > W * H / 6000 ? Soft(x, .2f, .5f) : 0;
     const bool enough = locks.size() > (size_t)(W * H / 100);
     const float hl = middle(locks, 6, 30), bl = middle(stubble, 4, 20), ll = middle(lips, 6, 60), il = middle(iris, 20, 60);
     for (int i = 0; i < W * H; i++) {
@@ -903,7 +907,7 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H, side = fabsf(u - .5f);
         const Tone p = tone(&was[i]);
         const float k = min(1.3f, max(.6f, powf(p.l / (enough ? hl : 30), .35f)));
-        if (part[LK_HAIR]) Shade(s, part[LK_HAIR], k, 0, hair[i] * .95f * Soft(p.l, 1, 4));
+        if (part[LK_HAIR]) Shade(s, part[LK_HAIR], k, 0, hair[i] * .97f);
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], min(1.05f, max(.7f, .85f * powf(p.l / bl, .2f))), 0, beard[i] * .97f);
         if (part[LK_BROWS])
             Shade(s, part[LK_BROWS], min(1.4f, max(.5f, powf(p.l / (cheek.l * .4f), .55f))), 0,
@@ -918,8 +922,8 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     }
     static int said;
     if (said++ < 40)
-        Log("face: %s: %s, %s (%.2f, %.2f)", g_suitPart, woman ? "woman's" : "man's", has ? "painted hair" : "no painted hair",
-            apart(top, brow), top.l / brow.l);
+        Log("face: %s: %s, %s (%.2f, %.2f), beard %d of %d", g_suitPart, woman ? "woman's" : "man's",
+            has ? "painted hair" : "no painted hair", apart(top, brow), top.l / brow.l, sure, W * H / 6000);
 }
 
 // Women whose face is in the same picture as their clothes: hair, brows, eyes and lips lie elsewhere in each (issue 141)

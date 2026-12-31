@@ -2822,3 +2822,5 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   (`Gangster_01_Torso01`, 19 to 37, 75 to 100), now part "hat". Found by leaving parts out (`huntout=1..6`); `hunt=1..5` paints a part with its own places.
 - "Same with glasses lenses": the frame has the colour, glass stays as it is ('e' in outfits.h), in the tables of all missions. Seen in M00 only (s8a).
 - All 14 bodies seen (s7a, s7b, s6a, s8a).
+- A Vintage Year gone through again, all 16 bodies (v1a to v1c, v3a): pure black strokes in painted hair were left out, grey temples (the Don), thin moustache of his son (a beard is counted now:
+  faces without one have 0 or 1 spot, the son 24, limit 10 at 256x256), corner of the hairline at the temples. Clothes, skin and lenses were right. The soldiers' and guards' clothes were not worn again.
