@@ -370,6 +370,13 @@ static void SkinDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vec
     }
 }
 
+// 'e': an oval with full corners, the lens of a pair of glasses. The frame has the colour, glass stays glass: dyed with it, dark
+// lenses were white in the middle with a black ring (owner, 31 December)
+static float LensShare(float x, float y) {
+    const float a = fabsf(x * 2 - 1), b = fabsf(y * 2 - 1);
+    return 1 - Soft(a * a * a + b * b * b, .95f, 1.05f);
+}
+
 static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, const u32* part, float by) {
     static const bool legs = Ini("legsin", 1) != 0;
     std::vector<char> whose(W * H, 'K');
@@ -383,7 +390,8 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
             for (int k = 0; k < o.n; k++) {
                 const OutBox& b = o.box[k];
                 if (u < b.left || u >= b.right || v < b.top || v >= b.bottom) continue;
-                const float t = b.how == 'd'   ? 1 - Soft(l, 95, 135)
+                const float t = b.how == 'e'   ? LensShare((u - b.left) / (b.right - b.left), (v - b.top) / (b.bottom - b.top))
+                                : b.how == 'd' ? 1 - Soft(l, 95, 135)
                                 : b.how == 'w' ? Soft((float)min(p[0], min(p[1], p[2])), 125, 165)
                                 : b.how == 'p' ? max(Soft(l, 50, 90), Soft((float)p[1] - p[0], 4, 24))
                                 : b.how == 'v' ? 1 - Soft(l, 40, 65)
@@ -397,7 +405,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
             const char it = whose[y * W + x];
-            share[y * W + x] = it == 'T' || (legs && (it == 'L' || it == 'l')) ? w : w * Soft(l, 0.5f, 2.5f);
+            share[y * W + x] = it == 'T' || it == 'h' || (legs && (it == 'L' || it == 'l')) ? w : w * Soft(l, 0.5f, 2.5f);
         }
     // Trousers: the inside of the legs is painted pitch black in some pictures (jeans, the singer's), and that stayed black
     // between
@@ -765,7 +773,8 @@ static void HairDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, bool glasses) 
     while (half < 255 && (sum += many[half]) * 2 < all) half++;
     for (int i = 0; i < end; i++) {
         const float l = Light(spot(i));
-        Shade(spot(i), c, max(.12f, min(1.7f, powf(l / max(1u, half), .7f))), 0, Soft(l, 1, 6));
+        // beards and braids of M00 and M01 are all but black in it (3 of 255): they need the colour as well
+        Shade(spot(i), c, max(.5f + min(.2f, l / 80), min(1.35f, powf(l / max(1u, half), .5f))), 0, 1);
     }
 }
 
@@ -817,10 +826,18 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         has = apart(top, brow) > (woman ? .2f : .13f) || top.l < (woman ? .6f : .79f) * brow.l;
     }
     const bool redhead = has && top.r > 1.9f * max(1.0f, top.g);
-    const float cv = woman ? .832f : .787f, cw = woman ? .07f : .085f, ch = woman ? .034f : .02f, ev = woman ? .352f : .283f,
-                bv0 = woman ? .625f : .575f, bv1 = woman ? .665f : .632f;
+    // Men's upper lip alone is painted darker, the lower one hangs from .8 to .83 and looks like skin in the picture
+    auto lip = [&](float u, float v) {
+        const float x = (u - .5f) / (woman ? .08f : .078f), y = v - (woman ? .834f : .797f),
+                    e = y / (woman   ? .038f
+                             : y < 0 ? .025f
+                                     : .035f);
+        return x * x + e * e;
+    };
+    const float ev = woman ? .352f : .283f, bv0 = woman ? .612f : .575f, bv1 = woman ? .645f : .632f;
     std::vector<float> hair(W * H), beard(W * H);
-    std::vector<float> lips, iris, locks;
+    std::vector<float> lips, iris, locks, stubble;
+    int sure = 0;
     auto away = [&](const Tone& p, const Tone& t) { return apart(p, t) * 1.2f + fabsf(logf(p.l / t.l)) * .5f; };
     for (int i = 0; i < W * H; i++) {
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H;
@@ -828,11 +845,20 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         if (has)
             hair[i] = max(Soft(min(away(p, brow), away(p, cheek)) - away(p, top), -.06f, .14f),
                           1 - Soft(p.l / min(brow.l, cheek.l), .32f, .5f));
-        const float d = (u - .5f) * (u - .5f) / (cw * cw) + (v - cv) * (v - cv) / (ch * ch);
+        const float d = lip(u, v);
         if (d < .6f) lips.push_back(p.l);
         if ((u - .912f) * (u - .912f) + (v - ev) * (v - ev) < .03f * .03f && p.l > 30) iris.push_back(p.l);
     }
     if (has) ClothBlur(hair, W, H, max(1, H / 128));
+    // Women's lips are drawn with a clear edge, which is followed: an oval looked like smudged lipstick (owner, 31 December)
+    std::vector<float> mouth(W * H);
+    for (int i = 0; i < W * H; i++) {
+        const float d = lip((i % W + .5f) / W, (i / W + .5f) / H);
+        if (d > 1.4f) continue;
+        const Tone p = tone(&was[i]);
+        mouth[i] = woman ? max(Soft(away(p, cheek), .16f, .3f) * (1 - Soft(d, 1, 1.4f)), 1 - Soft(d, .2f, .35f))
+                         : 1 - Soft(d, .8f, 1.02f);
+    }
     auto middle = [](std::vector<float>& s, float low, float none) {
         if (s.empty()) return none;
         std::nth_element(s.begin(), s.begin() + s.size() / 2, s.end());
@@ -841,40 +867,54 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     for (int i = 0; i < W * H; i++) {
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H, side = fabsf(u - .5f);
         const Tone p = tone(&was[i]);
-        const float blood = redhead ? 0 : Soft(p.r / max(1.0f, p.g), 2.1f, 2.8f) * Soft(p.l, 14, 24);
+        // the darkest beards on dark skin are red over green too, but far from as red as blood
+        const float blood = redhead ? 0
+                                    : Soft(p.r / max(1.0f, p.g), 2.1f, 2.8f) * Soft(p.l, 14, 24) *
+                                          Soft(p.r, cheek.l < 75 ? 70.0f : 50.0f, cheek.l < 75 ? 110.0f : 80.0f);
         float where = woman ? Soft(u, .15f, .165f) * (1 - Soft(u, .83f, .845f)) * (1 - Soft(v, .585f, .6f))
-                            : Soft(u, .185f, .2f) * (1 - Soft(u, .8f, .815f)) * Soft(v, .03f, .05f);
+                            : Soft(u, .165f, .18f) * (1 - Soft(u, .82f, .835f)) * Soft(v, .03f, .05f);
         if (!woman && v > .5f) where *= max(Soft(side, .2f, .23f) * (1 - Soft(v, .72f, .75f)), 1 - Soft(v, .5f, .54f));
         hair[i] *= where * (1 - blood);
         if (!woman) {
-            const float d = (u - .5f) * (u - .5f) / (cw * cw) + (v - cv) * (v - cv) / (ch * ch);
-            beard[i] = Soft(v, .735f, .745f) * Soft(d, 1.2f, 1.7f) * Soft(u, .2f, .22f) * (1 - Soft(u, .78f, .8f)) *
+            const float d = lip(u, v);
+            beard[i] = Soft(v, .748f, .756f) * Soft(d, .8f, 1.1f) * Soft(u, .2f, .22f) * (1 - Soft(u, .78f, .8f)) *
                        (1 - Soft(v, .9f, .93f)) * (1 - blood) *
                        max(1 - Soft(p.l / cheek.l, .36f, .56f), Soft(cheek.r / cheek.l - p.r / p.l, .16f, .28f));
         }
-        hair[i] = max(hair[i], beard[i]);
+        if (beard[i] > .5f && side > .03f && side < .13f && v < .87f) sure++;  // below is the shadow of the chin
+        // braids are a strip of their own in the same picture: women's beside the eye, the gangster boss's at the lower right.
+        // Light women have a red one there, which no body was seen to use: it stays
+        const bool braid = woman ? u > .772f && u < .842f && v > .34f && v < .592f : u > .655f && v > .944f && p.l > 3;
+        if (braid && p.r < 1.9f * p.g + 12)
+            hair[i] = max(hair[i], woman ? 1 - Soft(p.l / cheek.l, .5f, .72f) : Soft(v, .944f, .95f));
         if (hair[i] > .5f) locks.push_back(p.l);
+        if (beard[i] > .5f) stubble.push_back(p.l);
     }
+    // A beard is one piece: spot by spot it was patchy, light skin between dark strokes (owner, 31 December)
+    ClothBlur(beard, W, H, max(1, H / 170));
+    ClothBlur(hair, W, H, max(1, H / 170));
+    for (float& x : hair) x = Soft(x, .2f, .5f);  // so is painted hair
+    // dark only under the nose: that is the shadow of the nose
+    for (float& x : beard) x = sure > W * H / 1200 ? Soft(x, .2f, .5f) : 0;
     const bool enough = locks.size() > (size_t)(W * H / 100);
-    const float hl = middle(locks, 6, 30), ll = middle(lips, 6, 60), il = middle(iris, 20, 60);
+    const float hl = middle(locks, 6, 30), bl = middle(stubble, 4, 20), ll = middle(lips, 6, 60), il = middle(iris, 20, 60);
     for (int i = 0; i < W * H; i++) {
         u8* const s = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H, side = fabsf(u - .5f);
         const Tone p = tone(&was[i]);
-        const float k = min(1.7f, max(.35f, powf(p.l / (enough ? hl : 30), .55f)));
+        const float k = min(1.3f, max(.6f, powf(p.l / (enough ? hl : 30), .35f)));
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], k, 0, hair[i] * .95f * Soft(p.l, 1, 4));
+        if (part[LK_HAIR]) Shade(s, part[LK_HAIR], min(1.05f, max(.7f, .85f * powf(p.l / bl, .2f))), 0, beard[i] * .97f);
         if (part[LK_BROWS])
             Shade(s, part[LK_BROWS], min(1.4f, max(.5f, powf(p.l / (cheek.l * .4f), .55f))), 0,
-                  .95f * Soft(v, bv0, bv0 + .008f) * (1 - Soft(v, bv1 - .008f, bv1)) * Soft(side, .03f, .045f) *
+                  .95f * Soft(v, bv0, bv0 + .006f) * (1 - Soft(v, bv1 - .006f, bv1)) * Soft(side, .03f, .045f) *
                       (1 - Soft(side, .16f, .18f)) * (1 - Soft(p.l / cheek.l, .45f, .72f)));
         if (part[LK_EYES]) {
             const float r = sqrtf((u - .912f) * (u - .912f) + (v - ev) * (v - ev));
             Shade(s, part[LK_EYES], min(1.9f, max(.3f, powf(p.l / il, .8f))), 0, (1 - Soft(r, .03f, .036f)) * Soft(p.l, 16, 34));
         }
-        if (part[LK_LIPS]) {
-            const float d = (u - .5f) * (u - .5f) / (cw * cw) + (v - cv) * (v - cv) / (ch * ch);
-            Shade(s, part[LK_LIPS], .8f * min(1.5f, max(.25f, powf(p.l / ll, .8f))), 0, .9f * (1 - Soft(d, .6f, 1.15f)));
-        }
+        if (part[LK_LIPS])
+            Shade(s, part[LK_LIPS], .8f * min(1.5f, max(.25f, powf(p.l / ll, .8f))), 0, .95f * mouth[i] * (1 - beard[i]));
     }
     static int said;
     if (said++ < 40)
@@ -1192,6 +1232,18 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
     if (const u32 c = cloth.empty() ? 0 : part[kind == CUT_LEGS ? LK_LEGS : LK_JACKET])
         ClothDye(q, d.Width, d.Height, c, cloth, wear && part[LK_TIE] == 1 ? .4f : 1);
     if (place) PlaceDye(q, d.Width, d.Height, plain, *place, part);
+    // tests: hunt=1 accessories, 2 hair, 3 heads, 4 trousers, 5 tops: red says how far right in the picture a spot is, green how
+    // far down
+    static const int hunt = Ini("hunt", 0);
+    if (hunt && HasWord(g_suitPart, hunt == 1   ? "Accessor"
+                                    : hunt == 2 ? "Hair_"
+                                    : hunt == 3 ? "Head"
+                                    : hunt == 4 ? "Legs"
+                                                : "Torso"))
+        for (u32 i = 0; i < d.Width * d.Height; i++) {
+            u8* const p = (u8*)q.pBits + i / d.Width * q.Pitch + i % d.Width * 4;
+            p[2] = (u8)(i % d.Width * 255 / d.Width), p[1] = (u8)(i / d.Width * 255 / d.Height), p[0] = 255, p[3] = 255;
+        }
     to->UnlockRect(0);
     if (!his) {
         to->Release();
@@ -1898,7 +1950,15 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
         g_suitPart = name;
         g_suitKind = kind;
         g_wearSets = 0;
-        ((SuitParts_t)0x473770)(t, e, list + a, b - a, c, ctx);
+        // tests: 1 accessories, 2 hair, 3 heads, 4 trousers, 5 tops, 6 all are not drawn
+        static const int out = Ini("huntout", 0);
+        if (!out || !who ||
+            (out < 6 && !HasWord(name, out == 1   ? "Accessor"
+                                       : out == 2 ? "Hair_"
+                                       : out == 3 ? "Head"
+                                       : out == 4 ? "Legs"
+                                                  : "Torso")))
+            ((SuitParts_t)0x473770)(t, e, list + a, b - a, c, ctx);
         BrightEnd();
         if (kind >= CUT_WEAR) WearLearn(name);
         g_suit = g_suitKind = 0;

@@ -2813,3 +2813,12 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Hair as a part (`HairDye`): grey picture and a number; `Untinted` takes the number away. "Wheelchair" contains "hair": `HairPart`.
 - Women with the face in the picture of the clothes (`FACEPLACES`): tourists M01, M03 = M08 = M10, M05 = M12, First Lady. Seen: M03, M05, M12, nurse M04 (w4 to w7). Not seen: M01, M08, M10.
 - Still open: hair bun of the office worker in M12 stays black; clothes of M05 and M12 come with their levels.
+
+### 31 December: Death of a Showman gone through again (issue 130, remarks of the owner while it was tested)
+- "their lips aren't fully coloured either": only the painted upper lip of the men was covered; the lower one hangs from .8 to .83 of the picture. "The ladies lips look a bit like smudged lipstick":
+  women's lips follow the edge drawn in the picture, no oval. "Joseph's beard it looks patchy", "Same with some of the hair": holes between the strokes are closed, less light and dark.
+- Women's eyebrows lie at .612 to .645, the colour was on the eyelid. Dark brown beards and strokes were taken for blood.
+- Braids are strips in the picture of the face: women's beside the eye, the gangster boss's at the lower right. Headbands of the guards: a black patch in the picture of the shirt
+  (`Gangster_01_Torso01`, 19 to 37, 75 to 100), now part "hat". Found by leaving parts out (`huntout=1..6`); `hunt=1..5` paints a part with its own places.
+- "Same with glasses lenses": the frame has the colour, glass stays as it is ('e' in outfits.h), in the tables of all missions. Seen in M00 only (s8a).
+- All 14 bodies seen (s7a, s7b, s6a, s8a).
