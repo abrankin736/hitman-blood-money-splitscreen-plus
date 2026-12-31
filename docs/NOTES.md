@@ -2776,7 +2776,8 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Heads are left out: they use v99 in another way and became white (sw20). In full sun a coloured head therefore still has lighter, whiter edges than the jacket (sy1).
 
 ### 31 December: colours, Curtains Down (report 292)
-- All 27 bodies of the level (`bodyno` 0-26) in Joker or Sonic, runs c3a-c3d; 11, 12 and 25 are rats (the rat club), too small to be seen there.
+- The owner is happy with this level (31 December); next is Flatline.
+- All 27 bodies of the level (`bodyno` 0-26) in Joker or Sonic, runs c3a-c3d; 11, 12 and 25 are rats (the rat club): nothing to be seen in the pictures, too small or not drawn, not looked into (report 299).
 - New maps: the singer's uniform and trousers, the tourist woman and what she carries (the same picture in Death on the Mississippi and A House of Cards, not looked at there yet), the bare women
   in the changing room. The small letter 'l' (second cloth of the trousers) was never dyed: it was missing in the list in `OutfitDye`.
 - Undershirt under a uniform or overall: its exact triangle instead of "what is light". The same cut in seven missions (`OUT_UNIFORM`, `OUT_UNIFORMID`, `OUT_OVERALL`); how 'g' = all but very light.
