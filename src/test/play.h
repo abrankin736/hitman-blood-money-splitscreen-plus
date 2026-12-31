@@ -1068,6 +1068,12 @@ static void Play() {
             next = now + 300;
             return;
         }
+        if (!strcmp(v, "colours")) {  // colours 2: the page with the colours of this player, as from the options
+            g_ownKey = 1;
+            SuitStart((int)num(1, 1));
+            next = now + 400;
+            return;
+        }
         if (!strcmp(v, "press")) {
             static const struct {
                 const char* n;
