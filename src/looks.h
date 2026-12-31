@@ -166,8 +166,8 @@ static u32 LookMain(int i) {
     int t = TeamTheme(i);
     if (!t && i >= 1 && i <= MAXP) t = g_lookOwn[i].theme;
     if (t) return THEMES[t].main | LOOK_SET;
-    int c = SuitColour(i);
-    return c ? SuitRgb(c) | LOOK_SET : 0;
+    if (int c = SuitColour(i)) return SuitRgb(c) | LOOK_SET;
+    return i >= 1 && i <= MAXP ? PartRgb(g_lookOwn[i].part[LK_JACKET]) : 0;  // a mixed colour or a look by lot
 }
 
 // another colour of his theme, if somebody before him already has the main one; 0: there is none
