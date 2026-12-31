@@ -13,6 +13,7 @@ static struct {
     float open;  // the opening (MaskOpen, camera.h)
     bool tells;  // the scope has a distance of its own
     LONG tube;  // the picture in which something of the scope itself was drawn
+    LONG part;  // or any part of it, its lines too
     LONG rubber, arch;  // the picture in which the eyepiece was drawn; in which a sight with an arched opening was
 } g_ret[MAXP + 1];
 

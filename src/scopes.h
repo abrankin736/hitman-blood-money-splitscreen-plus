@@ -322,6 +322,7 @@ static bool ShapeDraw(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start,
     const u32 at = off + (base + low) * stride;
     ShapeSeen* const of = stride == 40 || stride == sizeof(ShapeVert) ? ShapeKnown(v, at, stride, nv, nt) : 0;
     if (of && g_maskBlack[0] > 0) MaskSides(d);
+    if (of) g_ret[ReticleView()].part = g_frame;
     if (of && SHAPES[of->shape].mid) g_ret[ReticleView()].arch = g_frame;
     if (of && SHAPES[of->shape].aim && ReticleHide()) {  // reticle.h: ours instead
         if (light) light->Release();
@@ -483,9 +484,23 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     // 169 pictures until the scope of the elephant rifle was ours (report 278). scopelast=0: from the front as before.
     static const int last = Ini("scopelast", 16);
     const int view = max(0, min(MAXP, ReticleView()));
+    // Corners and triangles of drawings that held parts of a scope: the nine scopes of the game, and what is found while playing.
+    // They are looked through at once, wherever they come in the picture.
+    static std::set<std::pair<u32, u32>> sizes = { { 195, 160 }, { 53, 66 },   { 231, 142 }, { 768, 126 },
+                                                   { 81, 80 },   { 169, 125 }, { 126, 110 }, { 317, 59 },
+                                                   { 258, 296 }, { 297, 138 }, { 995, 138 } };
     if (it == known.end()) {
         const int nth = now[view]++;
-        if (nt != SHAPE_PAIR &&
+        // Behind the first part of a scope only more of it is drawn: looked through at once, or the original's marks were seen
+        // for one picture (sniper rifle, report 278). scopenext=0: not
+        static const int next = Ini("scopenext", 40);
+        if (!next) sizes.clear();
+        static LONG at;
+        static int more;
+        if (at != g_frame) at = g_frame, more = 0;
+        const bool part = g_ret[view].part == g_frame && more < next;
+        if (part) more++;
+        if (nt != SHAPE_PAIR && !part && !sizes.count({ nv, nt }) &&
             (spent > (g_frame - began < 10 ? 4 * most : most) || (last && (!was[view] || nth < was[view] - last))))
             return left++, false;
         all++;
@@ -499,6 +514,7 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     g_shapeReads.list += t1 - t0;
     if (it == known.end()) {
         it = known.insert(std::make_pair(key, ShapeSearch(v, at0, stride, t))).first;
+        if (!it->second.empty() && sizes.size() < 200) sizes.insert({ nv, nt });
         g_shapeReads.search += ShapeClock() - t1, spent += ShapeClock() - t0;
         static int say = Ini("scopelog", 0) * 40;
         if (!it->second.empty() && say > 0 && say--)
