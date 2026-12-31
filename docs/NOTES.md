@@ -2761,3 +2761,6 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - The colour that the game lays over a part comes in three ways: c7 with the others, c7 alone afterwards, and v94 (vertex shader) for each lamp (v1c, `TORSO_pink`). All three are taken out
   (`Untinted`), or shirts stayed pink and lit cloth darker. For faces and bare arms only if a colour for skin is chosen: the tan of the TV crew is such a number (v1g, v1h).
 - The TV crew's logo keeps its green 8 (how 'p': print on dark blue).
+- 47 himself: his suit has no tint (c7 and v94 are white). In half of the pictures the colour of somebody else's clothes still stands in c7 when his jacket is drawn (ts0, ts1), but it is set to white
+  before it is used: on and off every 2 s showed no difference at all (ts2), so it is not why colours come and go (report 297). His tie was left out of the brighter light and nearly navy: in now
+  (`CUT_TIE` in `BrightPart`, not on the page with the colours; tie_M00, tie_M01). It is an object of its own and gets its own light, so in deep shade it can still be darker than the jacket.

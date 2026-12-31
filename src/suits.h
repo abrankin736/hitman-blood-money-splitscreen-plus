@@ -1261,7 +1261,8 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     // heads of other people too: without it they kept the yellow light of the level and did not go with neck and arms
     static const Look none = {};
     const Look& l0 = g_suit ? LookOf(g_suit) : none;
-    if ((gain == 100 && !plain) || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE ||
+    if ((gain == 100 && !plain) || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN ||
+        (g_suitKind == CUT_TIE && (g_portCam || !SuitNew())) ||
         (wear && (!WearByCloth() || OptNum(O_WEAR) != 2 ||
                   (!OutfitOf(g_suitPart) && WearBare(g_suitPart) && !(l0.part[LK_SKIN] && FaceOf(g_suitPart))))))
         return false;
@@ -1270,6 +1271,7 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     if (!wear && !(skin                                                    ? skin
                    : g_suitKind == CUT_LEGS || g_suitKind == CUT_WHITELEGS ? l.part[LK_LEGS]
                    : g_suitKind == CUT_HEAD                                ? 0
+                   : g_suitKind == CUT_TIE                                 ? l.part[LK_TIE]
                                                                            : l.part[LK_JACKET]))
         return false;
     float own[32 * 4];
