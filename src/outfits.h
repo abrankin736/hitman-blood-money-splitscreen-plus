@@ -108,6 +108,7 @@ static const OutBox OUT_SWIM[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 10
 static const OutBox OUT_LEAVE[] = { { 'K', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_GOWNBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 54, 80, 93, 100, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_BRIDEBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 54, 0, 100, 50, 'w' }, { 'J', 92, 50, 100, 100, 'w' }, { 'J', 54, 80, 100, 100, 'w' }, { 'F', 0, 39, 13, 69, 'v' } };
+static const OutBox OUT_GOTH[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 17, 0, 48, 12, 'd' }, { 'J', 54, 0, 100, 37, 'd' }, { 'J', 54, 59, 100, 100, 0 }, { 'F', 41, 47, 54, 98, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_DANCER[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'M', 0, 10, 56, 40, 'y' }, { 'M', 41, 39, 54, 100, 0 }, { 'M', 38, 73, 54, 100, 0 }, { 'M', 55, 0, 100, 12, 'y' }, { 'M', 92, 53, 100, 100, 0 }, { 'J', 0, 10, 56, 40, 'v' }, { 'J', 55, 0, 100, 12, 'v' }, { 'J', 54, 80, 93, 100, 'v' }, { 'J', 92, 53, 100, 100, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_DANCERSKIRT[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'M', 0, 0, 100, 21, 0 }, { 'J', 0, 0, 100, 21, 'v' } };
 static const OutBox OUT_GOWN[] = { { 'J', 0, 0, 100, 100, 'n' } };
@@ -428,6 +429,12 @@ static const struct Outfit {
     { "M10/Sheik_01_TORSO", OUT_SHEIK, 5 },
     { "M10/WaiterCasinoFemale_01_Dress", OUT_DANCERSKIRT, 3 },
     { "M10/WaiterCasinoFemale_01_TORSO", OUT_DANCER, 11 },
+    { "M11/GuestFemale_01_Dress_color01", OUT_GOWN, 1 },
+    { "M11/GuestFemale_01_Dress_color02", OUT_GOWN, 1 },
+    { "M11/GuestFemale_01_Torso", OUT_GOWNBODY, 3 },
+    { "M11/PartyArranger01_torso", OUT_SWIM, 3 },
+    { "M11/PartyArranger_01_dress", OUT_GOWN, 1 },
+    { "M11/Partygirlgoth_01_Body", OUT_GOTH, 6 },
     { "M11/Guestmale_01_Legs", OUT_LEGS, 4 },
     { "M11/Guestmale_01_Legs_Red", OUT_LEGS, 4 },
     { "M11/Guestmale_01_Legs_black", OUT_LEGS, 4 },

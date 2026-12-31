@@ -863,6 +863,10 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         // as bright as the forehead: then only a clear difference is hair (bald dark-skinned agent, M05)
         has = apart(top, brow) > (woman ? .2f : top.l > .92f * brow.l ? .25f : .13f) || top.l < (woman ? .6f : .79f) * brow.l;
     }
+    // A Dance with the Devil: the organiser is bald between her red braids; the angels' two buns lie beside the hair in the
+    // picture
+    const bool braids = HasWord(g_suitPart, "PartyArranger01_Head"), angel = HasWord(g_suitPart, "M11/PartyGirl_01_Head");
+    if (braids) has = false;
     // shaved hair is lighter above the forehead than further back (agent with sunglasses, M05)
     const Tone front = woman ? top : mid(TOP[1][0], TOP[1][1], TOP[1][2], TOP[1][3], .3f, .7f);
     const bool two = has && !woman && brow.b / brow.l - front.b / front.l > .035f && front.l < .88f * brow.l;
@@ -929,11 +933,12 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         }
         if (beard[i] > .5f && side > .03f && side < .13f && v < .87f) sure++;  // below is the shadow of the chin
         // braids are a strip of their own in the same picture: women's beside the eye, the gangster boss's at the lower right.
-        // Light women have a red one there, which no body was seen to use: it stays
+        // Light women have a red one there, which only the organiser of the party is seen to use
         const bool braid = woman ? u > .772f && u < .842f && v > .34f && v < .592f
                                  : u > .655f && v > .944f && p.l > 3 && HasWord(g_suitPart, "GangsterBoss");
-        if (braid && p.r < 1.9f * p.g + 12)
+        if (braid && (braids || p.r < 1.9f * p.g + 12))
             hair[i] = max(hair[i], woman ? 1 - Soft(p.l / cheek.l, .5f, .72f) : Soft(v, .944f, .95f));
+        if (angel && u < .145f && v > .17f && v < .296f && p.l < 90) hair[i] = 1;
         if (hair[i] > .5f) locks.push_back(p.l);
         if (beard[i] > .5f) stubble.push_back(p.l);
     }
@@ -950,8 +955,8 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H, side = fabsf(u - .5f);
         const Tone p = tone(&was[i]);
         // black hair: next to nothing between its strokes, so the skin mixed in at its edge made bright rags (the assistant, M03)
-        const float deep = 1 - Soft(hl, 6, 16);
-        const float k = min(1.3f - .22f * deep, max(.6f + .2f * deep, powf(p.l / (enough ? hl : 30), .35f)));
+        const float deep = angel ? 1 : 1 - Soft(hl, 6, 16);
+        const float k = min(1.3f - .22f * deep, max(.6f + .2f * deep, powf(p.l / (enough ? hl : 30), angel ? .15f : .35f)));
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], k, 0, hair[i] * .97f);
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], min(1.05f, max(.7f, .85f * powf(p.l / bl, .2f))), 0, beard[i] * .97f);
         if (part[LK_BROWS])
@@ -1999,7 +2004,10 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
                     if (!kind && *name && (wounds || strncmp(name, "Effects/", 8)) && !strstr(name, "/Hitman_01_") &&
                         !strstr(name, "Eyes") && (OptNum(O_WEAR) || LookOf(i).part[LK_SKIN]))
                         // a dog keeps its coat: its belly turned purple (Till Death Do Us Part)
-                        kind = HasWord(name, "/Animals/") ? CUT_NONE : HasWord(name, "LEGS") ? CUT_WEARLEGS : CUT_WEAR;
+                        kind = HasWord(name, "/Animals/") || HasWord(name, "/Mask_plain") || HasWord(name, "/Devil_mask")
+                                   ? CUT_NONE
+                               : HasWord(name, "LEGS") ? CUT_WEARLEGS
+                                                       : CUT_WEAR;
                     if (*name && (g_suitLog || kind || strstr(name, "/Hitman_01_1st"))) return i;
                     name = "";
                     kind = 0;
