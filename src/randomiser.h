@@ -326,6 +326,8 @@ static void RaLooks(bool fresh) {
             gone);
 }
 
+static void RaLike(bool fresh), RaLikeFrame();  // likeness.h
+
 // ---- ways of moving (wish of the owner, 30 December). Everybody has a collection of movements ("anmcol:...#M03_Tourist", figure
 // +0x70): a table (+0x74) and a list of places in it, one for each of the game's about 600 movements (+0x78); -1: he has not got
 // that one (guide: ZLNKOBJ::SetAnimCollectionProperty, ZAnimVariationBuffer; PC 0x430E70, asked by everything that starts a
@@ -921,10 +923,12 @@ static void RandFrame() {  // once a frame, in the menus as well
     ArmsFound();
     static const bool talk = Ini("voicetest", 0) != 0;
     if (talk) VoicesTest();
+    if (g_ra.state != RA_START) RaLikeFrame();
     switch (g_ra.state) {
     case RA_START:
         if (g_ra.places || now - g_ra.at < (DWORD)(RandCovers() ? 200 : 1500)) return;
         if (Opt(O_RLOOKS)) RaLooks(g_ra.fresh);
+        RaLike(g_ra.fresh);
         if (Opt(O_RMOVES)) RaMoves();
         if (!g_ra.drawn) RaDrawTargets();
         RaRoles();

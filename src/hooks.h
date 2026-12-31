@@ -127,6 +127,7 @@ static bool HookInput() {
         NewsHook();
         CheatHook();
         RandHook();
+        LikeHook();
         KindsHook();
         ObjHook();
         VoicesHook();

@@ -119,6 +119,8 @@ static const struct {
     { "randkit", "Drawn weapons for each player. Off: you choose before the mission" },
     { "randkinds", "Some civilians become guards with a gun, some guards civilians. You cannot tell by the clothes" },
     { "randlooks", "Everybody looks like somebody else of the mission. Clothes are what you see" },
+    { "randbody", "Each player has the body of somebody from the mission. Guards still see 47 in his suit" },
+    { "randalike", "A few people look like 47 in their own clothes" },
     { "randplus", "Each of these guns comes with up to four of the new upgrades, others in every run" },
     { "randplusall", "Every gun you pick up has upgrades drawn by lot too, not only those you start with" },
     { "randgear", "Three upgrades for your items drawn by lot: vests, coins, lock picks, mines, health items" },
