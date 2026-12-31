@@ -1861,6 +1861,22 @@ static void Play() {
             next = now + 100;
             return;
         }
+        if (!strcmp(v, "limp") && c > 1 && !strcmp(a[1], "near")) {
+            u8* near_[16];  // limp near X Z N: the nearest N
+            const float up[3] = { c > 2 ? (float)atof(a[2]) : 150, 350, c > 3 ? (float)atof(a[3]) : 0 };
+            const int n = PeopleNear((u8*)P[who].geom, 6000, near_, c > 4 ? min(16, max(1, atoi(a[4]))) : 1);
+            for (int k = 0; k < n && c > 5; k++) {  // limp near X Z N dead: they die instead
+                Hurt(near_[k], who);
+                float w[3], d[3] = { 0, 0, 1 };
+                WorldPos(near_[k], w);
+                About by(who);
+                (*(void(__fastcall***)(void*, void*, float*, float*, float, u32))near_[k])[0x5F4 / 4](near_[k], 0, w, d, 0.1f,
+                                                                                                      P[who].ref);
+            }
+            for (int k = 0; k < n; k++)
+                Log("play: %p '%s' %s", near_[k], GeomName(near_[k]), LimpThrow(who, near_[k], up) ? "falls" : "does not fall");
+            continue;
+        }
         if (!strcmp(v, "rage") && c > 1 && !strcmp(a[1], "near")) {  // the nearest person, no rat
             u8* near_[1];
             const bool any = PeopleNear((u8*)P[who].geom, 6000, near_, 1) > 0;
@@ -1869,9 +1885,9 @@ static void Play() {
         }
         float w[3];
         const char* name = c > 1 ? a[1] : "";
-        bool person = !strcmp(v, "rage") || !strcmp(v, "shove") || !strcmp(v, "die") || !strcmp(v, "behind") ||
-                      !strcmp(v, "reach") || !strcmp(v, "mishap") || !strcmp(v, "bring") || !strcmp(v, "where") ||
-                      !strcmp(v, "deal") || !strcmp(v, "tell") || !strcmp(v, "trick");
+        bool person = !strcmp(v, "rage") || !strcmp(v, "limp") || !strcmp(v, "shove") || !strcmp(v, "die") ||
+                      !strcmp(v, "behind") || !strcmp(v, "reach") || !strcmp(v, "mishap") || !strcmp(v, "bring") ||
+                      !strcmp(v, "where") || !strcmp(v, "deal") || !strcmp(v, "tell") || !strcmp(v, "trick");
         u8* g = *name == '!' ? Named(name + 1, true, w) : Named(name, person, w);
         if (!g) {
             Log("play: %s: nothing called '%s'", v, name);
@@ -1879,6 +1895,11 @@ static void Play() {
         }
         if (!strcmp(v, "rage")) {
             Log("play: '%s' %s", GeomName(g), Rage(g, who, 0, 1e9f) ? "goes on a rampage" : "does not");
+            continue;
+        }
+        if (!strcmp(v, "limp")) {  // limp NAME: a rag doll, thrown up a little; he gets up again
+            const float up[3] = { 150, 350, 0 };
+            Log("play: '%s' %s", GeomName(g), LimpThrow(who, g, up) ? "falls" : "does not fall");
             continue;
         }
         if (!strcmp(v, "die")) {

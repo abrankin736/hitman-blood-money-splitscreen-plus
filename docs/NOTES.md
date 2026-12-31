@@ -2704,6 +2704,12 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - `src/limp.h`. ZHM3Actor::ActivateRagdoll 0x6372E0(actor, on, times out, dragged) works on the living, in the same frame as the shot. Body: actor +0x84 (bones),
   +0x308; active +0x21B; points +0x148 (list +4, count +0x10, each 0x34: place +0xC, way per 0.02 s +0x24). The mod sets the way of every point, 30 % of it by
   chance, or he flies as stiff as he stood.
+- Getting up (issue 113). Every mission has "/Crouch_Rise/From_Back" and "From_Stomach", each with "_Fast" (81 and 74 frames at 25 a second); the original never plays them. `LimpTurn` ends the rag doll, turns him so that he lies as the movement begins, and calls OnPushed (0x634460); while `g_rising` is set the four questions in ZHM3ActorActionPushed::Execute (0x642CA0: from where, how deep, what is behind him, which movement) get our answers. Seen in runs: from the back (ri10, rk1), from the stomach after a party round, going on with his gun (rj2), women and 16 at once (rm5), hit again and killed while rising (rn1).
+  - "/Push/Trip_Back" is only a stumble of 26 frames, no fall.
+  - The game blends from movement to movement only, so he would jump out of the rag doll. `LimpPose` keeps the bones as he lay and glides for half a second. They are counted from his place, 100 of them, so they are moved when he is turned.
+  - What GetActorRootTM (+0x550) gives has left and right swapped: the first column is negative. Measured against the points of the rag doll, which are places in the level.
+  - Room for ten shoves at once, the eleventh stops the game at 0x6344F7. They are counted (Execute and destructor, table 0x796374), nobody gets up while there are eight. The game ends a rag doll by itself after 7.5 s.
+  - `limprise=0` upright at once, `limpfast=0` the slow movements, `limplog=1`; test command `limp near X Z N`.
 - When he dies the game pushes him once more, away from the shooter (CRagdoll2::Hit). Left out for 1.5 s after a throw: it stopped the magnet (ltm: 0.4 m, then 4.2 of 4.6 m).
 - Whoever lives after 2.5 s gets up where he lies (ltm). People the mission protects too.
 - lcf: cannon 6.5 m in the first 0.2 s, stopped by something at 7 m. lcw: with a wall 0.5 m behind him he stays in front of it. ltp: party 1.5 m up. lts: both change places

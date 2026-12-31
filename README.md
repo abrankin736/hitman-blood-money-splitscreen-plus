@@ -358,7 +358,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Vampire rounds | every hit gives you 10 health |
 | ***Guns*** | |
 | Lucky bullets | every hit does something else: flying, sleep, health, coins, a bigger head, or you swap places |
-| Party rounds | whoever is hit goes up in the air as a rag doll, in a shower of coins. The shot hurts like any other |
+| Party rounds | whoever is hit goes up in the air as a rag doll, in a shower of coins. The shot hurts like any other; whoever survives gets up again |
 | Golden gun | one hit is enough, wherever it lands |
 | Endless magazine | the magazine never gets empty, and an automatic weapon fires for as long as the trigger is held |
 | Hair trigger | every gun you hold fires three times as fast |

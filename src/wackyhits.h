@@ -945,7 +945,7 @@ static void WackyHitsForget() {
     memset(g_landing, 0, sizeof g_landing);
     memset(g_iced, 0, sizeof g_iced);
     memset(g_tele, 0, sizeof g_tele), memset(g_cannoned, 0, sizeof g_cannoned), memset(g_flung, 0, sizeof g_flung),
-        memset(g_limp, 0, sizeof g_limp);
+        memset(g_limp, 0, sizeof g_limp), memset(g_glide, 0, sizeof g_glide), g_riseOf = 0, memset(g_shoved, 0, sizeof g_shoved);
     memset(g_livedOn, 0, sizeof g_livedOn);
     memset(g_lastHit, 0, sizeof g_lastHit);
     memset(g_ghost, 0, sizeof g_ghost);

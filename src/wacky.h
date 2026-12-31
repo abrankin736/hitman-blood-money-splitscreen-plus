@@ -68,6 +68,8 @@ static void PersonTo(u8* g, const float* to) {
     ((void(__cdecl*)(u32, float, float, float))0x5A0D50)(IdOf(*(u8**)(g + 4)), to[0], to[1], to[2]);
 }
 
+static void LimpHook(), LimpPose(u8* g, bool fallen);  // limp.h
+
 // ---- the big push
 static struct Flight {
     u8* who;
@@ -478,7 +480,9 @@ static void WackyHitsHook(), AmmoHook();  // wackyhits.h, ammo.h
 static void* oBodyDone;
 
 static void __cdecl OthersHead(u8* geom) {
-    if (!IndexOf(geom)) BigHead(geom);
+    if (IndexOf(geom)) return;
+    LimpPose(geom, false);
+    BigHead(geom);
 }
 
 static __declspec(naked) void hBodyDone() {
@@ -495,7 +499,10 @@ static __declspec(naked) void hBodyDone() {
 // before.
 static void *oBodyFell, *oBodyKept;
 
-static void __cdecl FallenHead(u8* geom) { BigHead(geom); }
+static void __cdecl FallenHead(u8* geom) {
+    LimpPose(geom, true);
+    BigHead(geom);
+}
 
 static __declspec(naked) void hBodyFell() {
     __asm { pushad }
@@ -522,6 +529,7 @@ static void WackyHook() {
         oPushTurn = (PushTurn_t)PatchSlot((void**)0x796384, hPushTurn);
     else
         Log("wacky: a shove works in another way");
+    LimpHook();
     const u8 done[] = { 0x8B, 0x16, 0x8B, 0xCE, 0xFF, 0x92, 0x88, 0x02, 0x00, 0x00 };
     if (!Detour(0x475988, done, 10, (void*)hBodyDone, &oBodyDone)) Log("wacky: heads of other people stay as they are");
     const u8 fell[] = { 0x8B, 0x44, 0x24, 0x2C, 0x8B, 0x4C, 0x24, 0x34 },
