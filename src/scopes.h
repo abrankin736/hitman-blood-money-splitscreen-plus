@@ -22,6 +22,7 @@ static struct ShapeSeen {  // which of the game's buffers hold which shape in th
     IDirect3DVertexBuffer9* v;
     u32 at;
     int nv, nt, shape;
+    LONG used;  // the picture in which it was drawn last
     ShapeMade made[3];
 } g_shapeSeen[512];
 
@@ -136,20 +137,48 @@ static void ShapeForget(bool gone) {  // gone: the device they were made on is n
     g_shapeSeenN = 0;
 }
 
+static void ShapeUnmake(ShapeSeen& of) {
+    for (auto& m : of.made)
+        if (m.v) m.v->Release(), m.i->Release();
+    memset(of.made, 0, sizeof of.made);
+}
+
+// The game makes the scope anew each time it is raised, six shapes at new places: after 85 times the list was full, and from
+// then on the original's scope was seen (report 278). So the one not drawn for the longest time makes room. scoperoom=0: as
+// before; scopeslots=N: a shorter list, for tests.
 static ShapeSeen* ShapeKnown(IDirect3DVertexBuffer9* v, u32 at, u32 stride, int nv, int nt) {  // which shape; 0: none of them
+    static const bool room = Ini("scoperoom", 1) != 0;
+    static const int slots = max(8, min(512, Ini("scopeslots", 512)));
     if (g_shapeLevel != g_changes) g_shapeLevel = g_changes, ShapeForget(false);
     for (int k = 0; k < g_shapeSeenN; k++) {
         auto& q = g_shapeSeen[k];
         if (q.v != v || q.at != at || q.nv != nv || q.nt != nt) continue;
+        const bool back = g_frame - q.used > 2;
+        q.used = g_frame;
+        if (back && room) {  // not drawn for a while: is it still the same one in this place?
+            std::vector<u8> c(nv * stride);
+            const int is = ShapeRead(v, at, &c[0], nv * stride) ? ShapeWhich(&c[0], stride, nv, nt, g_shapeLast) : -1;
+            if (is != q.shape) ShapeUnmake(q), q.shape = is;
+        }
         if (q.shape < 0) return 0;
         g_shapeLast = q.shape;
         return &q;
     }
-    if (g_shapeSeenN == 512) return 0;
+    int at_ = g_shapeSeenN;
+    if (at_ >= slots) {
+        if (!room) return 0;
+        at_ = 0;
+        for (int k = 1; k < g_shapeSeenN; k++)
+            if (g_shapeSeen[k].used - g_shapeSeen[at_].used < 0) at_ = k;
+        ShapeUnmake(g_shapeSeen[at_]);
+        static int said;
+        if (said++ < 5) Log("scope: %d shapes known, the oldest makes room", g_shapeSeenN);
+    }
     std::vector<u8> c(nv * stride);
     const int is = ShapeRead(v, at, &c[0], nv * stride) ? ShapeWhich(&c[0], stride, nv, nt, g_shapeLast) : -1;
-    ShapeSeen& q = g_shapeSeen[g_shapeSeenN++];
-    q = { v, at, nv, nt, is };
+    ShapeSeen& q = g_shapeSeen[at_];
+    if (at_ == g_shapeSeenN) g_shapeSeenN++;
+    q = { v, at, nv, nt, is, g_frame };
     static int say = Ini("scopelog", 0) * 60;
     if (say > 0 && say--) Log("scope: a shape of %d corners, %d triangles, %lu bytes each, is %d", nv, nt, stride, is);
     if (is < 0) return 0;
@@ -345,6 +374,7 @@ static bool ShapeDraw(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 start,
             d->SetStreamSource(0, v, off, stride);
             if (light) d->SetStreamSource(1, light, lightOff, lightStride);
             d->SetIndices(i);
+            g_ret[ReticleView()].tube = g_frame;
             done = true;
         }
         i->Release();
@@ -436,7 +466,7 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     const Key key(std::make_pair((void*)v, at0 + low * stride), std::make_pair(nv, nt));
     auto it = known.find(key);
     if (it != known.end() && it->second.empty()) return false;
-    if (it == known.end() && known.size() > 5000) return false;
+    if (it == known.end() && known.size() > 5000) known.clear(), it = known.end();  // much of the level seen through scopes
     static LONG of;
     static double spent;
     static const double most = Ini("scopems", 10) / 10.0;
@@ -477,7 +507,7 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     }
     if (it->second.empty()) return false;
     for (auto& q : it->second)
-        if (t[q.from * 3] != q.first) return false;
+        if (t[q.from * 3] != q.first) return known.erase(it), false;  // another list by now: searched anew
     int done = 0;
     for (auto& q : it->second) {
         if (q.from > done) hr = oShape(d, D3DPT_TRIANGLELIST, base, low, nv, start + done * 3, q.from - done);

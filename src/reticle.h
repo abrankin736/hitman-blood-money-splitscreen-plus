@@ -12,6 +12,7 @@ static struct {
     int was;
     float open;  // the opening (MaskOpen, camera.h)
     bool tells;  // the scope has a distance of its own
+    LONG tube;  // the picture in which something of the scope itself was drawn
     LONG rubber, arch;  // the picture in which the eyepiece was drawn; in which a sight with an arched opening was
 } g_ret[MAXP + 1];
 
@@ -229,7 +230,10 @@ static void ReticleText(int W, int H) {
     for (int v = 1; v <= g_n; v++) {
         const int who = g_watch[v] ? g_watch[v] : v;  // who is out sees with the eyes of another
         auto& q = g_ret[who];
-        const int kind = g_frame - q.hid <= 1 && g_frame != q.first && !HasMap(v) ? ReticleOf(who) : 0;
+        // Only together with the scope: the game asks for its lines a picture before and after it as well, so they hung in the
+        // blur while it was put away. A scope of which nothing is known: from the second picture on.
+        const bool there = q.tube == g_frame || (q.tube - q.first < 0 && g_frame - q.first > 2);
+        const int kind = g_frame - q.hid <= 1 && there && !HasMap(v) ? ReticleOf(who) : 0;
         if (who == v && kind != q.was) Log("reticle: player %d, marks %d instead of %d", v, kind, q.was), q.was = kind;
         if (!kind) continue;
         const RECT part = PartOf(v, W, H);
