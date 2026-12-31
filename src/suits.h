@@ -371,6 +371,7 @@ static void SkinDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vec
 }
 
 static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, const u32* part, float by) {
+    static const bool legs = Ini("legsin", 1) != 0;
     std::vector<char> whose(W * H, 'K');
     std::vector<float> share(W * H);
     for (int y = 0; y < H; y++)
@@ -395,8 +396,25 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                 if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' || b.how == 'b' ? t : t * (1 - skin);
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
-            share[y * W + x] = whose[y * W + x] == 'T' ? w : w * Soft(l, 0.5f, 2.5f);
+            const char it = whose[y * W + x];
+            share[y * W + x] = it == 'T' || (legs && (it == 'L' || it == 'l')) ? w : w * Soft(l, 0.5f, 2.5f);
         }
+    // Trousers: the inside of the legs is painted pitch black in some pictures (jeans, the singer's), and that stayed black
+    // between
+    // coloured legs (report 302). It becomes deep shade: half as bright as most of the cloth
+    for (const char* c = "Ll"; legs && *c; c++) {
+        u32 many[256] = {}, all = 0, sum = 0, half = 0;
+        auto spot = [&](int i) { return (u8*)q.pBits + i / W * q.Pitch + i % W * 4; };
+        for (int i = 0; i < W * H; i++)
+            if (whose[i] == *c && share[i] > .5f && Light(spot(i)) > 3) many[(int)min(255.0f, Light(spot(i)))]++, all++;
+        while (half < 255 && (sum += many[half]) * 2 < all) half++;
+        for (int i = 0; all && i < W * H; i++) {
+            if (whose[i] != *c) continue;
+            u8* const p = spot(i);
+            const float l = Light(p), up = max(0.0f, half * .5f - l) * (1 - Soft(l / max(1u, half), .1f, .3f));
+            for (int n = 0; n < 3; n++) p[n] = (u8)min(255.0f, p[n] + up + .5f);
+        }
+    }
     static const bool ragged = Ini("suitedges", 1) != 0;
     std::vector<float> w(W * H);
     for (const char* c = "JjSsTGLlBFHhOM"; *c; c++) {
@@ -1211,6 +1229,35 @@ static bool Untinted() {
     return OutfitOf(g_suitPart) != 0;
 }
 
+// The arms he sees in first person are parts of their own: ..._1st_black, _yellow and so on the sleeve, ..._1st the cuff of the
+// shirt. Both are one light grey picture (197 bright on average) that gets its colour by numbers: c7 all round, v94 for each
+// lamp. Now
+// these are his colours, in the same light as the clothes (report 300; before, the lamps kept the old colour and the sleeve was
+// darker than the coat). armsnew=0: as before
+// Which of the two is the sleeve is told by its shape: 126 faces, the cuff has 56 (runs h0, h5). The names do not tell: the
+// chemist's white coat is the plain one and his shirt the yellow one. Known from the first time it is drawn
+static signed char g_armCuff[MAXP + 1][2];  // of each player: the plain one, the other; 1 cuff, -1 sleeve, 0 not seen yet
+
+static const char* ArmPart() { return g_suit ? strstr(g_suitPart, "/Hitman_01_1st") : 0; }
+
+static void ArmLearn(UINT faces) {
+    if (const char* a = ArmPart()) g_armCuff[g_suit][a[14] != 0] = faces < 90 ? 1 : -1;
+}
+
+static u32 ArmColour() {
+    static const bool on = Ini("armsnew", 1) != 0;
+    const char* a = ArmPart();
+    if (!on || !a || !SuitNew()) return 0;
+    const int learned = g_armCuff[g_suit][a[14] != 0];
+    const bool cuff = learned ? learned > 0 : !a[14], other = SuitLeft(g_suit);
+    if (other && OptNum(O_WEAR) != 2) return 0;
+    const u32 c = LookOf(g_suit).part[cuff ? LK_SHIRT : LK_JACKET];
+    return other && !cuff ? WearColour(g_suit, c) : c;
+}
+
+// does he see himself through his own eyes in the view that is being drawn? The game lights the arms more strongly there
+static bool OwnEyes() { return g_suit && (g_side ? g_side : 1) == g_suit && CamMode(g_suit) == 2; }
+
 static float g_tintWas[4], g_sunWas[4];
 static bool g_sunSet;
 static bool g_tintSet;
@@ -1219,6 +1266,7 @@ static void SunOn();
 
 // is this part drawn in our colours at full strength?
 static bool Dyed() {
+    if (ArmColour()) return true;
     if (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) return WearByCloth() && OptNum(O_WEAR) == 2 && Untinted();
     const u32* part = LookOf(g_suit).part;
     return g_suitKind == CUT_HEAD                                  ? part[LK_SKIN] != 0
@@ -1235,6 +1283,14 @@ static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
         SunOn();
         if (g_sunSet) return 0;
     }
+    if (at == 94 && n == 1 && f[3] == 1)
+        if (const u32 c = ArmColour()) {
+            float own[4] = { 0, 0, 0, 1 };
+            for (int k = 0; k < 3; k++) own[k] = (c >> (16 - k * 8) & 255) / 197.0f;
+            if (!g_tintSet) memcpy(g_tintWas, f, 16);
+            g_tintSet = true;
+            return oSetVC(t, at, own, n);
+        }
     // The colour of the cloth again, for each lamp: it is in the picture now (the Don's shirt stayed pink, run v1c)
     if (at == 94 && n == 1 && g_suit && (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) && WearByCloth() && SuitNew() &&
         OptNum(O_WEAR) == 2 && Untinted() && f[3] == 1 && f[0] + f[1] + f[2] < 2.99f) {
@@ -1267,10 +1323,13 @@ static u32 g_brightSet;
 static float SunCap(float lamp) {
     static const float cap = Ini("suncap", 28) / 100.0f;
     const u32* part = LookOf(g_suit).part;
-    const u32 c = part[FaceOf(g_suitPart) || g_suitKind == CUT_HEAD || !strncmp(g_suitPart, "Characters/_Nude/", 17) ? LK_SKIN
-                       : g_suitKind == CUT_LEGS || g_suitKind == CUT_WEARLEGS || g_suitKind == CUT_WHITELEGS         ? LK_LEGS
-                       : g_suitKind == CUT_TIE                                                                       ? LK_TIE
-                                                                                                                     : LK_JACKET];
+    const u32 arm = ArmColour(),
+              c = arm ? arm
+                      : part[FaceOf(g_suitPart) || g_suitKind == CUT_HEAD || !strncmp(g_suitPart, "Characters/_Nude/", 17)
+                                 ? LK_SKIN
+                             : g_suitKind == CUT_LEGS || g_suitKind == CUT_WEARLEGS || g_suitKind == CUT_WHITELEGS ? LK_LEGS
+                             : g_suitKind == CUT_TIE                                                               ? LK_TIE
+                                                                                                                   : LK_JACKET];
     const float top = (float)max(c & 255, max(c >> 8 & 255, c >> 16 & 255)),
                 low = (float)min(c & 255, min(c >> 8 & 255, c >> 16 & 255));
     if (!cap || top < 1 || lamp <= 0) return 1;
@@ -1291,7 +1350,7 @@ static void SunOn() {
 static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     // As much for a disguise as for his suit: with 110 the same blue was a third darker on the FBI's jacket (report 297, run fb1)
     static const int gainSuit = Ini("suitgain", 130), gainWear = Ini("weargain", 130);
-    const int gain = g_suit && SuitLeft(g_suit) ? gainWear : gainSuit;
+    const int gain = OwnEyes() ? 100 : g_suit && SuitLeft(g_suit) ? gainWear : gainSuit;
     if (at <= 7 && at + n > 7) memcpy(g_brightC7, f + (7 - at) * 4, 16), g_brightSet &= ~0x80u;
     // The colour of the cloth sent alone, after all the others (the Don's shirt, "TORSO_pink", run v1c): it is in the picture now
     if (at == 7 && n == 1 && g_suit && (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) && WearByCloth() && SuitNew() &&
@@ -1367,6 +1426,33 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     return true;
 }
 
+static bool BrightArm(void* t, UINT at, const float* f, UINT n) {
+    const u32 c = at <= 7 && at + n > 4 && n <= 32 ? ArmColour() : 0;
+    if (!c) return false;
+    float own[32 * 4];
+    memcpy(own, f, n * 16);
+    auto keep = [&](u32 r) {
+        if (!(g_brightSet >> r & 1)) memcpy(g_brightWas[r], f + (r - at) * 4, 16);
+        g_brightSet |= 1u << r;
+        return own + (r - at) * 4;
+    };
+    auto grey = [&](float* q) { q[0] = q[1] = q[2] = .3f * q[0] + .59f * q[1] + .11f * q[2]; };
+    const bool lamp = !at && n >= 7 && f[12] == 1 && !f[13] && !f[14],
+               round = !at && n >= 7 && !f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14];
+    if (lamp)
+        grey(keep(4));
+    else if (round || (at == 7 && n == 1)) {
+        if (round) grey(keep(6));
+        if (at + n > 7 && f[(7 - at) * 4 + 3] == 1) {
+            float* const q = keep(7);
+            for (int k = 0; k < 3; k++) q[k] = (c >> (16 - k * 8) & 255) / 197.0f;
+        }
+    } else
+        return false;
+    oSetPC(t, at, own, n);
+    return true;
+}
+
 static void BrightEnd() {
     if (g_sunSet && oSetVC && *(void**)0x909F0C) oSetVC(*(void**)0x909F0C, 99, g_sunWas, 1);
     g_sunSet = false;
@@ -1405,7 +1491,7 @@ static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
         even[24] = even[25] = even[26] = g_suitKind == CUT_TIE ? .95f : g_suitKind == CUT_HEAD ? .48f : light;
         return BrightPart(t, at, even, n) ? 0 : oSetPC(t, at, even, n);
     }
-    if (BrightPart(t, at, f, n)) return 0;
+    if (BrightArm(t, at, f, n) || BrightPart(t, at, f, n)) return 0;
     if (g_suitLog && !at && n >= 5 && g_suit && g_suitKind != CUT_NONE) {  // lights that BrightPart does not know (report 297)
 
         static struct {

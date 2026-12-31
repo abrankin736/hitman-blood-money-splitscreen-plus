@@ -82,7 +82,7 @@ static const OutBox OUT_SHIRTPLAIN[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0,
 static const OutBox OUT_SHORTS[] = { { 'N', 0, 0, 100, 100, 0 }, { 'L', 60, 0, 100, 58, 'n' } };
 static const OutBox OUT_SMITHLEGS[] = { { 'L', 0, 0, 78, 100, 0 }, { 'N', 78, 0, 100, 100, 0 } };
 static const OutBox OUT_SOLDIER[] = { { 'N', 0, 0, 50, 100, 0 }, { 'K', 25, 0, 50, 40, 0 }, { 'J', 0, 0, 25, 54, 0 }, { 'J', 50, 0, 100, 100, 0 } };
-static const OutBox OUT_SOLDIERLEGS[] = { { 'F', 0, 0, 34, 100, 0 }, { 'F', 66, 40, 100, 100, 0 }, { 'L', 33, 0, 100, 100, 'l' }, { 'B', 33, 18, 100, 42, 'd' } };
+static const OutBox OUT_SOLDIERLEGS[] = { { 'F', 0, 0, 34, 100, 0 }, { 'L', 21, 0, 34, 32, 'l' }, { 'K', 66, 40, 100, 100, 0 }, { 'L', 33, 0, 100, 100, 'l' }, { 'B', 33, 18, 100, 42, 'd' } };
 static const OutBox OUT_SUIT[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 46, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_SUITBOW[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 22, 72, 37, 90, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_SKIN[] = { { 'N', 0, 0, 100, 100, 'n' } };
@@ -166,8 +166,8 @@ static const struct Outfit {
     { "M01/MovieStar_01_TORSO_Grey", OUT_MOVIESTAR, 4 },
     { "M01/MovieStar_01_TORSO_Red", OUT_MOVIESTAR, 4 },
     { "M01/Soldier_01_Hat", OUT_HAT, 1 },
-    { "M01/Soldier_01_Legs", OUT_SOLDIERLEGS, 4 },
-    { "M01/Soldier_01_Legs_Khaki", OUT_SOLDIERLEGS, 4 },
+    { "M01/Soldier_01_Legs", OUT_SOLDIERLEGS, 5 },
+    { "M01/Soldier_01_Legs_Khaki", OUT_SOLDIERLEGS, 5 },
     { "M01/Soldier_01_Shirt_Khaki", OUT_ALLJ, 1 },
     { "M01/Soldier_01_Torso", OUT_SOLDIER, 4 },
     { "M01/Soldier_01_Torso_Khaki", OUT_SOLDIER, 4 },
