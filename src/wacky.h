@@ -53,7 +53,7 @@ static void WackyStart() {  // a mission begins (not a saved game)
 
 // ---- people
 static bool Human(u8* g) {  // alive, a person and no 47 (+0xA48: the kind, 0 human)
-    return g && Readable(g, 0xA4C) && *(u32*)g == 0x795334 && !*(u32*)(g + 0xA48) && !Dead_(g);
+    return g && Readable(g, 0xA4C) && WordAt(g) == 0x795334 && !*(u32*)(g + 0xA48) && !Dead_(g);
 }
 
 static void RootOf(u8* g, float* m, float* p) { (*(void(__fastcall***)(void*, void*, float*, float*))g)[0x550 / 4](g, 0, m, p); }

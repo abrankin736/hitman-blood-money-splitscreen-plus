@@ -57,6 +57,15 @@ static bool Readable(const void* p, size_t n) {
     return true;
 }
 
+// The first word of what may be an object. Between Readable's yes (which holds for 16 ms) and the reading, another thread can
+// give the
+// page back: a crash in Murder of Crows on 31 December, where 150.0 was taken for an address (report 306). 0: nothing there
+static u32 WordAt(const void* p) {
+    __try {
+        return *(volatile const u32*)p;
+    } __except (1) { return 0; }
+}
+
 static const char* ClassName(void* o) {  // MSVC RTTI name of an object
     __try {
         u32 vt = *(u32*)o;

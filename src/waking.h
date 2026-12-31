@@ -8,7 +8,7 @@ static float g_layAt[MAXP + 1];  // the floor under each of the others while he 
 static u8* TableOf(u8* p) {
     for (int o = 0x5C0; p && o < 0x658; o += 4)
         if (u8* mv = *(u8**)(p + o))
-            if (Readable(mv, 0x4E8) && *(u32*)mv == 0x7943FC) return mv;
+            if (Readable(mv, 0x4E8) && WordAt(mv) == 0x7943FC) return mv;
     return 0;
 }
 

@@ -34,7 +34,7 @@ static int WhoseScript(void* ev) {
         u8* of = o;
         o = *(u8**)(o + 0x60);
         if (of == no && o == noIs && !(g_abOld & 64) && GetTickCount() == noAt) return 0;
-        if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) {
+        if (!o || !Readable(o, 4) || WordAt(o) != 0x795334) {
             no = of, noIs = o, noAt = GetTickCount();
             return 0;
         }

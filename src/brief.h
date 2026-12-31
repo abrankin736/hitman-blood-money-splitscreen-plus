@@ -273,7 +273,7 @@ static u8* BriefPiece(u32 prim, u8* arr) {
         BriefForget();
         b.level = g_changes + 1;
     }
-    if (!Readable(arr, 12) || *(u32*)arr != 1) return 0;
+    if (!Readable(arr, 12) || WordAt(arr) != 1) return 0;
     float* e = *(float**)(arr + 8);
     if (!Readable(e, 40)) return 0;
     int k = 0;
@@ -705,7 +705,7 @@ static u8* FacePiece(u32 prim, u8* arr, const float* m, const float* p) {
     } mine[4];
 
     auto& f = g_face;
-    if (f.bad || f.level != g_changes + 1 || !FacePage() || !Readable(arr, 12) || *(u32*)arr != 1) return 0;
+    if (f.bad || f.level != g_changes + 1 || !FacePage() || !Readable(arr, 12) || WordAt(arr) != 1) return 0;
     const float* e = *(float**)(arr + 8);
     if (!Readable((void*)e, 40)) return 0;
     int k = 0;

@@ -65,7 +65,7 @@ static int g_casts;
 static u8* g_castOf;
 
 static void CastAdd(u8* g) {
-    if (!g || !Readable(g, 0x400) || *(u32*)g != 0x795334 || IndexOf(g) || Dead_(g)) return;
+    if (!g || !Readable(g, 0x400) || WordAt(g) != 0x795334 || IndexOf(g) || Dead_(g)) return;
     for (int j = 0; j < g_casts; j++)
         if (g_cast[j] == g) return;
     if (g_casts < 24) {

@@ -283,7 +283,7 @@ static void HitBy(int i, u32* data) {
     Guard* who = g_acting;
     for (int k = 0; !who && k < 40 && Readable(data + k, 4); k++)
         for (auto& g : g_guard)
-            if (g.geom && Readable(g.geom, 8) && *(u32*)g.geom == 0x795334 &&
+            if (g.geom && Readable(g.geom, 8) && WordAt(g.geom) == 0x795334 &&
                 (data[k] == (u32)g.geom || data[k] == *(u32*)(g.geom + 4) || (data[k] && data[k] == IdOf(*(u8**)(g.geom + 4))))) {
                 who = &g;
                 break;

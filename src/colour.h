@@ -34,7 +34,7 @@ static int g_colourNow, g_areas, g_colourEvs;
 static bool ColourOn(const u8* v) { return *(const float*)v != 0 && *(const u32*)(v + 0x28); }
 
 static bool ColourOk(int e) {
-    return g_colourAlive[e] && Readable(g_colourEv[e], 0xF4) && *(u32*)g_colourEv[e] == 0x778764 &&
+    return g_colourAlive[e] && Readable(g_colourEv[e], 0xF4) && WordAt(g_colourEv[e]) == 0x778764 &&
            *(u8**)(g_colourEv[e] + 0x30) == g_colourList;
 }
 

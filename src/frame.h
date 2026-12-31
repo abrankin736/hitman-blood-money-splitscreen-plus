@@ -81,12 +81,12 @@ static void __fastcall hRenderFrame(void* t, void* e) {
         u8* g = GameData();
         u8* now = g ? *(u8**)(g + 0xA40) : 0;
         static bool lay;
-        bool lies = now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24;
+        bool lies = now && Readable(now, 4) && WordAt(now) == VT_HITMAN && State(now) == 24;
         if (lies != lay) {
             lay = lies;
             Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up");
         }
-        if ((!lies || Waking(now) || LayAlone()) && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
+        if ((!lies || Waking(now) || LayAlone()) && now && Readable(now, 4) && WordAt(now) == VT_HITMAN) {
             g_spawnAt = 0;
             P[1].geom = now;
             // also when he plays alone: whose gun it is, who fired, are asked by that number (report 158)

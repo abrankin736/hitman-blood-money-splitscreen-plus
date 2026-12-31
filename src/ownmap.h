@@ -89,7 +89,7 @@ static bool MapNew() {
 static u8* MapObject() {  // also while it is closed
     u8* g = GameData();
     u8* m = g ? *(u8**)(g + 0xA54) : 0;
-    return m && Readable(m, 0x2C4) && *(u32*)m == 0x79F8E4 ? m : 0;
+    return m && Readable(m, 0x2C4) && WordAt(m) == 0x79F8E4 ? m : 0;
 }
 
 static float MapAngle() {  // how much the plan's camera sees from left to right

@@ -2831,3 +2831,7 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - A New Life gone through for the first time with all bodies (z5a to z7a, q5a, q5c): maps for the housewife, the neighbours' tracksuits, visor, headband, wrap, bow tie; shaved hair of two shades (`two` in FaceMore);
   hair as bright as the forehead needs a clear difference (the bald agent got spots); cloth of nearly one dark shade is smoothed (`few` in ClothDye), which also took the hard folds off the FBI's back.
   The dyed copy is kept per picture and colours, NOT per map: two materials with one picture need the same map. Left: `M02/Nude_01_Legs_*` against `_Nude/Nude_01_LEGS`. Spot check of M00, M01, M03 after it (q0a, q1a, q3a): fine.
+
+### 31 December: crash in Murder of Crows (report 306)
+- `WhoseScript` +0x6c in e519f18 (kept map in out/released): reading 0x43160000, which is 150.0f. A box at +0x24 of a message is no person, its number at +0x60 is only guessed to be one. `Readable` keeps a yes for 16 ms;
+  another thread gave the page back. `WordAt` (engine.h) reads the first word under `__try`; used wherever `Readable(x) && *(u32*)x == table` stood (44 places). Dry test "memory given back" (crashes with the old line).

@@ -44,7 +44,7 @@ static void CrashPlayers() {
         g_side, g_player, g_n && Paused(), g_mapOf);
     for (int i = 1; i <= g_n; i++)
         if (u8* m = P[i].geom)
-            if (Readable(m, 0x1400) && *(u32*)m == VT_HITMAN)
+            if (Readable(m, 0x1400) && WordAt(m) == VT_HITMAN)
                 Log("   player %d: state %d, health %.0f, inventory %s", i, State(m), Health(m), InvOpen(i) ? "open" : "closed");
 }
 

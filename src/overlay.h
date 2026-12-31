@@ -15,7 +15,7 @@ static void __fastcall hGroups(void* t, void* e, void* win, void* fonts) {
     g_windows = 0;
     for (int k = 0x40; k < 0x64 && win && !g_windows; k += 4) {
         u8* p = *(u8**)((u8*)win + k);
-        if (Readable(p, 0x200) && *(u32*)p == 0x77C484) g_windows = p;
+        if (Readable(p, 0x200) && WordAt(p) == 0x77C484) g_windows = p;
     }
     if (!g_windows) Log("letters: the window system is not where it should be, our pages have no mouse");
 }

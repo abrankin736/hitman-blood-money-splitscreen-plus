@@ -40,7 +40,7 @@ static int TalkerOf(u8* t, u8* one, u8* two) {
     if (now > 1) return now;
     // he was told with whom just now (scripts.h)
     if (u8* man = a ? two : b ? one : 0)
-        if (Readable(man, 4) && *(u32*)man == 0x795334)
+        if (Readable(man, 4) && WordAt(man) == 0x795334)
             if (Guard* g = GuardOf(man))
                 if (g->talks && g->talks <= g_n && g->talks == g->who && GetTickCount() - g->hush < 10000) return g->talks;
     if (a > 1 || b > 1) return max(a, b);
@@ -71,7 +71,7 @@ static int g_talkLast;  // whose it was
 
 static void TalkWith(u8* actor, const char* s) {
     g_talkGuard = 0;
-    if (!g_guardFix || !actor || !Readable(actor, 4) || *(u32*)actor != 0x795334) return;
+    if (!g_guardFix || !actor || !Readable(actor, 4) || WordAt(actor) != 0x795334) return;
     Guard* g = GuardOf(actor);
     if (!g) return;
     if (s && strstr(s, "/Arranger"))

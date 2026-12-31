@@ -214,7 +214,7 @@ static void RageOwn(void* script, Rager& r) {  // his script is about to have it
 static bool RageAsked(void* script, u32 msg) {  // scripts.h: our own message, for somebody whose script is asleep
     if (msg != 0x86C) return false;
     u8* const o = *(u8**)((u8*)script + 0x24);
-    Rager* const r = o && Readable(o, 4) && *(u32*)o == 0x795334 ? RagerOf(o) : 0;
+    Rager* const r = o && Readable(o, 4) && WordAt(o) == 0x795334 ? RagerOf(o) : 0;
     if (!r || !r->own || !r->order || (r->order == 1 && (!r->target || !r->drew))) return false;
     RageOwn(script, *r);
     return true;
@@ -254,13 +254,13 @@ static bool Runs(u8* g) {
 static bool RageStops(void* script) {  // scripts.h: no turn for his script
     if (g_armedOn) {
         u8* const o = *(u8**)((u8*)script + 0x24);
-        if (o && Readable(o, 4) && *(u32*)o == 0x795334) RunNote(script, o);
+        if (o && Readable(o, 4) && WordAt(o) == 0x795334) RunNote(script, o);
     }
     int any = 0;
     for (auto& r : g_rager) any += r.who != 0;
     if (!any) return false;
     u8* o = *(u8**)((u8*)script + 0x24);
-    if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return false;
+    if (!o || !Readable(o, 4) || WordAt(o) != 0x795334) return false;
     if (Rager* const own = RagerOf(o))
         if (own->own) {
             // first the gun has to be in his hand, and he needs somebody to shoot at

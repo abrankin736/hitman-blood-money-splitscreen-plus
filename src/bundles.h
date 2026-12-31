@@ -36,7 +36,7 @@ static void BundlesForget() {
 }
 
 static u8* BundleStock(u8* hmas) {
-    return hmas && Readable(hmas, 0x50) && *(u32*)hmas == 0x78A4D4 ? GeomOf(*(u32*)(hmas + 0x4C)) : 0;
+    return hmas && Readable(hmas, 0x50) && WordAt(hmas) == 0x78A4D4 ? GeomOf(*(u32*)(hmas + 0x4C)) : 0;
 }
 
 template<class F> static int EachBundle(u8* stock, F f) {
@@ -54,7 +54,7 @@ template<class F> static void EachOf(u32 table, F f) {
     for (u32 k = 0; k < g->n; k++) {
         if (g->id[k] < 0) continue;
         u8* o = *(u8**)(g->data + k * 112 + 0x60);
-        if (o && Readable(o, 0x50) && *(u32*)o == table) f(o);
+        if (o && Readable(o, 0x50) && WordAt(o) == table) f(o);
     }
 }
 

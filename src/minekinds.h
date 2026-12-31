@@ -105,7 +105,7 @@ static bool SomebodyNear(u8* bomb, u8* in) {  // people only: the 47s do not set
     float at[3], p[3];
     WorldPos(in ? in : bomb, at);
     for (auto& g : g_guard) {
-        if (!g.geom || g.geom == in || !Readable(g.geom, 0x908) || *(u32*)g.geom != 0x795334 || Dead_(g.geom)) continue;
+        if (!g.geom || g.geom == in || !Readable(g.geom, 0x908) || WordAt(g.geom) != 0x795334 || Dead_(g.geom)) continue;
         WorldPos(g.geom, p);
         const float dx = p[0] - at[0], dz = p[2] - at[2], up = at[1] - p[1];
         if (dx * dx + dz * dz < 150 * 150 && up > -120 && up < 250) return true;

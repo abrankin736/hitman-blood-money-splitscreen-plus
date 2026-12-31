@@ -52,7 +52,7 @@ static void ZombieFrame() {
     }
     int near_ = 0, alive = 0;
     for (u8* t : z.all) {
-        if (!Readable(t, 0xA40) || *(u32*)t != 0x795334 || Dead_(t) || NotHere(t)) continue;
+        if (!Readable(t, 0xA40) || WordAt(t) != 0x795334 || Dead_(t) || NotHere(t)) continue;
         alive++;
         Guard* g = GuardOf(t);
         if (!g) continue;

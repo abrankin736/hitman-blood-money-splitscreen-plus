@@ -11,6 +11,8 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 307 | 31 Dec | From the owner's crash files: a crash on 30 December (version 30 Dec 22:18) while a mission was loading, just after a controller had dropped out and come back as another one | Open. The fault is inside Windows' memory management, on the thread that looks after the controllers (SDL). What damaged it is not known; seen once. |
+| 306 | 31 Dec | Owner, 31 December: "Recent crash from another pc on windows" (version 16:52, Murder of Crows, 2 players, Randomiser) | **Fixed**, not published yet: our code took a number inside a thing (150.0) for an address; the memory there was given back between the question and the reading. Read safely now, there and in 43 other places. The dry test brings it about: crash before, none now. |
 | 305 | 31 Dec | Owner, 31 December: "47 is also missing his tie in say a vintage year" | done, not published yet: "47's body" of the Randomiser hid the tie in later ordinary missions too |
 | 304 | 31 Dec | Owner, 31 December, on the soldier's outfit in A Vintage Year that makes 47 invisible: "Anyway to just not use that outfit in a vintage year? I noticed it in the randomiser." | done, not published yet: outfits nobody wears are no longer handed out |
 | 303 | 31 Dec | Owner, 31 December: "Also maybe do other characters hair and eyes too?", "Hair (hair, eyebrows), eyes and lips. Just like we do for 47. Not sure how hair works with 47 because he has none. Same with bald NPCs" | done, not published yet; "Doesn't seem like it's doing the women properly" (31 December): women whose face is in the picture of their clothes added |

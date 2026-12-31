@@ -41,7 +41,7 @@ static void HurtBySomebody(int i, u8* who, bool blow) {  // who: the shooter or 
         HurtNote(i, t, k);
         return;
     }
-    if (!who || !Readable(who, 0x908) || *(u32*)who != 0x795334) {
+    if (!who || !Readable(who, 0x908) || WordAt(who) != 0x795334) {
         HurtNote(i, what);
         return;
     }
@@ -62,7 +62,7 @@ static void HurtByBlow(int i) {
     float least = 200, a[3], b[3];
     WorldPos(P[i].geom, a);
     for (auto& g : g_guard) {
-        if (!g.geom || g.who != i || !Readable(g.geom, 8) || *(u32*)g.geom != 0x795334 || Dead_(g.geom)) continue;
+        if (!g.geom || g.who != i || !Readable(g.geom, 8) || WordAt(g.geom) != 0x795334 || Dead_(g.geom)) continue;
         WorldPos(g.geom, b);
         float d = Gap(a, b);
         if (d < least) least = d, best = g.geom;

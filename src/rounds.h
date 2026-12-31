@@ -17,7 +17,7 @@ static void OwnHunt(int k, DWORD now) {  // player k's target, already put into 
         if ((int)(now - g_goalNext) >= 0 && !NextTarget()) g_c.target = 0, g_goalNext = now + 10000, g_noneLeft = true;
         return;
     }
-    if (!Readable(t, 8) || *(u32*)t != 0x795334) {
+    if (!Readable(t, 8) || WordAt(t) != 0x795334) {
         Log("contract: the target of player %d is gone", k);
         g_c.target = 0;
         g_goalNext = now;
@@ -75,7 +75,7 @@ static void RulesChanged(DWORD now) {
     was = is;
     if (!hunt) return;
     auto away = [](u8* t, u32 ref) {
-        if (t && Readable(t, 8) && *(u32*)t == 0x795334 && !Dead_(t)) NoTarget(ref);
+        if (t && Readable(t, 8) && WordAt(t) == 0x795334 && !Dead_(t)) NoTarget(ref);
     };
     UseGoal(0);
     away(g_c.target, g_c.ref);
@@ -233,7 +233,7 @@ static void ContractWait(DWORD now) {
         for (int k = 1; k <= g_n; k++) {
             GoalOf o(k);
             // dead by now: that counts, see OwnHunt
-            if (g_c.target && Readable(g_c.target, 8) && *(u32*)g_c.target == 0x795334) {
+            if (g_c.target && Readable(g_c.target, 8) && WordAt(g_c.target) == 0x795334) {
                 any = true;
                 continue;
             }
@@ -274,7 +274,7 @@ static void ContractHunt(DWORD now) {
     }
     static DWORD roleAt;
     u8* t = g_c.target;
-    if (!Readable(t, 8) || *(u32*)t != 0x795334) {
+    if (!Readable(t, 8) || WordAt(t) != 0x795334) {
         Log("contract: the target is gone");
         g_c.state = C_WAIT;
         g_c.at = now - 2000;

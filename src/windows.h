@@ -188,7 +188,7 @@ static void WinAnswer(int W, int H, u8* win, bool small_) {
 static u8* NameField() {
     u8* m = GameData() ? *(u8**)(GameData() + 0xA1C) : 0;
     u8* el = m ? ((u8 * (__fastcall*)(u8*, void*, const char*))0x563CE0)(m, 0, "EnterProfileName") : 0;
-    return el && Readable(el, 0x260) && *(u32*)el == 0x7A37BC ? el : 0;
+    return el && Readable(el, 0x260) && WordAt(el) == 0x7A37BC ? el : 0;
 }
 
 static void NameSend(u32 what) {  // a letter, or 0xC: the last one goes (guide: ZGUIEdit::Click)

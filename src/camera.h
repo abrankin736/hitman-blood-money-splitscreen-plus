@@ -46,7 +46,7 @@ static u8* CamGeom() { return *(u8**)(g_cam + 0x24); }
 // 47's camera when he plays alone: nothing is swapped then and g_cam stays empty
 static u8* SoloCam() {
     u8* c = g_n == 1 && !g_cam && P[1].geom ? *(u8**)(P[1].geom + 0xB50) : 0;
-    return c && Readable(c, 0xD4) && *(u32*)c == 0x78C99C ? c : 0;
+    return c && Readable(c, 0xD4) && WordAt(c) == 0x78C99C ? c : 0;
 }
 
 // The mode a player's camera is in (guide: ZHM3Camera; 1 over the shoulder, 2 his own eyes, 3 scope, 4 keyhole, 5 out of a

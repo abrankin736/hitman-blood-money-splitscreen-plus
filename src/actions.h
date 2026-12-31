@@ -304,7 +304,7 @@ static void Finish() {
             u8* b = EntityAt(k + 1);
             if (!Readable(b, 0x64)) continue;
             u8* g = *(u8**)(b + 0x60);
-            if (!g || ((u32)g & 3) || !Readable(g, 8) || *(u32*)g != 0x795334) continue;
+            if (!g || ((u32)g & 3) || !Readable(g, 8) || WordAt(g) != 0x795334) continue;
             u8* up = *(u8**)(b + 0x50);
             u8* pg = up ? *(u8**)(up + 0x60) : 0;
             if (pg && strstr(GeomName(pg), who)) o[n++] = g;

@@ -40,7 +40,7 @@ static void PutIcon(void* map, Icon* icon, u32 force) {
     // alone too when somebody is drawn (report 164)
     const bool draws = hide && (g_want > 1 || RandOn() || Opt(O_CONTRACT) || test);
     u8* g = draws && !(force & 0xFF) && IconRefused(icon->kind) ? GeomOf(icon->ref) : 0;
-    if (!g || !Readable(g, 8) || *(u32*)g != 0x795334) {
+    if (!g || !Readable(g, 8) || WordAt(g) != 0x795334) {
         oAddIcon(map, 0, icon, force);
         return;
     }
@@ -66,7 +66,7 @@ static LONG g_wasRoleOf;
 static void RoleNote(u32 ref) {
     if (g_wasRoleOf != g_changes) g_wasRole.clear(), g_wasRoleOf = g_changes;
     u8* g = GeomOf(ref);
-    if (!g || !Readable(g, 0x904) || *(u32*)g != 0x795334) return;
+    if (!g || !Readable(g, 0x904) || WordAt(g) != 0x795334) return;
     const int was = *(int*)(g + 0x900);
     if (was != 3 && was != 6) g_wasRole[ref] = was;
 }
@@ -359,7 +359,7 @@ static int Everybody(u8** out, int max) {
         u8* b = EntityAt(k + 1);
         if (!Readable(b, 0x64)) continue;
         u8* g = *(u8**)(b + 0x60);
-        if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == 0x795334 && *(u8**)(g + 4) == b) out[n++] = g;
+        if (g && !((u32)g & 3) && Readable(g, 8) && WordAt(g) == 0x795334 && *(u8**)(g + 4) == b) out[n++] = g;
     }
     return n;
 }

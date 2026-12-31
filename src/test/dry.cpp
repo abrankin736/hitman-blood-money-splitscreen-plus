@@ -249,6 +249,26 @@ static void Lists() {  // own upgrades (bought.h)
 
 static char g_where[160];
 
+// Report 306: a number inside a thing looks like an address, its page was there a moment ago and is given back before it is read
+static void Gone() {
+    static u32 thing[0x40], ev[0x20];
+    thing[0] = 0x12345678;  // no person
+    ev[0x24 / 4] = (u32)thing;
+    int hit = 0;
+    for (int k = 0; k < 40; k++) {
+        u8* page = (u8*)VirtualAlloc(0, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+        thing[0x60 / 4] = (u32)page;
+        const DWORD t = GetTickCount();
+        while (GetTickCount() == t) {}
+        const bool yes = Readable(page, 4);
+        VirtualFree(page, 0, MEM_RELEASE);
+        const bool still = Readable(page, 4);
+        Check(WhoseScript(ev) == 0, "a page given back is taken for a person");
+        hit += yes && still;
+    }
+    Check(hit > 30, "the page was hardly ever still taken for readable (%d of 40): this proves nothing", hit);
+}
+
 static int Where(EXCEPTION_POINTERS* e) {
     auto r = e->ExceptionRecord;
     sprintf_s(g_where, "%lx at %p, address %lx, called from %lx %lx", r->ExceptionCode, r->ExceptionAddress,
@@ -269,7 +289,7 @@ int main(int argc, char** argv) {
         bool game;
     } ALL[] = { { "names", Names, false },       { "option pages", Options, false }, { "special rounds", Specials, false },
                 { "random loadout", Kit_, false }, { "ranks", Ranks, true }, { "own money", Purses, false }, { "own upgrades", Lists, false },
-                { "scopes", Scopes, false }, { "unused music", Unheard, false }, { "noise", Hiss, false } };
+                { "scopes", Scopes, false }, { "unused music", Unheard, false }, { "noise", Hiss, false }, { "memory given back", Gone, false } };
     if (getenv("DRYSONGS")) return Songs(), 0;  // nothing but that
     for (auto& a : ALL) {
         int bad = g_bad, good = g_good;

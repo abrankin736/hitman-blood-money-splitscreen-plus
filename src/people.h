@@ -16,7 +16,7 @@ static int People(u8** o, int max) {
         u8* b = EntityAt(k + 1);
         if (!Readable(b, 0x64)) continue;
         u8* g = *(u8**)(b + 0x60);
-        if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == 0x795334 && *(int*)(g + 0x900) >= 0 && *(int*)(g + 0x900) <= 6)
+        if (g && !((u32)g & 3) && Readable(g, 8) && WordAt(g) == 0x795334 && *(int*)(g + 0x900) >= 0 && *(int*)(g + 0x900) <= 6)
             o[n++] = g;
     }
     return n;

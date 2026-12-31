@@ -67,7 +67,7 @@ static void ContractHit(u8* who, u32* d) {  // from hSend: the target is hurt
     g_cHit.bone = d[9];
     g_cHit.at = GetTickCount();
     u8* actor = by ? 0 : GeomOf(d[7]);
-    g_cHit.other = actor && Readable(actor, 8) && *(u32*)actor == 0x795334;
+    g_cHit.other = actor && Readable(actor, 8) && WordAt(actor) == 0x795334;
     strncpy_s(g_cHit.weapon, w && Readable(w, 8) ? GeomName(w) : "", _TRUNCATE);
     g_cHit.thrown = by && w && InHand(by) != w && (strstr(g_cHit.weapon, "CC_") != 0 || d[10] != 1) && d[10] != 7 && d[10] != 4 &&
                     d[10] != 13;
@@ -192,7 +192,7 @@ static DWORD g_downAt[MAXP + 1];  // which player hurt him last (fell.h, HurtNot
 static u32 BoxZone(const float* w) {
     u32 zone = 0;
     for (auto& z : g_zone) {
-        if (!z.t || !Readable(z.t, 0x44) || *(u32*)z.t != 0x78844C) continue;
+        if (!z.t || !Readable(z.t, 0x44) || WordAt(z.t) != 0x78844C) continue;
         u8* g = *(u8**)(z.t + 0x24);
         float p[3] = { w[0], w[1], w[2] };
         if (!g || !Readable(g, 8)) continue;

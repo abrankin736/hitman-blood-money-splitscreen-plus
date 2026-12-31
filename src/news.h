@@ -57,7 +57,7 @@ static void NewsStep(int, int) {
         memset(&n, 0, sizeof n), n.page = t, n.level = g_changes, n.born = GetTickCount(), g_newsClick = false;
     n.seen = GetTickCount();
     u8* sys = (*(u8 * (__fastcall***)(void*, void*)) t)[0x90 / 4](t, 0);
-    if (!g_windows && Readable(sys, 0x200) && *(u32*)sys == 0x77C484) g_windows = sys;  // forgotten when the level came
+    if (!g_windows && Readable(sys, 0x200) && WordAt(sys) == 0x77C484) g_windows = sys;  // forgotten when the level came
     NewsHide(n.ready || GetTickCount() - n.born < 1500);  // "Press Enter" showed until ours was loaded (report 199)
     if (v[2]) NewsZoom(t, v[2] > 0 ? 1 : -1), v[2] = 0;  // wheel, cross
     for (int i = 1; i <= MAXP; i++) {

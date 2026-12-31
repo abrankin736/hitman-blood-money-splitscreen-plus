@@ -35,7 +35,7 @@ static int ScanGameData(const char* when, u8* want) {  // every place the game-d
     for (u32 o = 0; o < 0x6A00; o += 4) {
         if (!Readable(g + o, 4)) break;
         u8* v = *(u8**)(g + o);
-        if ((u32)v < 0x10000 || ((u32)v & 3) || !Readable(v, 4) || *(u32*)v != VT_HITMAN) continue;
+        if ((u32)v < 0x10000 || ((u32)v & 3) || !Readable(v, 4) || WordAt(v) != VT_HITMAN) continue;
         if (!want || v == want) {
             Log("  %s: game data +%lx -> 47 %p", when, o, v);
             n++;
@@ -455,7 +455,7 @@ static int Things(int kind, u8** out, int max) {  // kind 1..5: THINGS; 100 + ty
             u8* b = EntityAt(k + 1);
             if (!Readable(b, 0x64)) continue;
             u8* g = *(u8**)(b + 0x60);
-            if (g && !((u32)g & 3) && Readable(g, 8) && *(u32*)g == THINGS[kind].vt && *(u8**)(g + 4) == b) out[n++] = g;
+            if (g && !((u32)g & 3) && Readable(g, 8) && WordAt(g) == THINGS[kind].vt && *(u8**)(g + 4) == b) out[n++] = g;
         }
         return n;
     }
@@ -464,7 +464,7 @@ static int Things(int kind, u8** out, int max) {  // kind 1..5: THINGS; 100 + ty
     u8* e = *(u8**)(c + 0xC);
     for (u32 k = 0; k < size && n < max; k++) {
         u8* a = *(u8**)(e + k * step);
-        if (!a || ((u32)a & 3) || !Readable(a, 0x60) || *(u32*)a != 0x776C54) continue;
+        if (!a || ((u32)a & 3) || !Readable(a, 0x60) || WordAt(a) != 0x776C54) continue;
         u8* g = *(u8**)(a + 0x24);
         if (g && Readable(g, 8) && (kind == 100 || *(int*)(a + g_actType) == kind - 100)) { out[n++] = kind == 100 ? a : g; }
     }

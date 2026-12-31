@@ -423,7 +423,7 @@ static void BombsBack(int i, const Kept* k) {  // k 0: he has none
         for (u32 q = 0; q < g->n; q++) {
             if (g->id[q] < 0) continue;
             u8* o = *(u8**)(g->data + q * 112 + 0x60);
-            if (!o || !Readable(o, 0x160) || *(u32*)o != k->bomb[j].kind || OwnedBy(*(u32*)(o + 0x58))) continue;
+            if (!o || !Readable(o, 0x160) || WordAt(o) != k->bomb[j].kind || OwnedBy(*(u32*)(o + 0x58))) continue;
             bool had = false;
             for (u32 m = 0; m < *n; m++) had |= ((u8**)(n + 1))[m] == o;
             if (had) continue;

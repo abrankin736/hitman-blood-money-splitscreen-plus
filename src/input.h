@@ -125,7 +125,7 @@ static int State(u8* p);
 
 static bool OnTable() {
     u8* now = (u8*)Current().ptr;
-    return now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24;
+    return now && Readable(now, 4) && WordAt(now) == VT_HITMAN && State(now) == 24;
 }
 
 // What counts is a jump by more than half from one frame to the next (guide: ZHM3LevelControlM13::FrameUpdate). A key does that,

@@ -255,7 +255,7 @@ static void RandAgain() {
 
 static u8* RaBody(u32 ref) {
     u8* g = ref ? GeomOf(ref) : 0;
-    return g && Readable(g, 0x908) && *(u32*)g == 0x795334 ? g : 0;
+    return g && Readable(g, 0x908) && WordAt(g) == 0x795334 ? g : 0;
 }
 
 // ---- looks: everybody's are shuffled among everybody, the mission's own targets as well (owner, 29 December), so every outfit
