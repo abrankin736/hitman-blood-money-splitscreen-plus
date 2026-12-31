@@ -2783,3 +2783,7 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Undershirt under a uniform or overall: its exact triangle instead of "what is light". The same cut in seven missions (`OUT_UNIFORM`, `OUT_UNIFORMID`, `OUT_OVERALL`); how 'g' = all but very light.
 - Underwear (`_Nude/..._LEGS`, all missions) was dyed by the map of trousers: half white, half coloured. It is the upper right of that picture (`OUT_SHORTS`).
 - Left: a faint speck on the chest of the singer's uniform (noise in the game's own dark picture that the colour brings out).
+
+### 31 December: colours, Flatline (report 292)
+- All 20 bodies (`bodyno` 0-19; 0 is a rat) in Joker, runs d4a-d4d. Right from the start except two: the therapist's striped pullover was left brown (now jacket's colour, stripes kept), and
+  the edge of Agent Smith's vest was ragged (how 'w' instead of 'l': softer; what is left is his small picture, 256x256).
