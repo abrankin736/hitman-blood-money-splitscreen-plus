@@ -30,7 +30,7 @@ static struct Deck {
     float liked;  // the way there, so that nothing jumps
     volatile float like;  // as loud as the game plays the piece it stands for (MineLike, mine.h); 0: not known yet
     float level, gain, part;  // part: between two frames, while it plays slower
-    short* ring;
+    float* ring;  // full: 1
     volatile LONG in, out;  // frames put in and taken out
     volatile bool eof;
     Piece* r;
@@ -69,14 +69,14 @@ static void TuneMeasure(Tune& t) {
             if (end > t.from + 12 && !r->Seek(t.from + (end - t.from) * (k * 2 + 1) / 12.0f)) break;
             for (LONGLONG got = 0; got < HZ * 2 * 2;) {
                 const bool more = r->Read();
-                for (short x : r->got) sum += (double)x * x;
+                for (float x : r->got) sum += (double)x * x;
                 got += r->got.size();
                 n += r->got.size();
                 if (!more) break;
             }
         }
         delete r;
-        db = n ? (float)(10 * log10(sum / n / 1073741824.0 + 1e-9)) : -18.0f;
+        db = n ? (float)(10 * log10(sum / n + 1e-9)) : -18.0f;
         swprintf_s(was, L"%.1f", db);
         WritePrivateProfileStringW(L"volumes", key, was, ini);
     }
@@ -107,7 +107,7 @@ static bool RawFetch(Deck& d) {
         const float f = i * (float)N / TO;
         const int k = (int)f;
         const LONG o = (d.in + i) % RING;
-        for (int c = 0; c < 2; c++) d.ring[o * 2 + c] = (short)(x[k * 2 + c] + (x[k * 2 + 2 + c] - x[k * 2 + c]) * (f - k));
+        for (int c = 0; c < 2; c++) d.ring[o * 2 + c] = (x[k * 2 + c] + (x[k * 2 + 2 + c] - x[k * 2 + c]) * (f - k)) / 32768;
     }
     d.raw += N * 4;
     MemoryBarrier();
@@ -204,7 +204,7 @@ static bool DeckFetch(Deck& d) {
         if (d.level > 0 && !d.over) return false;  // the piece before is still fading out
         int k = d.tune - 1;
         DeckLetGo(d);
-        if (!d.ring) d.ring = (short*)malloc(RING * 4);
+        if (!d.ring) d.ring = (float*)malloc(RING * 8);
         if (k >= 0 && d.ring) {
             Tune& t = g_tune[k];
             if (t.gain <= 0) TuneMeasure(t);
@@ -229,7 +229,7 @@ static bool DeckFetch(Deck& d) {
     }
     if ((!d.r && !d.raw) || d.eof || d.in - d.out > RING - HZ / 2) return false;
     if (d.raw) return RawFetch(d);
-    std::vector<short>& x = d.r->got;
+    std::vector<float>& x = d.r->got;
     if (d.at * 2 >= x.size()) {
         if (d.last) {
             d.eof = true;
@@ -244,8 +244,8 @@ static bool DeckFetch(Deck& d) {
     for (int i = 0; i < n; i++) {
         const float f = d.left >= 0 && d.left - i < HZ * 3 / 2 ? (d.left - i) / (HZ * 1.5f) : 1.0f;  // a part ends softly
         const LONG o = (d.in + i) % RING;
-        d.ring[o * 2] = (short)(x[(d.at + i) * 2] * f);
-        d.ring[o * 2 + 1] = (short)(x[(d.at + i) * 2 + 1] * f);
+        d.ring[o * 2] = x[(d.at + i) * 2] * f;
+        d.ring[o * 2 + 1] = x[(d.at + i) * 2 + 1] * f;
     }
     d.at += n;
     MemoryBarrier();
@@ -400,7 +400,22 @@ static void FetchWork() {
 
 static float LikeOf(const Deck& d) { return d.like > 0 ? d.like : 0.4f; }
 
-static void MixBlock(short* to) {
+// Report 271, hiss: every step used to round to 16 bits, the last one after the music had been turned down to a tenth. That left
+// a
+// noise 45 to 60 dB under the music (measured), like an old cassette. Now all of it is reckoned in floats and Windows gets
+// floats;
+// a device that wants 16 bits gets them with a little chance in the last bit (dither), so that nothing of the music is in the
+// noise.
+static bool g_mineFine = true;  // the device takes floats
+
+static float Dither() {
+    static u32 s = 1;
+    float sum = 0;
+    for (int i = 0; i < 2; i++) s = s * 1664525 + 1013904223, sum += (s >> 8) / 16777216.0f;
+    return sum - 1;
+}
+
+static void MixBlock(float* to) {
     float sum[BLOCK * 2] = {};
     static float duck = 1, loud = 0, rate = 1;
     float speed[BLOCK];
@@ -442,9 +457,12 @@ static void MixBlock(short* to) {
         duck += max(-1.0f / HZ, min(0.4f / HZ, g_mineDuck - duck));
         loud += max(-8.0f / HZ, min(8.0f / HZ, g_mineLoud - loud));
         for (int c = 0; c < 2; c++) {
-            float x = sum[i * 2 + c] * duck * loud / 32768, a = fabsf(x);
+            float x = sum[i * 2 + c] * duck * loud, a = fabsf(x);
             if (a > 0.8f) x = (x < 0 ? -1 : 1) * (0.8f + 0.2f * tanhf((a - 0.8f) / 0.2f));  // never harsh when it gets too loud
-            to[i * 2 + c] = (short)(x * 32767);
+            if (g_mineFine)
+                to[i * 2 + c] = x;
+            else
+                ((short*)to)[i * 2 + c] = (short)floorf(max(-32768.0f, min(32767.0f, x * 32767 + Dither() + 0.5f)));
         }
     }
 }
@@ -468,18 +486,19 @@ static void MixWork() {
         return;
     }
     const int N = 7;
-    static short buf[N][BLOCK * 2];
+    static float buf[N][BLOCK * 2];
     static WAVEHDR h[N];
     HANDLE ev = CreateEventA(0, FALSE, FALSE, 0);
     HWAVEOUT w = 0;
     FILE* f = 0;
+    bool fresh = true;
     DWORD quiet = 0, tried = 0, t0 = GetTickCount(), blocks = 0;
     if (g_mineWav) {
         char p[MAX_PATH];
         sprintf_s(p, "%s\\mymusic.wav", g_dir);
         fopen_s(&f, p, "wb");
-        const u32 head[11] = { 0x46464952, 0x7FFFFFFF, 0x45564157, 0x20746D66, 16,        0x20001,
-                               HZ,         HZ * 4,     0x100004,   0x61746164, 0x7FFFFF00 };
+        const u32 head[11] = { 0x46464952, 0x7FFFFFFF, 0x45564157, 0x20746D66, 16,        0x20003,
+                               HZ,         HZ * 8,     0x200008,   0x61746164, 0x7FFFFF00 };
         if (f) fwrite(head, 1, 44, f);
     }
     for (;;) {
@@ -494,7 +513,7 @@ static void MixWork() {
             }
             MixBlock(buf[0]);
             blocks++;
-            if (f) fwrite(buf[0], 4, BLOCK, f), fflush(f);
+            if (f) fwrite(buf[0], 8, BLOCK, f), fflush(f);
             continue;
         }
         if (w && now - quiet > 3000) {  // nothing to play: Windows gets its device back
@@ -508,25 +527,36 @@ static void MixWork() {
                 Sleep(20);
                 continue;
             }
-            WAVEFORMATEX x = { WAVE_FORMAT_PCM, 2, (DWORD)HZ, (DWORD)HZ * 4, 4, 16, 0 };
-            if (pwaveOutOpen(&w, WAVE_MAPPER, &x, (DWORD_PTR)ev, 0, CALLBACK_EVENT)) {
-                w = 0;
+            static const bool coarse = Ini("mymusic16", 0) != 0;  // test: 16 bits
+            for (int bytes = coarse ? 2 : 4; bytes >= 2 && !w; bytes -= 2) {
+                WAVEFORMATEX x = { (WORD)(bytes == 4 ? 3 : 1), 2, (DWORD)HZ, (DWORD)(HZ * bytes * 2), (WORD)(bytes * 2),
+                                   (WORD)(bytes * 8),          0 };  // 3: floats
+                g_mineFine = bytes == 4;
+                if (pwaveOutOpen(&w, WAVE_MAPPER, &x, (DWORD_PTR)ev, 0, CALLBACK_EVENT)) w = 0;
+            }
+            if (!w) {
                 tried = now;
                 static bool said;
                 if (!said) Log("own music: no sound device"), said = true;
                 continue;
             }
             static bool opened;
-            if (!opened) Log("own music: the sound device is open"), opened = true;
+            if (!opened) Log("own music: the sound device is open, %s", g_mineFine ? "floats" : "16 bits"), opened = true;
             for (int i = 0; i < N; i++) {
                 h[i] = {};
                 h[i].lpData = (LPSTR)buf[i];
-                h[i].dwBufferLength = sizeof buf[i];
+                h[i].dwBufferLength = BLOCK * (g_mineFine ? 8 : 4);
                 pwaveOutPrepareHeader(w, &h[i], sizeof h[i]);
                 h[i].dwFlags |= WHDR_DONE;
             }
+            fresh = true;
         }
         bool bad = false;
+        int empty = 0;
+        for (auto& x : h) empty += (x.dwFlags & WHDR_DONE) != 0;
+        static int dry;  // all of them played: a gap that is heard
+        if (empty == N && !fresh && dry++ < 40) Log("own music: a gap, the computer was too busy (%d)", dry);
+        fresh = false;
         for (int i = 0; i < N && !bad; i++)
             if (h[i].dwFlags & WHDR_DONE) {
                 MixBlock(buf[i]);

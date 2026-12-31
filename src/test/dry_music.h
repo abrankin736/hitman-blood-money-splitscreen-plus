@@ -65,7 +65,7 @@ static void Unheard() {
         // the page "Listen to music": the whole piece, in the right time
         Deck& k = g_deck[T_LISTEN];
         g_rawFile = h;
-        k.ring = (short*)malloc(RING * 4), k.raw = t.at[0], k.rawEnd = t.at[0] + t.len[0], k.eof = false;
+        k.ring = (float*)malloc(RING * 8), k.raw = t.at[0], k.rawEnd = t.at[0] + t.len[0], k.eof = false;
         LONG all = 0;
         for (int i = 0; i < 2000 && !k.eof; i++) RawFetch(k), all += k.in - k.out, k.out = k.in;
         Check(abs(all - (LONG)(t.len[0] / 4 * 160LL / 147)) < HZ / 5, "listening: %ld frames", all);
@@ -152,4 +152,37 @@ static void Unheard() {
     Check(!now(2) && !now(31), "a list of alarms is changed");
     *(int*)(c + 0x198) = 0, g_opt[O_UNHEARD].on = 0;
     for (int i = 0; i < 4; i++) Check(!now(2) && !now(31), "changed though the option is off");
+}
+
+// Report 271: how much noise the player adds to quiet music (a tone at the loudness of a calm mission), in dB under it
+static void Hiss() {
+    Deck& d = g_deck[T_CALM];
+    InitializeCriticalSection(&g_deckLock);
+    static float out[BLOCK * 2];
+    float under[2];
+    for (int fine = 0; fine < 2; fine++) {
+        d = {};
+        d.ring = (float*)malloc(RING * 8);
+        for (int i = 0; i < RING * 2; i++) d.ring[i] = 0.1f * (float)sin(i / 2 * 2 * 3.14159265358979 * 440 / HZ);
+        d.goal = 1, d.secs = 0.05f, d.gain = 1, d.like = 0.08f, g_mineLoud = 1, g_mineFine = fine != 0;
+        double noise = 0, tone = 0;
+        for (int b = 0; b < 150; b++) {
+            g_mineBeat = GetTickCount();
+            d.in = d.out + RING - 1;
+            const LONG from = d.out;
+            MixBlock(out);
+            for (int i = 0; b > 60 && i < BLOCK * 2; i++) {
+                const double is = d.ring[((from + i / 2) % RING) * 2 + i % 2] * 0.08,
+                             got = fine ? out[i] : ((short*)out)[i] / 32767.0;
+                noise += (got - is) * (got - is), tone += is * is;
+            }
+        }
+        under[fine] = (float)(10 * log10(tone / (noise + 1e-30)));
+        free(d.ring);
+    }
+    d = {};
+    g_mineFine = true;
+    printf("own music: noise %.0f dB under a quiet piece, %.0f dB where Windows only takes 16 bits\n", under[1], under[0]);
+    Check(under[1] > 110, "noise in the music: %.0f dB", under[1]);
+    Check(under[0] > 45, "noise in the music at 16 bits: %.0f dB", under[0]);
 }

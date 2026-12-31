@@ -94,6 +94,7 @@ static u8* MusicFollows(u8* c) {  // whose room counts; 0: leave it
 
 static void MineMission(u8* c);  // mine.h
 static void UnheardMission(u8* c), UnheardHook();  // unheard.h
+static void MineSourceHook();  // mine.h
 static u8* g_music;  // for the tests
 
 static void __fastcall hMusic(u8* c, void* e) {
@@ -172,6 +173,7 @@ static void MusicHook() {
     if (!Detour(0x6BFBF0, b, 5, (void*)hPlace06, (void**)&oPlace06)) Log("music: the bars of M06 differ");
     if (!PatchCall(0x6AF34F, 0x6CD6A0, hMusic)) Log("music: code differs");
     UnheardHook();
+    MineSourceHook();
 }
 
 // The tension (guide: ZOSD::SetTension / ReleaseTension, PC 0x6601B0 / 0x660330, only called by the people's scripts through

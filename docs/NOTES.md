@@ -2675,3 +2675,32 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - **Range:** near range +0xCC, far range +0xD0 of the weapon's record. Full damage up to the near one, then evenly less down to the least at the far one (guide: `ZItemTemplateWeapon::CalcDamage`). At the far one the bullet is taken away (`ZProjectile`, `m_fMaxTravelDistance`); nothing else limits it.
 - Values in the game (test step `guns`): Silverballer 5 to 30 m, shotgun 5 to 25, submachine guns 5 to 50 or 75, assault rifles 5 to 100, sniper rifles 10 to 500. Precision is an angle in degrees: Silverballer 1.75, shotgun 5, sniper rifles 0 to 0.75.
 - Test: `landlog=1` says how far away each bullet of a player lands.
+
+### 31 December: music without the original in front of it, hiss, Ave Maria (reports 269, 271, 286)
+
+- **The original in front of ours.** `heardlog=1` counts how long a piece of the game's is heard in its first six seconds, in 0x4C7160, the one
+  function every loudness goes through (hook `hLoudness`, `src/mine.h`). Before (`minesource=0`): main menu 406 ms, results 1031 ms. Causes in the results:
+  a wait of one second after the mission's last music, a search for the theme every half second, a fade of half a second.
+- Now a long piece that has just begun in a menu stays silent in that function until it is decided whose turn it is, at most 0.4 s (4 s
+  while the folders are still being read). hm1, re1: 0 ms in the main menu, briefing, results and the main menu again; held back 78 ms at most.
+- Missions: the piece has the factor 0 when its loudness is asked for the first time (mm_a, alarm in M04). What the Randomiser and "Unused music" swap is
+  changed before the piece begins, so there is no original to be heard (read, not measured).
+- A test with `mute=2` never asks for the loudness. `mute=3`: 70 dB down instead of silent. `AUDIO=1` for `tools/ends.sh`.
+- **Hiss.** Our player rounded to 16 bits after the change of rate and again after the volume, and the volume of a calm piece is about a tenth.
+  Reckoned with twelve of the owner's files: noise 52 to 64 dB under the music, 44 to 50 dB in its quiet parts. Now floats from the file to Windows (dry.sh "noise":
+  149 dB); a device that only takes 16 bits gets dither. The owner's files are flac, 44.1 kHz, 16 bits, and on the Deck our own decoder opens them.
+  Five of the 53 have as much high sound in their quietest parts themselves. **Not heard on a Deck.** The log now says when the sound had a gap ("own music: a gap").
+- **Ave Maria.** 245 s, its sound has no mark for "again from the beginning" (SOUNDCON_Looping, +0x84 bit 8). Without it the sound is gone at its end (avl0).
+  Set once at the start it is of no use: the game clears it when the sound starts and looks at it when the stream is opened (avl1: the sound stays, nothing is
+  read any more). So `TitleLoop` sets it in every frame (`titleloop=0`: as before), also with "Game only". avq (`titlefrom=225`): the stream begins again at the
+  first part of the piece.
+
+### 31 December: rag dolls in the moment of the hit (reports 237, 232, 275)
+
+- `src/limp.h`. ZHM3Actor::ActivateRagdoll 0x6372E0(actor, on, times out, dragged) works on the living, in the same frame as the shot. Body: actor +0x84 (bones),
+  +0x308; active +0x21B; points +0x148 (list +4, count +0x10, each 0x34: place +0xC, way per 0.02 s +0x24). The mod sets the way of every point, 30 % of it by
+  chance, or he flies as stiff as he stood.
+- When he dies the game pushes him once more, away from the shooter (CRagdoll2::Hit). Left out for 1.5 s after a throw: it stopped the magnet (ltm: 0.4 m, then 4.2 of 4.6 m).
+- Whoever lives after 2.5 s gets up where he lies (ltm). People the mission protects too.
+- lcf: cannon 6.5 m in the first 0.2 s, stopped by something at 7 m. lcw: with a wall 0.5 m behind him he stays in front of it. ltp: party 1.5 m up. lts: both change places
+  after the shot has counted. Not run: several players, a target the mission protects.

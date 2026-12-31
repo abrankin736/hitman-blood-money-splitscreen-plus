@@ -909,3 +909,9 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Signs the original leaves off the map on the harder difficulties stay off. The owner: "It's fine not to enable them just wasn't sure professional did that". An option for it was tried and taken out again.
 - The owner: tranquilliser and sleepy rounds make no sound at all, "either" (report 287). Done like decoy rounds: silent for people and for the players. Whom a dart only flies past does not notice it.
 - The owner: "maybe increase the range upgrades range", "Same with precision", "figure out if we can make bullets go further" (report 288). Chosen by me: Long barrel 2, 3 and 5 times the range (was 15, 30, 50 % more), Match barrel 40, 70 and 90 % (was 15, 30, 50 %).
+
+## Trick rounds, second version (31 December 2026)
+- Swap, magnet and party rounds do the normal damage of the shot, and the trick happens even if the shot kills; magnet and party rounds make a rag doll at once, swap rounds do not
+  (proposed, owner: "Yes to those trick rounds"). Replaces the choice of 27 December that they do no harm.
+- Cannon rounds throw further (owner: "maybe make the cannon rounds throw even further").
+- Next, agreed: rounds to buy that throw people back (#127), an upgrade for throwing things further (#128), before the menus.

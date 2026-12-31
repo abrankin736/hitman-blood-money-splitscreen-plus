@@ -348,16 +348,16 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Surprise me | at every start each player gets one of them by chance; the ticked ones, or all |
 | ***Rounds*** | |
 | Explosive rounds | they explode where they hit, people, walls and things. Mind the distance |
-| Cannon rounds | whoever is hit is flung through the air like a rag doll |
+| Cannon rounds | whoever is hit is flung through the air as a rag doll, at the moment of the hit |
 | Zombie rounds | whoever is hit becomes a zombie. The shot itself does no harm |
-| Swap rounds | you and whoever you hit swap places. The shot itself does no harm |
+| Swap rounds | you and whoever you hit swap places. The shot hurts like any other |
 | Sleepy rounds | whoever is hit falls asleep at once. The shot does no harm and makes no sound |
-| Magnet rounds | whoever is hit flies to you. The shot itself does no harm |
+| Magnet rounds | whoever is hit flies to you as a rag doll. The shot hurts like any other |
 | Ricochet rounds | every shot that hits goes on to the nearest person, up to 10 metres |
 | Vampire rounds | every hit gives you 10 health |
 | ***Guns*** | |
 | Lucky bullets | every hit does something else: flying, sleep, health, coins, a bigger head, or you swap places |
-| Party rounds | whoever is hit goes up in the air in a shower of coins. The shot itself does no harm |
+| Party rounds | whoever is hit goes up in the air as a rag doll, in a shower of coins. The shot hurts like any other |
 | Golden gun | one hit is enough, wherever it lands |
 | Endless magazine | the magazine never gets empty, and an automatic weapon fires for as long as the trigger is held |
 | Hair trigger | every gun you hold fires three times as fast |

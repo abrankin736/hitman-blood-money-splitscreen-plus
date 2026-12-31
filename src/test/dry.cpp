@@ -269,7 +269,7 @@ int main(int argc, char** argv) {
         bool game;
     } ALL[] = { { "names", Names, false },       { "option pages", Options, false }, { "special rounds", Specials, false },
                 { "random loadout", Kit_, false }, { "ranks", Ranks, true }, { "own money", Purses, false }, { "own upgrades", Lists, false },
-                { "scopes", Scopes, false }, { "unused music", Unheard, false } };
+                { "scopes", Scopes, false }, { "unused music", Unheard, false }, { "noise", Hiss, false } };
     for (auto& a : ALL) {
         int bad = g_bad, good = g_good;
         if (a.game && !game) {

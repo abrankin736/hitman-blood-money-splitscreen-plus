@@ -246,14 +246,17 @@ static int TitleNext() {  // the theme begins: what the menu has chosen, or it c
 // The game's thread for long sounds reads one stretch after the other and sets the place anew every time.
 static BOOL WINAPI hStreamRead(HANDLE h, void* to, DWORD n, DWORD* got, OVERLAPPED* o) {
     auto& t = g_title;
-    const DWORD at = !o && Opt(O_UNHEARD) ? SetFilePointer(h, 0, 0, FILE_CURRENT) : INVALID_SET_FILE_POINTER;
+    static int tell = Ini("streamlog", 0);
+    const DWORD at = !o && (tell > 0 || Opt(O_UNHEARD)) ? SetFilePointer(h, 0, 0, FILE_CURRENT) : INVALID_SET_FILE_POINTER;
     BOOL ok = ReadFile(h, to, n, got, o);
     if (at == INVALID_SET_FILE_POINTER || !ok || !got || !*got) return ok;
     const DWORD end = at + *got;
     if (!t.looked) TitleLook(h);
-    static int tell = Ini("streamlog", 0);
-    if (tell > 0) tell--, Log("stream: %lx, %lx bytes; the theme lies at %lx", at, *got, t.theme);
-    if (t.good && end > t.theme && at < t.theme + 44100 * 36 * 4 && !(at - t.theme & 3)) {
+    static const DWORD after = Ini("streamafter", 0) * 1000, born = GetTickCount();  // the first eight, then from that second on
+    static int first;
+    if (tell > 0 && (first++ < 8 || GetTickCount() - born >= after))
+        tell--, Log("stream: %lx, %lx bytes; the theme lies at %lx", at, *got, t.theme);
+    if (Opt(O_UNHEARD) && t.good && end > t.theme && at < t.theme + 44100 * 36 * 4 && !(at - t.theme & 3)) {
         if (at <= t.theme && (!t.chosen || GetTickCount() - t.chosen > 5000)) {
             // the results play the theme too, with its own opening
             t.now = SceneIs("HitmanBloodMoney") ? TitleNext() : 2;

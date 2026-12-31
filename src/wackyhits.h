@@ -142,6 +142,8 @@ static int PeopleNear(u8* of, float far_, u8** out, int most) {  // alive, neare
     return n;
 }
 
+#include "limp.h"
+
 static bool WackyNew(int i) {  // the pellets of one shell count once
     static DWORD last[MAXP + 1];
     const DWORD now = GetTickCount();
@@ -155,22 +157,24 @@ static void RageTurn(), RageForget(), AmmoTurn();
 static bool Rampant(u8* g), IsZombie(u8* g);  // zombies.h
 static void MakeZombie(u8* g);
 
-static bool TrickRounds(int i) {
-    return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SWAP) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_MAGNET) ||
-           WackyHas(i, W_PARTY) || WackyHas(i, W_RAMPAGE);
-}
+static bool TrickRounds(int i) { return WackyHas(i, W_ZOMBIE) || WackyHas(i, W_SLEEPY) || WackyHas(i, W_RAMPAGE); }
 
-static bool TricksOn(int i, u8* g) {
-    if (!TrickRounds(i) || !Human(g) || Rampant(g) || IsZombie(g)) return false;  // a zombie can be shot down
-    if (!WackyNew(i)) return true;
-    Log("wacky: player %d plays a trick on %p", i, g);
+// Swap, magnet and party rounds hurt like any other shot, and then comes the trick, whether he lives or not (owner, 31 December:
+// they were "useless in a gun fight").
+static bool ThrowRounds(int i) { return WackyHas(i, W_SWAP) || WackyHas(i, W_MAGNET) || WackyHas(i, W_PARTY); }
+
+static void ThrowNow(int i, u8* g) {
     if (WackyHas(i, W_MAGNET)) {
         float a[3], b[3];
         WorldPos(P[i].geom, a), WorldPos(g, b);
-        const float x = b[0] - a[0], z = b[2] - a[2];
-        WackyPush(g, i, max(0.0f, sqrtf(x * x + z * z) - 120), 160, true);
+        // the air and the floor hold him back
+        const float x = b[0] - a[0], z = b[2] - a[2], l = max(1.0f, sqrtf(x * x + z * z)),
+                    way = min(3000.0f, max(0.0f, l - 120)) * 1.45f;
+        const float t = 0.5f + way / 2500, v[3] = { -x / l * way / t, (a[1] - b[1]) / t + LIMP_G * t / 2, -z / l * way / t };
+        if (!LimpThrow(i, g, v)) WackyPush(g, i, max(0.0f, l - 120), 160, true);
     } else if (WackyHas(i, W_PARTY)) {
-        WackyPush(g, i, 30, 260, false);
+        const float v[3] = { 0, 850, 0 };
+        if (!LimpThrow(i, g, v)) WackyPush(g, i, 30, 260, false);
     }
     if (WackyHas(i, W_PARTY)) {
         const float up[3] = { 0, 5, 0 };
@@ -179,10 +183,17 @@ static bool TricksOn(int i, u8* g) {
         a[1] += 120;
         Coins(5, a, up, 3);
     }
+    if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
+}
+
+static bool TricksOn(int i, u8* g) {
+    if (!TrickRounds(i) || !Human(g) || Rampant(g) || IsZombie(g)) return false;  // a zombie can be shot down
+    if (!WackyNew(i)) return true;
+    Log("wacky: player %d plays a trick on %p", i, g);
+    ThrowNow(i, g);
     if (WackyHas(i, W_ZOMBIE) && !IsZombie(g)) MakeZombie(g);
     if (WackyHas(i, W_SLEEPY) && g != g_dartHit)
         (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
-    if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
     if (WackyHas(i, W_RAMPAGE)) Rage(g, i, 0, 1e9f);
     return true;
 }
@@ -304,6 +315,11 @@ static void WackyHit(int i, u8* g, void* info) {  // hits.h, after the shot
     if (in || g_wackyFaults > 2 || i < 1 || !info || !WackyAny() || !Readable(g, 0xA4C)) return;
     in = true;
     __try {
+        // alive before the shot; he only falls when his script gets its turn, so he can be moved now
+        if (ThrowRounds(i) && g_livedBefore == g && Human(g) && !Rampant(g) && !IsZombie(g) && WackyNew(i)) {
+            Log("wacky: player %d hits %p and plays a trick", i, g);
+            ThrowNow(i, g);
+        }
         Rounds(i, g, info);
     } __except (1) { Log("wacky: a round failed"), g_wackyFaults++; }
     in = false;
@@ -336,6 +352,7 @@ struct Shot {
     u8 coli[0x68];
     float at, from[3];
     int hits;
+    bool thrown;  // he is in the air already
 };
 
 static Shot g_flung[8], g_cannoned[8];
@@ -354,7 +371,7 @@ static void ShotAgain(Shot& s) {  // the same shot, where he is now
 }
 
 static void ShotKeep(Shot& s, int i, u8* g, void* info, float at) {
-    s.who = g, s.by = i, s.at = at, s.hits = 0;
+    s.who = g, s.by = i, s.at = at, s.hits = 0, s.thrown = false;
     memcpy(s.v, info, sizeof s.v);
     memcpy(s.coli, (void*)s.v[0], sizeof s.coli);
     WorldPos(g, s.from);
@@ -367,6 +384,7 @@ static void __fastcall hBodyHit(u8* body, void* e, const float* at, const float*
     u8* const who = *(u8**)(body + 0x238);
     for (auto& f : g_flung) {
         if (!f.who || f.who != who || GameSeconds() - f.at > 2.5f) continue;
+        if (f.thrown) return;  // the shot that counts: no second push against his way
         static const float times = Ini("cannon", 800) / 100.0f;
         const float l = max(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]), 1e-3f);
         const float up[3] = { dir[0], dir[1] + l * .35f, dir[2] };  // not along the floor
@@ -374,6 +392,9 @@ static void __fastcall hBodyHit(u8* body, void* e, const float* at, const float*
         f.who = 0;
         return oBodyHit(body, e, at, up, max(force, .5f) * times);
     }
+    // the shot that made him fly also pushes him when he dies, away from the shooter: not against a magnet round
+    if (Limp* l = LimpOf(who))
+        if (GameSeconds() - l->at < 1.5f) return;
     oBodyHit(body, e, at, dir, force);
 }
 
@@ -393,6 +414,11 @@ static bool Flung(int i, u8* g, void* info) {
     f->hits = 1;
     Log("wacky: player %d, cannon: %p at %.0f %.0f %.0f", i, g, f->from[0], f->from[1], f->from[2]);
     HitToo(i, g, g, info);
+    float a[3];
+    WorldPos(P[i].geom, a);
+    const float x = f->from[0] - a[0], z = f->from[2] - a[2], l = max(1.0f, sqrtf(x * x + z * z));
+    const float v[3] = { x / l * 3200, 900, z / l * 3200 };  // "maybe make the cannon rounds throw even further"
+    f->thrown = LimpThrow(i, g, v);
     return true;
 }
 
@@ -407,6 +433,10 @@ static void FlungTurn() {
         if (f.hits < 6) {
             f.at = GameSeconds(), f.hits++;
             ShotAgain(f);
+            continue;
+        }
+        if (f.thrown) {  // the mission protects him: he gets up again (LimpTurn)
+            f.who = 0;
             continue;
         }
         Log("wacky: cannon: %p does not fall, he flies as he stands", f.who);
@@ -436,6 +466,7 @@ static bool CannonShot(int i, u8* g, void* info) {
 
 static void ShotsLand() {
     FlungTurn();
+    LimpTurn();
     for (auto& s : g_cannoned) {
         if (!s.who || GameSeconds() < s.at) continue;
         if (Human(s.who)) ShotAgain(s);
@@ -913,7 +944,8 @@ static void WackyHitsForget() {
     memset(g_bang, 0, sizeof g_bang);
     memset(g_landing, 0, sizeof g_landing);
     memset(g_iced, 0, sizeof g_iced);
-    memset(g_tele, 0, sizeof g_tele), memset(g_cannoned, 0, sizeof g_cannoned), memset(g_flung, 0, sizeof g_flung);
+    memset(g_tele, 0, sizeof g_tele), memset(g_cannoned, 0, sizeof g_cannoned), memset(g_flung, 0, sizeof g_flung),
+        memset(g_limp, 0, sizeof g_limp);
     memset(g_livedOn, 0, sizeof g_livedOn);
     memset(g_lastHit, 0, sizeof g_lastHit);
     memset(g_ghost, 0, sizeof g_ghost);

@@ -1,4 +1,5 @@
-// Opens the players' own music files and gives plain sound: 48 kHz, two channels, 16 bits. Two ways: Windows (Media Foundation:
+// Opens the players' own music files and gives plain sound: 48 kHz, two channels, floats (full: 1). Two ways: Windows (Media
+// Foundation:
 // flac, mp3, m4a, aac, wma, wav), or decoders of our own for flac, mp3 and wav (dr_libs by David Reid, public domain). On the
 // Steam Deck no track was heard (report 195), and whether Proton's stand-in for Media Foundation can open a file depends on
 // what it was built with. So under Proton ours come first, everywhere else Windows, and each stands in for the other.
@@ -29,7 +30,7 @@ struct Resample {
     static const int SIDE = 12, STEPS = 256;
     double each = 1, at = 0;  // old frames per new one; the next place in "had"
     std::vector<float> w;
-    std::vector<short> had;
+    std::vector<float> had;
 
     void Begin(int from) {
         each = (double)from / HZ;
@@ -50,7 +51,7 @@ struct Resample {
 
     void Again() { had.assign((SIDE - 1) * 2, 0), at = SIDE - 1; }
 
-    void Run(const std::vector<short>& in, std::vector<short>& out) {
+    void Run(const std::vector<float>& in, std::vector<float>& out) {
         had.insert(had.end(), in.begin(), in.end());
         const int n = (int)had.size() / 2;
         for (; (int)at + SIDE < n; at += each) {
@@ -58,13 +59,12 @@ struct Resample {
             const float f = (float)(at - i) * STEPS;
             const float *a = &w[(int)f * SIDE * 2], *b = a + SIDE * 2, part = f - (int)f;
             float l = 0, r = 0;
-            const short* p = &had[(i - (SIDE - 1)) * 2];
+            const float* p = &had[(i - (SIDE - 1)) * 2];
             for (int k = 0; k < SIDE * 2; k++) {
                 const float v = a[k] + (b[k] - a[k]) * part;
                 l += p[k * 2] * v, r += p[k * 2 + 1] * v;
             }
-            out.push_back((short)max(-32768.0f, min(32767.0f, l)));
-            out.push_back((short)max(-32768.0f, min(32767.0f, r)));
+            out.push_back(l), out.push_back(r);
         }
         const int gone = max(0, min(n, (int)at - (SIDE - 1)));
         had.erase(had.begin(), had.begin() + gone * 2);
@@ -79,7 +79,8 @@ struct Piece {  // an open file
     drwav* wav = 0;
     int hz = 0, ch = 0;
     Resample change;
-    std::vector<short> raw, two, got;  // got: what Read has fetched, 48 kHz
+    bool fine = true;  // Windows gives floats
+    std::vector<float> raw, two, got;  // got: what Read has fetched, 48 kHz
 
     ~Piece() {
         if (mf) mf->Release();
@@ -118,13 +119,17 @@ struct Piece {  // an open file
                   SUCCEEDED(mf->SetStreamSelection(A, TRUE)) && SUCCEEDED(pType(&m)) && m;
         if (ok) {
             m->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
-            m->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_PCM);
-            m->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
             m->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, HZ);
             m->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
-            m->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, 4);
-            m->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, HZ * 4);
-            ok = SUCCEEDED(mf->SetCurrentMediaType(A, 0, m));
+            for (const int bytes : { 4, 2 }) {  // floats, or 16 bits where there is nothing better
+                fine = bytes == 4;
+                m->SetGUID(MF_MT_SUBTYPE, fine ? MFAudioFormat_Float : MFAudioFormat_PCM);
+                m->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, bytes * 8);
+                m->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, bytes * 2);
+                m->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, HZ * bytes * 2);
+                ok = SUCCEEDED(mf->SetCurrentMediaType(A, 0, m));
+                if (ok) break;
+            }
         }
         if (m) m->Release();
         if (!ok) mf->Release(), mf = 0;
@@ -164,17 +169,17 @@ struct Piece {  // an open file
     bool ReadOwn() {
         const int N = 4096;
         raw.resize(N * ch);
-        const int n = (int)(flac  ? drflac_read_pcm_frames_s16(flac, N, raw.data())
-                            : mp3 ? drmp3_read_pcm_frames_s16(mp3, N, raw.data())
-                                  : drwav_read_pcm_frames_s16(wav, N, raw.data()));
+        const int n = (int)(flac  ? drflac_read_pcm_frames_f32(flac, N, raw.data())
+                            : mp3 ? drmp3_read_pcm_frames_f32(mp3, N, raw.data())
+                                  : drwav_read_pcm_frames_f32(wav, N, raw.data()));
         if (n <= 0) return false;
         two.resize(n * 2);
         for (int i = 0; i < n; i++) {
-            const short* p = &raw[i * ch];
+            const float* p = &raw[i * ch];
             // more than two: left, right, middle (the order of flac and wav), the rest is left out
             const float mid = ch == 3 || ch > 4 ? p[2] * 0.707f : 0, k = mid || ch > 4 || ch == 3 ? 0.6f : 1;
-            two[i * 2] = (short)max(-32768.0f, min(32767.0f, (p[0] + mid) * k));
-            two[i * 2 + 1] = (short)max(-32768.0f, min(32767.0f, (p[ch > 1] + mid) * k));
+            two[i * 2] = (p[0] + mid) * k;
+            two[i * 2 + 1] = (p[ch > 1] + mid) * k;
         }
         if (hz == HZ)
             got = two;
@@ -191,7 +196,10 @@ struct Piece {  // an open file
         const bool more = SUCCEEDED(mf->ReadSample((DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM, 0, 0, &f, 0, &s)) &&
                           !(f & MF_SOURCE_READERF_ENDOFSTREAM);
         if (s && SUCCEEDED(s->ConvertToContiguousBuffer(&b)) && SUCCEEDED(b->Lock(&p, 0, &bytes))) {
-            got.assign((short*)p, (short*)p + bytes / 4 * 2);
+            if (fine)
+                got.assign((float*)p, (float*)p + bytes / 8 * 2);
+            else
+                for (DWORD i = 0; i < bytes / 4 * 2; i++) got.push_back(((short*)p)[i] / 32768.0f);
             b->Unlock();
         }
         if (b) b->Release();

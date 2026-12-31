@@ -10,7 +10,7 @@ if [ ! -f "$W/dry/dry.exe" ] || [ -n "$(find src -newer "$W/dry/dry.exe" -type f
 fi
 # everybody who ever was a target in a test run; the names are the game's, so the list stays out of the repository
 P="$W/dry/people.txt"
-[ -n "$(find "$P" -mmin -600 2>/dev/null)" ] ||
-    { cat "$P"; grep -ahoE "target '[^']+![^']+'" "$W"/runs/*/splitscreen.log | sed "s/^target '//; s/'$//"; } 2>/dev/null | sort -u > "$P.new" && mv "$P.new" "$P"  # old runs are deleted (br.sh): added to, never begun anew
+[ -n "$(find "$P" -mmin -600 2>/dev/null)" ] || {
+    { cat "$P"; grep -ahoE "target '[^']+![^']+'" "$W"/runs/*/splitscreen.log | sed "s/^target '//; s/'$//"; } 2>/dev/null | sort -u > "$P.$$" && mv "$P.$$" "$P"; }  # old runs are deleted (br.sh): added to, never begun anew
 "$W/dry/dry.exe" "$(cygpath -w "$W/dump/hbm_unpacked.exe")" "$(cygpath -w "$W/dry")" | tr -d '\r'
 exit ${PIPESTATUS[0]}

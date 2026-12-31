@@ -187,12 +187,98 @@ static void MineLoud() {  // the volume of the game's menu, and ours on top
     g_mineLoud = max(0.0f, min(100.0f, v)) / 100 * max(0.0f, min(1.0f, all)) * OptNum(O_MUSICLOUD) / 100;
 }
 
+// Report 286: a piece of the game was heard for up to two seconds before ours took its place. Whatever the game plays goes
+// through
+// 0x4C7160, which says how loud a sound is, just before it is heard. So there a piece of music that has just begun stays silent
+// until
+// it is decided whether it is ours or the game's (BeganKnown). What nobody decides about (the sound of a room) is heard after a
+// moment. In a mission this is not needed: MineMission comes right after the piece has begun. minesource=0: as before. Test
+// heardlog=1: how long each
+// piece of the game's was heard in its first six seconds.
+typedef float(__fastcall* Loudness_t)(u8*, void*);
+static Loudness_t oLoudness;
+
+static struct Began {
+    u8* s;
+    DWORD from, last;
+    volatile bool known;
+    float heard, held, both;  // both: while one of ours was heard
+    bool said;
+} g_began[24];
+
+static u8* g_missionPiece;  // what the mission's music plays now
+static volatile LONG g_beganNew;  // counts the pieces that have begun
+
+static Began* BeganAt(u8* s) {
+    for (auto& b : g_began)
+        if (b.s == s) return &b;
+    return 0;
+}
+
+static void BeganKnown(u8* s) {
+    if (Began* b = s ? BeganAt(s) : 0) b->known = true;
+}
+
+static bool MineWants() { return OptNum(O_MUSIC) && !g_mineFault && (!g_mineRuns || g_tunes != 0); }
+
+static float __fastcall hLoudness(u8* s, void* e) {
+    const float v = oLoudness(s, e);
+    static const int on = Ini("minesource", 1), log = Ini("heardlog", 0);
+    if ((!on || g_mission) && !log) return v;
+    if (g_mission && s != g_missionPiece) return v;
+    const DWORD now = GetTickCount();
+    Began* b = BeganAt(s);
+    // long, and heard the same everywhere: music, or the sound of a room
+    if (*(float*)(s + 0xD8) < (g_mission ? 2 : 15) && (!b || now - b->last > 400)) return v;
+    if (!b || now - b->last > 400) {  // new, or another one in the same place
+        if (!b) {
+            b = g_began;
+            for (auto& x : g_began)
+                if (x.last < b->last) b = &x;
+        }
+        *b = { s, now, now };
+        InterlockedIncrement(&g_beganNew);
+        if (log)
+            Log("heard: music %p begins: volume %d, factors %.2f %.2f, %.1f s", s, *(signed char*)(s + 0x12C),
+                *(float*)(s + 0xE8), *(float*)(s + 0xEC), *(float*)(s + 0xD8));
+    }
+    const DWORD wait = g_mineRuns && g_tunes >= 0 ? 400 : 4000;
+    const bool hold = on && !g_mission && !b->known && MineWants() && now - b->from < wait;
+    const DWORD step = now - b->last;
+    b->last = now;
+    if (now - b->from < 6000) {
+        if (hold)
+            b->held += step;
+        else if (v > 0.02f)
+            b->heard += step;
+    } else if (log && !b->said) {
+        b->said = true;
+        Log("heard: music %p was heard for %.0f ms of its first 6 s, held back for %.0f ms", s, b->heard, b->held);
+    }
+    if (log && !hold && v > 0.02f) {
+        bool ours = false;
+        for (int m = 0; m < T_N; m++) ours |= g_deck[m].level > 0.05f;
+        const int was = (int)(b->both / 500);
+        if (ours) b->both += step;
+        if ((int)(b->both / 500) != was)
+            Log("heard: music %p (volume %d) and ours together, %.1f s so far", s, *(signed char*)(s + 0x12C), b->both / 1000);
+    }
+    return hold ? 0 : v;
+}
+
+static void MineSourceHook() {
+    static const u8 m[] = { 0x51, 0xD9, 0x81, 0xEC, 0, 0, 0 };
+    if (!Detour(0x4C7160, m, 7, (void*)hLoudness, (void**)&oLoudness)) Log("own music: the loudness differs");
+}
+
 static void MineGain(u8* sound, float goal, float secs) {
     auto& g = g_mine;
     float step = min(0.1f, (GetTickCount() - g.at) / 1000.0f) / secs;
     g.at = GetTickCount();
     g.gain = g.gain < goal ? min(goal, g.gain + step) : max(goal, g.gain - step);
-    if (sound) *(float*)(sound + 0xEC) = g.gain;
+    if (!sound) return;
+    *(float*)(sound + 0xEC) = g.gain;
+    BeganKnown(sound);
 }
 
 static bool MineReady() {
@@ -219,6 +305,10 @@ static void MineMission(u8* c) {
     auto& g = g_mine;
     LoudPiece(c, PIECE);
     g.seen = GetTickCount();
+    {
+        const u32 of = *(int*)(c + 0x170) == 1 && *(int*)(c + 0x1ABC) ? *(u32*)(c + 0x160) : 0;
+        g_missionPiece = of ? MusicSound(c) : 0;
+    }
     if (!MineReady()) return;
     const int mode = *(int*)(c + 0x198), piece = *(int*)(c + 0x1ABC), how = OptNum(O_MUSIC);
     const u32 ref = *(u32*)(c + 0x160), flags = *(u32*)(c + 0x1A94);
@@ -289,7 +379,10 @@ static u8* MenuPiece(u8* com, const char** what) {
     static u8* theme;
     static int of = -1, tries;
     static DWORD next;
+    static LONG begun;
     if (of != g_changes) of = g_changes, tries = 0, theme = 0, next = 0;
+    if (!theme && begun != g_beganNew) next = 0;  // a piece has just begun: at once
+    begun = g_beganNew;
     if (!theme && tries < 10 && GetTickCount() >= next && SceneIs("ostmission")) {
         tries++, next = GetTickCount() + 500;
         const u32 top = Entities();
@@ -332,6 +425,7 @@ static void MineMenu() {
         if (g.said < 300)
             Log("own music: in the place of '%s' (%.2f, volume %d)", what, *(float*)(s + 0xE8), *(signed char*)(s + 0x12C));
         if (!g.on[T_MENU] || DeckOver(T_MENU)) MineChoose(T_MENU, 0);
+        if (Ini("minesource", 1)) g.gain = g.on[T_MENU] ? 0.0f : 1.0f;  // from its first moment on
     }
     if (g.on[T_MENU] && (DeckOver(T_MENU) || g_tune[g.tune[T_MENU]].off)) {
         g.on[T_MENU] = false;
@@ -348,12 +442,49 @@ static void MineMenu() {
     const float full = plays && *what == 'T' ? max(0.0f, min(1.0f, *(float*)(s + 0xE8))) : 1.0f;
     DeckTo(T_CALM, 0, 1.5f), DeckTo(T_ALARM, 0, 1.5f), DeckTo(T_EVENT, 0, 1.5f);
     DeckTo(T_MENU, g.on[T_MENU] && plays ? full : 0.0f, 1.0f);
-    MineGain(s, g.on[T_MENU] ? 0.0f : 1.0f, 0.5f);
+    if (plays || !how) MineGain(s, g.on[T_MENU] ? 0.0f : 1.0f, 0.5f);
     g_mineDuck = speaks ? 0.125f : 1.0f;
+}
+
+// Report 269: in the main menu the theme begins again when it is over; Ave Maria has no such mark (SOUNDCON_Looping) and was
+// followed by silence. In every frame, because starting the sound clears the mark and opening its stream looks at it.
+// titleloop=0: as the original. Test titleend=9: counts as over after 9 s.
+static void TitleLoop() {
+    static const int loop = Ini("titleloop", 1), end = Ini("titleend", 0);
+    static u8* looks;
+    static float left;
+    if (!InMainMenu()) {
+        looks = 0;
+        return;
+    }
+    u8* com = ((u8 * (__fastcall*)(void*, void*))0x45AE10)(Engine(), 0);
+    u32 ref = 0;
+    if (com) ((void(__fastcall*)(void*, void*, const char*, u32*))(*(void***)com)[0x7C / 4])(com, 0, "TitleMusic", &ref);
+    u8 *geom = ref ? GeomOf(ref) : 0, *s = geom ? ((u8 * (__fastcall*)(void*, void*))0x4F9160)(geom, 0) : 0;
+    if (s && s == looks && *(float*)(s + 0xD8) > left + 5) Log("menu music: from its beginning");
+    left = s ? *(float*)(s + 0xD8) : 0;
+    static float told = -99;
+    if (Ini("streamlog", 0) && s && left < 12 && fabsf(left - told) > 1)
+        Log("menu music: %.1f s left, loudness %.1f", told = left, ((float(__fastcall*)(void*, void*))0x4C7160)(s, 0));
+    if (s != looks) {
+        looks = s;
+        if (s)
+            Log("menu music: %.0f s, marks %lx", left, *(u32*)(s + 0x84));
+        else
+            Log("menu music: over");
+        static const int from = Ini("titlefrom", 0);  // test: begins at this second
+        if (s && from) ((void(__fastcall*)(void*, void*, float))0x5A9610)(s, 0, (float)from);
+        if (s && end) left = *(float*)(s + 0xD8) = (float)end;
+    }
+    if (s && loop && !(*(u32*)(s + 0x84) & 8)) {
+        *(u32*)(s + 0x84) |= 8;
+        Log("menu music: begins again when it is over");
+    }
 }
 
 // once a frame, in menus as well
 static void MineFrame(int, int) {
+    TitleLoop();
     if (!MineReady()) return;
     DWORD now = GetTickCount();
     g_mineBeat = now;
@@ -366,7 +497,7 @@ static void MineFrame(int, int) {
     // some pages of the menus stop all sounds but their music (MenuPiece): there its own mark decides
     if (!g_mission) g_mineHold = false;
     MineLoud();
-    if (now - g_mine.seen > 1000 && !g_mineHold) {
+    if (now - g_mine.seen > (g_mission || !Ini("minesource", 1) ? 1000u : 100u) && !g_mineHold) {
         if (!g_mission)
             MineMenu();
         else if (g_mine.on[T_MENU])
