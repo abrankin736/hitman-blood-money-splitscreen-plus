@@ -37,6 +37,8 @@ static void PeopleFine();  // lod.h
 // "fmul [0x7AF714]"), so at 60 frames a second twice as much as at the 30 of the consoles, and with 144 no hand is fast enough
 // (run rq2: four shakes a second end at 130 of 190). Now it is as much as with 30, however many there are. tabledrain=0: as
 // before
+static int GameRate();  // timing.h
+
 static void TableDrain() {
     static float keeps = 0.995f;
     static int state;
@@ -58,7 +60,9 @@ static void TableDrain() {
         }
         Log("requiem: life drains by time %s", state > 0 ? "ready" : "not possible or switched off");
     }
-    if (state > 0) keeps = powf(0.995f, dt * 30);
+    // Part of "Game timing" (Bug fixes): "Original" loses it by frames again. With "Like 60 fps" as with 30 too: at 60 the bar
+    // cannot be filled with a stick
+    if (state > 0) keeps = GameRate() ? powf(0.995f, dt * 30) : 0.995f;
 }
 
 // Requiem: who plays alone is set up while he still lies. Without that his controller and the colours of his suit did nothing

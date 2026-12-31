@@ -412,7 +412,7 @@ Faults of the original game.
 | Bars keep their music | on | The Murder of Crows: the three bars had no music of their own while a piece of the mission played, and the rock bar allowed no alarm music. The piece comes back when you leave, from its beginning |
 | Bribes need enough money | on | bribes and a new identity worked in full with an empty account |
 | Keep the best mission result | on | a worse replay could replace the better result of a mission. The higher earnings count, with the lower notoriety of the two |
-| Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects. The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
+| Game timing | Like 60 fps | the original counts some things in pictures instead of time: disguises, picking locks, guards calming down, aim at a moving target, throwing, falling objects, the life 47 loses on the table in Requiem (always as at 30, unless "Original"). The game got easier or harder with the speed of the PC. Now it plays as at 60 pictures per second, or as at 30, on every PC |
 
 ### Cheats
 

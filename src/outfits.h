@@ -3,7 +3,8 @@
 // which part, in hundredths of the picture (left, top, right, bottom). A later box goes over an earlier one.
 // Part: J jacket or whatever is worn on top, S shirt, T tie, G gloves, L trousers, B belt and braces, F shoes, H hat, O glasses,
 // M metal (watch, chain, buckle, badge), N skin, K stays as it is. A small letter: the same part, but another cloth with its own
-// average. How: 0 all but skin, 'n' skin tones too, 'd' only what is dark, 'v' only what is very dark, 'l' only what is light.
+// average. How: 0 all but skin, 'n' skin tones too, 'd' only what is dark, 'v' only what is very dark, 'l' only what is light,
+// 'm' all but what is light.
 struct OutBox {
     char part;
     u8 left, top, right, bottom;
@@ -51,7 +52,7 @@ static const OutBox OUT_MOVIESTAR[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 
 static const OutBox OUT_MUSEUM[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 46, 50, 100, 0 }, { 'T', 17, 46, 25, 100, 0 }, { 'K', 26, 46, 46, 72, 0 }, { 'J', 50, 0, 100, 100, 'n' } };
 static const OutBox OUT_OFFICE[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 24, 44, 37, 57, 0 }, { 'T', 37, 44, 50, 90, 0 }, { 'K', 0, 44, 24, 76, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_OPERAACC[] = { { 'H', 0, 0, 100, 60, 0 }, { 'M', 24, 16, 76, 49, 'l' } };
-static const OutBox OUT_OVERALL[] = { { 'L', 0, 0, 51, 59, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 72, 44, 79, 50, 'l' }, { 'J', 0, 59, 28, 100, 0 }, { 'F', 28, 58, 51, 74, 0 }, { 'F', 28, 72, 44, 100, 0 }, { 'F', 42, 81, 100, 100, 0 } };
+static const OutBox OUT_OVERALL[] = { { 'L', 0, 0, 51, 59, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 71, 43, 80, 51, 'm' }, { 'J', 0, 59, 32, 100, 0 }, { 'F', 28, 58, 32, 100, 'm' }, { 'F', 32, 58, 51, 74, 0 }, { 'F', 32, 72, 44, 100, 0 }, { 'F', 42, 81, 100, 100, 0 } };
 static const OutBox OUT_PARTYM08[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'B', 0, 77, 23, 91, 'd' }, { 'T', 24, 44, 38, 58, 0 }, { 'T', 37, 44, 50, 90, 0 }, { 'T', 23, 72, 37, 90, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_PARTYGUARD[] = { { 'N', 0, 0, 50, 100, 0 }, { 'K', 0, 0, 50, 40, 0 }, { 'M', 0, 40, 26, 51, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 64, 100, 0 } };
 static const OutBox OUT_PATIENT[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 22, 100, 0 }, { 'L', 22, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
@@ -86,7 +87,7 @@ static const OutBox OUT_VESTACC[] = { { 'J', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_WAITER[] = { { 'G', 0, 0, 50, 44, 0 }, { 'H', 0, 44, 30, 91, 0 }, { 'K', 0, 91, 30, 100, 0 }, { 'M', 13, 91, 30, 100, 0 }, { 'J', 30, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 73, 100, 0 } };
 static const OutBox OUT_WAITERVIP[] = { { 'G', 0, 0, 50, 43, 0 }, { 'K', 0, 43, 30, 55, 0 }, { 'H', 0, 55, 17, 84, 0 }, { 'K', 0, 84, 17, 100, 0 }, { 'N', 17, 55, 30, 75, 0 }, { 'J', 17, 75, 30, 100, 0 }, { 'J', 30, 43, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_WEDBOSS[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 'n' }, { 'M', 24, 43, 50, 50, 0 }, { 'N', 23, 50, 36, 71, 0 }, { 'K', 36, 56, 50, 90, 0 }, { 'J', 50, 0, 100, 100, 'n' } };
-static const OutBox OUT_WORK[] = { { 'G', 0, 0, 84, 56, 'n' }, { 'N', 0, 56, 61, 100, 0 } };
+static const OutBox OUT_WORK[] = { { 'G', 0, 0, 84, 56, 'n' }, { 'G', 84, 0, 100, 38, 'n' }, { 'N', 0, 55, 62, 100, 0 } };
 
 // by the name of the material, without "Characters/"
 static const struct Outfit {
@@ -194,10 +195,10 @@ static const struct Outfit {
     { "M03/GuardOperaMale_01_Accessories", OUT_SECURITY, 5 },
     { "M03/GuardOperaMale_01_TORSO", OUT_UNIFORM, 9 },
     { "M03/OperaSinger_01_LEGS", OUT_LEGS, 3 },
-    { "M03/OperaWorker_01_TORSO", OUT_OVERALL, 7 },
-    { "M03/OperaWorker_01_TORSO_color", OUT_OVERALL, 7 },
-    { "M03/OperaWorker_01_TORSO_color2", OUT_OVERALL, 7 },
-    { "M03/OperaWorker_ARMS", OUT_WORK, 2 },
+    { "M03/OperaWorker_01_TORSO", OUT_OVERALL, 8 },
+    { "M03/OperaWorker_01_TORSO_color", OUT_OVERALL, 8 },
+    { "M03/OperaWorker_01_TORSO_color2", OUT_OVERALL, 8 },
+    { "M03/OperaWorker_ARMS", OUT_WORK, 3 },
     { "M03/OperaWorker_Accessories", OUT_CAP2, 2 },
     { "M03/OperaWorker_Accessories_color01", OUT_CAP2, 2 },
     { "M04/Accessories_Civilian", OUT_GLASS, 1 },
@@ -237,8 +238,8 @@ static const struct Outfit {
     { "M05/Clown_01_Legs", OUT_CLOWNLEGS, 2 },
     { "M05/Clown_01_Torso", OUT_CLOWN, 5 },
     { "M05/GarbageMan_01_Accessories", OUT_CAP52, 1 },
-    { "M05/GarbageMan_01_Arms", OUT_WORK, 2 },
-    { "M05/GarbageMan_01_Torso", OUT_OVERALL, 7 },
+    { "M05/GarbageMan_01_Arms", OUT_WORK, 3 },
+    { "M05/GarbageMan_01_Torso", OUT_OVERALL, 8 },
     { "M05/Jogger_01_Legs", OUT_JOGGER, 2 },
     { "M05/PoolCleaner_01_Legs", OUT_SHORTS, 2 },
     { "M05/PoolCleaner_01_Torso", OUT_POOL, 4 },
@@ -369,11 +370,11 @@ static const struct Outfit {
     { "M12/BodyguardSecretService_01_TORSO", OUT_GUARD, 4 },
     { "M12/BodyguardSecretService_01_TORSO_color_01", OUT_GUARD, 4 },
     { "M12/BodyguardSecretService_01_TORSO_color_02", OUT_GUARD, 4 },
-    { "M12/Janitor_01_ARMS", OUT_WORK, 2 },
-    { "M12/Janitor_01_ARMS_color1", OUT_WORK, 2 },
+    { "M12/Janitor_01_ARMS", OUT_WORK, 3 },
+    { "M12/Janitor_01_ARMS_color1", OUT_WORK, 3 },
     { "M12/Janitor_01_Accessories", OUT_CAP2, 2 },
-    { "M12/Janitor_01_Body", OUT_OVERALL, 7 },
-    { "M12/Janitor_01_Body_color01", OUT_OVERALL, 7 },
+    { "M12/Janitor_01_Body", OUT_OVERALL, 8 },
+    { "M12/Janitor_01_Body_color01", OUT_OVERALL, 8 },
     { "M12/MuseumStaffMale_01_TORSO", OUT_MUSEUM, 5 },
     { "M12/MuseumStaffMale_01_TORSO_color01", OUT_MUSEUM, 5 },
     { "M12/OfficeStaffSeniorMale_01_LEGS", OUT_LEGS, 3 },

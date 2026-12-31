@@ -18,6 +18,8 @@
 static float g_tick = 1 / 60.0f, g_throwBy = 37.5f, g_nothing = 0, g_calm = .9998f, g_aimBy = .2f, g_darkBy = .1f, g_frames = 1;
 static int g_rate;  // 0: as the game does it
 
+static int GameRate() { return g_rate; }
+
 struct Site {
     u32 at;
     int n;

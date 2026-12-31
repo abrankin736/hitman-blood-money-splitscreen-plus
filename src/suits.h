@@ -49,7 +49,7 @@ static int g_suitNotN;
 // part asks for is that of the part before it, so the last one counts, and it is remembered by the name of the material.
 static struct {
     const char* part;
-    IDirect3DBaseTexture9* tex;
+    IDirect3DBaseTexture9* tex[3];  // more than one: with only the last, one odd drawing took the colour away (report 297)
 } g_wear[96];
 
 static int g_wearN, g_wearSets;
@@ -59,7 +59,11 @@ static void WearForget() { g_wearN = 0; }
 
 static bool WearIs(const char* part, IDirect3DBaseTexture9* tex) {
     for (int k = 0; k < g_wearN; k++)
-        if (g_wear[k].part == part) return g_wear[k].tex == tex;
+        if (g_wear[k].part == part) {
+            for (auto t : g_wear[k].tex)
+                if (t == tex) return true;
+            return false;
+        }
     return false;
 }
 
@@ -69,10 +73,11 @@ static void WearLearn(const char* part) {
         if (g_wear[k].part == part) {
             // set only once: the part before has the same picture (OperaWorker_01_TORSO and .._TORSO_color, run cs10), or nothing
             // new
-            if (g_wearSets > 1) g_wear[k].tex = g_wearLast;
+            auto& w = g_wear[k];
+            if (g_wearSets > 1 && !WearIs(part, g_wearLast)) w.tex[2] = w.tex[1], w.tex[1] = w.tex[0], w.tex[0] = g_wearLast;
             return;
         }
-    if (g_wearN < 96) g_wear[g_wearN++] = { part, g_wearLast };
+    if (g_wearN < 96) g_wear[g_wearN++] = { part, { g_wearLast } };
 }
 
 // the originals go with the level, and their places are used again
@@ -236,8 +241,19 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
     // Nearly black cloth has only two or three shades in the game's pictures: brightened they were blotches. The darker it is,
     // the
     // wider the average and the less is made of its shades.
-    const float fine = max(0.0f, min(1.0f, (ml - 8) / 22)), power = .45f + .55f * fine, more = detail * (.2f + .8f * fine);
+    const float fine = max(0.0f, min(1.0f, (ml - 8) / 22)), power = .22f + .78f * fine, more = detail * (.2f + .8f * fine);
     const int r = max(2, (int)(H * (1 / 64.0f + (1 - fine) / 20)));
+    // The few shades there are have hard edges: they are made soft first, or they are patches (report 297, the FBI's jacket)
+    static const float soft = Ini("suitsoft", 100) / 100.0f;
+    const float s = (1 - fine) * soft;
+    if (s > 0) {
+        const int near2 = max(1, H / 26);
+        std::vector<float> smooth(base), share(w);
+        ClothBlur(smooth, W, H, near2);
+        ClothBlur(share, W, H, near2);
+        for (int i = 0; i < W * H; i++)
+            if (w[i] > 0 && share[i] > .02f) l[i] += (max(1.0f, smooth[i] / share[i]) - l[i]) * s, base[i] = l[i] * w[i];
+    }
     ClothBlur(base, W, H, r);
     ClothBlur(near_, W, H, r);
     u32 many[256] = {}, count = 0;
@@ -260,7 +276,7 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
         u8* p = spot(i);
         const float k = max(.1f, min(1.8f, base[i] / middle)), sure = min(1.0f, l[i] / 40) * strong, part = w[i] * by;
         float t[3];
-        for (int n = 0; n < 3; n++) t[n] = max(0.0f, k * (want[n] + (p[n] / l[i] - (float)mean[n] / ml) * sure));
+        for (int n = 0; n < 3; n++) t[n] = max(0.0f, k * (want[n] + (p[n] / l[i] - (float)mean[n] / ml) * sure * fine));
         const float top = max(t[0], max(t[1], t[2])) / 255;
         for (int n = 0; n < 3; n++) {
             if (top > 1) t[n] /= top, t[n] += (255 - t[n]) * min(.5f, (top - 1) * .7f);
@@ -278,6 +294,12 @@ static int PartOf(char c) {
 
 static float SkinTone(const u8* p);
 
+// bare skin in deep shadow, inside a sleeve: too dark for SkinTone, but red over green over blue all the same
+static float DarkSkin(const u8* p) {
+    const float l = .3f * p[2] + .59f * p[1] + .11f * p[0];
+    return p[2] > p[1] * 1.12f && p[1] >= p[0] ? Soft(l, 2, 6) * (1 - Soft(l, 90, 120)) : 0;
+}
+
 static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, const u32* part, float by) {
     std::vector<char> whose(W * H, 'K');
     std::vector<float> share(W * H);
@@ -292,26 +314,37 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                 if (u < b.left || u >= b.right || v < b.top || v >= b.bottom) continue;
                 const float t = b.how == 'd'   ? 1 - Soft(l, 95, 135)
                                 : b.how == 'v' ? 1 - Soft(l, 40, 65)
+                                : b.how == 'm' ? 1 - Soft(l, 130, 165)
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
                 if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' ? t : t * (1 - skin);
             }
-            share[y * W + x] = w * Soft(l, 3, 8);
+            // black: nothing there. The darkest folds are at 4 (report 297)
+            share[y * W + x] = whose[y * W + x] == 'T' ? w : w * Soft(l, 0.5f, 2.5f);
         }
+    static const bool ragged = Ini("suitedges", 1) != 0;
     std::vector<float> w(W * H);
     for (const char* c = "JjSsTGLBFHhOM"; *c; c++) {
         const int k = PartOf(*c);
         if (k < 0 || !part[k]) continue;
         for (int i = 0; i < W * H; i++) w[i] = whose[i] == *c ? share[i] : 0;
+        if (ragged) ClothBlur(w, W, H, 1);  // no steps where two parts meet
         ClothDye(q, W, H, part[k], w, by);
     }
-    if (part[LK_SKIN])
+    if (part[LK_SKIN]) {
+        // Veins and shadows are not of the tone of skin and stayed as they were, thin lines and single spots: what has skin all
+        // round it is skin too (issue 130)
+        std::vector<float> around(W * H);
+        for (int i = 0; i < W * H; i++) around[i] = SkinTone((u8*)q.pBits + i / W * q.Pitch + i % W * 4);
+        ClothBlur(around, W, H, max(1, H / 100));
         for (int i = 0; i < W * H; i++) {
             u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
             if (whose[i] == 'N' || share[i] < .5f)
-                if (const float skin = SkinTone(p))
+                if (const float skin =
+                        max(SkinTone(p), whose[i] == 'N' && ragged ? max(DarkSkin(p), Soft(around[i], .15f, .4f)) : 0.0f))
                     Dye(p, part[LK_SKIN], .3f * p[2] + .59f * p[1] + .11f * p[0], 150, 0.95f, 0, 1.35f, skin);
         }
+    }
 }
 
 // Which spot belongs to which part, and what is the average there (seen in run tie2; tried out on the saved pictures first):
@@ -501,6 +534,141 @@ static void WearSpot(u8* p, const u32* part, float u, float v, bool legs, float*
     if (skin > 0 && part[LK_SKIN]) Dye(p, part[LK_SKIN], light, 150, 0.95f, 0, 1.35f, skin);
 }
 
+// The head in one go (issue 130). Before, every spot was judged by its own tone: spots and thin lines stayed as they were, the
+// lips were an oval with a ring of undyed skin round it, the eyelids went with the brows, and white skin had no shades left.
+// Now the picture's own base colour is taken out and the chosen one put in its place, with the shades (the light of a spot
+// against that of all skin) laid over it. The places are read off the picture; all missions have the same. headnew=0: as before
+static bool HeadNew() {
+    static const bool on = Ini("headnew", 1) != 0;
+    return on;
+}
+
+// colour c, k times as light; what would be brighter than the picture can show is eased in, so that highlights keep their shape
+static void Shade(u8* p, u32 c, float k, const float* tint, float w) {
+    if (w <= 0) return;
+    float q[3], top = 0;
+    for (int n = 0; n < 3; n++) q[n] = max(0.0f, ((float)(c >> n * 8 & 255) + (tint ? tint[n] : 0)) * k), top = max(top, q[n]);
+    const float t = top / 255, to = t > .7f ? .7f + .3f * (1 - expf((.7f - t) / .3f)) : t;
+    for (int n = 0; n < 3; n++) p[n] = (u8)(p[n] * (1 - w) + (t > 0 ? q[n] * to / t : 0) * w + .5f);
+}
+
+static void HeadDye(const D3DLOCKED_RECT& q, int W, int H, const u32* part) {
+    auto spot = [&](int x, int y) { return (u8*)q.pBits + y * q.Pitch + x * 4; };
+    auto light = [](const u8* p) { return .3f * p[2] + .59f * p[1] + .11f * p[0]; };
+    auto inset = [](float u, float v) { return (u < .15f || u > .85f) && v > .2f && v < .5f; };  // teeth and eye
+    double sum[3] = {}, all = 0;
+    for (int y = H * 3 / 10; y < H * 9 / 10; y++)
+        for (int x = W * 3 / 10; x < W * 7 / 10; x++) {
+            const u8* p = spot(x, y);
+            if (light(p) < 60) continue;
+            for (int n = 0; n < 3; n++) sum[n] += p[n];
+            all++;
+        }
+    if (all < 100) return;
+    const float mean[3] = { (float)(sum[0] / all), (float)(sum[1] / all), (float)(sum[2] / all) };
+    const float ml = .3f * mean[2] + .59f * mean[1] + .11f * mean[0], e = 1.0f / H;
+    static const float own = Ini("skintones", 35) / 100.0f;
+    // light skin needs deeper shades, or there is nothing left to see of his face
+    const u32 sc = part[LK_SKIN];
+    const float deep = 1.1f + .7f * powf(max(sc & 255, max(sc >> 8 & 255, sc >> 16 & 255)) / 255.0f, 4) *
+                                  min(sc & 255, min(sc >> 8 & 255, sc >> 16 & 255)) / 255.0f;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            u8* p = spot(x, y);
+            const float u = (x + .5f) / W, v = (y + .5f) / H, l = max(1.0f, light(p));
+            if (inset(u, v)) {
+                // the iris is blue
+                if (u > .85f && part[LK_EYES]) Dye(p, part[LK_EYES], l, 85, .8f, .1f, 1.6f, Soft((float)p[0] - p[2], 4, 26));
+                continue;
+            }
+            const u8 was[3] = { p[0], p[1], p[2] };
+            if (const u32 c = part[LK_SKIN]) {
+                const float lum = .3f * (c >> 16 & 255) + .59f * (c >> 8 & 255) + .11f * (c & 255);
+                float tint[3];
+                for (int n = 0; n < 3; n++) tint[n] = (was[n] / l - mean[n] / ml) * lum * own;
+                Shade(p, c, powf(l / ml, deep), tint, Soft(l, 6, 20));
+            }
+            // t: from the middle of the mouth (0) to its corners (1)
+            const float t = fabsf(u - .5f) / .067f;
+            if (part[LK_LIPS] && t < 1.1f) {
+                const float up = .779f + .020f * powf(t, 2.2f), low = .812f - .013f * powf(t, 2.5f);
+                Shade(p, part[LK_LIPS], powf(l / 105, .9f), 0,
+                      .92f * Soft(v, up - 1.5f * e, up + 1.5f * e) * (1 - Soft(v, low - 2 * e, low + 2 * e)) *
+                          (1 - Soft(t, .94f, 1.06f)));
+            }
+            if (part[LK_BROWS] && v > .575f && v < .63f && ((u > .32f && u < .475f) || (u > .525f && u < .68f)))
+                Shade(p, part[LK_BROWS], .55f + l / 160, 0, (1 - Soft(l, 48, 88)) * (1 - Soft(v, .621f, .626f)));
+            if (part[LK_BARCODE] && v > .205f && v < .25f && u > .42f && u < .585f)
+                Shade(p, part[LK_BARCODE], 1, 0, 1 - Soft(l, 80, 120));
+        }
+}
+
+// The tie and the shoes of his own suit (issue 130). The tie was found spot by spot, by its red: dark threads were left out, the
+// edge was ragged and all of it one flat colour. Now it is one piece, its pattern faint, a little darker towards both sides
+// as if it were round. The shoes are nearly black in the picture; they are dyed like dark cloth. suitnew=0: as before
+static bool SuitNew() {
+    static const bool on = Ini("suitnew", 1) != 0;
+    return on;
+}
+
+static void TieDye(const D3DLOCKED_RECT& q, int W, int H, bool open, u32 c, bool dull) {
+    auto spot = [&](int x, int y) { return (u8*)q.pBits + y * q.Pitch + x * 4; };
+    const int left = (int)(W * (open ? .21f : .12f)), right = (int)(W * (open ? .5f : .28f)), top = (int)(H * .42f);
+    std::vector<float> red(W * H), w;
+    double sum = 0, all = 0;
+    for (int y = top; y < H; y++)
+        for (int x = left; x < right; x++) {
+            const u8* p = spot(x, y);
+            const float r = p[2], other = max(1.0f, (float)max(p[0], p[1]));
+            red[y * W + x] = Soft(r / other, 1.1f, 1.3f) * Soft(r, 12, 24);
+            if (red[y * W + x] > .5f) sum += r, all++;
+            if (open && x >= W * .484f) red[y * W + x] = 1;  // the seam beside it, a bright line along its edge
+        }
+    if (all < 50) return;
+    const float mean = (float)(sum / all), much = dull ? .06f : .14f;
+    w = red;
+    ClothBlur(w, W, H, 1);
+    const int knot = open ? (int)(W * .3675f) : left;  // left of it the knot, right of it the tie itself
+    for (int y = top; y < H; y++)
+        for (int from = left; from < right; from = from < knot ? knot : right) {
+            const int to = from < knot ? knot : right;
+            int a = to, b = from;
+            for (int x = from; x < to; x++)
+                if (w[y * W + x] > .4f) a = min(a, x), b = max(b, x);
+            for (int x = from; x < to; x++) {
+                const float in = Soft(w[y * W + x], .25f, .6f);
+                if (in <= 0) continue;
+                u8* p = spot(x, y);
+                const float side = b - a > 6 ? min(1.0f, fabsf((x - (a + b) * .5f) / ((b - a) * .5f))) : 0;
+                const float pattern = max(-much, min(much, (p[2] / mean - 1) * much));
+                const float k = min(1.0f, 1 - much * .5f + pattern) * (1 - .3f * side * side * side);
+                for (int n = 0; n < 3; n++) p[n] = (u8)(p[n] * (1 - in) + (c >> n * 8 & 255) * k * in + .5f);
+            }
+        }
+}
+
+static void ShoeDye(const D3DLOCKED_RECT& q, int W, int H, u32 c) {
+    std::vector<float> w(W * H), l(W * H);
+    const int left = (int)(W * .79f) + 1, low = (int)(H * .505f);
+    double sum = 0, all = 0;
+    for (int y = 0; y < low; y++)
+        for (int x = left; x < W; x++) {
+            const u8* p = (u8*)q.pBits + y * q.Pitch + x * 4;
+            const float top = max(p[0], max(p[1], p[2]));
+            w[y * W + x] = max(0.0f, min(1.0f, (9 - ((float)p[2] - p[0])) / 5)) * Soft(top, 1, 4);  // not the brown sole
+            l[y * W + x] = top;
+            if (w[y * W + x] > .5f) sum += top, all++;
+        }
+    if (all < 50) return;
+    ClothBlur(w, W, H, 1);
+    ClothBlur(l, W, H, 1);  // single dots made leather look like snow
+    const float mean = (float)(sum / all);
+    for (int y = 0; y < low; y++)
+        for (int x = left; x < W; x++)
+            Shade((u8*)q.pBits + y * q.Pitch + x * 4, c, max(.25f, min(1.7f, powf(max(1.0f, l[y * W + x]) / mean, .8f))), 0,
+                  Soft(w[y * W + x], .25f, .6f));
+}
+
 // is this the picture of that part of his at all?
 static bool HisPicture(const D3DLOCKED_RECT& q, u32 W, u32 H, int kind) {
     u32 good = 0, all = 0;
@@ -579,8 +747,21 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
         g_wearAvg = max(12.0f, (float)(sum / n));
         if (WearByCloth()) WearMain(q, d.Width, d.Height);
     }
-    std::vector<float> cloth(his && !map && ClothOn() ? d.Width * d.Height : 0);
-    for (u32 y = 0; his && !map && y < d.Height; y++)
+    const bool head = his && !map && kind == CUT_HEAD && HeadNew();
+    if (head) HeadDye(q, d.Width, d.Height, part);
+    u32 rest[LK_N];
+    memcpy(rest, part, sizeof rest);
+    if (his && !map && !wear && !head && kind != CUT_HEAD && SuitNew()) {
+        if (kind == CUT_LEGS) {
+            if (part[LK_SHOES]) ShoeDye(q, d.Width, d.Height, part[LK_SHOES]);
+            rest[LK_SHOES] = 0;
+        } else if (part[LK_TIE]) {
+            TieDye(q, d.Width, d.Height, kind == CUT_OPEN, part[LK_TIE], dull);
+            rest[LK_TIE] = 0;
+        }
+    }
+    std::vector<float> cloth(his && !map && !head && ClothOn() ? d.Width * d.Height : 0);
+    for (u32 y = 0; his && !map && !head && y < d.Height; y++)
         for (u32 k = 0; k < d.Width; k++) {
             u8* p = (u8*)q.pBits + y * q.Pitch + k * 4;
             const float u = (k + .5f) / d.Width, v = (y + .5f) / d.Height;
@@ -588,7 +769,7 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
             if (wear)
                 WearSpot(p, part, u, v, kind == CUT_WEARLEGS && d.Width == d.Height, w);
             else
-                DyeSpot(p, u, v, kind, part, dull, w);
+                DyeSpot(p, u, v, kind, rest, dull, w);
         }
     if (const u32 c = cloth.empty() ? 0 : part[kind == CUT_LEGS ? LK_LEGS : LK_JACKET])
         ClothDye(q, d.Width, d.Height, c, cloth, wear && part[LK_TIE] == 1 ? .4f : 1);
@@ -866,9 +1047,8 @@ static float g_brightWas[8][4], g_brightC7[4];
 static u32 g_brightSet;
 
 static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
-    // The picture filter of a mission bleaches what is bright (M04, runs cs4 to cs7), and the pictures of disguises are bright by
-    // themselves: they get less on top
-    static const int gainSuit = Ini("suitgain", 130), gainWear = Ini("weargain", 110);
+    // As much for a disguise as for his suit: with 110 the same blue was a third darker on the FBI's jacket (report 297, run fb1)
+    static const int gainSuit = Ini("suitgain", 130), gainWear = Ini("weargain", 130);
     const int gain = g_suit && SuitLeft(g_suit) ? gainWear : gainSuit;
     if (at <= 7 && at + n > 7) memcpy(g_brightC7, f + (7 - at) * 4, 16), g_brightSet &= ~0x80u;
     static const float plain = Ini("suitplain", 100) / 100.0f;
@@ -938,6 +1118,16 @@ static void BrightEnd() {
 }
 
 static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
+    if (g_suitLog && g_portCam && g_portPart && g_suitKind == CUT_TIE) {
+        static int said;
+        if (said++ < 24) {
+            char l[400];
+            int k = 0;
+            for (UINT r = 0; r < n && r < 9; r++)
+                k += sprintf_s(l + k, sizeof l - k, " c%u %.2f %.2f %.2f |", at + r, f[r * 4], f[r * 4 + 1], f[r * 4 + 2]);
+            Log("suit: the tie on the page:%s", l);
+        }
+    }
     if (g_suitLog) ConstSay('c', at, f, n);
     if (g_portCam && g_portPart && !at && n >= 7 && n <= 32 && f[12] == 1 && !f[13] && !f[14]) {  // lamps: only a little of them
         float half[32 * 4];

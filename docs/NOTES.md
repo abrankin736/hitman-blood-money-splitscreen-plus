@@ -2724,3 +2724,16 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - "Play songs to the end" (`mymusicend`, mine.h): `g.tail` = the alarm is over, its song goes on; a new alarm keeps it, music of a place ends it. Next part of the same file
   and mood: `MineFollows`. me1: 12 s of 12 played, then calm; me0: faded after the alarm. Tests `alarmfrom=6 alarmto=10`. Not run: bar or opera during the rest of a song, parts
   that follow each other.
+
+### 31 December: colours, second round (reports 292, 297)
+
+- **Face** (`HeadDye`, `headnew=0`: as before): the picture's base colour out, the chosen one in, the shades laid over it; lips, brows and barcode at their real places. Before: a ring
+  of undyed skin round an oval, green eyelids, white skin without shades (h0, h2, h3).
+- **Tie and shoes** of his own suit (`TieDye`, `ShoeDye`, `suitnew=0`). s4: tie seen from the front. On the page with the colours the hanging tie stays darker: its numbers
+  come one by one there (s6), `hSetPC` only knows whole sets.
+- **Disguises**: light as for the suit (`weargain` 130, was 110: the FBI's blue was 84 of 118, now 113, fb1/fb2). Nearly black pictures have three or four shades: made soft first
+  (`suitsoft`). Folds at 4 of 255 were taken for empty background. `g_wear` keeps three pictures for each part, so one odd drawing no longer takes the colour away.
+  Skin in bare arms: what has skin round it is skin (veins). How 'm' in outfits.h: all but what is light.
+- Curtains Down, worker: the shirt is the dark triangle in the collar, not the light box round it; the orange slits at the shoulders were the sleeve's edge lying in the box of the shoes (v4).
+- The number behind each entry in outfits.h is the number of its boxes: too small, and the last box is silently left out.
+- Requiem's drain belongs to "Game timing" now (`GameRate()`): "Original" by frames, else as at 30.
