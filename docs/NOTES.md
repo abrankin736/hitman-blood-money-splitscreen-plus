@@ -2764,3 +2764,12 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - 47 himself: his suit has no tint (c7 and v94 are white). In half of the pictures the colour of somebody else's clothes still stands in c7 when his jacket is drawn (ts0, ts1), but it is set to white
   before it is used: on and off every 2 s showed no difference at all (ts2), so it is not why colours come and go (report 297). His tie was left out of the brighter light and nearly navy: in now
   (`CUT_TIE` in `BrightPart`, not on the page with the colours; tie_M00, tie_M01). It is an object of its own and gets its own light, so in deep shade it can still be darker than the jacket.
+
+### 31 December: colours in the sun and in the shade (report 297)
+- Brought about in A New Life (FBI, "Full"): right blue in the shade, light cyan in full sun; Joker's purple became pink. The sun is orange and far stronger than the dark cloth of the game
+  needs: the blue was at its end while green went on.
+- The sun's colour is vertex constant v99 (1 .757 .541). The game sends it again after the pixel constants of a part, so a change made in `BrightPart` was overwritten; it is now changed when it
+  is sent (`hSetVC`, `SunOn`, `BrightEnd` puts it back).
+- `SunCap`: a strong colour gets only as much sun as it can bear (`suncap` 28, chosen by eye: 55 was still cyan, 20 a little flat), without the orange; grey and white lose nothing.
+- Seen: Sonic and Joker in A New Life, sun and shade (sx1, sx2; without it sx0), own suit there (sy1), four bodies and 47 in A Vintage Year (sy2).
+- Heads are left out: they use v99 in another way and became white (sw20). In full sun a coloured head therefore still has lighter, whiter edges than the jacket (sy1).

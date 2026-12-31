@@ -1179,7 +1179,7 @@ static void ConstSay(char what, UINT at, const float* f, UINT n) {
     } seen[600];
 
     static int k;
-    if (!g_suit || !strstr(g_suitPart, g_suitLog == 2 ? "TORSO" : g_suitLog == 3 ? "HEAD" : g_suitLog == 4 ? "LEGS" : "_1st"))
+    if (!g_suit || !HasWord(g_suitPart, g_suitLog == 2 ? "torso" : g_suitLog == 3 ? "head" : g_suitLog == 4 ? "legs" : "_1st"))
         return;
     for (UINT r = 0; r < n; r++) {
         bool old = false;
@@ -1189,7 +1189,7 @@ static void ConstSay(char what, UINT at, const float* f, UINT n) {
                 same++;
                 old |= !memcmp(seen[j].f, f + r * 4, 16);
             }
-        if (old || same >= 5 || k >= 600) continue;
+        if (old || same >= 12 || k >= 600) continue;
         seen[k].part = g_suitPart;
         seen[k].what = what;
         seen[k].at = at + r;
@@ -1210,11 +1210,30 @@ static bool Untinted() {
     return OutfitOf(g_suitPart) != 0;
 }
 
-static float g_tintWas[4];
+static float g_tintWas[4], g_sunWas[4];
+static bool g_sunSet;
 static bool g_tintSet;
+
+static void SunOn();
+
+// is this part drawn in our colours at full strength?
+static bool Dyed() {
+    if (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) return WearByCloth() && OptNum(O_WEAR) == 2 && Untinted();
+    const u32* part = LookOf(g_suit).part;
+    return g_suitKind == CUT_HEAD                                  ? part[LK_SKIN] != 0
+           : g_suitKind == CUT_LEGS || g_suitKind == CUT_WHITELEGS ? part[LK_LEGS] != 0
+           : g_suitKind == CUT_TIE                                 ? part[LK_TIE] != 0
+                                                                   : g_suitKind >= CUT_OPEN && part[LK_JACKET];
+}
 
 static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
     if (g_suitLog && n < 30) ConstSay('v', at, f, n);
+    // v99 is the colour of the sun. The game sends it when it changes, not for each part: it is kept, and put in place in SunOn
+    if (at <= 99 && at + n > 99) memcpy(g_sunWas, f + (99 - at) * 4, 16), g_sunSet = false;
+    if (at == 99 && n == 1 && g_suit && Dyed()) {
+        SunOn();
+        if (g_sunSet) return 0;
+    }
     // The colour of the cloth again, for each lamp: it is in the picture now (the Don's shirt stayed pink, run v1c)
     if (at == 94 && n == 1 && g_suit && (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) && WearByCloth() && SuitNew() &&
         OptNum(O_WEAR) == 2 && Untinted() && f[3] == 1 && f[0] + f[1] + f[2] < 2.99f) {
@@ -1240,6 +1259,33 @@ static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
 // suitgain=100: as before.
 static float g_brightWas[8][4], g_brightC7[4];
 static u32 g_brightSet;
+
+// The sun is far stronger than the game's dark cloth needs: of a strong colour the largest of red, green and blue was at its end
+// while the others went on, and blue became cyan in the sun and blue again in the shade (report 297, run sun). How much of the
+// sun is let through, so that the colour gets lighter but stays what it is; grey and white lose nothing. suncap=0: all of it
+static float SunCap(float lamp) {
+    static const float cap = Ini("suncap", 28) / 100.0f;
+    const u32* part = LookOf(g_suit).part;
+    const u32 c = part[FaceOf(g_suitPart) || g_suitKind == CUT_HEAD || !strncmp(g_suitPart, "Characters/_Nude/", 17) ? LK_SKIN
+                       : g_suitKind == CUT_LEGS || g_suitKind == CUT_WEARLEGS || g_suitKind == CUT_WHITELEGS         ? LK_LEGS
+                       : g_suitKind == CUT_TIE                                                                       ? LK_TIE
+                                                                                                                     : LK_JACKET];
+    const float top = (float)max(c & 255, max(c >> 8 & 255, c >> 16 & 255)),
+                low = (float)min(c & 255, min(c >> 8 & 255, c >> 16 & 255));
+    if (!cap || top < 1 || lamp <= 0) return 1;
+    const float full = min(1.0f, cap * 255 / top / lamp), strong = Soft((top - low) / top, .1f, .5f);
+    return 1 + (full - 1) * strong;
+}
+
+// the sun without its orange and only as strong as this colour can bear
+static void SunOn() {
+    const float lamp = .3f * g_sunWas[0] + .59f * g_sunWas[1] + .11f * g_sunWas[2];
+    if (g_suitKind == CUT_HEAD || FaceOf(g_suitPart)) return;  // heads use it in another way, they became white (run sw20)
+    if (g_sunSet || !SuitNew() || lamp < .01f || g_sunWas[3] != 1 || !oSetVC) return;
+    const float to = lamp * SunCap(lamp), own[4] = { to, to, to, 1 };
+    oSetVC(*(void**)0x909F0C, 99, own, 1);
+    g_sunSet = true;
+}
 
 static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     // As much for a disguise as for his suit: with 110 the same blue was a third darker on the FBI's jacket (report 297, run fb1)
@@ -1321,6 +1367,8 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
 }
 
 static void BrightEnd() {
+    if (g_sunSet && oSetVC && *(void**)0x909F0C) oSetVC(*(void**)0x909F0C, 99, g_sunWas, 1);
+    g_sunSet = false;
     if (g_tintSet && oSetVC && *(void**)0x909F0C) oSetVC(*(void**)0x909F0C, 94, g_tintWas, 1);
     g_tintSet = false;
     void* sm = g_brightSet && oSetPC ? *(void**)0x909F0C : 0;
@@ -1357,6 +1405,29 @@ static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
         return BrightPart(t, at, even, n) ? 0 : oSetPC(t, at, even, n);
     }
     if (BrightPart(t, at, f, n)) return 0;
+    if (g_suitLog && !at && n >= 5 && g_suit && g_suitKind != CUT_NONE) {  // lights that BrightPart does not know (report 297)
+
+        static struct {
+            const char* part;
+            UINT n;
+            float key[6];
+        } seen[80];
+
+        static int many;
+        const float key[6] = { f[8], f[9], f[10], f[12], f[13], f[14] };
+        bool old = false;
+        for (int k = 0; k < many; k++)
+            old |= seen[k].part == g_suitPart && seen[k].n == n && !memcmp(seen[k].key, key, sizeof key);
+        if (!old && many < 80) {
+            seen[many].part = g_suitPart, seen[many].n = n, memcpy(seen[many++].key, key, sizeof key);
+            char l[700];
+            int k = 0;
+            for (UINT r = 0; r < n && r < 10; r++)
+                k += sprintf_s(l + k, sizeof l - k, " c%u %.2f %.2f %.2f %.2f|", r, f[r * 4], f[r * 4 + 1], f[r * 4 + 2],
+                               f[r * 4 + 3]);
+            Log("suit: light not known: p%d %s, %u:%s", g_suit, g_suitPart, n, l);
+        }
+    }
     if (const int how = g_suit && strstr(g_suitPart, "/Hitman_01_1st_") && SuitLeft(g_suit) ? OptNum(O_WEAR) : 0)
         if (at <= 7 && at + n > 7 && n <= 32) {
             float own[32 * 4];
