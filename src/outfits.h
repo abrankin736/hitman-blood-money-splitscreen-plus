@@ -109,6 +109,8 @@ static const OutBox OUT_LEAVE[] = { { 'K', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_GOWNBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 54, 80, 93, 100, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_BRIDEBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 54, 0, 100, 50, 'w' }, { 'J', 92, 50, 100, 100, 'w' }, { 'J', 54, 80, 100, 100, 'w' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_GOTH[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 17, 0, 48, 12, 'd' }, { 'J', 54, 0, 100, 37, 'd' }, { 'J', 54, 59, 100, 100, 0 }, { 'F', 41, 47, 54, 98, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
+static const OutBox OUT_LADY[] = { { 'N', 0, 0, 100, 100, 0 }, { 'J', 0, 0, 45, 38, 'n' }, { 'J', 45, 0, 67, 100, 'n' }, { 'S', 73, 87, 92, 100, 'y' }, { 'K', 73, 87, 92, 100, 'l' }, { 'F', 0, 39, 8, 70, 'v' }, { 'F', 20, 36, 27, 50, 'v' }, { 'F', 27, 81, 46, 100, 'v' } };
+static const OutBox OUT_TOURISTF12[] = { { 'N', 0, 0, 100, 100, 0 }, { 'L', 0, 0, 30, 50, 0 }, { 'J', 0, 50, 52, 100, 0 }, { 'S', 52, 68, 62, 100, 0 }, { 'J', 45, 14, 56, 36, 0 }, { 'K', 44, 0, 57, 13, 'n' }, { 'N', 30, 0, 45, 31, 'n' }, { 'F', 28, 30, 36, 50, 'v' }, { 'F', 36, 35, 60, 55, 'v' }, { 'K', 93, 40, 100, 52, 'n' } };
 static const OutBox OUT_DANCER[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'M', 0, 10, 56, 40, 'y' }, { 'M', 41, 39, 54, 100, 0 }, { 'M', 38, 73, 54, 100, 0 }, { 'M', 55, 0, 100, 12, 'y' }, { 'M', 92, 53, 100, 100, 0 }, { 'J', 0, 10, 56, 40, 'v' }, { 'J', 55, 0, 100, 12, 'v' }, { 'J', 54, 80, 93, 100, 'v' }, { 'J', 92, 53, 100, 100, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_DANCERSKIRT[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'M', 0, 0, 100, 21, 0 }, { 'J', 0, 0, 100, 21, 'v' } };
 static const OutBox OUT_GOWN[] = { { 'J', 0, 0, 100, 100, 'n' } };
@@ -464,6 +466,15 @@ static const struct Outfit {
     { "M12/BodyguardSecretService_01_TORSO", OUT_GUARD, 4 },
     { "M12/BodyguardSecretService_01_TORSO_color_01", OUT_GUARD, 4 },
     { "M12/BodyguardSecretService_01_TORSO_color_02", OUT_GUARD, 4 },
+    { "M12/1stLady_01_BODY", OUT_LADY, 8 },
+    { "M12/1stLady_01_BODY_color01", OUT_LADY, 8 },
+    { "M12/CivilianTouristFemale_01_BODY", OUT_TOURISTF12, 10 },
+    { "M12/CivilianTouristFemale_01_BODY_color01", OUT_TOURISTF12, 10 },
+    { "M12/CivilianTouristFemale_01_BODY_color02", OUT_TOURISTF12, 10 },
+    { "M12/CivilianTouristFemale_01_BODY_color03", OUT_TOURISTF12, 10 },
+    { "M12/CivilianTouristFemale_01_BODY_color04", OUT_TOURISTF12, 10 },
+    { "M12/CivilianTouristFemale_01_BODY_color05", OUT_TOURISTF12, 10 },
+    { "M12/CivilianTouristFemale_01_BODY_color06", OUT_TOURISTF12, 10 },
     { "M12/Janitor_01_ARMS", OUT_WORK, 3 },
     { "M12/Janitor_01_ARMS_color1", OUT_WORK, 3 },
     { "M12/Janitor_01_Accessories", OUT_CAP2, 2 },

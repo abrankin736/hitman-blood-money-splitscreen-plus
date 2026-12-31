@@ -788,7 +788,9 @@ static bool HasWord(const char* n, const char* word);
 
 // a part of its own for the hair; not "Wheelchair"
 // "M02/fur" is hair too: the picture of the women's hair in light red
-static bool HairPart(const char* n) { return n && ((HasWord(n, "hair") && !HasWord(n, "chair")) || HasWord(n, "M02/fur")); }
+static bool HairPart(const char* n) {
+    return n && ((HasWord(n, "hair") && !HasWord(n, "chair")) || HasWord(n, "M02/fur") || HasWord(n, "AssassinAlbino_01_Access"));
+}
 
 // a body that is not his, or a disguise, with hair he has a colour for
 static bool Hairy() {
@@ -1226,7 +1228,7 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
     for (u32 y = 0; place && y < d.Height; y++) memcpy(&plain[y * d.Width], (u8*)q.pBits + y * q.Pitch, d.Width * 4);
     if (map)
         g_dirty = HasWord(g_suitPart, "M08/CrewEngine") || HasWord(g_suitPart, "M10/Sheik_01_TORSO") ||
-                          HasWord(g_suitPart, "M10/Afrikaner_01_T")
+                          HasWord(g_suitPart, "M10/Afrikaner_01_T") || HasWord(g_suitPart, "M12/MuseumStaffMale_01_TORSO")
                       ? Ini("suitcalm", 25) / 100.0f
                       : 1,
         OutfitDye(q, d.Width, d.Height, *map, part, wear && OptNum(O_WEAR) == 1 ? .4f : 1), g_dirty = 1;
@@ -1251,7 +1253,9 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
         if (more && d.Width >= 64) FaceMore(q, d.Width, d.Height, was, part);
         his = true;
     } else if (locks)
-        HairDye(q, d.Width, d.Height, part[LK_HAIR], HasWord(g_suitPart, "AssassinLeader")), his = true;
+        HairDye(q, d.Width, d.Height, part[LK_HAIR],
+                HasWord(g_suitPart, "AssassinLeader") || HasWord(g_suitPart, "AssassinAlbino_01_Access")),
+            his = true;
     else if (head)
         HeadDye(q, d.Width, d.Height, part);
     std::vector<float> bare;
