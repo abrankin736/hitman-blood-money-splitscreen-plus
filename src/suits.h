@@ -323,6 +323,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                 const OutBox& b = o.box[k];
                 if (u < b.left || u >= b.right || v < b.top || v >= b.bottom) continue;
                 const float t = b.how == 'd'   ? 1 - Soft(l, 95, 135)
+                                : b.how == 'w' ? Soft((float)min(p[0], min(p[1], p[2])), 125, 165)
                                 : b.how == 'v' ? 1 - Soft(l, 40, 65)
                                 : b.how == 'b' ? 1 - Soft((p[2] - (float)max(p[0], p[1])) / max(1.0f, (float)p[2]), .3f, .5f)
                                 : b.how == 'm' ? 1 - Soft(l, 80, 120)
@@ -346,14 +347,25 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
         // Veins and shadows are not of the tone of skin and stayed as they were, thin lines and single spots: what has skin all
         // round it is skin too (issue 130)
         std::vector<float> around(W * H);
-        for (int i = 0; i < W * H; i++) around[i] = SkinTone((u8*)q.pBits + i / W * q.Pitch + i % W * 4);
+        for (int i = 0; i < W * H; i++) {
+            const u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
+            around[i] = max(SkinTone(p), whose[i] == 'N' && ragged ? DarkSkin(p) : 0.0f);
+        }
         ClothBlur(around, W, H, max(1, H / 100));
+        // dark skin: measured by what there is in this picture, else the chosen colour comes out nearly black (issue 136)
+        double lit = 0, n = 0;
+        for (int i = 0; i < W * H; i++) {
+            const u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
+            const float l = .3f * p[2] + .59f * p[1] + .11f * p[0];
+            if (whose[i] == 'N' && l > 14 && max(SkinTone(p), DarkSkin(p)) > .5f) lit += l, n++;
+        }
+        const float usual = n > 50 && lit / n < 100 && ragged ? max(35.0f, (float)(lit / n) * 1.1f) : 150;
         for (int i = 0; i < W * H; i++) {
             u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
             if (whose[i] == 'N' || share[i] < .5f)
                 if (const float skin =
                         max(SkinTone(p), whose[i] == 'N' && ragged ? max(DarkSkin(p), Soft(around[i], .15f, .4f)) : 0.0f))
-                    Dye(p, part[LK_SKIN], .3f * p[2] + .59f * p[1] + .11f * p[0], 150, 0.95f, 0, 1.35f, skin);
+                    Dye(p, part[LK_SKIN], .3f * p[2] + .59f * p[1] + .11f * p[0], usual, 0.95f, 0, 1.35f, skin);
         }
     }
 }
@@ -614,6 +626,66 @@ static void HeadDye(const D3DLOCKED_RECT& q, int W, int H, const u32* part) {
         }
 }
 
+// The head of somebody else (issue 136). All 110 have one of two layouts, men's and women's; only the teeth's place differs. The
+// middle of the face says what skin is in this picture; what is like it is dyed. Painted hair, beards, paint and blood stay.
+// Tried out on the saved pictures first. facenew=0: spot by spot as before
+static bool FaceOf(const char* n) {
+    static const bool on = Ini("facenew", 1) != 0;
+    return on && n && !strstr(n, "/Hitman_01_") &&
+           (strstr(n, "_HEAD") || strstr(n, "_Head") || strstr(n, "_head") || strstr(n, "_FACE") || strstr(n, "_Face") ||
+            strstr(n, "_face"));
+}
+
+static void FaceDye(const D3DLOCKED_RECT& q, int W, int H, u32 c) {
+    auto spot = [&](int x, int y) { return (u8*)q.pBits + y * q.Pitch + x * 4; };
+    std::vector<std::pair<float, u32>> mid;
+    for (int y = H * 68 / 100; y < H * 78 / 100; y++)
+        for (int x = W * 38 / 100; x < W * 62 / 100; x++) mid.push_back({ Light(spot(x, y)), *(u32*)spot(x, y) });
+    if (mid.size() < 20) return;
+    std::sort(mid.begin(), mid.end());
+    double sum[3] = {};
+    const size_t from = mid.size() * 4 / 10, to = mid.size() * 8 / 10;
+    for (size_t k = from; k < to; k++)
+        for (int n = 0; n < 3; n++) sum[n] += mid[k].second >> n * 8 & 255;
+    float mean[3];
+    for (int n = 0; n < 3; n++) mean[n] = (float)(sum[n] / (to - from));
+    const float ml = .3f * mean[2] + .59f * mean[1] + .11f * mean[0];
+    if (ml < 12) return;
+    static const float facelight = Ini("facelight", 135) / 100.0f;  // else darker than neck and arms (run s8)
+    // women's teeth reach further down
+    int teeth = 0, all = 0;
+    for (int y = H / 2; y < H * 575 / 1000; y++)
+        for (int x = 0; x < W * 14 / 100; x++) {
+            const u8* p = spot(x, y);
+            teeth += min(p[0], min(p[1], p[2])) > 110 || p[2] > 2.6f * p[1] + 8, all++;
+        }
+    const float end = teeth > all * .3f ? .59f : .5f, often = ml < 75 || ml > 165 ? 1.9f : 1;
+    std::vector<float> w(W * H);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            const u8* p = spot(x, y);
+            const float u = (x + .5f) / W, v = (y + .5f) / H, l = max(1.0f, Light(p)),
+                        off = fabsf((p[2] - p[1]) / l - (mean[2] - mean[1]) / ml) +
+                              fabsf((p[1] - p[0]) / l - (mean[1] - mean[0]) / ml);
+            const bool sure = v > end && (u < .24f || u > .76f || (u > .3f && u < .7f && v > .58f && v < .9f));  // ears and face
+            w[y * W + x] = (1 - Soft(off / (often * (sure ? 2 : 1)), .28f, .5f)) * (1 - Soft(l / ml, 1.45f, 1.9f));
+        }
+    ClothBlur(w, W, H, max(1, H / 100));
+    const float lum = .3f * (c >> 16 & 255) + .59f * (c >> 8 & 255) + .11f * (c & 255),
+                deep = 1.1f + .7f * powf(max(c & 255, max(c >> 8 & 255, c >> 16 & 255)) / 255.0f, 4) *
+                                  min(c & 255, min(c >> 8 & 255, c >> 16 & 255)) / 255.0f;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            u8* p = spot(x, y);
+            const float u = (x + .5f) / W, v = (y + .5f) / H, l = max(1.0f, Light(p));
+            if ((u < .16f || u > .84f) && v > .2f && v < end) continue;  // teeth and eye
+            float tint[3];
+            for (int n = 0; n < 3; n++) tint[n] = (p[n] / l - mean[n] / ml) * lum * .35f;
+            Shade(p, c, facelight * powf(min(1.7f, l / ml), deep), tint,
+                  Soft(w[y * W + x], .25f, .7f) * Soft(l / ml, .18f, .42f));
+        }
+}
+
 // The tie and the shoes of his own suit (issue 130). The tie was found spot by spot, by its red: dark threads were left out, the
 // edge was ragged and all of it one flat colour. Now it is one piece, its pattern faint, a little darker towards both sides
 // as if it were round. The shoes are nearly black in the picture; they are dyed like dark cloth. suitnew=0: as before
@@ -758,8 +830,12 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
         g_wearAvg = max(12.0f, (float)(sum / n));
         if (WearByCloth()) WearMain(q, d.Width, d.Height);
     }
-    const bool head = his && !map && kind == CUT_HEAD && HeadNew();
-    if (head) HeadDye(q, d.Width, d.Height, part);
+    const bool face = wear && !map && part[LK_SKIN] && FaceOf(g_suitPart),
+               head = face || (his && !map && kind == CUT_HEAD && HeadNew());
+    if (face)
+        FaceDye(q, d.Width, d.Height, part[LK_SKIN]), his = true;
+    else if (head)
+        HeadDye(q, d.Width, d.Height, part);
     u32 rest[LK_N];
     memcpy(rest, part, sizeof rest);
     if (his && !map && !wear && !head && kind != CUT_HEAD && SuitNew()) {

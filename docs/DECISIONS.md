@@ -916,3 +916,4 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Cannon rounds throw further (owner: "maybe make the cannon rounds throw even further").
 - Next, agreed: rounds to buy that throw people back (#127), an upgrade for throwing things further (#128), before the menus.
 - 31 December, "Play songs to the end": "That's fine. Play them to the end." Alarm songs too; the option is off at first; an alarm still begins at once.
+- 31 December, colours: "Basically let's go level by level til we're happy with this": one level at a time, pictures to the owner, the next one only when they are happy with it. Death of a Showman first, the people's faces included.

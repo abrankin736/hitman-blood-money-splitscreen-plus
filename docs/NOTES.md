@@ -2744,4 +2744,6 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   (m0e, m0f). The level's training box stops scripts: `early=1`.
 - Prints stay as they are (numbers, crown, Eagles, skull on the cap), blood on the lawyer's shirt too (how 'b'), buckles of the trousers `OUT_LEGS` get the metal's colour.
 - `ClothDye`: whether cloth is nearly black is told by its middle value, not by the average: white letters lifted that, and the Eagles jacket was blotched.
-- Still open (report 298): faces of dark-skinned people stay brown while their hands are coloured; the secretary's skirt and chest. `SkinTone` wants a lightness of 45 to 75 and more.
+- Other people's heads (`FaceDye`, `facenew=0`, report 298): all 110 have one of two layouts; the middle of the face tells what skin is in this picture, what is like it is dyed, and painted hair,
+  beards, paint and blood stay. Before: spot by spot by a fixed tone, so dark skin was not found at all and light skin had holes. Tried on 27 saved pictures, seen in s8 and s9 (8 people of M00).
+- Arms and hands of dark skin are measured by their own light (`usual` in `OutfitDye`), or the colour came out nearly black. The secretary has maps of her own (`OUT_SECBODY`, `OUT_SECDRESS`).

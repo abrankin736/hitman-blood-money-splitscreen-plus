@@ -5,7 +5,7 @@
 // M metal (watch, chain, buckle, badge), N skin, K stays as it is. A small letter: the same part, but another cloth with its own
 // average. How: 0 all but skin, 'n' skin tones too, 'd' only what is dark, 'v' only what is very dark, 'l' only what is light,
 // 'm' all but what is light, 'b' all but
-// blood
+// blood, 'w' only what is white
 struct OutBox {
     char part;
     u8 left, top, right, bottom;
@@ -70,6 +70,8 @@ static const OutBox OUT_SCIENTIST[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 
 static const OutBox OUT_SECURITY[] = { { 'B', 0, 0, 100, 47, 0 }, { 'M', 0, 47, 100, 62, 0 }, { 'H', 0, 60, 33, 90, 0 }, { 'K', 33, 60, 100, 90, 0 }, { 'H', 0, 90, 100, 100, 0 } };
 static const OutBox OUT_SHEIK[] = { { 'N', 0, 0, 45, 46, 0 }, { 'F', 0, 45, 50, 70, 0 }, { 'S', 0, 70, 50, 100, 'n' }, { 'S', 45, 0, 67, 100, 'n' }, { 'J', 67, 0, 100, 100, 'n' } };
 static const OutBox OUT_SHEIKACC[] = { { 'H', 0, 0, 100, 60, 'n' }, { 'H', 0, 60, 59, 100, 'n' }, { 'O', 60, 60, 100, 100, 0 } };
+static const OutBox OUT_SECBODY[] = { { 'N', 0, 0, 100, 100, 0 }, { 'J', 0, 12, 100, 42, 'w' } };
+static const OutBox OUT_SECDRESS[] = { { 'J', 0, 0, 100, 52, 'n' }, { 'L', 0, 52, 100, 100, 'n' } };
 static const OutBox OUT_SHIRT[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 60, 0 }, { 'J', 33, 0, 50, 34, 0 }, { 'M', 32, 32, 54, 42, 0 }, { 'M', 19, 51, 26, 64, 0 }, { 'M', 0, 94, 33, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 32, 54, 42, 'l' } };
 static const OutBox OUT_SHIRTM08[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 100, 0 }, { 'N', 25, 40, 50, 100, 0 }, { 'J', 24, 0, 50, 40, 0 }, { 'M', 0, 94, 33, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_SHIRTPLAIN[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 60, 0 }, { 'J', 33, 0, 50, 40, 0 }, { 'J', 50, 0, 100, 100, 0 } };
@@ -117,6 +119,8 @@ static const struct Outfit {
     { "M00/MrSwingKing_01_TORSO_color01", OUT_LAWYER, 4 },
     { "M00/MrSwingKing_01_TORSO_color03", OUT_LAWYER, 4 },
     { "M00/MrSwingKing_01_TORSO_color04", OUT_LAWYER, 4 },
+    { "M00/Secretary_01_BODY", OUT_SECBODY, 2 },
+    { "M00/Secretary_01_Dress", OUT_SECDRESS, 2 },
     { "M01/Accessories_Civilian", OUT_HATS2, 2 },
     { "M01/Accessories_Civilian_Transp", OUT_CAPGLASSM01, 2 },
     { "M01/Accessories_Sunglasses", OUT_CAPGLASSM01, 2 },
