@@ -881,3 +881,13 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Chosen by me: they fight like guards (the original also has civilians who stand still, empty the magazine once and run; that is not what was asked for), but aim as badly as its civilians. After 25 seconds without seeing the player they stop.
 - Chosen by me: whoever starts to run away because of a shot he only heard draws a gun as well. The option always said "who would run from a player"; before, only those counted who had seen it.
 - Left as it is, a question to the owner: in the original nine of ten hits by anybody but 47 do nothing to people (`ignoreDamageChance` 0.9). So a rampage kills few.
+
+## Colours of 47 and 47's model in the Randomiser (night of 31 December 2026, reports 274 and 276, issues 112 and 114)
+
+- The owner: the exact colour that was chosen instead of a shade ("Any way to just get it coloured as per what the user puts in?"); everything can be coloured, ties and glasses included; "Colours are strong enough"; editing by a map of the parts: "Yeah sounds like a good idea and worth a try."
+- Chosen by me: the colour of lamps no longer tints a coloured cloth, only how bright it is. White uniforms take the colour fully too.
+- Chosen by me: a disguise without a hat, glasses and so on leaves that colour unused; a hat without a colour of its own takes that of the jacket.
+- Chosen by me: eight places for own looks, numbered; names for them come later.
+- 47's model, agreed ("Yes that's fine"): two boxes, both off at first and not switched by "All boxes on or off". Guards see 47 in his suit as before; in a disguise he looks as always.
+- Chosen by me: people like 47 wear their own clothes (the game has a finished 47 for all clothes that can be taken), because 47's own suit left them without a tie. One person in eight, at least one, at most twelve. Women and people whose clothes cannot be taken are left out there; for "47's body" everybody but animals is drawn.
+- Roguelike (282): only logged; to be planned with the owner.

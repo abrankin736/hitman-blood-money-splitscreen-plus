@@ -2615,3 +2615,14 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - **Own inventory while somebody else reads the map (273, `inv.h`; `invmap=1`: old).** ZGui +0x50 is kept for each player (`UiSwap`). `InvFrame` runs in player 1's turn and saw his map (bit 8). Now only pause and briefing (0x24) count for all, the map only for its reader (`HasMap`).
 - **Big heads (257, `wacky.h`).** Three ways a body is finished: a movement (0x475988), the physics (falls or lies: matrices copied at 0x475B1C, `hBodyFell` at 0x475B3B), a pose worked out before (`hBodyKept` at 0x475AED). Only the first was covered (`headfall=0`: old). 47's own head shrinks between 80 and 40 from the camera (`headnear=130`: old jump). Far bodies have 30 bones, head still number 6: it grows as well (seen, hd4). Tests: `headlog`, `headdump`.
 - **What opened the pause menu (248):** line "pause or briefing opens" (Esc, buttons of each controller, whether the game is in front, seconds of the mission).
+
+## 274, 276: exact colours by a map of the outfits, and other bodies (31 December, night)
+
+**State: built, not seen in the game yet.** The map was checked on pictures read from the level files only.
+
+- **Outfits (`outfits.h`, generated).** 301 materials of all missions, 76 layouts. A layout is a list of boxes on the picture with a letter for the part (J jacket, L legs, S shirt, T tie, B belt, G gloves, F shoes, N skin, H hat, O glasses, M metal; small letter: a second cloth of the same part). `OutfitOf(name)` finds it by the name of the material. Not in the map: the main cloth is the most frequent tone (`WearMain`).
+- **Dyeing (`ClothDye`, `suits.h`).** The middle tone of a cloth gets exactly the chosen colour; weave and seams are what differs from the smoothed picture. Switches: `suitcloth=0` old way, `suitdetail`, `suittones`, `suitvivid`, `suitplain` (takes the tint out of the lamps).
+- **Shader numbers of the "all round" light:** c6 light around, c7 colour of the cloth. The artists colour grey cloth by c7, so for dyed cloth it becomes white with the same brightness.
+- **The first picture of a part in stage 0 is that of the part before; the last one counts.**
+- **Page (`suitpick.h`).** Mixed colours are kept as `LOOK_SET | rgb`; old lines with 8 numbers are still read. Own looks: `own1=` to `own8=` in options.ini. Test step `colours N` opens it.
+- **Other bodies (`likeness.h`).** For all clothes that can be taken a mission has a ZHM3HmAs (+0x904 of the person) with a child "Ground": the finished 47 in them. His own tie is an object of its own in M01, M04, M05, M06 and M09, hidden through `HandleTieState` (0x5F3270) while he has another body.
