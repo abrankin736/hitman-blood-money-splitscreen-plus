@@ -65,6 +65,7 @@
 #include "lights.h"           // lights on walls and furniture
 #include "looks.h"            // what each player looks like: themes and eight parts
 #include "port.h"             // the katana of Hitman 2, from the player's own copy
+#include "outfits.h"          // where the parts are in the pictures of all clothes
 #include "suits.h"            // a colour for each player's suit and tie
 #include "colour.h"           // the colour correction of areas, per view
 #include "test/hunt.h"        // test: bots that fight, staged scenes with guards

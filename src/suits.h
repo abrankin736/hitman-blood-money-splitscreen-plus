@@ -125,7 +125,7 @@ static float Soft(float x, float a, float b) {
 // How strong the colours are (issue 112), in percent: how far they are pulled away from grey, and how much more light the dyed
 // parts give back (BrightPart). 100 and 100: as before.
 static float Vivid() {
-    static const int v = Ini("suitvivid", 125);
+    static const int v = Ini("suitvivid", 100);
     return v / 100.0f;
 }
 
@@ -159,6 +159,129 @@ static void Dye(u8* p, u32 c, float light, float avg, float power, float lo, flo
     }
 }
 
+// Cloth in the colour c (issue 112). w: how much each spot belongs to it. One colour laid over everything looked like shading, so
+// the weave, seams and small differences of tone of the original stay and are made clearer; the spot in the middle of all, by
+// lightness, gets exactly the colour chosen. suitcloth=0: spot by spot, as before.
+static bool ClothOn() {
+    static const bool on = Ini("suitcloth", 1) != 0;
+    return on;
+}
+
+// the average round each spot, twice over boxes of 2r+1
+static void ClothBlur(std::vector<float>& x, int W, int H, int r) {
+    std::vector<float> line(max(W, H));
+    for (int pass = 0; pass < 4; pass++) {
+        const bool down = pass & 1;
+        const int n = down ? H : W, rows = down ? W : H, step = down ? W : 1;
+        for (int i = 0; i < rows; i++) {
+            float* p = &x[down ? i : i * W];
+            for (int k = 0; k < n; k++) line[k] = p[k * step];
+            float sum = 0;
+            for (int k = -r; k <= r; k++) sum += line[max(0, min(n - 1, k))];
+            for (int k = 0; k < n; k++) {
+                p[k * step] = sum / (2 * r + 1);
+                sum += line[min(n - 1, k + r + 1)] - line[max(0, k - r)];
+            }
+        }
+    }
+}
+
+static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vector<float>& w, float by) {
+    static const float detail = Ini("suitdetail", 180) / 100.0f, tones = Ini("suittones", 70) / 100.0f;
+    std::vector<float> l(W * H), base(W * H), near_(w);
+    double all = 0, mean[3] = {};
+    auto spot = [&](int i) { return (u8*)q.pBits + i / W * q.Pitch + i % W * 4; };
+    for (int i = 0; i < W * H; i++) {
+        const u8* p = spot(i);
+        l[i] = max(1.0f, .3f * p[2] + .59f * p[1] + .11f * p[0]);
+        base[i] = l[i] * w[i];
+        all += w[i];
+        for (int n = 0; n < 3; n++) mean[n] += p[n] * w[i];
+    }
+    if (all < 16) return;
+    for (double& m : mean) m /= all;
+    const float ml = max(1.0f, (float)(.3 * mean[2] + .59 * mean[1] + .11 * mean[0]));
+    // Nearly black cloth has only two or three shades in the game's pictures: brightened they were blotches. The darker it is,
+    // the
+    // wider the average and the less is made of its shades.
+    const float fine = max(0.0f, min(1.0f, (ml - 8) / 22)), power = .45f + .55f * fine, more = detail * (.2f + .8f * fine);
+    const int r = max(2, (int)(H * (1 / 64.0f + (1 - fine) / 20)));
+    ClothBlur(base, W, H, r);
+    ClothBlur(near_, W, H, r);
+    u32 many[256] = {}, count = 0;
+    for (int i = 0; i < W * H; i++) {
+        if (w[i] <= 0) continue;
+        const float b = near_[i] > .02f ? max(1.0f, base[i] / near_[i]) : l[i];
+        base[i] = powf(max(3.0f, b) / ml, power) * max(.25f, min(1.9f, 1 + more * (l[i] - b) / max(3.0f, b)));
+        if (w[i] > .5f) many[(int)min(255.0f, base[i] * 64)]++, count++;
+    }
+    float middle = 1;
+    for (u32 k = 0, sum = 0; k < 256; k++)
+        if ((sum += many[k]) * 2 >= count && count) {
+            middle = max(.2f, (k + .5f) / 64);
+            break;
+        }
+    const float want[3] = { (float)(c & 255), (float)(c >> 8 & 255), (float)(c >> 16 & 255) };
+    const float strong = tones * max(60.0f, .3f * want[2] + .59f * want[1] + .11f * want[0]);
+    for (int i = 0; i < W * H; i++) {
+        if (w[i] <= 0) continue;
+        u8* p = spot(i);
+        const float k = max(.1f, min(1.8f, base[i] / middle)), sure = min(1.0f, l[i] / 40) * strong, part = w[i] * by;
+        float t[3];
+        for (int n = 0; n < 3; n++) t[n] = max(0.0f, k * (want[n] + (p[n] / l[i] - (float)mean[n] / ml) * sure));
+        const float top = max(t[0], max(t[1], t[2])) / 255;
+        for (int n = 0; n < 3; n++) {
+            if (top > 1) t[n] /= top, t[n] += (255 - t[n]) * min(.5f, (top - 1) * .7f);
+            p[n] = (u8)(p[n] * (1 - part) + t[n] * part + .5f);
+        }
+    }
+}
+
+// A disguise by its map (outfits.h): every part in its own colour
+static int PartOf(char c) {
+    static const char LETTER[] = "JLSTBGFNHOM";  // in the order of LK_*
+    const char* at = strchr(LETTER, c & ~32);
+    return at ? (int)(at - LETTER) : -1;
+}
+
+static float SkinTone(const u8* p);
+
+static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, const u32* part, float by) {
+    std::vector<char> whose(W * H, 'K');
+    std::vector<float> share(W * H);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            const u8* p = (u8*)q.pBits + y * q.Pitch + x * 4;
+            const float u = (x + .5f) * 100 / W, v = (y + .5f) * 100 / H, l = .3f * p[2] + .59f * p[1] + .11f * p[0],
+                        skin = SkinTone(p);
+            float w = 0;
+            for (int k = 0; k < o.n; k++) {
+                const OutBox& b = o.box[k];
+                if (u < b.left || u >= b.right || v < b.top || v >= b.bottom) continue;
+                const float t = b.how == 'd'   ? 1 - Soft(l, 95, 135)
+                                : b.how == 'v' ? 1 - Soft(l, 40, 65)
+                                : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
+                                               : 1;
+                if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' ? t : t * (1 - skin);
+            }
+            share[y * W + x] = w * Soft(l, 3, 8);
+        }
+    std::vector<float> w(W * H);
+    for (const char* c = "JjSsTGLBFHhOM"; *c; c++) {
+        const int k = PartOf(*c);
+        if (k < 0 || !part[k]) continue;
+        for (int i = 0; i < W * H; i++) w[i] = whose[i] == *c ? share[i] : 0;
+        ClothDye(q, W, H, part[k], w, by);
+    }
+    if (part[LK_SKIN])
+        for (int i = 0; i < W * H; i++) {
+            u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
+            if (whose[i] == 'N' || share[i] < .5f)
+                if (const float skin = SkinTone(p))
+                    Dye(p, part[LK_SKIN], .3f * p[2] + .59f * p[1] + .11f * p[0], 150, 0.95f, 0, 1.35f, skin);
+        }
+}
+
 // Which spot belongs to which part, and what is the average there (seen in run tie2; tried out on the saved pictures first):
 //   jacket's picture, twice as wide as high: the gloves left above; below them the shirt (all that is light), the knot and the
 //   strip of the tie (red); the right half is cloth. In that of the closed jacket the tie is further left and the rest below is
@@ -166,20 +289,40 @@ static void Dye(u8* p, u32 c, float light, float avg, float power, float lo, flo
 //   trousers' picture: the belt in the middle at the top, its buckle is light and stays; right the shoes, their soles below stay.
 //   head: skin is red over green over blue; eyes and teeth lie in boxes at the sides, brows and barcode are dark and stay so.
 //   Lips and ears keep a little of their red.
-static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dull) {
+// cloth: the share of jacket or trousers is written there instead of dyeing them (ClothDye)
+static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dull, float* cloth) {
     const float r = p[2], g = p[1], b = p[0], top = max(r, max(g, b)), low = min(r, min(g, b));
     if (kind == CUT_HEAD) {
-        if ((u < 0.15f || u > 0.85f) && v > 0.2f && v < 0.5f) return;
+        const float light = .3f * r + .59f * g + .11f * b;
+        if ((u < 0.15f || u > 0.85f) && v > 0.2f && v < 0.5f) {
+            // the iris is blue
+            if (u > 0.85f && part[LK_EYES]) Dye(p, part[LK_EYES], light, 85, 0.8f, 0.1f, 1.6f, Soft(b - r, 4, 26));
+            return;
+        }
+        // places read off the picture (512x512, all missions have the same)
+        if (part[LK_BARCODE] && v > 0.205f && v < 0.25f && u > 0.42f && u < 0.585f)
+            Dye(p, part[LK_BARCODE], 1, 1, 1, 1, 1, 1 - Soft(light, 80, 120));
+        if (part[LK_BROWS] && v > 0.575f && v < 0.65f && ((u > 0.31f && u < 0.48f) || (u > 0.53f && u < 0.7f)))
+            Dye(p, part[LK_BROWS], light + 40, 70, 1, 0.5f, 1.3f, 1 - Soft(light, 40, 80));
+        const float lu = (u - 0.503f) / 0.082f, lv = (v - 0.797f) / 0.024f,
+                    lip = part[LK_LIPS] ? 1 - Soft(lu * lu + lv * lv, 0.6f, 1.1f) : 0;
+        if (lip > 0) {
+            Dye(p, part[LK_LIPS], light, 105, 1, 0.2f, 1.6f, lip * 0.9f);
+            return;
+        }
         float skin = Soft(r - b, 12, 40) * Soft(g, 18, 45) * Soft(r - g, 4, 16),
               red = Soft((r - g) / max(r, 1.0f), 0.36f, 0.62f) * 0.45f;
-        Dye(p, part[LK_SKIN], .3f * r + .59f * g + .11f * b, 150, 0.95f, 0, 1.35f, skin * (1 - red));
+        Dye(p, part[LK_SKIN], light, 150, 0.95f, 0, 1.35f, skin * (1 - red));
     } else if (kind == CUT_LEGS) {
         if (u > 0.79f && v < 0.505f) {
             if (part[LK_SHOES])
                 Dye(p, part[LK_SHOES], top, 17, 0.8f, 0.3f, 1.6f, max(0.0f, min(1.0f, (9 - (r - b)) / 5)) * Soft(top, 2, 8));
         } else if (v < 0.11f && u > 0.27f && u < 0.49f) {
+            if (part[LK_METAL]) Dye(p, part[LK_METAL], top, 130, 0.9f, 0.3f, 1.5f, Soft(top, 55, 80));
             if (part[LK_BELT]) Dye(p, part[LK_BELT], top, 24, 0.8f, 0.35f, 1.6f, (1 - Soft(top, 55, 80)) * Soft(top, 2, 8));
-        } else if (u < 0.785f && part[LK_LEGS])
+        } else if (u < 0.785f && part[LK_LEGS] && cloth)
+            *cloth = 1 - Soft(top, 40, 60);
+        else if (u < 0.785f && part[LK_LEGS])
             Dye(p, part[LK_LEGS], top, 21, Folds(), 0.2f, 1.7f, 1 - Soft(top, 40, 60));
     } else {
         const bool open = kind == CUT_OPEN;
@@ -193,8 +336,12 @@ static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dul
             return;
         }
         if (u < 0.5f && part[LK_SHIRT] && low > 40) Dye(p, part[LK_SHIRT], low, 205, 1, 0.1f, 1.2f, Soft(low, 40, 90));
-        if ((u >= 0.5f || (!open && low <= 40)) && part[LK_JACKET])
-            Dye(p, part[LK_JACKET], top, 21, Folds(), 0.2f, 1.7f, 1 - Soft(top, 40, 60));
+        if ((u >= 0.5f || (!open && low <= 40)) && part[LK_JACKET]) {
+            if (cloth)
+                *cloth = 1 - Soft(top, 40, 60);
+            else
+                Dye(p, part[LK_JACKET], top, 21, Folds(), 0.2f, 1.7f, 1 - Soft(top, 40, 60));
+        }
     }
 }
 
@@ -210,20 +357,110 @@ static float SkinTone(const u8* p) {
 
 static float Light(const u8* p) { return .3f * p[2] + .59f * p[1] + .11f * p[0]; }
 
-// part[LK_TIE] says how: 1 lightly, 2 in full
-static void WearSpot(u8* p, const u32* part) {
+// The main cloth of a disguise (report 244): the colour that covers most of the picture, skin and black background left out. Only
+// what is like it is dyed; belts, boots, badges, stripes, ties and gloves differ in tone or in lightness and stay. Tried out on
+// the
+// pictures of seven missions first. wearmain=0: everything but the skin, as before.
+static struct {
+    float light, a, b;  // how light it is, red over green, blue over green
+} g_wearMain;
+
+static bool WearByCloth() {
+    static const bool on = Ini("wearmain", 1) != 0;
+    return on;
+}
+
+static void WearTone(const u8* p, float* light, float* a, float* b) {
+    *light = Light(p);
+    *a = (p[2] - p[1]) / (*light + 25);
+    *b = (p[0] - p[1]) / (*light + 25);
+}
+
+static void WearMain(const D3DLOCKED_RECT& q, u32 W, u32 H) {
+    enum { NL = 10, NT = 12 };
+
+    static u32 many[NL][NT][NT];
+    memset(many, 0, sizeof many);
+    auto place = [](const u8* p, int* at) {
+        float l, a, b;
+        WearTone(p, &l, &a, &b);
+        at[0] = max(0, min(NL - 1, (int)(log2f(max(l, 8.0f) / 8) * 2)));
+        at[1] = max(0, min(NT - 1, (int)((a + .6f) * 10)));
+        at[2] = max(0, min(NT - 1, (int)((b + .6f) * 10)));
+    };
+    auto each = [&](auto what) {
+        for (u32 y = 0; y < H; y += 2)
+            for (u32 x = 0; x < W; x += 2) {
+                const u8* p = (u8*)q.pBits + y * q.Pitch + x * 4;
+                if (Light(p) > 7 && SkinTone(p) < .3f) what(p);
+            }
+    };
+    each([&](const u8* p) {
+        int at[3];
+        place(p, at);
+        many[at[0]][at[1]][at[2]]++;
+    });
+    u32 most = 0;
+    int best[3] = {};
+    for (int l = 0; l < NL; l++)
+        for (int a = 1; a < NT - 1; a++)
+            for (int b = 1; b < NT - 1; b++) {
+                u32 sum = 0;
+                for (int i = max(0, l - 1); i <= min(NL - 1, l + 1); i++)
+                    for (int j = a - 1; j <= a + 1; j++)
+                        for (int k = b - 1; k <= b + 1; k++) sum += many[i][j][k];
+                if (sum > most) most = sum, best[0] = l, best[1] = a, best[2] = b;
+            }
+    double sum[3] = {}, n = 0;
+    each([&](const u8* p) {
+        int at[3];
+        place(p, at);
+        for (int k = 0; k < 3; k++)
+            if (abs(at[k] - best[k]) > 1) return;
+        for (int k = 0; k < 3; k++) sum[k] += p[k];
+        n++;
+    });
+    u8 mean[4] = { 80, 80, 80, 255 };
+    for (int k = 0; k < 3 && n; k++) mean[k] = (u8)(sum[k] / n);
+    WearTone(mean, &g_wearMain.light, &g_wearMain.a, &g_wearMain.b);
+    g_wearMain.light = max(8.0f, g_wearMain.light);
+}
+
+// how much this spot belongs to the main cloth
+static float WearIn(const u8* p, float u, float v, bool legs) {
+    if (legs && (u > 0.755f || v < 0.09f)) return 0;  // shoes and belt: the same places in all trousers' pictures
+    float l, a, b;
+    WearTone(p, &l, &a, &b);
+    a -= g_wearMain.a;
+    b -= g_wearMain.b;
+    const float far_ = sqrtf(a * a + b * b), k = max(l, 1.0f) / g_wearMain.light;
+    // tones say little in what is nearly black
+    if (g_wearMain.light < 40) return (1 - Soft(far_, .3f, .5f)) * (1 - Soft(k, 2, 3)) * Soft(l, 3, 8);
+    return (1 - Soft(far_, .13f, .24f)) * Soft(k, .28f, .5f) * (1 - Soft(k, 1.7f, 2.4f));
+}
+
+// part[LK_TIE] says how: 1 lightly, 2 in full: then the cloth has the very colour that was chosen (owner, 31 December: "coloured
+// as per what the user puts in"), light uniforms too
+static void WearSpot(u8* p, const u32* part, float u, float v, bool legs, float* cloth) {
     const float skin = SkinTone(p), light = Light(p);
     const u32 how = part[LK_TIE], c = part[LK_JACKET];
     if (how && c && skin < 1) {
         const float low = min(p[0], min(p[1], p[2])), top = max(p[0], max(p[1], p[2])),
                     shirt = Soft(low, 120, 170) * (1 - Soft(top - low, 25, 50));
-        if (how == 1)
-            Dye(p, c, light, g_wearAvg, 0.9f, 0.1f, 1.5f, 0.4f * (1 - skin));
+        const bool main = WearByCloth();
+        const float in = main ? WearIn(p, u, v, legs) : 1, avg = main ? g_wearMain.light : g_wearAvg,
+                    power = main && avg < 40 ? 0.7f : 0.9f;
+        if (cloth && main) {
+            *cloth = (1 - skin) * in;
+            if (how == 2 && avg < 85 && shirt > 0 && part[LK_SHIRT] && *cloth < .5f)
+                Dye(p, part[LK_SHIRT], low, 205, 1, 0.1f, 1.2f, shirt);
+        } else if (how == 1)
+            Dye(p, c, light, avg, power, 0.1f, 1.5f, 0.4f * (1 - skin) * in);
         else {
             const u32 s = part[LK_SHIRT];
             u8 as[4] = { p[0], p[1], p[2], p[3] };
-            Dye(p, c, light, g_wearAvg, 0.9f, 0.1f, 1.5f, 0.88f * (1 - skin));
-            if (g_wearAvg < 85 && shirt > 0) {  // something light on darker cloth: a shirt, a badge
+            Dye(p, c, light, avg, power, 0.1f, 1.5f, (main ? 1 : 0.88f) * (1 - skin) * in);
+            if (avg < 85 && shirt > 0) {  // something light on darker cloth: a shirt, a badge
                 if (s) Dye(as, s, low, 205, 1, 0.1f, 1.2f, 1);
                 for (int n = 0; n < 3; n++) p[n] = (u8)(p[n] * (1 - shirt) + as[n] * shirt);
             }
@@ -265,7 +502,7 @@ static bool HisPicture(const D3DLOCKED_RECT& q, u32 W, u32 H, int kind) {
 }
 
 // a copy in his colours; 0: this is not the picture of that part
-static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* part, bool dull) {
+static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* part, bool dull, const Outfit* map) {
     typedef HRESULT(WINAPI * Load)(IDirect3DSurface9*, const PALETTEENTRY*, const RECT*, IDirect3DSurface9*, const PALETTEENTRY*,
                                    const RECT*, DWORD, D3DCOLOR);
     typedef HRESULT(WINAPI * Filter)(IDirect3DBaseTexture9*, const PALETTEENTRY*, UINT, DWORD);
@@ -298,7 +535,9 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
         return 0;
     }
     bool his = HisPicture(q, d.Width, d.Height, kind);
-    if (wear) {
+    if (map)
+        OutfitDye(q, d.Width, d.Height, *map, part, OptNum(O_WEAR) == 1 ? .4f : 1);
+    else if (wear) {
         double sum = 0, n = 1;
         for (u32 y = 0; y < d.Height; y += 2)
             for (u32 k = 0; k < d.Width; k += 2) {
@@ -306,12 +545,21 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
                 if (Light(p) > 6 && SkinTone(p) < 0.3f) sum += Light(p), n++;
             }
         g_wearAvg = max(12.0f, (float)(sum / n));
-        for (u32 y = 0; y < d.Height; y++)
-            for (u32 k = 0; k < d.Width; k++) WearSpot((u8*)q.pBits + y * q.Pitch + k * 4, part);
+        if (WearByCloth()) WearMain(q, d.Width, d.Height);
     }
-    for (u32 y = 0; his && !wear && y < d.Height; y++)
-        for (u32 k = 0; k < d.Width; k++)
-            DyeSpot((u8*)q.pBits + y * q.Pitch + k * 4, (k + 0.5f) / d.Width, (y + 0.5f) / d.Height, kind, part, dull);
+    std::vector<float> cloth(his && !map && ClothOn() ? d.Width * d.Height : 0);
+    for (u32 y = 0; his && !map && y < d.Height; y++)
+        for (u32 k = 0; k < d.Width; k++) {
+            u8* p = (u8*)q.pBits + y * q.Pitch + k * 4;
+            const float u = (k + .5f) / d.Width, v = (y + .5f) / d.Height;
+            float* w = cloth.empty() ? 0 : &cloth[y * d.Width + k];
+            if (wear)
+                WearSpot(p, part, u, v, kind == CUT_WEARLEGS && d.Width == d.Height, w);
+            else
+                DyeSpot(p, u, v, kind, part, dull, w);
+        }
+    if (const u32 c = cloth.empty() ? 0 : part[kind == CUT_LEGS ? LK_LEGS : LK_JACKET])
+        ClothDye(q, d.Width, d.Height, c, cloth, wear && part[LK_TIE] == 1 ? .4f : 1);
     to->UnlockRect(0);
     if (!his) {
         to->Release();
@@ -332,25 +580,54 @@ static u32 WearColour(int i, u32 own) {  // of the cloth of a disguise; own: tha
     return c | LOOK_SET;
 }
 
+static bool HasWord(const char* n, const char* word) {
+    const size_t len = strlen(word);
+    for (; *n; n++)
+        if (!_strnicmp(n, word, len)) return true;
+    return false;
+}
+
+// parts of a disguise without cloth: heads, badges, glasses, tools, and the bare body
+static bool WearBare(const char* n) {
+    for (const char* w : { "/_Nude/", "Accessor", "head", "glasses", "_ARMS", "hair", "Transp" })
+        if (HasWord(n, w)) return true;
+    return false;
+}
+
+// cloth whose picture is grey and gets its colour from a number (c7): GuardHospitalMale_01_TORSO_Color02, Janitor_01_Body_color01
+static bool WearGrey(const char* n) { return HasWord(n, "_color"); }
+
 static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, const Look& l) {
-    static const u8 HAS[][4] = { { LK_JACKET, LK_SHIRT, LK_TIE, LK_GLOVES },
-                                 { LK_LEGS, LK_BELT, LK_SHOES, LK_N },
-                                 { LK_SKIN, LK_N, LK_N, LK_N },
-                                 { LK_TIE, LK_N, LK_N, LK_N } };
+    static const u8 HAS[][5] = { { LK_JACKET, LK_SHIRT, LK_TIE, LK_GLOVES, LK_N },
+                                 { LK_LEGS, LK_BELT, LK_SHOES, LK_METAL, LK_N },
+                                 { LK_SKIN, LK_EYES, LK_BROWS, LK_LIPS, LK_BARCODE },
+                                 { LK_TIE, LK_N, LK_N, LK_N, LK_N } };
+    const bool wear = kind == CUT_WEAR || kind == CUT_WEARLEGS;
+    const Outfit* map = wear && WearByCloth() ? OutfitOf(g_suitPart) : 0;
     u32 part[LK_N] = {};
     bool any = kind >= CUT_DULL;
     if (kind == CUT_WEAR || kind == CUT_WEARLEGS) {
         part[LK_SKIN] = l.part[LK_SKIN];
-        if (int how = OptNum(O_WEAR)) {
+        if (map && OptNum(O_WEAR)) {
+            // all parts he has a colour for; the cloth always gets one, and a cap goes with the jacket
+            memcpy(part, l.part, sizeof part);
+            part[LK_JACKET] = WearColour(g_suit, l.part[LK_JACKET]);
+            part[LK_LEGS] = WearColour(g_suit, l.part[LK_LEGS]);
+            if (!part[LK_HAT]) part[LK_HAT] = part[LK_JACKET];
+            for (int n = LK_EYES; n < LK_N; n++) part[n] = 0;
+            any = true;
+        } else if (int how = OptNum(O_WEAR)) {
             part[LK_JACKET] = WearColour(g_suit, l.part[kind == CUT_WEAR ? LK_JACKET : LK_LEGS]);
             part[LK_SHIRT] = how == 2 ? l.part[LK_SHIRT] : 0;
             part[LK_TIE] = how;
+            if (WearByCloth() && WearBare(g_suitPart)) part[LK_JACKET] = part[LK_SHIRT] = part[LK_TIE] = 0;
         }
-        any = part[LK_SKIN] || part[LK_TIE];
+        any |= part[LK_SKIN] || part[LK_TIE];
     } else if (!any)
         for (int n : HAS[kind == CUT_LEGS ? 1 : kind == CUT_HEAD ? 2 : kind == CUT_TIE ? 3 : 0])
             if (n < LK_N) part[n] = l.part[n], any |= part[n] != 0;
     if (!any) return tex;
+    if (map && OptNum(O_WEAR) == 1) part[LK_BARCODE] = 1;  // lightly: another copy
     if (part[LK_TIE] > 2 && l.dull) part[LK_TIE] |= LOOK_SET << 1;  // another copy then
     if (kind == CUT_TIE) kind = CUT_OPEN;
     for (int k = 0; k < g_suitTexN; k++) {
@@ -365,7 +642,7 @@ static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, cons
     IDirect3DTexture9 *flat = tex->GetType() == D3DRTYPE_TEXTURE ? (IDirect3DTexture9*)tex : 0,
                       *to = !flat              ? 0
                             : kind >= CUT_DULL ? TieDull(flat, kind - CUT_DULL)
-                                               : SuitDye(flat, kind, part, l.dull);
+                                               : SuitDye(flat, kind, part, l.dull, map);
     if (!to) {
         if (g_suitNotN < 1024) g_suitNot[g_suitNotN++] = { tex, kind };
         return tex;
@@ -384,7 +661,7 @@ static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, cons
     memcpy(c.part, part, sizeof part);
     c.used = g_frame;
     static int saved = 50, said;
-    if (g_suitLog && saved < 90) SuitSave(to, saved++);
+    if (g_suitLog && g_suitLog != 5 && saved < 90) SuitSave(to, saved++);
     if (said++ < 60) Log("suit: a copy of picture %p for part %d of player %d, %d copies", tex, kind, g_suit, g_suitTexN);
     return to;
 }
@@ -462,7 +739,7 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
             void* tex;
             const char* part;
             int who;
-        } seen[200];
+        } seen[600];
 
         static int n, saved;
         bool old = false, pic = false;
@@ -470,13 +747,14 @@ static HRESULT __stdcall hSetTex(void* t, DWORD stage, IDirect3DBaseTexture9* te
             old |= seen[k].tex == tex && seen[k].part == g_suitPart && seen[k].who == g_suit;
             pic |= seen[k].tex == tex;
         }
-        if (!old && n < 200) {
+        if (!old && n < 600) {
             seen[n++] = { tex, g_suitPart, g_suit };
             D3DSURFACE_DESC d = {};
             bool flat = tex->GetType() == D3DRTYPE_TEXTURE;
             if (flat) ((IDirect3DTexture9*)tex)->GetLevelDesc(0, &d);
             int no = -1;
-            if (flat && !pic && !(d.Usage & D3DUSAGE_RENDERTARGET) && saved < 40) SuitSave(tex, no = saved++);
+            if (flat && !pic && !(d.Usage & D3DUSAGE_RENDERTARGET) && (g_suitLog == 5 ? !stage && saved < 100 : saved < 40))
+                SuitSave(tex, no = saved++);
             Log("suit: p%d %s, stage %lu: picture %p %lux%lu format %x pool %d levels %lu file %d", g_suit, g_suitPart, stage,
                 tex, (u32)d.Width, (u32)d.Height, d.Format, d.Pool, (u32)tex->GetLevelCount(), no);
         }
@@ -556,21 +834,28 @@ static u32 g_brightSet;
 static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     static const int gain = Ini("suitgain", 130);
     if (at <= 7 && at + n > 7) memcpy(g_brightC7, f + (7 - at) * 4, 16), g_brightSet &= ~0x80u;
-    if (gain == 100 || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE ||
-        g_suitKind >= CUT_WEAR)
+    static const float plain = Ini("suitplain", 100) / 100.0f;
+    const bool wear = g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS;
+    if ((gain == 100 && !plain) || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE ||
+        (wear && (!WearByCloth() || OptNum(O_WEAR) != 2 || (!OutfitOf(g_suitPart) && WearBare(g_suitPart)))))
         return false;
     const Look& l = LookOf(g_suit);
     const u32 skin = g_suitKind == CUT_HEAD ? l.part[LK_SKIN] : 0;
-    if (!(skin ? skin : g_suitKind == CUT_LEGS ? l.part[LK_LEGS] : g_suitKind == CUT_HEAD ? 0 : l.part[LK_JACKET])) return false;
+    if (!wear && !(skin ? skin : g_suitKind == CUT_LEGS ? l.part[LK_LEGS] : g_suitKind == CUT_HEAD ? 0 : l.part[LK_JACKET]))
+        return false;
     float own[32 * 4];
     memcpy(own, f, n * 16);
+    const bool lamp = f[12] == 1 && !f[13] && !f[14];
     auto change = [&](int r) {
         memcpy(g_brightWas[r], r == 7 && n < 8 ? g_brightC7 : f + r * 4, 16);
         g_brightSet |= 1u << r;
-        for (int k = 0; k < 3; k++) own[r * 4 + k] = g_brightWas[r][k] * gain / 100.0f;
+        // the light keeps its strength but loses its tint, by the share suitplain: the colour chosen is the colour seen
+        const float* w = g_brightWas[r];
+        const float grey = .3f * w[0] + .59f * w[1] + .11f * w[2];
+        for (int k = 0; k < 3; k++) own[r * 4 + k] = (w[k] + (grey - w[k]) * plain) * (r == 6 && !lamp ? 100 : gain) / 100.0f;
         if (r == 7) own[31] = g_brightWas[7][3];
     };
-    if (f[12] == 1 && !f[13] && !f[14]) {
+    if (lamp) {
         const bool glow = n > 7 && f[28] > .19f && f[28] < .21f && !f[29] && f[20] > .19f && f[20] < .21f;
         change(glow ? 6 : 4);
         if (glow) {
@@ -581,10 +866,15 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
         }
     } else if (!f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14]) {
         const float* c = n < 8 ? g_brightC7 : f + 28;
-        if (c[0] != 1 || c[1] != 1 || c[2] != 1) return false;
+        // the colour is in the picture now, not in this number any more
+        const bool grey = wear && (WearGrey(g_suitPart) || (OutfitOf(g_suitPart) && n > 7 && c[0] + c[1] + c[2] < 2.99f));
+        if (!grey && (c[0] != 1 || c[1] != 1 || c[2] != 1)) return false;
+        change(6);
         change(7);
+        if (grey)
+            for (int k = 0; k < 3; k++) own[28 + k] = gain / 100.0f;
         if (n < 8) {
-            oSetPC(t, at, f, n);
+            oSetPC(t, at, own, n);
             oSetPC(t, 7, own + 28, 1);
             return true;
         }
@@ -687,7 +977,7 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
                     static const bool wounds = Ini("woundsdyed", 0) != 0;
                     if (!kind && *name && (wounds || strncmp(name, "Effects/", 8)) && !strstr(name, "/Hitman_01_") &&
                         !strstr(name, "Eyes") && (OptNum(O_WEAR) || LookOf(i).part[LK_SKIN]))
-                        kind = strstr(name, "LEGS") ? CUT_WEARLEGS : CUT_WEAR;
+                        kind = HasWord(name, "LEGS") ? CUT_WEARLEGS : CUT_WEAR;
                     if (*name && (g_suitLog || kind || strstr(name, "/Hitman_01_1st"))) return i;
                     name = "";
                     kind = 0;

@@ -164,7 +164,8 @@ static void SuitFrame() {
 }
 
 // how the original looks, for the figure and the small squares
-static const u32 LOOK_OLD[LK_N] = { 0x1B1B1E, 0x1B1B1E, 0xD8D8D4, 0x7A1210, 0x262628, 0x18181A, 0x18181A, 0xC48C74 };
+static const u32 LOOK_OLD[LK_N] = { 0x1B1B1E, 0x1B1B1E, 0xD8D8D4, 0x7A1210, 0x262628, 0x18181A, 0x18181A, 0xC48C74,
+                                    0x202024, 0x141416, 0xC8C8C0, 0x4868B0, 0x2A1C18, 0xA05C50, 0x4A3A34 };
 
 static D3DCOLOR LookShown(int i, int part) {
     u32 c = LookOf(i).part[part];

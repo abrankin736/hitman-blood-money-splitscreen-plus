@@ -17,7 +17,7 @@
 //  tell NAME M12_StartShowDown   this person gets that message
 //  judge          what every search gate of the level thinks of this player's clothes
 //  to 2 70 0      beside player 2
-//  wear NAME      he gets the body of this person, like47 NAME: this person gets his
+//  body NAME      he gets the body of this person, like47 NAME: this person gets his
 //  splat NAME 120  blood of this person splashes in twelve directions from where the player stands, 120 above the floor (the
 //      game's own function)
 //  stain NAME     a puddle of blood under this person (the game's own function), dead or not
@@ -1186,9 +1186,9 @@ static void Play() {
             next = now + 100;
             return;
         }
-        if (!strcmp(v, "wear") || !strcmp(v, "like47")) {  // bodies swapped (issue 114)
-            u8 *g = Named(c > 1 ? a[1] : "", true, 0), *me = P[who].geom, *to = v[0] == 'w' ? me : g,
-               *from = v[0] == 'w' ? g : me;
+        if (!strcmp(v, "body") || !strcmp(v, "like47")) {  // bodies swapped (issue 114)
+            u8 *g = Named(c > 1 ? a[1] : "", true, 0), *me = P[who].geom, *to = v[0] == 'b' ? me : g,
+               *from = v[0] == 'b' ? g : me;
             if (g) {
                 Log("play: '%s' (figure %x, variant %d) gets the body of '%s' (figure %x, variant %d)", WhoIs(to),
                     *(u32*)(*(u8**)(to + 4) + 0x68), *(int*)(to + 0x4C), WhoIs(from), *(u32*)(*(u8**)(from + 4) + 0x68),

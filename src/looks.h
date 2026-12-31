@@ -1,11 +1,18 @@
-// What each player looks like: eight parts, each with a colour of its own (wishes of the owner, 27 December). It is put together
+// What each player looks like: fifteen parts, each with a colour of its own (wishes of the owner, 27 December). It is put
+// together
 // from three layers: the player's colour (page "Colours", as before), a theme that fills in all parts, and single parts chosen by
 // hand. A theme for the whole team goes over everything while it is on. Kept in options.ini as theme1=Sonic and
-// parts1=0 0 0 0 0 0 0 0 (0: as the theme or the colour says, 1: original, otherwise a colour of the list plus 1).
+// parts1=0 0 0 0 0 0 0 0 ... (0: as the theme or the colour says, 1: original, otherwise a colour of the list plus 1, or a colour
+// mixed by the player: LOOK_SET and its red, green and blue).
 // Themes are colours only. The names belong to their owners.
-enum { LK_JACKET, LK_LEGS, LK_SHIRT, LK_TIE, LK_BELT, LK_GLOVES, LK_SHOES, LK_SKIN, LK_N };
+enum {
+    LK_JACKET, LK_LEGS, LK_SHIRT, LK_TIE, LK_BELT, LK_GLOVES, LK_SHOES, LK_SKIN, LK_HAT, LK_GLASSES, LK_METAL, LK_EYES, LK_BROWS,
+    LK_LIPS, LK_BARCODE, LK_N
+};
 
-static const char* const LOOKPART[LK_N] = { "Jacket", "Trousers", "Shirt", "Tie", "Belt", "Gloves", "Shoes", "Skin" };
+static const char* const LOOKPART[LK_N] = { "Jacket",           "Trousers", "Shirt",    "Tie",  "Belt",
+                                            "Gloves",           "Shoes",    "Skin",     "Hat",  "Glasses",
+                                            "Watch and buckle", "Eyes",     "Eyebrows", "Lips", "Barcode" };
 
 // in the order of SUITWORDS: how the cloth looks where the original is at its usual darkness
 static const u8 SUITS[][3] = { { 0, 0, 0 },       { 48, 49, 53 },   { 84, 86, 92 },    { 144, 146, 152 }, { 205, 203, 196 },
@@ -85,9 +92,11 @@ static const char* const TEAMS[][4] = { {},
                                         { "Neon pink", "Neon green", "Neon blue", "Neon orange" },
                                         { "Noir black", "Noir white", "Noir grey", "Noir pinstripe" } };
 
+static const u32 LOOK_SET = 0x1000000;  // there is a colour: black is one too
+
 static struct LookOwn {
     int theme;  // place in THEMES
-    int part[LK_N];  // 0 as is, 1 original, else colour + 1
+    int part[LK_N];  // 0 as is, 1 original, else colour + 1, or LOOK_SET and a colour of his own
 } g_lookOwn[MAXP + 1];
 
 static int g_lookNo;  // goes up with every change
@@ -99,7 +108,7 @@ static int ThemeNamed(const char* n) {
 }
 
 static void LooksLoad() {
-    char p[MAX_PATH], k[12], v[80];
+    char p[MAX_PATH], k[12], v[200];
     OptFile(p);
     for (int i = 1; i <= MAXP; i++) {
         LookOwn& o = g_lookOwn[i];
@@ -114,24 +123,26 @@ static void LooksLoad() {
         if (*test) o.theme = ThemeNamed(test);
         sprintf_s(k, "parts%d", i);
         GetPrivateProfileStringA("options", k, "", v, sizeof v, p);
-        int* q = o.part;
-        sscanf_s(v, "%d %d %d %d %d %d %d %d", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7);
-        for (int n = 0; n < LK_N; n++)
-            if (q[n] < 0 || q[n] > (int)(sizeof SUITS / 3)) q[n] = 0;
+        memset(o.part, 0, sizeof o.part);
+        char* at = v;
+        for (int& q : o.part) {
+            q = (int)strtol(at, &at, 10);
+            if (q < 0 || (q > (int)(sizeof SUITS / 3) && (u32)q >> 24 != 1)) q = 0;
+        }
         if (o.theme) Log("look: player %d: %s", i, THEMES[o.theme].name);
     }
     g_lookNo++;
 }
 
 static void LookSave(int i) {
-    char p[MAX_PATH], k[12], v[80];
+    char p[MAX_PATH], k[12], v[200];
     const LookOwn& o = g_lookOwn[i];
     OptFile(p);
     sprintf_s(k, "theme%d", i);
     WritePrivateProfileStringA("options", k, o.theme ? THEMES[o.theme].name : "", p);
     sprintf_s(k, "parts%d", i);
-    sprintf_s(v, "%d %d %d %d %d %d %d %d", o.part[0], o.part[1], o.part[2], o.part[3], o.part[4], o.part[5], o.part[6],
-              o.part[7]);
+    int len = 0;
+    for (int q : o.part) len += sprintf_s(v + len, sizeof v - len, "%s%d", len ? " " : "", q);
     WritePrivateProfileStringA("options", k, v, p);
     g_lookNo++;
 }
@@ -147,7 +158,8 @@ static int TeamTheme(int i) {
 
 static u32 SuitRgb(int c) { return SUITS[c][0] << 16 | SUITS[c][1] << 8 | SUITS[c][2]; }
 
-static const u32 LOOK_SET = 0x1000000;  // there is a colour: black is one too
+// the colour behind the number a part is kept with; 0: the original's
+static u32 PartRgb(int own) { return own < 2 ? 0 : own & LOOK_SET ? (u32)own : SuitRgb(own - 1) | LOOK_SET; }
 
 // the colour his name and so on are taken from; 0: he has none
 static u32 LookMain(int i) {
@@ -201,7 +213,7 @@ static Look LookFresh(int i) {
     if (!team)
         for (int k = 0; k < LK_N; k++)
             if (int o = g_lookOwn[i].part[k]) {
-                l.part[k] = o == 1 ? 0 : SuitRgb(o - 1) | LOOK_SET;
+                l.part[k] = PartRgb(o);
                 if (k == LK_TIE) l.dull = o != 1;
             }
     if (!Opt(O_SKIN)) l.part[LK_SKIN] = 0;
