@@ -2754,6 +2754,7 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   so far (`OUT_BIKINI`, sf). Blood on the lawyer's shirt: its pink edges no longer get the colour of skin. Death of a Showman is complete: 14 bodies and the chemist's disguise.
 
 ### 31 December: colours, A Vintage Year (report 292)
+- The owner is happy with this level (31 December); next is Curtains Down.
 
 - 24 bodies there (v1a, after the repairs 14 of them in v1b). Tourist women: whole body in one picture, map `OUT_TOURISTF`.
 - Clothes that the game darkens by a number (c7: the movie star's black suit, trousers, soldiers) stayed dark whenever c7 was sent on its own: now taken out in both cases, in all levels (`BrightPart`).
