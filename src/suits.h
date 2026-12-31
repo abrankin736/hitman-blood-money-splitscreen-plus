@@ -258,12 +258,25 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
     u32 most = 0;
     for (int k = 1; k < 47; k++) most = max(most, dark[k - 1] + dark[k] + dark[k + 1]);
     const float few = cloth ? Soft((float)most / cloth, .4f, .6f) * (1 - Soft(half, 32, 46)) : 0;
+    // Dark cloth packed into four shades or less (the wedding's guards, M09: 48 and 56 are two thirds of it): each step is a hard
+    // edge, streaks and no folds
+    u32 four[4] = {};
+    for (u32 n : dark) {
+        for (u32& f : four)
+            if (n > f) std::swap(n, f);
+    }
+    static const float packs = Ini("suitpacked", 100) / 100.0f;
+    const float packed =
+        cloth ? packs * Soft((float)(four[0] + four[1] + four[2] + four[3]) / cloth, .6f, .75f) * (1 - Soft(half, 60, 75)) : 0;
     const float fine = max(0.0f, min(1.0f, (half - 8) / 22)) * (1 - .8f * few),
-                power = (.22f + .78f * fine) * (g_dirty < 1 ? .6f : 1), more = detail * (.2f + .8f * fine) * g_dirty;
+                power = (.22f + .78f * fine) * (g_dirty < 1 ? .6f : 1),
+                more = detail * (.2f + .8f * fine) * g_dirty * (1 - .4f * packed);
     const int r = max(2, (int)(H * (1 / 64.0f + (1 - fine) / 20)));
     // The few shades there are have hard edges: they are made soft first, or they are patches (report 297, the FBI's jacket)
     static const float soft = Ini("suitsoft", 100) / 100.0f;
-    const float s = (1 - fine) * soft;
+    const float s = max(1 - fine, .85f * packed) * soft;
+    static int said;
+    if (packed > .5f && said++ < 40) Log("cloth: %s: few shades (%.2f), made smooth", g_suitPart, packed);
     if (s > 0) {
         const int near2 = max(1, H / 26);
         std::vector<float> smooth(base), share(w);
