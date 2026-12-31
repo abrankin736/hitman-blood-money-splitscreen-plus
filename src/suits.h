@@ -314,7 +314,7 @@ static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dul
         }
         float skin = Soft(r - b, 12, 40) * Soft(g, 18, 45) * Soft(r - g, 4, 16),
               red = Soft((r - g) / max(r, 1.0f), 0.36f, 0.62f) * 0.45f;
-        Dye(p, part[LK_SKIN], light, 150, 0.95f, 0, 1.35f, skin * (1 - red));
+        if (part[LK_SKIN]) Dye(p, part[LK_SKIN], light, 150, 0.95f, 0, 1.35f, skin * (1 - red));
     } else if (kind == CUT_LEGS) {
         if (u > 0.79f && v < 0.505f) {
             if (part[LK_SHOES])

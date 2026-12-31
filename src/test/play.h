@@ -1068,8 +1068,14 @@ static void Play() {
             next = now + 300;
             return;
         }
+        if (!strcmp(v, "hex")) {  // hex E52521: as if typed on the colours page
+            for (const char* q = a[1]; c > 1 && *q; q++) SuitTyped(*q);
+            next = now + 300;
+            return;
+        }
         if (!strcmp(v, "colours")) {  // colours 2: the page with the colours of this player, as from the options
             g_ownKey = 1;
+            g_naming = 0;  // the pause page may lie under it: only then the mouse moves
             SuitStart((int)num(1, 1));
             next = now + 400;
             return;

@@ -12,7 +12,7 @@ static_assert(SUIT_ALL == 36, "four rows of nine");
 enum { SP_THEME, SP_COLOUR, SP_PART, SP_LOT = SP_PART + LK_N, SP_COPY, SP_KEEP, SP_UNDO, SP_ROWS };
 
 // places in the list of colours after the squares
-enum { SPA_HUE = 100, SPA_STRONG, SPA_BRIGHT };
+enum { SPA_HUE = 100, SPA_STRONG, SPA_BRIGHT, SPA_HEX, SPA_USED = 110, SPA_END = 120 };
 
 static int g_suitOf, g_suitRowAt, g_suitAt;
 static bool g_suitIn;  // in the list of colours or themes
@@ -28,6 +28,11 @@ static int g_suitWasColour;
 static float g_suitHsv[3] = { 0, 1, 1 };  // hue, strength and brightness of the mixed colour, each 0 to 1
 static int g_suitCopy, g_suitKeep;  // whose look is taken; which place his own is kept in
 static int g_suitDrag;  // the slider the mouse holds
+static u32 g_suitExact;  // the colour by its number (LOOK_SET and rgb), as long as no slider was moved
+static char g_suitHex[8];  // what has been typed of it
+static int g_suitDigit = -1;  // the digit being turned with up and down
+static u32 g_suitUsed[SPA_END - SPA_USED];  // the colours he wears already
+static int g_suitUsedN;
 
 // how the original looks, for the figure and the small squares
 static const u32 LOOK_OLD[LK_N] = { 0x1B1B1E, 0x1B1B1E, 0xD8D8D4, 0x7A1210, 0x262628, 0x18181A, 0x18181A, 0xC48C74,
@@ -205,12 +210,14 @@ static void SuitStart(int i) {
 }
 
 // what is shown under the cursor is tried on at once: choosing a theme or one colour for everything clears the single parts
+static u32 SuitCode_() { return g_suitExact ? g_suitExact : HsvRgb(g_suitHsv); }
+
 static void SuitTry() {
     LookOwn& o = g_lookOwn[g_suitOf];
     o = g_suitWas;
     int colour = g_suitWasColour;
     const bool mixed = g_suitAt >= SPA_HUE;
-    const int own = (int)(HsvRgb(g_suitHsv) | LOOK_SET);
+    const int own = (int)(SuitCode_() | LOOK_SET);
     if (g_suitRowAt == SP_THEME) {
         memset(&o, 0, sizeof o);
         if (g_suitAt >= THEMES_N)
@@ -224,6 +231,7 @@ static void SuitTry() {
     } else
         o.part[g_suitRowAt - SP_PART] = mixed ? own : g_suitAt;  // 0 as the rest, 1 original, else colour + 1
     if (!mixed && g_suitRowAt != SP_THEME) {  // the sliders go on from what is chosen in the list
+        g_suitExact = 0;
         const int c = g_suitRowAt == SP_COLOUR ? g_suitAt : g_suitAt - 1;
         if (c > 0) RgbHsv(SuitRgb(c), g_suitHsv);
     }
@@ -263,8 +271,96 @@ static void SuitDo(int row, int way) {
     if (row == SP_COPY) SuitSet(SuitColour(g_suitCopy + 1), g_lookOwn[g_suitCopy + 1]);
 }
 
+static bool SuitMixes() { return g_suitRowAt >= SP_COLOUR && g_suitRowAt < SP_LOT; }
+
+// where the choice of this row stands now
+static void SuitAim() {
+    if (g_suitRowAt >= SP_LOT) return;
+    const LookOwn& o = g_lookOwn[g_suitOf];
+    g_suitAt = g_suitRowAt == SP_THEME    ? o.theme
+               : g_suitRowAt == SP_COLOUR ? SuitColour(g_suitOf)
+                                          : o.part[g_suitRowAt - SP_PART];
+    *g_suitHex = 0;
+    g_suitDigit = -1;
+    g_suitExact = 0;
+    if (g_suitRowAt == SP_THEME) return;
+    // the sliders begin at the colour he has now
+    const int part = g_suitRowAt == SP_COLOUR ? LK_JACKET : g_suitRowAt - SP_PART;
+    const u32 now = LookShown(g_suitOf, part) & 0xFFFFFF;
+    RgbHsv(now, g_suitHsv);
+    g_suitExact = now | LOOK_SET;
+    if (g_suitRowAt == SP_COLOUR ? !g_suitAt && (o.part[LK_JACKET] & LOOK_SET) : (o.part[part] & LOOK_SET) != 0)
+        g_suitAt = SPA_HEX;
+    g_suitUsedN = 0;
+    const Look& l = LookOf(g_suitOf);
+    for (int k = 0; k < LK_N; k++) {
+        bool old = !l.part[k] || g_suitUsedN == SPA_END - SPA_USED;
+        for (int n = 0; n < g_suitUsedN; n++) old |= ((g_suitUsed[n] ^ l.part[k]) & 0xFFFFFF) == 0;
+        if (!old) g_suitUsed[g_suitUsedN++] = l.part[k];
+    }
+}
+
+static void SuitEnter() {
+    g_suitWas = g_lookOwn[g_suitOf];
+    g_suitWasColour = SuitColour(g_suitOf);
+    SuitAim();
+    g_suitIn = true;
+}
+
+static void SuitKeep() {
+    SuitTry();
+    SuitRemember(g_suitOf, g_suitWasColour, g_suitWas);
+    LookSave(g_suitOf);
+    OptSet(O_SUIT + g_suitOf - 1, SuitColour(g_suitOf));
+    g_suitIn = false;
+    Log("suits: player %d now: %s", g_suitOf, LookWord(g_suitOf));
+}
+
+static void SuitExact(u32 rgb) {
+    RgbHsv(rgb, g_suitHsv);
+    g_suitExact = (rgb & 0xFFFFFF) | LOOK_SET;
+}
+
+// the number of a colour, typed: e52521 or #E52521; the keyboard may be on it already or not
+static void SuitTyped(char c) {
+    if (!SuitMixes()) return;
+    if (g_suitAt != SPA_HEX || g_suitDigit >= 0) *g_suitHex = 0;
+    g_suitAt = SPA_HEX;
+    g_suitDigit = -1;
+    int n = (int)strlen(g_suitHex);
+    if (!c) {
+        if (n) g_suitHex[n - 1] = 0;
+        return;
+    }
+    if (n >= 6) n = 0;
+    g_suitHex[n] = c, g_suitHex[n + 1] = 0;
+    if (n < 5) return;
+    SuitExact(strtoul(g_suitHex, 0, 16));
+    *g_suitHex = 0;
+    SuitTry();
+    Log("suits: number typed: %06X", SuitCode_() & 0xFFFFFF);
+}
+
+static void SuitPaste() {
+    char t[8] = "";
+    if (!OpenClipboard(0)) return;
+    if (HANDLE h = GetClipboardData(CF_TEXT))
+        if (const char* q = (const char*)GlobalLock(h)) {
+            while (*q == ' ' || *q == '#') q++;
+            int n = 0;
+            while (n < 7 && isxdigit((u8)q[n])) t[n] = q[n], n++;
+            t[n] = 0;
+            GlobalUnlock(h);
+        }
+    CloseClipboard();
+    if (strlen(t) != 6) return;
+    *g_suitHex = 0;
+    g_suitAt = SPA_HEX;
+    for (const char* q = t; *q; q++) SuitTyped((char)toupper(*q));
+}
+
 static void SuitFrame() {
-    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK };
+    enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK, LESS, PASTE };
 
     int key = 0;
     DWORD now = GetTickCount();
@@ -298,6 +394,12 @@ static void SuitFrame() {
             key = LEFT;
         else if (down(VK_RIGHT))
             key = RIGHT;
+        else if (g_suitIn && SuitMixes()) {
+            if (down(VK_BACK)) key = LESS;
+            if (down(VK_CONTROL) && down('V')) key = PASTE;
+            for (int k = 0; k < 16 && !key; k++)
+                if (down("0123456789ABCDEF"[k]) || (k < 10 && down(VK_NUMPAD0 + k))) key = "0123456789ABCDEF"[k];
+        }
     }
     int under = -1;
     if (MouseHere() && !g_nameEnds) {
@@ -313,6 +415,7 @@ static void SuitFrame() {
                 (g_suitDrag == h.what || (under == h.what && !g_suitDrag && g_nameKey != CLICK))) {
                 g_suitDrag = h.what;
                 g_suitAt = h.what - 100;
+                g_suitExact = 0, g_suitDigit = -1, *g_suitHex = 0;
                 g_suitHsv[g_suitAt - SPA_HUE] = max(0.0f, min(1.0f, (m[0] - h.x0) / (h.x1 - h.x0)));
                 SuitTry();
             }
@@ -323,10 +426,15 @@ static void SuitFrame() {
             return;
         }
         if (moved && !key && under >= 0 && under < 100 && !g_suitIn) g_suitRowAt = under;
-        if (moved && !key && under >= 100 && under < 1000 && g_suitIn && under - 100 != g_suitAt && under - 100 < SPA_HUE)
-            g_suitAt = under - 100, SuitTry();
+        if (moved && !key && under >= 100 && under < 1000 && g_suitIn && under - 100 != g_suitAt &&
+            (under - 100 < SPA_HUE || under - 100 >= SPA_USED) && under - 100 < SPA_END) {
+            g_suitAt = under - 100;
+            if (g_suitAt >= SPA_USED) SuitExact(g_suitUsed[g_suitAt - SPA_USED]);
+            SuitTry();
+        }
         if (!key && g_windows[0x1DD]) key = CLICK;
     }
+    if (!g_suitIn) SuitAim();
     // 1: what opened the screen is still held down
     if (g_nameKey == 1) {
         if (OpenedBy(key, g_nameKey)) return;
@@ -342,10 +450,27 @@ static void SuitFrame() {
         g_nameKey = key, g_nameNext = now + 400;
     if (!key) return;  // only let go
     if (key == CLICK) {  // on what is chosen, or on a sign
-        if (under < 0 || (under < 1000 && (under >= 100) != g_suitIn)) return;
+        if (under < 0) return;
         if (under >= 3000) {  // an arrow beside a value
             g_suitRowAt = (under - 3000) / 2;
             return SuitDo(g_suitRowAt, under & 1 ? 1 : -1);
+        }
+        if (under >= 500 && under < 600) return g_suitCopy = under - 500, SuitDo(SP_COPY, 0);
+        if (under >= 400 && under < 500) {  // a look of his own is put on
+            const auto& q = g_lookKept[under - 400];
+            g_suitKeep = under - 400;
+            if (!q.is) return;
+            SuitRemember(g_suitOf, SuitColour(g_suitOf), g_lookOwn[g_suitOf]);
+            return SuitSet(q.colour, q.look);
+        }
+        if (under < 100) {
+            if (g_suitIn) return SuitKeep(), void(g_suitRowAt = under);  // straight on to another row
+        } else if (under < 400) {
+            if (!g_suitIn) SuitEnter();
+            g_suitAt = under - 100;
+            g_suitDigit = -1, *g_suitHex = 0;
+            if (g_suitRowAt != SP_THEME && g_suitAt >= SPA_USED) SuitExact(g_suitUsed[g_suitAt - SPA_USED]);
+            if (g_suitRowAt != SP_THEME && g_suitAt == SPA_HEX) return;
         }
         key = under >= 1000 ? under : KEEP;
     }
@@ -358,30 +483,13 @@ static void SuitFrame() {
             if (key == KEEP) SuitDo(g_suitRowAt, 0);
             return;
         }
-        if (key != KEEP) return;
-        g_suitWas = g_lookOwn[g_suitOf];
-        g_suitWasColour = SuitColour(g_suitOf);
-        g_suitAt = g_suitRowAt == SP_THEME    ? g_suitWas.theme
-                   : g_suitRowAt == SP_COLOUR ? g_suitWasColour
-                                              : g_suitWas.part[g_suitRowAt - SP_PART];
-        if (g_suitRowAt != SP_THEME) {  // the sliders begin at the colour he has now
-            const int part = g_suitRowAt == SP_COLOUR ? LK_JACKET : g_suitRowAt - SP_PART;
-            const int own = g_suitWas.part[part];
-            RgbHsv(LookShown(g_suitOf, part), g_suitHsv);
-            if (own & LOOK_SET) g_suitAt = SPA_HUE;
-        }
-        g_suitIn = true;
+        if (key == KEEP) SuitEnter();
         return;
     }
-    if (key == KEEP) {
-        SuitTry();
-        SuitRemember(g_suitOf, g_suitWasColour, g_suitWas);
-        LookSave(g_suitOf);
-        OptSet(O_SUIT + g_suitOf - 1, SuitColour(g_suitOf));
-        g_suitIn = false;
-        Log("suits: player %d now: %s", g_suitOf, LookWord(g_suitOf));
-        return;
-    }
+    if (key < UP) return SuitTyped((char)key);
+    if (key == LESS) return SuitTyped(0);
+    if (key == PASTE) return SuitPaste();
+    if (key == KEEP) return SuitKeep();
     if (key == LEAVE) {
         g_lookOwn[g_suitOf] = g_suitWas;
         g_opt[O_SUIT + g_suitOf - 1].on = g_suitWasColour;
@@ -393,14 +501,34 @@ static void SuitFrame() {
     const bool theme = g_suitRowAt == SP_THEME, part = g_suitRowAt >= SP_PART;
     if (theme) {
         g_suitAt = ThemeStep(g_suitAt, key == LEFT ? -1 : key == RIGHT ? 1 : 0, key == UP ? -1 : key == DOWN ? 1 : 0);
-    } else if (g_suitAt >= SPA_HUE) {
-        const int all = part ? SUIT_ALL + 1 : SUIT_ALL;
-        if (key == UP) g_suitAt = g_suitAt > SPA_HUE ? g_suitAt - 1 : all - 1;
-        if (key == DOWN) g_suitAt = g_suitAt < SPA_BRIGHT ? g_suitAt + 1 : 0;
+    } else if (g_suitAt == SPA_HEX && ((g_suitDigit >= 0) || key == RIGHT)) {  // the number, digit by digit
+        *g_suitHex = 0;
         if (key == LEFT || key == RIGHT) {
+            g_suitDigit = min(5, g_suitDigit + (key == LEFT ? -1 : 1));
+            return;
+        }
+        const int by = (5 - g_suitDigit) * 4;
+        const u32 c = SuitCode_() & 0xFFFFFF, d = ((c >> by & 15) + (key == UP ? 1 : 15)) & 15;
+        SuitExact((c & ~(15u << by)) | d << by);
+        g_nameNext = min(g_nameNext, now + 300);
+    } else if (g_suitAt >= SPA_HUE) {
+        const int all = part ? SUIT_ALL + 1 : SUIT_ALL, used = g_suitAt - SPA_USED;
+        *g_suitHex = 0;
+        if (used >= 0) {
+            if (key == UP) g_suitAt = SPA_HEX;
+            if (key == DOWN) g_suitAt = 0;
+            if (key == LEFT || key == RIGHT) g_suitAt = SPA_USED + (used + (key == LEFT ? g_suitUsedN - 1 : 1)) % g_suitUsedN;
+            if (g_suitAt >= SPA_USED) SuitExact(g_suitUsed[g_suitAt - SPA_USED]);
+        } else if (key == UP)
+            g_suitAt = g_suitAt > SPA_HUE ? g_suitAt - 1 : all - 1;
+        else if (key == DOWN) {
+            g_suitAt = g_suitAt < SPA_HEX ? g_suitAt + 1 : g_suitUsedN ? SPA_USED : 0;
+            if (g_suitAt == SPA_USED) SuitExact(g_suitUsed[0]);
+        } else if (g_suitAt < SPA_HEX) {
             float& v = g_suitHsv[g_suitAt - SPA_HUE];
             const float to = v + (key == LEFT ? -1 : 1) / (g_suitAt == SPA_HUE ? 48.0f : 20.0f);
             v = g_suitAt == SPA_HUE ? fmodf(to + 1, 1) : max(0.0f, min(1.0f, to));
+            g_suitExact = 0;
             g_nameNext = min(g_nameNext, now + 250);
         }
     } else {
@@ -408,7 +536,7 @@ static void SuitFrame() {
         int at = g_suitAt;
         if (key == LEFT) at = (at + all - 1) % all;
         if (key == RIGHT) at = (at + 1) % all;
-        if (key == UP) at = at < SUIT_WIDE ? SPA_BRIGHT : at - SUIT_WIDE;
+        if (key == UP) at = at < SUIT_WIDE ? SPA_HEX : at - SUIT_WIDE;
         if (key == DOWN) at = at + SUIT_WIDE < all ? at + SUIT_WIDE : at / SUIT_WIDE < (all - 1) / SUIT_WIDE ? all - 1 : SPA_HUE;
         g_suitAt = at;
     }
@@ -420,23 +548,21 @@ static D3DCOLOR Darker(D3DCOLOR c, float k) {
 }
 
 // 47 from the front, made of boxes: 100 wide, 250 high
-static void SuitFigure(float x, float y, float s, int i) {
+static void SuitFigure(float x, float y, float s, const Look& l) {
     D3DCOLOR c[LK_N];
-    for (int k = 0; k < LK_N; k++) c[k] = LookShown(i, k);
+    for (int k = 0; k < LK_N; k++) c[k] = 0xFF000000 | ((l.part[k] ? l.part[k] : LOOK_OLD[k]) & 0xFFFFFF);
     auto box = [&](float bx, float by, float w, float h, D3DCOLOR col) { OvBox(x + bx * s, y + by * s, w * s, h * s, col); };
     box(39, 0, 22, 30, c[LK_SKIN]);
     box(36, 11, 28, 8, Darker(c[LK_SKIN], 0.9f));
-    const Look& l = LookOf(i);
     box(41, 9, 7, 1.5f, c[LK_BROWS]), box(52, 9, 7, 1.5f, c[LK_BROWS]);
     box(42, 12, 5, 2.5f, 0xFFE8E8E8), box(53, 12, 5, 2.5f, 0xFFE8E8E8);
     box(43.5f, 12, 2.5f, 2.5f, c[LK_EYES]), box(54.5f, 12, 2.5f, 2.5f, c[LK_EYES]);
     box(44, 23, 12, 2, c[LK_LIPS]);
-    if (l.part[LK_GLASSES])
+    // he has them in some disguises only, so they are shown while they are being chosen
+    const int row = g_suitRowAt - SP_PART;
+    if (row == LK_GLASSES)
         box(40, 11, 9, 5, c[LK_GLASSES]), box(51, 11, 9, 5, c[LK_GLASSES]), box(49, 12, 2, 1.5f, c[LK_GLASSES]);
-    if (l.part[LK_HAT]) box(37, -7, 26, 9, c[LK_HAT]), box(34, 1, 32, 3, Darker(c[LK_HAT], 0.8f));
-    // the barcode is on the back of his head: shown beside it
-    if (l.part[LK_BARCODE])
-        for (int k = 0; k < 6; k++) box(70 + k * 2.5f, 8, k % 2 ? 1.0f : 1.6f, 8, c[LK_BARCODE]);
+    if (row == LK_HAT) box(37, -7, 26, 9, c[LK_HAT]), box(34, 1, 32, 3, Darker(c[LK_HAT], 0.8f));
     box(43, 30, 14, 6, Darker(c[LK_SKIN], 0.85f));
     box(22, 36, 56, 84, c[LK_JACKET]);
     box(8, 38, 13, 72, Darker(c[LK_JACKET], 0.88f)), box(79, 38, 13, 72, Darker(c[LK_JACKET], 0.88f));
@@ -450,13 +576,35 @@ static void SuitFigure(float x, float y, float s, int i) {
     box(20, 227, 28, 10, c[LK_SHOES]), box(52, 227, 28, 10, c[LK_SHOES]);
 }
 
+// his head from behind, for the barcode: 100 wide, 60 high
+static void SuitHead(float x, float y, float s, const Look& l) {
+    auto col = [&](int k) { return 0xFF000000 | ((l.part[k] ? l.part[k] : LOOK_OLD[k]) & 0xFFFFFF); };
+    auto box = [&](float bx, float by, float w, float h, D3DCOLOR c) { OvBox(x + bx * s, y + by * s, w * s, h * s, c); };
+    box(32, 0, 36, 44, col(LK_SKIN)), box(28, 17, 44, 11, Darker(col(LK_SKIN), .9f));
+    box(38, 44, 24, 6, Darker(col(LK_SKIN), .85f)), box(34, 48, 32, 4, col(LK_SHIRT)), box(12, 52, 76, 10, col(LK_JACKET));
+    static const float BAR[] = { 1.4f, .7f, 2, .7f, 1.2f, 1.8f, .7f, 1.4f };
+    float at = 41;
+    for (float w : BAR) box(at, 30, w, 8, col(LK_BARCODE)), at += w + .9f;
+}
+
+static Look KeptLook(int n) {
+    const auto& q = g_lookKept[n];
+    Look l = {};
+    if (q.colour && !q.look.theme) l.part[LK_JACKET] = l.part[LK_LEGS] = l.part[LK_TIE] = SuitRgb(q.colour) | LOOK_SET;
+    for (int k = 0; k < LK_N; k++) {
+        if (q.look.theme && THEMES[q.look.theme].part[k]) l.part[k] = THEMES[q.look.theme].part[k] | LOOK_SET;
+        if (q.look.part[k]) l.part[k] = PartRgb(q.look.part[k]);
+    }
+    return l;
+}
+
 static void SuitAsk(int W, int H) {
     if (g_nameEnds) return;
     g_suitHits = 0;
     auto hit = [](float x0_, float y0_, float x1_, float y1_, int what) {
         if (g_suitHits < (int)(sizeof g_suitHit / sizeof *g_suitHit)) g_suitHit[g_suitHits++] = { x0_, y0_, x1_, y1_, what };
     };
-    const float s = OvScale(H), wide = 740 * s, tall = 450 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 18.5f * s,
+    const float s = OvScale(H), wide = 780 * s, tall = 560 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 24 * s,
                 xr = x0 + 230 * s;
     const LookOwn& o = g_lookOwn[g_suitOf];
     const int team = TeamTheme(g_suitOf);
@@ -477,7 +625,7 @@ static void SuitAsk(int W, int H) {
                         : k >= SP_LOT    ? DOES[k - SP_LOT]
                                          : LOOKPART[k - SP_PART];
         const bool off = k == SP_UNDO && !SuitCanUndo();
-        OvLine(F_MENU, x0, y, s * 0.95f, n, off ? 0xFF566060 : on ? C_WHITE : DIM);
+        OvLine(F_MENU, x0, y, s, n, off ? 0xFF566060 : on ? C_WHITE : DIM);
         if (k >= SP_LOT) {
             if (k != SP_COPY && k != SP_KEEP) continue;
             char w[40];
@@ -494,9 +642,9 @@ static void SuitAsk(int W, int H) {
             hit(x0 + 196 * s, y - 4 * s, x0 + 212 * s, y - 4 * s + row, 3001 + k * 2);
             hit(x0 - 6 * s, y - 4 * s, x0 + 212 * s, y - 4 * s + row, k);
         } else if (k >= SP_PART) {
-            OvBox(x0 + 116 * s, y, 26 * s, 14 * s, 0xFF606060);
-            OvBox(x0 + 117 * s, y + s, 24 * s, 12 * s, LookShown(g_suitOf, k - SP_PART));
-            if (o.part[k - SP_PART]) OvLine(F_MENU, x0 + 150 * s, y, s * 0.85f, "own", DIM);
+            OvBox(x0 + 116 * s, y - s, 30 * s, 18 * s, 0xFF606060);
+            OvBox(x0 + 117 * s, y, 28 * s, 16 * s, LookShown(g_suitOf, k - SP_PART));
+            if (o.part[k - SP_PART]) OvLine(F_MENU, x0 + 154 * s, y, s * 0.85f, "own", DIM);
         } else {
             char w[40] = "-";
             if (k == SP_THEME)
@@ -506,16 +654,36 @@ static void SuitAsk(int W, int H) {
             OvLine(F_MENU, x0 + 116 * s, y, s * 0.85f, w, on ? C_WHITE : DIM);
         }
     }
-    if (!g_suitIn) {
-        SuitFigure(xr + 150 * s, y0 + 44 * s, s * 1.15f, g_suitOf);
-        if (team) {
-            sprintf_s(t, "Team theme is on: %s", THEMES[team].name);
-            OvLine(F_MENU, xr, y0 + 38 * s, s * 0.85f, t, LIT);
+    // always there: what the row under the cursor offers in the middle, and 47 on the right, from the front and his head from
+    // behind
+    const float xf = x0 + wide - 152 * s;
+    SuitFigure(xf, y0 + 40 * s, s * 1.5f, LookOf(g_suitOf));
+    SuitHead(xf + 7.5f * s, y0 + 438 * s, s * 1.35f, LookOf(g_suitOf));
+    if (team) {
+        sprintf_s(t, "Team theme is on: %s", THEMES[team].name);
+        OvLine(F_MENU, xr, y0 + 530 * s, s * 0.85f, t, LIT);
+    }
+    if (g_suitRowAt >= SP_LOT) {  // all looks to choose from, as figures
+        const bool copy = g_suitRowAt == SP_COPY;
+        OvLine(F_MENU, xr, y0 + 34 * s, s * 0.9f, copy ? "Look of" : "Own looks", LIT);
+        for (int n = 0; n < (copy ? 4 : LOOKS_KEPT); n++) {
+            const float x = xr + (copy && n >= g_suitOf ? n - 1 : n % 4) * 95 * s, y = y0 + (58 + n / 4 * 240) * s;
+            const bool on = copy ? n == g_suitCopy : g_suitRowAt == SP_KEEP && n == g_suitKeep, is = copy || g_lookKept[n].is;
+            if (copy && n == g_suitOf - 1) continue;
+            OvBox(x, y, 88 * s, 230 * s, on ? 0x50FFD060 : 0x30000000);
+            if (is) SuitFigure(x + 6 * s, y + 12 * s, s * 0.76f, copy ? LookOf(n + 1) : KeptLook(n));
+            if (copy)
+                strcpy_s(t, Who(n + 1));
+            else
+                sprintf_s(t, is ? "Own %d" : "%d: empty", n + 1);
+            OvLine(F_MENU, x + 8 * s, y + 211 * s, s * 0.8f, t, on ? C_WHITE : DIM);
+            hit(x, y, x + 88 * s, y + 230 * s, (copy ? 500 : 400) + n);
         }
     } else {
-        SuitFigure(x0 + wide - 92 * s, y0 + 44 * s, s * 0.92f, g_suitOf);
         if (g_suitRowAt == SP_THEME) {
-            const float line = 17 * s, column = 126 * s;
+            int rows = 1;
+            for (int n = 0; n < g_themeCells; n++) rows = max(rows, g_themeCell[n].row + 1);
+            const float line = min(26.0f, 490.0f / rows) * s, column = 126 * s;
             for (auto& g : THEMEGROUP)
                 if (g.from < THEMES_N || g_themeCells > THEMES_N)
                     OvLine(F_MENU, xr + g.column * column, y0 + 34 * s + g.row * line, s * 0.85f, g.word, LIT);
@@ -529,54 +697,84 @@ static void SuitAsk(int W, int H) {
                 else
                     strcpy_s(w, THEMES[c.id].name);
                 hit(x - 3 * s, y - 2 * s, x + 120 * s, y - 2 * s + line, 100 + c.id);
-                if (on) OvBox(x - 3 * s, y - 2 * s, 122 * s, line, WIN_ROW);
+                if (on) OvBox(x - 3 * s, y - 3 * s, 122 * s, line - s, WIN_ROW);
                 // four small squares: jacket, trousers, shirt, tie
                 static const int SHOWN[] = { LK_JACKET, LK_LEGS, LK_SHIRT, LK_TIE };
                 for (int q = 0; q < 4 && c.id; q++) {
                     u32 col = own ? PartRgb(g_lookKept[c.id - THEMES_N].look.part[SHOWN[q]]) : THEMES[c.id].part[SHOWN[q]];
-                    OvBox(x + q * 5 * s, y + s, 5 * s, 10 * s, 0xFF000000 | (col ? col : LOOK_OLD[SHOWN[q]]));
+                    OvBox(x + q * 5 * s, y, 5 * s, 13 * s, 0xFF000000 | (col ? col : LOOK_OLD[SHOWN[q]]));
                 }
-                OvLine(F_MENU, x + 24 * s, y, s * 0.78f, w, on ? C_WHITE : DIM);
+                OvLine(F_MENU, x + 25 * s, y, s * 0.85f, w, on ? C_WHITE : DIM);
             }
         } else {
             const bool part = g_suitRowAt >= SP_PART;
-            const float q = 32 * s, gap = 6 * s;
+            const float q = 32 * s, high = 52 * s, gap = 6 * s;
             for (int k = 0; k < SUIT_ALL + part; k++) {
-                float x = xr + k % SUIT_WIDE * (q + gap), y = y0 + 40 * s + k / SUIT_WIDE * (q + gap);
-                hit(x - 3 * s, y - 3 * s, x + q + 3 * s, y + q + 3 * s, 100 + k);
-                if (k == g_suitAt) OvBox(x - 4 * s, y - 4 * s, q + 8 * s, q + 8 * s, LIT);
-                OvBox(x - s, y - s, q + 2 * s, q + 2 * s, 0xFF606060);
+                float x = xr + k % SUIT_WIDE * (q + gap), y = y0 + 40 * s + k / SUIT_WIDE * (high + gap);
+                hit(x - 3 * s, y - 3 * s, x + q + 3 * s, y + high + 3 * s, 100 + k);
+                if (k == g_suitAt) OvBox(x - 4 * s, y - 4 * s, q + 8 * s, high + 8 * s, LIT);
+                OvBox(x - s, y - s, q + 2 * s, high + 2 * s, 0xFF606060);
                 int c = part ? k - 1 : k;
-                OvBox(x, y, q, q,
+                OvBox(x, y, q, high,
                       c > 0           ? 0xFF000000 | SuitRgb(c)
                       : part && k < 2 ? k ? 0xFF000000 | LOOK_OLD[g_suitRowAt - SP_PART] : 0xFF000000
                                       : D3DCOLOR_XRGB(20, 20, 22));
-                if (part && !k) OvLine(F_MENU, x + 11 * s, y + 8 * s, s, "-", C_WHITE);
+                if (part && !k) OvLine(F_MENU, x + 11 * s, y + 18 * s, s, "-", C_WHITE);
             }
             char w[40] = "";
             if (g_suitAt >= SPA_HUE) {
-                const u32 c = HsvRgb(g_suitHsv);
+                const u32 c = SuitCode_() & 0xFFFFFF;
                 sprintf_s(w, "Own colour %lu %lu %lu", c >> 16, c >> 8 & 255, c & 255);
             } else if (part && g_suitAt < 2)
                 strcpy_s(w, g_suitAt ? "Original" : "Same as theme or colour");
             else
                 OptWord(g_opt[O_SUIT], part ? g_suitAt - 1 : g_suitAt, w, 40);
-            const float under_ = y0 + 48 * s + ((SUIT_ALL + part + SUIT_WIDE - 1) / SUIT_WIDE) * (q + gap);
+            const float under_ = y0 + 48 * s + (SUIT_ALL + part + SUIT_WIDE - 1) / SUIT_WIDE * (high + gap);
             OvLine(F_MENU, xr, under_, s, w, LIT);
             static const char* const BAR[] = { "Colour", "Strength", "Brightness" };
             for (int k = 0; k < 3; k++) {
                 const bool on = g_suitAt == SPA_HUE + k;
-                const float y = under_ + (30 + k * 27) * s, x = xr + 78 * s, w_ = 250 * s;
-                OvLine(F_MENU, xr, y - s, s * 0.9f, BAR[k], on ? C_WHITE : DIM);
-                OvBox(x - s, y - s, w_ + 2 * s, 15 * s, on ? LIT : 0xFF606060);
+                const float y = under_ + (34 + k * 35) * s, x = xr + 78 * s, w_ = 296 * s;
+                OvLine(F_MENU, xr, y + s, s * 0.9f, BAR[k], on ? C_WHITE : DIM);
+                OvBox(x - s, y - s, w_ + 2 * s, 20 * s, on ? LIT : 0xFF606060);
                 for (int n = 0; n < 50; n++) {
                     float h[3] = { g_suitHsv[0], k ? g_suitHsv[1] : 1, k ? g_suitHsv[2] : 1 };
                     h[k] = (n + .5f) / 50;
-                    OvBox(x + n * w_ / 50, y, w_ / 50 + 1, 13 * s, 0xFF000000 | HsvRgb(h));
+                    OvBox(x + n * w_ / 50, y, w_ / 50 + 1, 18 * s, 0xFF000000 | HsvRgb(h));
                 }
                 const float at = x + g_suitHsv[k] * w_;
-                OvBox(at - 3 * s, y - 4 * s, 6 * s, 21 * s, 0xFF101010), OvBox(at - 2 * s, y - 3 * s, 4 * s, 19 * s, C_WHITE);
-                hit(x, y - 5 * s, x + w_, y + 18 * s, 100 + SPA_HUE + k);
+                OvBox(at - 3 * s, y - 4 * s, 6 * s, 26 * s, 0xFF101010), OvBox(at - 2 * s, y - 3 * s, 4 * s, 24 * s, C_WHITE);
+                hit(x, y - 5 * s, x + w_, y + 23 * s, 100 + SPA_HUE + k);
+            }
+            // the number of the colour, and what he wears already
+            const float yh = under_ + 145 * s, xh = xr + 78 * s;
+            const bool on = g_suitAt == SPA_HEX;
+            char code[8];
+            if (*g_suitHex)
+                sprintf_s(code, "%-6s", g_suitHex);
+            else
+                sprintf_s(code, "%06X", (u32)(SuitCode_() & 0xFFFFFF));
+            OvLine(F_MENU, xr, yh, s * 0.9f, "Hex code", on ? C_WHITE : DIM);
+            OvBox(xh - s, yh - 5 * s, 114 * s, 24 * s, on ? LIT : 0xFF606060), OvBox(xh, yh - 4 * s, 112 * s, 22 * s, 0xFF141416);
+            OvLine(F_MENU, xh + 6 * s, yh, s, "#", DIM);
+            for (int k = 0; k < 6; k++) {
+                const char one[2] = { code[k], 0 };
+                if (on && (g_suitDigit == k || (*g_suitHex && k == (int)strlen(g_suitHex))))
+                    OvBox(xh + (19 + k * 15) * s, yh - 3 * s, 14 * s, 20 * s, 0x60FFD060);
+                OvLine(F_MENU, xh + (21 + k * 15) * s, yh, s, one, C_WHITE);
+            }
+            OvBox(xh + 122 * s, yh - 5 * s, 40 * s, 24 * s, 0xFF606060);
+            OvBox(xh + 123 * s, yh - 4 * s, 38 * s, 22 * s, 0xFF000000 | SuitCode_());
+            if (on && g_suitIn)
+                OvLine(F_MENU, xh + 170 * s, yh + s, s * 0.72f, HandOf(1) ? "Right, then up and down" : "Type it, or Ctrl+V",
+                       DIM);
+            hit(xh, yh - 5 * s, xh + 162 * s, yh + 19 * s, 100 + SPA_HEX);
+            if (g_suitUsedN) OvLine(F_MENU, xr, yh + 44 * s, s * 0.9f, "In use", g_suitAt >= SPA_USED ? C_WHITE : DIM);
+            for (int k = 0; k < g_suitUsedN; k++) {
+                const float x = xh + k * 30 * s, y = yh + 38 * s;
+                if (g_suitAt == SPA_USED + k) OvBox(x - 3 * s, y - 3 * s, 30 * s, 34 * s, LIT);
+                OvBox(x - s, y - s, 26 * s, 30 * s, 0xFF606060), OvBox(x, y, 24 * s, 28 * s, 0xFF000000 | g_suitUsed[k]);
+                hit(x - 2 * s, y - 2 * s, x + 27 * s, y + 31 * s, 100 + SPA_USED + k);
             }
         }
     }
