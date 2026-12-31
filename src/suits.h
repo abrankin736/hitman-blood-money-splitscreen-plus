@@ -241,7 +241,17 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
     // Nearly black cloth has only two or three shades in the game's pictures: brightened they were blotches. The darker it is,
     // the
     // wider the average and the less is made of its shades.
-    const float fine = max(0.0f, min(1.0f, (ml - 8) / 22)), power = .22f + .78f * fine, more = detail * (.2f + .8f * fine);
+    // Half of the cloth is darker than this. Not the average: a few white letters on a black jacket lifted that (Eagles, M00)
+    float half = ml;
+    u32 dark[256] = {}, sum = 0, cloth = 0;
+    for (int i = 0; i < W * H; i++)
+        if (w[i] > .5f) dark[(int)min(255.0f, l[i])]++, cloth++;
+    for (int k = 0; k < 256 && cloth; k++)
+        if ((sum += dark[k]) * 2 >= cloth) {
+            half = min(ml, (float)k);
+            break;
+        }
+    const float fine = max(0.0f, min(1.0f, (half - 8) / 22)), power = .22f + .78f * fine, more = detail * (.2f + .8f * fine);
     const int r = max(2, (int)(H * (1 / 64.0f + (1 - fine) / 20)));
     // The few shades there are have hard edges: they are made soft first, or they are patches (report 297, the FBI's jacket)
     static const float soft = Ini("suitsoft", 100) / 100.0f;
@@ -314,7 +324,8 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                 if (u < b.left || u >= b.right || v < b.top || v >= b.bottom) continue;
                 const float t = b.how == 'd'   ? 1 - Soft(l, 95, 135)
                                 : b.how == 'v' ? 1 - Soft(l, 40, 65)
-                                : b.how == 'm' ? 1 - Soft(l, 130, 165)
+                                : b.how == 'b' ? 1 - Soft((p[2] - (float)max(p[0], p[1])) / max(1.0f, (float)p[2]), .3f, .5f)
+                                : b.how == 'm' ? 1 - Soft(l, 80, 120)
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
                 if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' ? t : t * (1 - skin);

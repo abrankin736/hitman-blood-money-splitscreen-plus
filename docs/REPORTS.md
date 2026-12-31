@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 298 | 31 Dec | Owner, 31 December: "when changing character models in the randomiser some of the black/dark skinned characters had problems too. Same with a woman I got on death on the missippi. But we'll get there eventually"; "Pixelated change of colour and not all their skin being coloured correctly" | open, for later: with the colours of the other people |
 | 297 | 31 Dec | Owner, 31 December: "for colours they seem to come and go under certain conditions and the disguises also don't match the same blue. For example sonic themed 47s suit doesn't really carry over to the FBI disguise.", "It was on full and was no where near the same colour.", "Shading also looks off/wrong" | same blue and softer folds done; when colours disappear is still open |
 | 296 | 31 Dec | Owner, 31 December: "Suit colour also doesn't change in requiem and I can't seem to get up in single player with a controller", "Or look around". Requiem; the colour is issue 123. | repaired, in the next version |
 | 295 | 31 Dec | Owner, 31 December: "Some of these upgrades need moved in the menu too e.g. some are under guns and some under rounds?" Party rounds, for example, are on the page of the guns. All rounds together on the page of the rounds. | done, in 14:13 |

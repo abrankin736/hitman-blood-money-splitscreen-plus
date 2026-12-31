@@ -2737,3 +2737,11 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Curtains Down, worker: the shirt is the dark triangle in the collar, not the light box round it; the orange slits at the shoulders were the sleeve's edge lying in the box of the shoes (v4).
 - The number behind each entry in outfits.h is the number of its boxes: too small, and the last box is silently left out.
 - Requiem's drain belongs to "Game timing" now (`GameRate()`): "Original" by frames, else as at 30.
+
+### 31 December: colours, Death of a Showman (report 292)
+
+- Only one disguise can be taken there (`HMAS_Chemist_01`, m0c). The other clothes are seen on 47 with the Randomiser's "47's body"; test step `bodyno N` = the N-th different body of the people here
+  (m0e, m0f). The level's training box stops scripts: `early=1`.
+- Prints stay as they are (numbers, crown, Eagles, skull on the cap), blood on the lawyer's shirt too (how 'b'), buckles of the trousers `OUT_LEGS` get the metal's colour.
+- `ClothDye`: whether cloth is nearly black is told by its middle value, not by the average: white letters lifted that, and the Eagles jacket was blotched.
+- Still open (report 298): faces of dark-skinned people stay brown while their hands are coloured; the secretary's skirt and chest. `SkinTone` wants a lightness of 45 to 75 and more.

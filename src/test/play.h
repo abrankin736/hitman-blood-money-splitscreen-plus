@@ -1838,6 +1838,28 @@ static void Play() {
             next = now + 600;
             return;
         }
+        if (!strcmp(v, "bodyno")) {  // bodyno 3: the fourth of all different bodies of the people here (issues 130 and 136)
+            static u8* all[900];
+            const int n = Everybody(all, 900);
+            std::vector<u64> seen;
+            for (int k = 0; k < n; k++) {
+                const u32 figure = RaFigure(all[k]);
+                const int variant = *(int*)(all[k] + 0x4C);
+                const u64 key = ((u64)figure << 32) | (u32)variant;
+                bool old = !figure;
+                for (u64 s : seen) old |= s == key;
+                if (old) continue;
+                seen.push_back(key);
+                if ((int)seen.size() - 1 != atoi(a[1])) continue;
+                RaBodyTo(P[who].geom, figure, variant);
+                Log("play: p%d has body %s of '%s' (figure %x, variant %d)", who, a[1], WhoIs(all[k]), figure, variant);
+                next = now + 300;
+                return;
+            }
+            Log("play: no body %s, there are %d", a[1], (int)seen.size());
+            next = now + 100;
+            return;
+        }
         if (!strcmp(v, "rage") && c > 1 && !strcmp(a[1], "near")) {  // the nearest person, no rat
             u8* near_[1];
             const bool any = PeopleNear((u8*)P[who].geom, 6000, near_, 1) > 0;
