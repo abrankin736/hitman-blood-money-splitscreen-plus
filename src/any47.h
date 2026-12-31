@@ -218,7 +218,38 @@ static void __cdecl hNoDrag(u32 man, u32 body) {
     AsPlayer(i, [&] { oNoDrag(man, body); });
 }
 
+// "Does this one see that?" and "is that before him?", asked by scripts about a thing that is gone: the original goes on with
+// nothing and crashes (0x6A6321, 0x6A6375; run key_lot of 31 December, M02 after loading). What is gone is not seen.
+// seesgone=0: as before.
+typedef u32(__cdecl* Sees_t)(u32, u32);
+static Sees_t oSees, oBefore;
+
+static bool Gone(u32 who, u32 what, const char* asks) {
+    static const int on = Ini("seesgone", 1);
+    if (!what || GeomOf(what)) return false;
+    static u32 said[40];
+    static int n;
+    bool old = false;
+    for (int k = 0; k < n; k++) old |= said[k] == what;
+    if (!old && n < 40) {
+        said[n++] = what;
+        u8* g = GeomOf(who);
+        Log("script: '%s' is asked %s %x, which is gone (47s: %x %x %x %x)", g ? WhoIs(g) : "?", asks, what,
+            g_n > 0 && P[1].geom ? RefOf(P[1].geom) : 0, g_n > 1 && P[2].geom ? RefOf(P[2].geom) : 0,
+            g_n > 2 && P[3].geom ? RefOf(P[3].geom) : 0, g_n > 3 && P[4].geom ? RefOf(P[4].geom) : 0);
+    }
+    return on != 0;
+}
+
+static u32 __cdecl hSees(u32 who, u32 what) { return Gone(who, what, "whether he sees") ? 0 : oSees(who, what); }
+
+static u32 __cdecl hBefore(u32 who, u32 what) { return Gone(who, what, "whether before him is") ? 0 : oBefore(who, what); }
+
 static void Any47Hook() {
+    static const u8 sees[] = { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x50 }, before[] = { 0x8B, 0x44, 0x24, 0x04, 0x83, 0xEC, 0x0C };
+    if (!Detour(0x6A62E0, sees, 6, (void*)hSees, (void**)&oSees) ||
+        !Detour(0x6A6340, before, 7, (void*)hBefore, (void**)&oBefore))
+        Log("any47: what people see: code differs");
     auto put = [](u32 slot, u32 want, void* to) -> void* {
         if (*(u32*)slot == want) return PatchSlot((void**)slot, to);
         Log("any47: the function at %x differs", slot);

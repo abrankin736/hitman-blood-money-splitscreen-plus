@@ -104,6 +104,7 @@ static void NamesLoad() {
     }
     // the last: a run (randomiser.h)
     GetPrivateProfileStringA("options", "randnumber", "", g_name[MAXP + 1], sizeof g_name[0], p);
+    if (const int test = Ini("randnumber", 0)) sprintf_s(g_name[MAXP + 1], sizeof g_name[0], "%d", test);
 }
 
 static void NameStart(int i) {

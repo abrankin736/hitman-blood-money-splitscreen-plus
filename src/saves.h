@@ -23,6 +23,7 @@ struct Owned {
 
 // what is kept of a player with each save
 struct Kept {
+    u32 ref[6];  // his number in the level, and those he had before earlier loads
     bool on, both, dead;
     int left, right;
     float grp[12], own[12], health;
@@ -445,6 +446,32 @@ static void BombsBack(int i, const Kept* k) {  // k 0: he has none
 static void DeedsKeep(int slot), DeedsStart(int slot), SleepKeep(int slot), SleepStart(int slot), LevelKeep(int slot),
     LevelBack(int slot);
 
+// Players 2 to 4 are made anew after loading and get new numbers. Scripts of the mission come back out of the save and still
+// know the old one: the guard at the helicopter in M02 asked whether he sees it, and the game crashed (key_lot, 31 December).
+// So an old number leads to the same player again, in the one function that turns numbers into things (guide: ZGEOM from a ref).
+// oldrefs=0: as before.
+static u32 g_oldRef[MAXP + 1][6];
+
+typedef u8*(__cdecl* ByRef_t)(u32);
+static ByRef_t oByRef;
+
+static u8* __cdecl hByRef(u32 ref) {
+    u8* g = oByRef(ref);
+    if (g || !ref) return g;
+    for (int i = 2; i <= g_n; i++)
+        for (u32 old : g_oldRef[i])
+            if (old == ref && P[i].geom) {
+                static u32 said[MAXP + 1];
+                if (said[i] != ref) said[i] = ref, Log("load: %x is asked for: player %d, now %x", ref, i, RefOf(P[i].geom));
+                return P[i].geom;
+            }
+    return 0;
+}
+
+static void OldRefsForget() { memset(g_oldRef, 0, sizeof g_oldRef); }
+
+static void OldRefs(int i, const u32* was) { memcpy(g_oldRef[i], was, sizeof g_oldRef[i]); }
+
 static void Keep(int slot) {
     if (slot < 0 || slot >= 8) return;
     for (int i = 1; i <= MAXP; i++) memset(&g_kept[slot][i], 0, sizeof(Kept));
@@ -460,6 +487,9 @@ static void Keep(int slot) {
         Kept& k = g_kept[slot][i];
         u8* p = P[i].geom;
         k.on = true;
+        k.ref[0] = RefOf(p);
+        for (int c = 1, n = 0; n < 6 && c < 6; n++)
+            if (g_oldRef[i][n] && g_oldRef[i][n] != k.ref[0]) k.ref[c++] = g_oldRef[i][n];
         GetXf(P[i].grp, k.grp, k.grp + 9);
         ((GetXf_t)0x4E5370)(p, 0, k.own, k.own + 9);
         if (const float* a = Stood(i)) {
@@ -511,6 +541,7 @@ static void Dress(int i, u32 suit, bool bloody, u32* hat, int hats) {
 
 static void GiveBack(int i, Kept& k) {
     int was = SwitchTo(i);
+    OldRefs(i, k.ref);
     u8* p = P[i].geom;
     *(float*)(p + 0xFA4) = max(1.0f, k.health);
     SyringesBack(k.syringe);
@@ -662,6 +693,8 @@ static int __fastcall hLoadSlot(void* t, void* e, int check) {
 }
 
 static void SaveHooks() {
+    static const u8 byRef[] = { 0xA1, 0xC0, 0x90, 0x8B, 0x00 };
+    if (Ini("oldrefs", 1) && !Detour(0x4E5110, byRef, 5, (void*)hByRef, (void**)&oByRef)) Log("load: old numbers: code differs");
     static const u8 save[] = { 0x64, 0xA1, 0, 0, 0, 0, 0x6A, 0xFF };
     if (!Detour(0x45E770, save, 8, hSave, (void**)&oSave)) {
         Log("save function differs");

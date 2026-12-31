@@ -2630,3 +2630,10 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - **Bleached yellow in M04** is the picture filter of the mission (with `fxcolour=2` the colour is right, cs7). Disguises therefore get less extra light (`weargain` 110, suit `suitgain` 130). The white shine of the lamps is not the reason (`suitshine`, cs5).
 - Two materials with the same picture (OperaWorker_01_TORSO and _TORSO_color): the game sets it only once, so `WearLearn` must also believe a single one (cs10).
 - Undressed people in M06 with "Looks of everybody": the mission has some, and their look is dealt out as well.
+
+## Crash after loading in M02: old numbers of players 2 to 4 (31 December, found by the release check)
+
+- Players 2 to 4 are made anew after loading and get a new number (ref). Scripts come back out of the save and still know the old one. The guard at the helicopter in M02 asked "do I see 26cc?" (0x6A62E0); the original does not check for nothing: engine check 0x52CE39, then a crash at 0x4E5DDE. Run lote: 26cc was player 2 before the load.
+- Repaired (`saves.h`, `hByRef`): the function that turns numbers into things (0x4E5110) leads an old number to the same player. Off: `oldrefs=0`. Older numbers of several loads are kept too (6). Seen in run lotf.
+- Second guard (`any47.h`, `Gone`): both questions of the scripts about something that is gone are answered with no. Off: `seesgone=0`.
+- Repeat a certain run through the menus: `randnumber=51720` in splitscreen.ini.

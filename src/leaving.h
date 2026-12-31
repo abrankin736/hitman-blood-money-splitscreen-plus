@@ -12,7 +12,7 @@ static void ContractFrame(), ContractHit(u8* who, u32* d);
 static bool ContractOn(), PlayersHurt();
 static void MapClose();
 static void ZonesForget(), LiftsForget();
-static void BombsForget();
+static void BombsForget(), OldRefsForget();  // the second: saves.h
 static void BloodForget();
 static void GoalsOnMap(int side);
 static void SharpFrame();
@@ -72,6 +72,7 @@ static void LetGo(const char* why) {
     ZonesForget();
     LiftsForget();
     BombsForget();
+    OldRefsForget();
     BloodForget();
     EarsForget();
     LightsForget();
