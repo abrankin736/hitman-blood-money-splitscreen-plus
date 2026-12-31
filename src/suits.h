@@ -223,6 +223,9 @@ static void ClothBlur(std::vector<float>& x, int W, int H, int r) {
     }
 }
 
+// Oil and soot on the clothes of the engine crew (M08): with the folds made stronger they were blotches (owner, 31 December)
+static float g_dirty = 1;
+
 static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vector<float>& w, float by) {
     static const float detail = Ini("suitdetail", 180) / 100.0f, tones = Ini("suittones", 70) / 100.0f;
     std::vector<float> l(W * H), base(W * H), near_(w);
@@ -255,8 +258,8 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
     u32 most = 0;
     for (int k = 1; k < 47; k++) most = max(most, dark[k - 1] + dark[k] + dark[k + 1]);
     const float few = cloth ? Soft((float)most / cloth, .4f, .6f) * (1 - Soft(half, 32, 46)) : 0;
-    const float fine = max(0.0f, min(1.0f, (half - 8) / 22)) * (1 - .8f * few), power = .22f + .78f * fine,
-                more = detail * (.2f + .8f * fine);
+    const float fine = max(0.0f, min(1.0f, (half - 8) / 22)) * (1 - .8f * few),
+                power = (.22f + .78f * fine) * (g_dirty < 1 ? .6f : 1), more = detail * (.2f + .8f * fine) * g_dirty;
     const int r = max(2, (int)(H * (1 / 64.0f + (1 - fine) / 20)));
     // The few shades there are have hard edges: they are made soft first, or they are patches (report 297, the FBI's jacket)
     static const float soft = Ini("suitsoft", 100) / 100.0f;
@@ -285,7 +288,7 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
             break;
         }
     const float want[3] = { (float)(c & 255), (float)(c >> 8 & 255), (float)(c >> 16 & 255) };
-    const float strong = tones * max(60.0f, .3f * want[2] + .59f * want[1] + .11f * want[0]);
+    const float strong = tones * g_dirty * max(60.0f, .3f * want[2] + .59f * want[1] + .11f * want[0]);
     for (int i = 0; i < W * H; i++) {
         if (w[i] <= 0) continue;
         u8* p = spot(i);
@@ -1194,7 +1197,8 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
     std::vector<u32> plain(place ? d.Width * d.Height : 0);
     for (u32 y = 0; place && y < d.Height; y++) memcpy(&plain[y * d.Width], (u8*)q.pBits + y * q.Pitch, d.Width * 4);
     if (map)
-        OutfitDye(q, d.Width, d.Height, *map, part, wear && OptNum(O_WEAR) == 1 ? .4f : 1);
+        g_dirty = HasWord(g_suitPart, "M08/CrewEngine") ? Ini("suitcalm", 25) / 100.0f : 1,
+        OutfitDye(q, d.Width, d.Height, *map, part, wear && OptNum(O_WEAR) == 1 ? .4f : 1), g_dirty = 1;
     else if (wear) {
         double sum = 0, n = 1;
         for (u32 y = 0; y < d.Height; y += 2)

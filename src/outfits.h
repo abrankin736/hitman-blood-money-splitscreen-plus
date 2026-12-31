@@ -31,7 +31,7 @@ static const OutBox OUT_CAPGLASSM01[] = { { 'H', 0, 0, 100, 56, 'm' }, { 'K', 41
 static const OutBox OUT_CAPGLASSM08[] = { { 'H', 0, 0, 100, 53, 'd' }, { 'h', 0, 0, 100, 53, 'l' }, { 'O', 60, 58, 100, 100, 0 }, { 'K', 74, 72, 97, 98, 'e' } };
 static const OutBox OUT_CLOWN[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'S', 33, 0, 50, 17, 0 }, { 'N', 7, 60, 28, 100, 0 }, { 'G', 25, 38, 50, 98, 'l' }, { 'H', 46, 35, 51, 45, 0 } };
 static const OutBox OUT_CLOWNLEGS[] = { { 'F', 78, 0, 100, 100, 0 }, { 'L', 0, 0, 78, 80, 0 } };
-static const OutBox OUT_CREW[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 58, 0 }, { 'J', 33, 0, 50, 37, 0 }, { 'J', 0, 60, 8, 100, 0 }, { 'G', 27, 46, 50, 100, 'n' }, { 'J', 50, 0, 100, 100, 0 }, { 'B', 50, 0, 100, 100, 'v' }, { 'M', 45, 33, 52, 44, 0 } };
+static const OutBox OUT_CREW[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 58, 0 }, { 'J', 33, 0, 50, 37, 0 }, { 'J', 0, 60, 8, 100, 0 }, { 'G', 27, 46, 50, 100, 'n' }, { 'J', 50, 0, 100, 100, 0 }, { 'B', 60, 0, 91, 37, 'v' }, { 'B', 58, 37, 69, 100, 'v' }, { 'B', 81, 37, 92, 100, 'v' }, { 'M', 45, 33, 52, 44, 0 } };
 static const OutBox OUT_DRUGLAB[] = { { 'N', 0, 0, 24, 72, 0 }, { 'J', 0, 0, 22, 26, 'l' }, { 'J', 24, 0, 55, 100, 'l' }, { 'J', 0, 70, 55, 100, 0 }, { 'J', 55, 0, 100, 100, 0 }, { 'L', 55, 0, 100, 100, 'd' } };
 static const OutBox OUT_ELITEWED[] = { { 'N', 0, 0, 50, 45, 0 }, { 'S', 0, 45, 50, 100, 0 }, { 'T', 17, 45, 25, 100, 0 }, { 'H', 25, 45, 50, 76, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_EMBASSY[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 30, 44, 50, 85, 0 }, { 'J', 50, 0, 100, 100, 0 } };
@@ -365,8 +365,8 @@ static const struct Outfit {
     { "M08/CivilianTouristMale_01_TORSO_Green", OUT_SHIRTM08, 6 },
     { "M08/CivilianTouristMale_01_TORSO_Yellow", OUT_SHIRTM08, 6 },
     { "M08/CrewEngine_01_LEGS", OUT_JEANS, 2 },
-    { "M08/CrewEngine_01_TORSO", OUT_CREW, 8 },
-    { "M08/CrewEngine_01_TORSO_color01", OUT_CREW, 8 },
+    { "M08/CrewEngine_01_TORSO", OUT_CREW, 10 },
+    { "M08/CrewEngine_01_TORSO_color01", OUT_CREW, 10 },
     { "M08/WaiterVIP_01_LEGS", OUT_LEGS, 4 },
     { "M08/WaiterVIP_01_LEGS_color01", OUT_LEGS, 4 },
     { "M08/WaiterVIP_01_TORSO", OUT_WAITERVIP, 8 },
