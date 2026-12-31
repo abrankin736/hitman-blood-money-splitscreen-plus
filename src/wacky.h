@@ -333,6 +333,26 @@ static void Tiny(u8* geom, float* b, int n) {
     }
 }
 
+// headlog=1: whose head changes between large and usual, and why
+static void HeadSays(u8* geom, const char* how, int n) {
+    static const int log = Ini("headlog", 0);
+
+    static struct {
+        u8* g;
+        const char* how;
+        int n;
+    } was[509];
+
+    if (!log) return;
+    int at = (u32)geom / 4 % 509;
+    if (was[at].g == geom && was[at].how == how && was[at].n == n) return;
+    static int said;
+    if (said++ < 600)
+        Log("head: '%s' (%p, player %d): %s, %d bones, before %s", WhoIs(geom), geom, IndexOf(geom), how, n,
+            was[at].g == geom ? was[at].how : "-");
+    was[at] = { geom, how, n };
+}
+
 static void BigHead(u8* geom) {
     bool big = g_bigHeads;
     for (auto g : g_ownHead) big |= g && g == geom;
@@ -342,19 +362,21 @@ static void BigHead(u8* geom) {
     if (i && (Viewer() == i || g_n < 2) && geom[0x104C]) return;  // he looks out of it
     int n;
     float* b = BonesOf(geom, n);
-    if (!b) return;
+    if (!b) return HeadSays(geom, "no bones", 0);
     if (i && g_tiny) Tiny(geom, b, n);
     if (!big) return;
     auto nr = [&](int id) { return ((int(__fastcall*)(void*, void*, int))(*(void***)geom)[0x274 / 4])(geom, 0, id); };
     const int k = nr(HEAD), neck = nr(HEAD - 1), chest = nr(HEAD - 2);
     if (k < 1 || k >= n) {
+        HeadSays(geom, "no head", n);
         static int none;
         if (none++ < 6) Log("wacky: no head to grow on %p (player %d): bone %d of %d", geom, i, k, n);
         return;
     }
     float size = i && g_tiny ? 1 / 0.55f : 1.8f;
     const float *h = b + k * 12, at[3] = { h[9], h[10], h[11] };
-    if (h[0] * h[0] + h[1] * h[1] + h[2] * h[2] > (i && g_tiny ? 0.33f : 1.05f)) return;  // grown already, not worked out anew
+    // grown already, not worked out anew
+    if (h[0] * h[0] + h[1] * h[1] + h[2] * h[2] > (i && g_tiny ? 0.33f : 1.05f)) return HeadSays(geom, "large already", n);
     // Pressed close behind him the camera would see nothing but his head: it shrinks bit by bit over the last stretch. It used to
     // jump back to its usual size at 130, which happens at every wall (report 257). headnear=130: as before.
     if (i && Viewer() == i) {
@@ -379,6 +401,16 @@ static void BigHead(u8* geom) {
         if (l > 1) up[0] = x / l, up[1] = y / l, up[2] = z / l;
     }
     int grown = 0;
+    static const int dump = Ini("headdump", 0);
+    static int dumped;
+    if (dump && !i && n < 60 && dumped++ < 3) {
+        Log("head: '%s' has %d bones: head %d, neck %d, chest %d, hands %d %d", WhoIs(geom), n, k, neck, chest, hand[0], hand[1]);
+        for (int j = 0; j < n; j++) {
+            const float* v = b + j * 12;
+            Log("  bone %d at %.1f %.1f %.1f, length %.2f", j, v[9] - at[0], v[10] - at[1], v[11] - at[2],
+                sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+        }
+    }
     for (int j = 1; j < n; j++) {  // the face hangs on small bones of its own round the head: all of them, away from its middle
         float *v = b + j * 12, x = v[9] - at[0], y = v[10] - at[1], z = v[11] - at[2];
         if (j == neck || j == chest || x * x + y * y + z * z > (i && g_tiny ? 14 * 14 : 25 * 25)) continue;
@@ -394,6 +426,7 @@ static void BigHead(u8* geom) {
         v[9] = at[0] + x * size, v[10] = at[1] + y * size, v[11] = at[2] + z * size;
         grown++;
     }
+    HeadSays(geom, grown < 2 ? "only the head bone" : "large", n);
     static int said[2];
     if (said[i > 0]++ < 6) Log("wacky: big head of %p (player %d): bone %d of %d, %d grow", geom, i, k, n, grown);
 }
@@ -457,6 +490,31 @@ static __declspec(naked) void hBodyDone() {
     __asm { jmp oBodyDone }
 }
 
+// Two more ways a body is finished, both without a movement of its own: its bones come from the physics (whoever falls or lies
+// there, 0x475B1C) or from a pose that was worked out before (0x4759CC). Heads were small there (report 257). headfall=0: as
+// before.
+static void *oBodyFell, *oBodyKept;
+
+static void __cdecl FallenHead(u8* geom) { BigHead(geom); }
+
+static __declspec(naked) void hBodyFell() {
+    __asm { pushad }
+    __asm { push esi }
+    __asm { call FallenHead }
+    __asm { add esp, 4 }
+    __asm { popad }
+    __asm { jmp oBodyFell }
+}
+
+static __declspec(naked) void hBodyKept() {
+    __asm { pushad }
+    __asm { push esi }
+    __asm { call FallenHead }
+    __asm { add esp, 4 }
+    __asm { popad }
+    __asm { jmp oBodyKept }
+}
+
 static void WackyHook() {
     WackyHitsHook();
     AmmoHook();
@@ -466,6 +524,11 @@ static void WackyHook() {
         Log("wacky: a shove works in another way");
     const u8 done[] = { 0x8B, 0x16, 0x8B, 0xCE, 0xFF, 0x92, 0x88, 0x02, 0x00, 0x00 };
     if (!Detour(0x475988, done, 10, (void*)hBodyDone, &oBodyDone)) Log("wacky: heads of other people stay as they are");
+    const u8 fell[] = { 0x8B, 0x44, 0x24, 0x2C, 0x8B, 0x4C, 0x24, 0x34 },
+             kept[] = { 0x8B, 0x54, 0x24, 0x2C, 0x8B, 0x4C, 0x24, 0x34 };
+    if (Ini("headfall", 1) &&
+        (!Detour(0x475B3B, fell, 8, (void*)hBodyFell, &oBodyFell) || !Detour(0x475AED, kept, 8, (void*)hBodyKept, &oBodyKept)))
+        Log("wacky: heads of those who fall stay as they are");
     if (!PatchCall(0x60EAE3, 0x4E0490, (void*)hThrown)) Log("wacky: a throw works in another way");
     CannonHook();
 }
