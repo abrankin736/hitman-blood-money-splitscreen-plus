@@ -71,6 +71,38 @@ static int WindowsAsk(std::string& s, bool mission) {
     return ask;
 }
 
+// The boxes of the game's own pages (Graphics and its page behind): half a dot beside the others and so grey and soft, where ours
+// are clear (issue 37). Theirs are left out of the menu, ours are drawn at the same place; the rest of a row stays the game's
+static const struct {
+    const char *page, *option;
+    int row[2];  // in the main menu, in the pause menu
+} WIN_BOX[] = { { "GraphicMenu", "ShowBlood", { 0, 0 } },
+                { "GraphicMenu", "Subtitles", { 1, 1 } },
+                { "GraphicMenu", "PipCam", { 2, 2 } },
+                { "RenderOptionMenu", "SelfShadows", { 2, 2 } },
+                { "RenderOptionMenu", "EnableVSync", { 9, 8 } } };
+
+static bool g_winBoxes;
+
+static int WindowsBoxes(std::string& s) {
+    const size_t of = s.find("<Template Name=\"CheckBoxTemplate\""), end = of == s.npos ? of : s.find("/>", of);
+    int n = 0;
+    g_winBoxes = false;
+    if (end == s.npos || !Ini("ownboxes", 1)) return 0;
+    s.insert(end + 2,
+             "\n<ButtonGraphicDefinition Name=\"SplitBoxEmpty\" H=\"14\" GraphicsOnly=\"True\"></ButtonGraphicDefinition>\n"
+             "<Template Name=\"SplitBoxRow\" Type=\"CheckBox\" BGChecked=\"SplitBoxEmpty\" BGUnchecked=\"SplitBoxEmpty\" "
+             "Template=\"LeftPosX\" />");
+    for (auto& b : WIN_BOX) {
+        const std::string was = std::string("Template=\"CheckBoxTemplate\" Option=\"") + b.option + "\"",
+                          now = std::string("Name=\"SplitBox") + b.option + "\" Template=\"SplitBoxRow\" Option=\"" + b.option +
+                                "\"";
+        for (size_t at = 0; (at = s.find(was, at)) != s.npos; at += now.size(), n++) s.replace(at, was.size(), now);
+    }
+    g_winBoxes = n > 0;
+    return n;
+}
+
 // The places. After our own pages are in, they know the menu of a mission by the place of its boxes
 static void WindowsMenu(std::string& s) {
     if (!HudNew()) return;
@@ -81,6 +113,7 @@ static void WindowsMenu(std::string& s) {
         return n;
     };
     int back = 0, ask = 0;
+    const int boxes = WindowsBoxes(s);
     if (mission) {
         for (const char* more : { "", " SaveToMainIni=\"True\"" })
             change(std::string("SaveOptions=\"True\"") + more + " Text=\"Buttons/Accept\"",
@@ -92,7 +125,7 @@ static void WindowsMenu(std::string& s) {
         back += change("Cancel=\"True\" Text=\"Buttons/Cancel2\"", "X=\"410\" Cancel=\"True\" Text=\"Buttons/Cancel2\"");
     }
     ask = WindowsAsk(s, mission);
-    Log("windows: %s, %d times back or cancel, %d answers", mission ? "mission" : "main menu", back, ask);
+    Log("windows: %s, %d times back or cancel, %d answers, %d boxes", mission ? "mission" : "main menu", back, ask, boxes);
 }
 
 // ---- signs on top
@@ -292,7 +325,6 @@ static void NameLetters(int W, int H) {
     p.sign(782 - WinWide(F_MENU, "CreateProfile", "Create profile"), 617.75f, 7, "ENTER");
     p.sign(420, 617.75f, 6, 0);
     const float x = p.x0 + 420 * s, y = p.y0 + 612.5f * s, w = OvWidth(F_MENU, "DELETE", s);
-    OvLine(F_MENU, x + s, y + s, s, "DELETE", 0xFF000000);
     OvLine(F_MENU, x, y, s, "DELETE", C_ENTRY);
     GridFoot(0, 0, 0, 0, 0);  // "Back" and "Create profile" are the game's, and it takes their clicks
     GridFoot(1, x - 22 * s, y - 6 * s, x + w + 6 * s, y + 20 * s);
@@ -317,10 +349,59 @@ static bool WinsShown() {  // one of the game's windows that gets signs
     return top && *(float*)(top + 0x74) == 350;
 }
 
+// The row of a page of the game: in the main menu and in a mission as on our pages, only one has its lines closer together
+static float WinRow(const OwnPlace& p, const char* page, int row) {
+    const bool close = p.left && !strcmp(page, "RenderOptionMenu");
+    return p.my + (close ? -202 + row * 26 : (p.left ? -199 : -170) + row * 29) * p.s;
+}
+
+// The original's sliders are the one thing on its pages without a shadow. Where they are: in the text of its menus (rows, how far
+// from the words, how long); the rows are those of our pages (OwnWhere)
+static void SliderShades(int W, int H, const char* n) {
+    static const struct {
+        const char* page;
+        u32 rows[2];  // which have a slider: in the main menu, in the pause menu
+        float from[2], wide[2];
+    } PAGE_[] = { { "SoundMenu", { 0x1F, 0x1F }, { 12, 160 }, { 120, 100 } },
+                  { "ControlsMenu", { 4, 4 }, { 12, 150 }, { 100, 100 } },
+                  { "RenderOptionMenu", { 0xDF3, 0x2F3 }, { 11, 203 }, { 50, 50 } } };
+
+    const OwnPlace p = OwnWhere(W, H);
+    const float s = p.s, d = OvShade(s);
+    for (auto& a : PAGE_) {
+        if (strcmp(n, a.page) || !d) continue;
+        const float x = (p.left ? p.x : p.slide - 12 * s) + a.from[p.left] * s, w = a.wide[p.left] * s, h = 8 * s;
+        for (int r = 0; r < 14; r++) {
+            if (!(a.rows[p.left] >> r & 1)) continue;
+            const float y = WinRow(p, n, r) + 4 * s;
+            OvBox(x + d, y + h, w, d, 0xFF000000), OvBox(x + w, y + d, d, h - d, 0xFF000000);
+        }
+    }
+}
+
+static void WinBoxes(int W, int H, const char* n) {
+    u8* m = g_winBoxes ? *(u8**)(GameData() + 0xA1C) : 0;
+    if (!m) return;
+    const OwnPlace p = OwnWhere(W, H);
+    const float s = p.s;
+    for (auto& b : WIN_BOX) {
+        if (strcmp(n, b.page)) continue;
+        char name[40];
+        sprintf_s(name, "SplitBox%s", b.option);
+        u8* el = ((u8 * (__fastcall*)(u8*, void*, const char*))0x563CE0)(m, 0, name);
+        if (!el || !Readable(el, 0xA4)) continue;
+        OwnBox(p.left ? p.x + 203 * s : p.slide, WinRow(p, n, b.row[p.left]) - s, 17 * s, s, BribeTicked(el),
+               (C_ENTRY & 0xFFFFFF) | (WinFocus() == el ? MenuBeat() : 255) << 24);
+    }
+}
+
 static void WinText(int W, int H) {
-    if (g_naming || !HudNew() || !ButtonsReady()) return;
+    if (g_naming) return;
     const char* n = TopWindow();
     if (!*n) return;
+    WinBoxes(W, H, n);  // also when the new display is switched off now: the menu was read before that
+    if (!HudNew() || !ButtonsReady()) return;
+    SliderShades(W, H, n);
     if (g_gridPads) {
         NameLetters(W, H);
         return;
@@ -375,7 +456,6 @@ static bool WinPausedBy(int W, int H, const char* t, D3DCOLOR c) {
     strcpy_s(up, t);
     _strupr_s(up);
     const float s = p.s, x = p.x0 + 615 * s - OvWidth(F_MENU, up, s), y = p.y0 + 6.25f * s;
-    OvLine(F_MENU, x + s, y + s, s, up, 0xFF000000);
     OvLine(F_MENU, x, y, s, up, c);
     return true;
 }

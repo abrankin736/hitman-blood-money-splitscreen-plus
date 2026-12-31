@@ -245,10 +245,11 @@ static void PausePanel(int W, int H) {
                                             "SaveLoad/LoadGame",  "SaveLoad/SaveGame", "QuitGame" };
     const float first = PauseFirst();
     if (first > 47) p.put(25, 46.5f, g_failSays, C_WHITE, 0, F_MENU, PP_RULE - 35);
-    const D3DCOLOR breath = (u32)(170 + 85 * cosf((now - g_pp.since) * 0.0063f)) << 24 | 0xFFFFFF;  // as in ownmenu.h
+    const D3DCOLOR breath = MenuBeat() << 24 | 0xFFFFFF;
     for (int k = 0; k < n; k++) {
         char t[100];
         if (!PATH[e[k]] || !LocText(PATH[e[k]], t, sizeof t)) strcpy_s(t, WORD[e[k]]);  // the game's own words, in its language
+        if (k == g_pp.row) p.put(26, first + k * PP_STEP + 1, t, 0xFF000000, 0, F_MENU, PP_RULE - 35);  // its shadow stays
         p.put(25, first + k * PP_STEP, t,
               PauseOff(e[k])  ? 0xFF6E7174
               : k == g_pp.row ? breath
@@ -287,7 +288,7 @@ static void PausePanel(int W, int H) {
         }
         const float h = dead ? 0 : max(0.0f, min(1.0f, Health(g) / 100));
         p.put(x, one, "Health", label);
-        box(v, one - 3, v + 120, one + 3, 0xFF545353);
+        box(v + 1, one - 2, v + 121, one + 4, 0xFF000000), box(v, one - 3, v + 120, one + 3, 0xFF545353);
         if (h > 0) box(v, one - 3, v + 120 * h, one + 3, 0xFFD61616);
         const int hand = HandOf(i);
         const bool none = i > 1 && g_dev[i] < 0 && Ini("make", -1) < 0;

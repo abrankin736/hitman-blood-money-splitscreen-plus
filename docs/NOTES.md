@@ -2874,3 +2874,14 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   another thread gave the page back. `WordAt` (engine.h) reads the first word under `__try`; used wherever `Readable(x) && *(u32*)x == table` stood (44 places). Dry test "memory given back" (crashes with the old line).
 - Death on the Mississippi, 0x549EE4 (report 308): the script's message function 0x549E50 queues a message while flag 0x20 (st[8], upper half) is set and first looks for the same one, comparing as many bytes as 0x43C2C0 says
   (0x86C: 4). We sent 0x86C without data in `RageWatch` and `RageTell`: `g_rageData` now. Rule: a message of 0x800 and above needs its bytes. Shown by setting the flag and sending twice (rj1 crash with the same numbers, rj2 none). Flag 0x100 drops messages.
+
+## 199 (issue 37): one shadow, one beat, one box on every page (31 December)
+
+- **The original's rule** (guide: `ZResourceManager::AddLineObj`, `m_bShadow` is true unless a page says otherwise): every line of text has a black copy one dot right and down. It does not go out with the chosen row. No shadow: its sliders.
+- **Ours**: `OvLine` (`src/overlay.h`) draws it for all light letters (`OvShade`, whole dots; `oneshadow=0` off), `OvLetters` is the bare line. Same distance for signs (`ButtonAt`, `KeyAt`), sliders, arrows. Do not draw a shadow by hand any more. Exceptions with a shadow of their own kind: the display (`OvWord`, `OvMessage`, as measured in the original), the marks of the scopes.
+- **The original's sliders** (`SliderShades`, `src/windows.h`): a strip under and beside them; places from the text of the menus. Rows are 29 dots apart, on the pause menu's "Render options" 26 and 3 dots higher (`WinRow`).
+- **The original's boxes** (`WindowsBoxes`, `WinBoxes`; `ownboxes=0` off): a picture 17 x 17 half a dot beside the pixels, so grey. Left out of the menu text while it is read, `OwnBox` draws them, the tick comes from the element.
+- **The beat of the chosen row** (`MenuBeat`): the game's own value, window system +0x1EC (0x552DEA, guide: `ZWINDOWS::UpdateAlpha`): 250 to 50 in half a second, back in a quarter.
+- **Two pages over each other** (run mc7): after "back" on a sub-page no page of ours was open for a frame, and the game took the same press. `hButton`/`hAxis` now also ask `OwnUp()`, and `NameFrame` brings the page under it back at once (mc8).
+- **Briefing twice beside each other** (pc3): `Paused()` waited three frames; with a page over the whole picture it is true at once (pc4, 2 players: same frame, back too).
+- Seen: main menu, all option pages of the original and most of ours, colours, names, pause, controllers, briefing, map, weapons, results, newspaper; 1 to 3 players, 1280x720, 1280x800, 1920x1080. Not looked at: listening page, statistics, loadout for several, inventory (the same function draws them).

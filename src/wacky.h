@@ -469,7 +469,6 @@ static void WackyText(int W, int H) {  // what he drew, for the first seconds
         const auto& w = WACKY[g_wackyDraw[v] - 1];
         sprintf_s(t, "%s: %s", w.name, w.does);
         const float x = (r.left + r.right - OvWidth(F_MENU, t, s)) / 2, y = r.top + (r.bottom - r.top) * 0.2f;
-        OvLine(F_MENU, x + s, y + s, s, t, 0xC0000000);
         OvLine(F_MENU, x, y, s, t, 0xFFC792FF);
     }
 }

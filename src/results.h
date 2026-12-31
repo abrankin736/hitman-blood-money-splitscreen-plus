@@ -307,7 +307,6 @@ struct Pane {
         if (w * z > most) z = most / w;
         x -= how * w * z / 2;
         float y = H / 2 + (foot - 11 * z - my) * s, l = W / 2 + (x - mx) * s;
-        OvLine(F_MENU, l + z * s, y + z * s, z * s, t, (c >> 24) * 3 / 4 << 24);
         OvLine(F_MENU, l, y, z * s, t, c);
     }
 

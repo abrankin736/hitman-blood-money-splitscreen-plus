@@ -513,7 +513,6 @@ static void InvWindow(int W, int H) {
     auto put = [&](float a, float b, const char* t, D3DCOLOR c) {
         if (!t || !*t) return a;
         const float l = floorf(x + a * s), up = floorf(y + b * s);  // whole dots, or small letters get soft
-        OvLine(F_MENU, l + one, up + one, s, t, 0xFF000000);
         OvLine(F_MENU, l, up, s, t, c);
         return a + OvWidth(F_MENU, t, 1);
     };
@@ -528,7 +527,6 @@ static void InvWindow(int W, int H) {
     const char* t = WindowText(*(u8**)(m + 0x17C));
     if (t && *t) {
         const float l = floorf(x + 14.5f * s), up = floorf(y + 30 * s), step = floorf(18 * s + .5f);
-        OvWords(F_TEXT, l + one, up + one, 345 * s, s, step, t, 0xFF000000);
         OvWords(F_TEXT, l, up, 345 * s, s, step, t, C_WHITE);
     }
 }

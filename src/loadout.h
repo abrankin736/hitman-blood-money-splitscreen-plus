@@ -1019,7 +1019,6 @@ static void LoadText(int W, int H) {
     OvBox(0, 0, (float)W, (float)H, 0xFF000000);
     LoadPlate(a, l, r);
     const float big = 1.68f * a.s, tx = a.X(l + plate * 0.1326f), ty = a.Y(66) - 7.25f * big;
-    OvLine(F_HEADER, tx + big, ty + big, big, "LOADOUT", 0xFF000000);
     OvLine(F_HEADER, tx, ty, big, "LOADOUT", C_WHITE);
     char t[100], sum[32];
     MoneyText(Account(), sum, sizeof sum);

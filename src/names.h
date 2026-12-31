@@ -188,7 +188,6 @@ static void GridText(float x, float y, float dx, float dy, float s) {
         const char* w = space ? "SPACE" : t;
         const float z = s * (space ? .62f : 1.15f), l = x + k % GRID_WIDE * dx - OvWidth(F_HEADER, w, z) / 2,
                     mid = y + k / GRID_WIDE * dy;
-        OvLine(F_HEADER, l + s, mid - 7.25f * z + s, z, w, 0xFF000000);
         OvLine(F_HEADER, l, mid - 7.25f * z, z, w, on ? WIN_DIM : C_WHITE);
         if (on) OvBox(x + k % GRID_WIDE * dx - 12 * s, floorf(mid + 12 * s), 24 * s, max(1.0f, floorf(1.5f * s)), C_WHITE);
     }
@@ -202,7 +201,7 @@ static void GridFoot(int k, float x0, float y0, float x1, float y1) {
 // once a frame while a name is being changed; the menu gets no buttons meanwhile, and none before everything is let go of
 static void SuitTest();
 
-static void NameFrame() {
+static void NamePages() {
     SuitTest();
     if (!g_naming && !OwnAgain() && !PauseAgain()) return;
     if (g_naming == -7) {
@@ -314,6 +313,11 @@ static void NameFrame() {
         g_nameNew[n] = (char)key;
         g_nameNew[n + 1] = 0;
     }
+}
+
+static void NameFrame() {
+    NamePages();
+    if (!g_naming && OwnUp()) OwnAgain();  // at once, or for one frame there was no page at all
 }
 
 static void RecText(int W, int H);

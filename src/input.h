@@ -191,9 +191,11 @@ static void WheelRead(void* h, void* e) {  // the wheel comes as two buttons (gu
 
 static bool LeanStill(int i);  // lean.h
 
+static bool OwnUp();  // ownmenu.h
+
 static float __fastcall hAxis(void* h, void* e) {
     u32 from = (u32)_ReturnAddress();
-    if (g_naming || g_mapQuiet) return 0;
+    if (g_naming || OwnUp() || g_mapQuiet) return 0;
     const char* w = *(const char**)h;
     if (g_mapTurn && Readable((void*)w, 4) && !strncmp(w, "Map", 3)) return MapAxis(w);
     if (PadMenus() && Readable((void*)w, 8) && WindowName(w)) {
@@ -262,7 +264,9 @@ static bool __fastcall hButton(void* h, void* e) {
     static int films = Ini("films", 0);
     g_skipFilms = OptNum(O_FILMS) && !(films && g_mission && g_n >= g_want);  // films=1 (test): only until all players are there
     if (g_naming < 0) WheelRead(h, e);
-    if (g_naming || g_mapQuiet) return false;
+    // OwnUp: a page of ours just closed and the one under it is not back yet; that same press went to the game, which went back
+    // too
+    if (g_naming || OwnUp() || g_mapQuiet) return false;
     if (g_mapTurn || GetTickCount() - g_mapEsc < 600) {
         const char* q = *(const char**)h;
         if (Readable((void*)q, 5) && !strncmp(q, "Map", 3) && q[3] && g_mapTurn) return false;  // list, legend, floors: ours

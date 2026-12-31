@@ -132,7 +132,7 @@ struct Reticle {  // lines with soft edges around the middle of a glass; f: dots
         const Glyph* const h = o ? GlyphOf(o, 'H') : 0;
         if (!h || !h->size[1]) return;
         const float s = high * f / h->size[1];
-        OvLine(F_MENU, x + mx * f - OvWidth(F_MENU, t, s) / 2, y + (my - high / 2) * f, s, t, c);
+        OvLetters(F_MENU, x + mx * f - OvWidth(F_MENU, t, s) / 2, y + (my - high / 2) * f, s, t, c);
         OvTex(0);
     }
 };

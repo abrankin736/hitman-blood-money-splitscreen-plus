@@ -116,7 +116,6 @@ static void PointText(int W, int H) {
             else
                 sprintf_s(t, "%s: %.0f m", Who(i), far_);
             float tw = OvWidth(F_MENU, t, s), tx = max(r.left + 6 * s, min(r.right - tw - 6 * s, x - tw / 2));
-            OvLine(F_MENU, tx + s, y + 13 * s, s, t, (al * 3 / 4) << 24);
             OvLine(F_MENU, tx, y + 12 * s, s, t, col);
         }
     }

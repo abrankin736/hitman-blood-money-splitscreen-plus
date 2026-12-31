@@ -1,9 +1,14 @@
 // First person and ordinary bodies, view by view; the camera's record.
 
-// While a menu is open the game stops updating 47: show one full view then, so the menu appears once.
+// While a menu is open the game stops updating 47: show one full view then, so the menu appears once. A page over the whole
+// picture
+// says so at once: waiting the three frames showed the briefing twice beside each other for a moment
+static u32 UiState();
+
 static bool Paused() {
     static bool was;
-    bool p = g_n > 1 && g_frame - g_lastUpd > 3;
+    const LONG still = g_frame - g_lastUpd;
+    bool p = g_n > 1 && (still > 3 || (still > 0 && UiState() & 0x2C));
     if (p != was) {
         was = p;
         Log(p ? "paused: one view" : "running: all views");

@@ -313,8 +313,7 @@ static void OwnText(int W, int H) {
     static const u32 fade = Ini("ownfade", 0);  // there at once, like the game's own pages (report 188); before: 200 ms
     const u32 in = fade ? min(255u, (now - g_ownAt) * 255 / fade) : 255;
     auto see = [&](D3DCOLOR c, u32 a = 255) { return (c & 0xFFFFFF) | a * in / 255 << 24; };
-    // the chosen row breathes, as in the game: its words go from full to a third and back
-    const u32 beat = (u32)(170 + 85 * cosf((now - g_ownAt) * 0.0063f));
+    const u32 beat = MenuBeat();
     char t[100];
     auto word = [&](int font, float x, float y, const char* w, bool right, D3DCOLOR c, float room = 0) {
         int n = 0;  // the font of the headings has hardly any space between words: two of them
@@ -327,8 +326,9 @@ static void OwnText(int W, int H) {
         float z = s, wide = OvWidth(font, t, z);
         if (room && wide > room) y += (font == F_HEADER ? 7.25f : 5.25f) * s * (1 - room / wide), z *= room / wide, wide = room;
         const float at = right ? x - wide : x;
-        OvLine(font, at + s, y + s, z, t, c & 0xFF000000);
-        OvLine(font, at, y, z, t, c);
+        // as in the original only the letters of the chosen row go out, their shadow stays
+        if (const float d = OvShade(z)) OvLetters(font, at + d, y + d, z, t, see(0));
+        OvLetters(font, at, y, z, t, c);
     };
     word(F_HEADER, p.x, p.head, PAGE[page], !p.left, see(p.left ? C_WHITE : C_ENTRY));
     for (int r = g_ownTop; r < min(rows, g_ownTop + p.rows); r++) {
@@ -361,11 +361,15 @@ static void OwnText(int W, int H) {
         }
         const int all = OptSteps(o), at = OptStep(o);
         const float kx = p.slide + (all > 1 ? (70 - 8) * s * at / (all - 1) : 0);
+        const float d = OvShade(s);
+        if (d) OvBox(p.slide + d, y + 4 * s + d, 70 * s, 8 * s, see(0));
         OvBox(p.slide, y + 4 * s, 70 * s, 8 * s, see(0xDC3232));
         OvBox(kx, y + 4 * s, 8 * s, 8 * s, see(0xFFFFFF));
         if (on && all > 1) {  // faint where it goes no further
-            OvArrow(p.slide - 6 * s, y + 3 * s, -6 * s, 10 * s, see(C_WHITE, at > 0 ? 255 : 80));
-            OvArrow(p.slide + 76 * s, y + 3 * s, 6 * s, 10 * s, see(C_WHITE, at < all - 1 ? 255 : 80));
+            for (float e : { d, 0.0f }) {
+                OvArrow(p.slide - 6 * s + e, y + 3 * s + e, -6 * s, 10 * s, see(e ? 0 : C_WHITE, at > 0 ? 255 : 80));
+                OvArrow(p.slide + 76 * s + e, y + 3 * s + e, 6 * s, 10 * s, see(e ? 0 : C_WHITE, at < all - 1 ? 255 : 80));
+            }
         }
         OptWord(o, at, w, 40);
         word(F_MENU, p.word, y, w, false, c, (p.left ? 166 : 318) * s);
@@ -374,8 +378,9 @@ static void OwnText(int W, int H) {
     auto arrow = [&](float y0, float y1) {
         OvTex(0);
         const float x = p.slide - 14 * s;
-        for (auto& a : { std::pair<float, float>{ x - 5 * s, y0 }, { x + 5 * s, y0 }, { x, y1 } })
-            g_vert.push_back({ a.first, a.second, 0, 1, see(C_WHITE), 0, 0 });
+        for (float d : { OvShade(s), 0.0f })
+            for (auto& a : { std::pair<float, float>{ x - 5 * s, y0 }, { x + 5 * s, y0 }, { x, y1 } })
+                g_vert.push_back({ a.first + d, a.second + d, 0, 1, see(d ? 0 : C_WHITE), 0, 0 });
     };
     if (g_ownTop) arrow(p.top - 5 * s, p.top - 12 * s);
     if (rows > g_ownTop + p.rows) arrow(p.last - 14 * s, p.last - 7 * s);

@@ -78,7 +78,10 @@ static void ButtonCell(int col, int row, float x0, float y0, float x1, float y1,
 
 // A button around (cx, cy), `u` high; `at`: its place in BTN_NAME, after them cross 10, menu 11, view 12. How wide it became
 static float ButtonAt(int make, int at, float cx, float cy, float u, D3DCOLOR c) {
-    ButtonCell(at, make == 4 ? 4 : max(1, min(3, make)) - 1, cx - u / 2, cy - u / 2, cx + u / 2, cy + u / 2, c);
+    const float d = OvShade(u / 17);
+    const int row = make == 4 ? 4 : max(1, min(3, make)) - 1;
+    if (d) ButtonCell(at, row, cx - u / 2 + d, cy - u / 2 + d, cx + u / 2 + d, cy + u / 2 + d, c & 0xFF000000);
+    ButtonCell(at, row, cx - u / 2, cy - u / 2, cx + u / 2, cy + u / 2, c);
     return u;
 }
 
@@ -92,15 +95,20 @@ static float KeyAt(const char* name, float x, float cy, float u, D3DCOLOR c) {
                       : strstr(name, "MIDDLE") || strstr(name, "3") ? 3
                       : strstr(name, "2")                           ? 2
                                                                     : 1;
+        const float d = OvShade(u / 17);
+        if (d) ButtonCell(k, 3, x + d, cy - u / 2 + d, x + u + d, cy + u / 2 + d, c & 0xFF000000);
         ButtonCell(k, 3, x, cy - u / 2, x + u, cy + u / 2, c);
         return u;
     }
     const float w = KeyWidth(name, u), e = u * .3f, y0 = cy - u / 2, y1 = cy + u / 2, s = u / 19;
-    ButtonCell(0, 3, x, y0, x + e, y1, c, 0, .3f);
-    ButtonCell(0, 3, x + e, y0, x + w - e, y1, c, .3f, .7f);
-    ButtonCell(0, 3, x + w - e, y0, x + w, y1, c, .7f, 1);
+    auto key = [&](float d, D3DCOLOR k) {
+        ButtonCell(0, 3, x + d, y0 + d, x + e + d, y1 + d, k, 0, .3f);
+        ButtonCell(0, 3, x + e + d, y0 + d, x + w - e + d, y1 + d, k, .3f, .7f);
+        ButtonCell(0, 3, x + w - e + d, y0 + d, x + w + d, y1 + d, k, .7f, 1);
+    };
+    if (const float d = OvShade(u / 17)) key(d, c & 0xFF000000);
+    key(0, c);
     const float tx = x + (w - OvWidth(F_MENU, name, s)) / 2, ty = cy - 6 * s;
-    OvLine(F_MENU, tx + s * .8f, ty + s * .8f, s, name, (c >> 24) * 3 / 4 << 24);
     OvLine(F_MENU, tx, ty, s, name, c);
     return w;
 }

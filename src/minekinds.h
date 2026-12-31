@@ -237,7 +237,6 @@ static void MineText(int W, int H) {  // what the mine in his hand will do
         else
             sprintf_s(t, "%s   (Reload: change)", MINE_NAME[MineKind(v)]);
         const float w = OvWidth(F_MENU, t, s), x = (r.left + r.right - w) / 2, y = r.top + (r.bottom - r.top) * 0.80f;
-        OvLine(F_MENU, x + s, y + s, s, t, 0xC0000000);
         OvLine(F_MENU, x, y, s, t, 0xFFFFFFFF);
     }
 }

@@ -228,7 +228,7 @@ static void LetterDump(int font, u32 ch, const Glyph* g, IDirect3DTexture9* t) {
 // top: of the capital letters; gives back where the line ends
 static bool SharpDraw(int font, u32 ch, const Glyph* g, float x, float y, float s, D3DCOLOR c);
 
-static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end = 0) {
+static float OvLetters(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end = 0) {
     void* f = OvFont(font);
     u32 was = 0;
     void* texts = *(void**)(*(u8**)0x8ABA30 + 0x14);
@@ -275,6 +275,38 @@ static float OvLine(int font, float x, float top, float s, const char* t, D3DCOL
         x += g->step[0] * s;
     }
     return x;
+}
+
+// The game's own rule for its menus (guide: ZResourceManager::AddLineObj): everything written has a black copy of itself one dot
+// further right and down. Ours the same, wherever it is written, and signs, arrows and sliders too (issue 37). oneshadow=0: off
+static float OvShade(float s) {
+    static const bool on = Ini("oneshadow", 1) != 0;
+    return on ? max(1.0f, floorf(s + .5f)) : 0;
+}
+
+static bool g_ovBare;  // what is written now has a shadow of its own kind
+
+static float OvLine(int font, float x, float top, float s, const char* t, D3DCOLOR c, const char* end = 0) {
+    const float d = g_ovBare ? 0 : OvShade(s);
+    // dark letters stand on something light and have none
+    if (d && max(c >> 16 & 255, max(c >> 8 & 255, c & 255)) > 0x50) OvLetters(font, x + d, top + d, s, t, c & 0xFF000000, end);
+    return OvLetters(font, x, top, s, t, c, end);
+}
+
+// How strongly the chosen entry is seen: it goes out within half a second and is back in a quarter (guide:
+// ZWINDOWS::UpdateAlpha).
+// The game's own value, so its pages and ours beat alike and together; by the clock should it stand still
+static u32 MenuBeat() {
+    static float was;
+    static DWORD at;
+    const DWORD now = GetTickCount();
+    if (g_windows && Readable(g_windows + 0x1EC, 4)) {
+        const float f = *(float*)(g_windows + 0x1EC);
+        if (f != was) was = f, at = now;
+        if (now - at < 200 && f >= 0 && f <= 2) return (u32)(fabsf(f - 1) * 200 + 50);
+    }
+    const u32 t = now % 750;
+    return t < 500 ? 250 - t * 2 / 5 : 50 + (t - 500) * 4 / 5;
 }
 
 // broken at blanks to fit into w; gives back where the next line would be. With wide it only measures
@@ -368,8 +400,8 @@ static float OvWord(float x, float mid, float s, const char* t, D3DCOLOR c, bool
     _strupr_s(up);
     if (middle) x -= OvWidth(F_MENU, up, s) / 2;
     const float top = floorf(mid - OvCapital(F_MENU) * s / 2 + .5f), off = max(1.0f, floorf(s * .9f + .3f));
-    OvLine(F_MENU, x + off, top + off, s, up, Fainter(0xFF000000, (c >> 24) / 255.0f * .7f));
-    return OvLine(F_MENU, x, top, s, up, c);
+    OvLetters(F_MENU, x + off, top + off, s, up, Fainter(0xFF000000, (c >> 24) / 255.0f * .7f));
+    return OvLetters(F_MENU, x, top, s, up, c);
 }
 
 static float OvWordWide(const char* t, float s) {
@@ -435,8 +467,10 @@ static void OvMessage(const RECT& r, float s, const char* head, const char* big,
                 at = OvWords(F_MENU, x, at, w, k[j], step, t[j], 0, true, &wide);
             else {
                 const float off = max(1.0f, floorf(k[j] * .9f + .3f));
+                g_ovBare = true;
                 OvWords(F_MENU, x + off, at + off, w, k[j], step, t[j], 0xB2000000, true);
                 at = OvWords(F_MENU, x, at, w, k[j], step, t[j], col[j], true);
+                g_ovBare = false;
             }
         }
         if (!pass) {
@@ -519,7 +553,6 @@ struct Pop {
         const float wide = OvWidth(font, b, 1);
         if (most && wide * z > most) z = most / wide;
         const float l = X(at - how * wide * z / 2), up = Y(mid - (font == F_HEADER ? 7.25f : 5.25f) * z);
-        OvLine(font, l + s, up + s, z * s, b, (c >> 24) << 24);
         OvLine(font, l, up, z * s, b, c);
         return wide * z;
     }
