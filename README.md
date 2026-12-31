@@ -222,6 +222,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Something wacky for the whole level | off | one thing for everybody in each run: big heads, tiny 47s, low gravity, everybody armed, slow head shots or shared pain. Its name is shown in purple at the start |
 | Looks of everybody | on | everybody looks like somebody else of the mission, the original targets too. Clothes you take are the ones you see |
 | 47's body | off | each player has the body of somebody from the mission, man or woman. Guards still see 47 in his suit; in a disguise you look as always |
+| 47's body in disguises | off | the same person in a disguise as well. What you put on still counts, whatever you look like |
 | 47 among the people | off | a few people, up to twelve, look like 47 in their own clothes: a waiter like 47 as a waiter |
 | Who people are | off | some civilians become guards, with a gun and all that belongs to it, and some guards civilians. Only people without a part of their own in the mission; whoever searches people or minds a gate stays as he is. You cannot tell by the clothes |
 | Ways of moving | on | how people walk and stand, men's and women's, is shuffled among everybody |
@@ -492,7 +493,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Faster trigger: faster fire | 10 % | 20 % | 35 % |
   | Quick hands: faster reload | 50 % | 100 % | 200 % |
 
-  Thirteen more change what the weapon does:
+  Fourteen more change what the weapon does:
 
   | Upgrade | Step 1 | Step 2 | Step 3 | For |
   |---|---|---|---|---|
@@ -509,6 +510,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Spare magazines: more magazines at the start, on top of the game's own extra ammo | 3 | | | 47's own weapons |
   | Bipod: the scope sways less | 40 % | | | all except pistols; needs a scope |
   | One-handed grip: a large weapon is carried and fired with one hand, the other stays free. Reloading and looking through a scope still take both. It is seen from as far away as before | yes | | | all that need two hands |
+  | Knockback rounds: whoever is hit is thrown back as a rag doll and gets up again if they survive. Not together with tranquilliser rounds | 2 m | 4 m | 6 m | all except submachine guns |
 
   Weapons you brought home from missions, the TMP for example, can have these too, except the spare magazines. Guards who carry the same weapon are not affected.
 
@@ -538,6 +540,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Longer fiber wire | reaches people a step further away, from behind |
   | Soft soles | walking is not heard; running still is |
   | Heavier coin | heard from twice as far |
+  | Throwing arm | what you throw flies up to twice as far, knives half as far again. It goes where you look, so look up a little |
   | Hidden holster | metal detectors and searches miss pistols and submachine guns that are put away |
   | Trip wire mine | placed on a wall it stretches a wire straight away from it, up to 5 m; whoever crosses it sets it off, players too |
   | Timed mine | goes off after 10, 30 or 60 seconds |

@@ -186,6 +186,27 @@ static void ThrowNow(int i, u8* g) {
     if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
 }
 
+static int HandStep(int i, int k);  // ammo.h
+static bool DartGun(int i);
+
+// "Knockback rounds" (wish 289), to buy: whoever is hit becomes a rag doll and flies some metres away from the shooter. The shot
+// hurts as ever. Not together with darts, whoever sleeps stays where he is; the free rounds of the wacky upgrades go first.
+static void KnockBack(int i, u8* g) {
+    const int step = HandStep(i, PLUS_KNOCK);
+    if (!step || !Human(g) || DartGun(i) || g == g_dartHit || TrickRounds(i) || WackyHas(i, W_CANNON) || Rampant(g) ||
+        IsZombie(g))
+        return;
+    if (Limp* l = LimpOf(g))
+        if (GameSeconds() - l->at < 0.3f) return;  // one shot of a shotgun hits several times
+    float a[3], b[3];
+    WorldPos(P[i].geom, a), WorldPos(g, b);
+    static const float AWAY[3] = { 330, 740, 1190 }, UP[3] = { 290, 370, 450 };  // cm a second, measured for 2, 4 and 6 m
+    const float x = b[0] - a[0], z = b[2] - a[2], l = max(1.0f, sqrtf(x * x + z * z)), way = AWAY[step - 1] / l;
+    const float v[3] = { x * way, UP[step - 1], z * way };
+    const bool ok = LimpThrow(i, g, v);
+    Log("ammo: player %d, knockback rounds %d: %p %s", i, step, g, ok ? "flies" : "stays");
+}
+
 static bool TricksOn(int i, u8* g) {
     if (!TrickRounds(i) || !Human(g) || Rampant(g) || IsZombie(g)) return false;  // a zombie can be shot down
     if (!WackyNew(i)) return true;
@@ -506,6 +527,7 @@ static void GiantCoin(int i, u8* coin) {
 // At once when it touches the ground (wish of the owner, 28 December: "I want it instantly"), not only when it has come to
 // rest: a floor close under it while it comes down, or a bounce. Where nobody could stand it may roll on until it lies still.
 static void CoinsLand() {
+    ThrowLook();
     const float now = GameSeconds();
     for (auto& l : g_landing) {
         if (!l.coin) continue;

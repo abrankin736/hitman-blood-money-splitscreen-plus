@@ -39,10 +39,10 @@ enum {
     + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD, O_MUSICEND, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST =
     O_W + 46, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP,
     O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL,
-    O_RLOOKS, O_RBODY, O_RALIKE, O_RKINDS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES, O_RLINES,
-    O_RNOISE, O_RSALL, O_RSGUNS, O_RSSPEECH, O_RSSTEPS, O_RSHITS, O_RSTHINGS, O_RSBEASTS, O_RSPLACES, O_RSMENUS, O_RSSAME,
-    O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT,
-    O_FXEDGE, O_N
+    O_RLOOKS, O_RBODY, O_RWORN, O_RALIKE, O_RKINDS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES,
+    O_RLINES, O_RNOISE, O_RSALL, O_RSGUNS, O_RSSPEECH, O_RSSTEPS, O_RSHITS, O_RSTHINGS, O_RSBEASTS, O_RSPLACES, O_RSMENUS,
+    O_RSSAME, O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST,
+    O_FXSOFT, O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -213,6 +213,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_RAND, "randlevel", "Something wacky for the whole level", 0, "" },      // report 221
     { PG_RAND, "randlooks", "Looks of everybody", 1, "" },
     { PG_RAND, "randbody", "47's body", 0, "" },      // issue 114, likeness.h
+    { PG_RAND, "randworn", "47's body in disguises", 0, "" },  // issue 129
     { PG_RAND, "randalike", "47 among the people", 0, "" },
     { PG_RAND, "randkinds", "Who people are", 0, "" },      // kinds.h
     { PG_RAND, "randmoves", "Ways of moving", 1, "" },      // wish of the owner, 30 December

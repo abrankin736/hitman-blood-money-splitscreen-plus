@@ -48,7 +48,8 @@ enum {  // ours
     OG_TRIP,
     OG_TIMED,
     OG_NEAR,
-    OG_STIM
+    OG_STIM,
+    OG_ARM
 };
 
 static const struct Gear {
@@ -87,7 +88,8 @@ static const struct Gear {
              { OG_TIMED, 0, 1, 0, "Timed mine", 370, "10, 30 or 60 seconds" },
              { OG_NEAR, 0, 3, 0, "Proximity mine", 370, "Goes off when somebody comes near" },
              { OG_STIM, 0, 3, 0, "Stimulant", 336, "Painkillers and adrenaline: faster for 60 s", "Needs one of them",
-               1 << 0 | 1 << 5 } };
+               1 << 0 | 1 << 5 },
+             { OG_ARM, 0, 2, 0, "Throwing arm", 366, "Things fly up to twice as far" } };
 
 static const int GEARS = sizeof GEAR / sizeof *GEAR;
 

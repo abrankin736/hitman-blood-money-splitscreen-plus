@@ -2715,6 +2715,12 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - lcf: cannon 6.5 m in the first 0.2 s, stopped by something at 7 m. lcw: with a wall 0.5 m behind him he stays in front of it. ltp: party 1.5 m up. lts: both change places
   after the shot has counted. Not run: several players, a target the mission protects.
 
+### 31 December: knockback rounds, throwing arm, other bodies in disguises (reports 289 to 291)
+
+- **Knockback rounds** (`KnockBack`, wackyhits.h; PLUS_KNOCK, bits 42 and 43 of the steps; pistol, sniper rifle, assault rifle, shotgun). LimpThrow away from the shooter, 330, 740 and 1190 cm a second; measured in M04 (ko1 to ko3): 1.9, 3.9 and 5.9 m, he lives and gets up. The shot hurts as ever. Left out for darts, and when a free wacky round does something of its own. A shotgun hits several times, only the first counts for 0.3 s.
+- **Throwing arm** (`hThrow`, gear.h; OG_ARM). ZHitmanActionThrowItem::ReleaseItem 0x60E630, slot 0x7907F4, force times 1.45. A small thing flies exactly along the view, so looking down it lands where it did (3 m, th0, th1). Looking up: coin 15.5 m, with it 26 to 35 m (tja, tjb). Knife 12.1 and 17.6 m (tl0, tl1); it flies straight for 7 m, now 14 (490000 at 0x79251C, 700 at 0x60E939, both only during the call). `throwlog=1`.
+- **47's body in disguises** (`randworn`, `RaMine`). Only the figure changes, +0xFD0 (what he wears) stays. Random starting places put everybody in a disguise, so "47's body" alone shows nothing there until he is in his suit (rw3 to rw9).
+
 ### 31 December: beeps in some songs (report 293)
 
 - `Resample::Run`: the place between two frames, a float times STEPS, can be rounded up to STEPS itself. Then it read the row behind the last one of the table: whatever lies

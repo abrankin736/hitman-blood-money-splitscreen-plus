@@ -918,3 +918,4 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - 31 December, "Play songs to the end": "That's fine. Play them to the end." Alarm songs too; the option is off at first; an alarm still begins at once.
 - 31 December, colours: "Basically let's go level by level til we're happy with this": one level at a time, pictures to the owner, the next one only when they are happy with it. Death of a Showman first, the people's faces included.
 - 31 December, colours: "Make sure everything uses the new method when coloured": the shades of the picture laid over the chosen colour, measured by the picture itself; no spot by spot any more.
+- 31 December, agreed ("Let's do that"): knockback rounds to buy in three steps, 2, 4 and 6 m, not for submachine guns; in a disguise the random body stays, the disguise counts. Chosen by me: "Throwing arm" is one item upgrade without steps; knockback does nothing together with tranquilliser rounds.

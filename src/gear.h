@@ -8,6 +8,7 @@
 //   fibre wire     the box in which the nearest person is looked for (0x6047F4: 30 60 80)
 //   soft soles     "footsteps make events" (+0x231), read by ZHitman3's step sound (0x5FD7C0)
 //   coin           hearing distance of event 17 "DISTRACTION" (6), people hear in ZHM3Actor::OnSound (0x635940)
+//   throwing arm   the force with which a thing leaves the hand (0x60E630)
 //   holster        "is it detectable?" of every weapon (slot 0x364), the metal detector's look at one thing (0x5D5330)
 static bool GearHas(int i, int bit) {
     static int test[] = { 0, Ini("gear1", 0), Ini("gear2", 0), Ini("gear3", 0), Ini("gear4", 0) };  // test: without any menu
@@ -151,6 +152,55 @@ static u32 __fastcall hNearest(u8* h, void* e, float* mid, float* box) {
     static int said;
     if (said++ < 30) Log("wire: player %d reaches '%s' from %.0f%s", i, GeomName(g), d, back ? "" : ", but not from behind");
     return back ? far_ : 0;
+}
+
+// ---- "Throwing arm" (wish 290): coins, tools, bodies of weapons and mines leave the hand faster, knives reach twice as far
+// (guide: ZHitmanActionThrowItem::ReleaseItem, PC 0x60E630, slot 0x7907F4). A knife flies to what he aims at, or 7 m straight on
+// when that is farther away: 490000 at 0x79251C, 700 at 0x60E939.
+typedef void(__fastcall* ThrowGo_t)(u8*, void*, float);
+static ThrowGo_t oThrow;
+
+static void FloatAt(u32 at, float f) {
+    DWORD o;
+    VirtualProtect((void*)at, 4, PAGE_EXECUTE_READWRITE, &o);
+    *(float*)at = f;
+    VirtualProtect((void*)at, 4, o, &o);
+}
+
+static u8* g_threw;  // throwlog=1: the thing thrown last, from where and when
+static float g_threwAt[4];
+
+static void ThrowLook() {
+    static const float AT[] = { 0.2f, 0.5f, 1, 2, 4 };
+    static int next;
+    const float age = g_threw ? GameSeconds() - g_threwAt[3] : 0;
+    if (!g_threw || age < 0.1f) next = 0;
+    if (!g_threw || (age >= 0 && age < AT[next])) return;
+    float p[3];
+    if (age < 0 || !Readable(g_threw, 0x50)) {
+        g_threw = 0;
+        return;
+    }
+    WorldPos(g_threw, p);
+    const float x = p[0] - g_threwAt[0], z = p[2] - g_threwAt[2];
+    Log("throw: after %.1f s '%s' is %.0f away, %.0f lower", age, GeomName(g_threw), sqrtf(x * x + z * z), g_threwAt[1] - p[1]);
+    if (++next == 5) g_threw = 0, next = 0;
+}
+
+static void __fastcall hThrow(u8* a, void* e, float force) {
+    const int i = IndexOf(*(u8**)(a + 0x10));
+    if (i && Ini("throwlog", 0)) {
+        g_threw = *(u8**)(a + 0x14), g_threwAt[3] = GameSeconds();
+        WorldPos(P[i].geom, g_threwAt);
+        Log("throw: player %d, '%s', %.2f", i, g_threw ? GeomName(g_threw) : "", force);
+    }
+    if (!i || !GearHas(i, OG_ARM)) return oThrow(a, e, force);
+    static const int more = Ini("armmore", 145);
+    static int said;
+    if (said++ < 40) Log("throw: player %d, %.2f instead of %.2f", i, force * more / 100, force);
+    FloatAt(0x79251C, 1400.0f * 1400), FloatAt(0x60E939, 1400);
+    oThrow(a, e, force * more / 100);
+    FloatAt(0x79251C, 490000), FloatAt(0x60E939, 700);
 }
 
 // ---- footsteps
@@ -353,6 +403,9 @@ static void GearHook() {
     auto ok = [&](const char* what, bool is) {
         if (!is) strcat_s(no, " "), strcat_s(no, what);
     };
+    const bool arm = *(u32*)0x7907F4 == 0x60E630 && *(float*)0x79251C == 490000 && *(float*)0x60E939 == 700;
+    if (arm) oThrow = (ThrowGo_t)PatchSlot((void**)0x7907F4, hThrow);
+    ok("throw", arm);
     ok("lock", Detour(0x5B5860, pick, 6, (void*)hPick, (void**)&oPick));
     ok("quiet", Detour(0x5F7580, seen, 6, (void*)hSeen, (void**)&oSeen));
     ok("vest", PatchCall(0x60047F, 0x5FFC40, (void*)hVest));

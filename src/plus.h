@@ -36,14 +36,15 @@ static const struct PlusKind {
              { "Scope", "Zooms in %d %% further", 340, { 0, 50, 100 }, 3, 31, { "A scope with four zoom levels" } },
              { "Spare magazines", "%d more magazines at the start", 362, { 3 }, 1, 31 | 32 },
              { "Bipod", "The scope sways %d %% less", 358, { 40 }, 1, 30 },
-             { "One-handed grip", "Leaves the other hand free", 364, { 1 }, 1, 2 | 4 | 8 | 16 } };
+             { "One-handed grip", "Leaves the other hand free", 364, { 1 }, 1, 2 | 4 | 8 | 16 },
+             { "Knockback rounds", "Throw people back %d m", 360, { 2, 4, 6 }, 3, 1 | 2 | 8 | 16 } };
 
 static const int PLUSES = sizeof PLUS / sizeof *PLUS;
 
 enum {
     PLUS_RECOIL, PLUS_AIM, PLUS_HARD, PLUS_HEAVY, PLUS_FAR, PLUS_MAGAZINE, PLUS_FAST, PLUS_HANDS, PLUS_PIERCE, PLUS_HOLLOW,
     PLUS_CHOKE, PLUS_QUIET, PLUS_MARK, PLUS_TRANQ, PLUS_FOLD, PLUS_NIGHT, PLUS_MUTE, PLUS_SCOPE, PLUS_SPARE, PLUS_BIPOD,
-    PLUS_ONEHAND
+    PLUS_ONEHAND, PLUS_KNOCK
 };
 
 static const int LOAD_OWN[5] = { 2, 4, 5, 6, 7 };  // 47's own weapons

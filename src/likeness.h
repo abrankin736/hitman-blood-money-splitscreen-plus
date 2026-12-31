@@ -6,7 +6,7 @@
 // and
 // the tie is part of them, while that of his own suit is an object of its own that others would lack.
 // The players: guards see 47 in his suit as before. In a disguise he looks as always; back in his own suit he is the other one
-// again.
+// again, unless the box for disguises is set (issue 129): only the figure is another, what he wears is known elsewhere.
 static struct {
     u32 figure;  // the body he gets
     int variant;
@@ -41,9 +41,11 @@ static u32 RaAs47(u8* g, int* variant) {
     return RaFigure(ground);
 }
 
+static bool RaMine(int i) { return Opt(SuitLeft(i) ? O_RWORN : O_RBODY) != 0; }  // he has the other body now
+
 static void RaLike(bool fresh) {
     static u8* all[900];
-    const bool people = Opt(O_RALIKE), me = Opt(O_RBODY);
+    const bool people = Opt(O_RALIKE), me = Opt(O_RBODY) || Opt(O_RWORN);
     if (!people) g_raAlikes = 0;
     if (fresh || !me) memset(g_like, 0, sizeof g_like);
     if (!people && !me) return;
@@ -62,9 +64,10 @@ static void RaLike(bool fresh) {
             // even: somebody without his clothes, one after himself dressed (guide: OnChangeNude adds one)
             if (*(int*)(g + 0xB4C) && g_like[i].variant > 1 && g_like[i].variant % 2 == 0) g_like[i].variant--;
         }
-        if (!SuitLeft(i)) RaBodyTo(p, g_like[i].figure, g_like[i].variant);  // else once he is back in his suit
-        Log("randomiser: player %d has the body of '%s' (figure %x, variant %d)", i, WhoIs(g), g_like[i].figure,
-            g_like[i].variant);
+        if (RaMine(i)) RaBodyTo(p, g_like[i].figure, g_like[i].variant);  // else once he changes
+        Log("randomiser: player %d has the body of '%s' (figure %x, variant %d)%s; clothes %p, own %p", i, WhoIs(g),
+            g_like[i].figure, g_like[i].variant, RaMine(i) ? "" : ", not in these clothes", *(void**)(p + 0xFD0),
+            *(void**)(p + 0xFD4));
     }
     if (people && fresh) {
         g_raAlikes = 0;
@@ -93,9 +96,10 @@ static void RaLikeFrame() {
     if (g_frame % 15) return;
     for (int i = 1; i <= g_n; i++) {
         const auto& l = g_like[i];
-        if (!l.figure || !P[i].geom || SuitLeft(i) || (RaFigure(P[i].geom) == l.figure && *(int*)(P[i].geom + 0x4C) == l.variant))
+        if (!l.figure || !P[i].geom || !RaMine(i) || (RaFigure(P[i].geom) == l.figure && *(int*)(P[i].geom + 0x4C) == l.variant))
             continue;
-        Log("randomiser: player %d is back in his suit: the other body again", i);
+        Log("randomiser: player %d has changed his clothes (%s): the other body again", i,
+            SuitLeft(i) ? "a disguise" : "his suit");
         RaBodyTo(P[i].geom, l.figure, l.variant);
     }
     for (int k = 0; k < g_raAlikes; k++) {

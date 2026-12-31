@@ -134,6 +134,8 @@ static struct Doze {
     float at;
 } g_doze[24];
 
+static void KnockBack(int i, u8* g);  // wackyhits.h
+
 static void DozeOff(int i, u8* g) {
     if (!HandStep(i, PLUS_TRANQ) || !Human(g) || g == g_dartHit) return;
     Doze* d = 0;
@@ -196,6 +198,7 @@ static struct Mark {
 
 static void AmmoHit(int i, u8* g) {  // hits.h, after the hit
     DozeOff(i, g);
+    KnockBack(i, g);
     const int step = HandStep(i, PLUS_MARK);
     if (!step || !Human(g)) return;
     Mark* m = 0;
