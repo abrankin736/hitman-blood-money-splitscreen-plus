@@ -2750,3 +2750,5 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Head and body differed (owner, Joker's white): heads of other people did not get the brighter, untinted light (`WearBare` kept them out of `BrightPart`), and skin of the body was dyed by a fixed lightness.
   Now both by the skin of their own picture (`SkinDye`, `FaceDye`, sa). "Make sure everything uses the new method when coloured": also his own shirt, gloves, belt and buckle (`OwnDye`) and
   the bare skin in pictures without a map (212, most of them hair, women and animals; not seen yet). Where skin meets cloth the painted dark outline is softened (sd).
+- Dark skin in a picture without a map was taken for cloth, in patches (se): a picture with much of the tone of skin and hardly any of it light is judged by the tone alone now; seen only with a map
+  so far (`OUT_BIKINI`, sf). Blood on the lawyer's shirt: its pink edges no longer get the colour of skin. Death of a Showman is complete: 14 bodies and the chemist's disguise.

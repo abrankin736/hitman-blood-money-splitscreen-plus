@@ -302,7 +302,7 @@ static int PartOf(char c) {
     return at ? (int)(at - LETTER) : -1;
 }
 
-static float SkinTone(const u8* p);
+static float SkinTone(const u8* p, bool dark = false);
 static float Light(const u8* p);
 static bool SuitNew();
 static void Shade(u8* p, u32 c, float k, const float* tint, float w);
@@ -350,7 +350,7 @@ static void SkinDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vec
     for (int i = 0; i < W * H; i++) {
         u8* p = spot(i);
         const bool here = whose[i] == 'N';
-        if (!here && share[i] >= .5f) continue;
+        if ((!here && share[i] >= .5f) || whose[i] == '#') continue;
         const float l = max(1.0f, Light(p));
         // where it meets cloth the picture has a dark outline, not to be seen on dark skin but very much on the colour chosen
         const float near_ = here && ragged ? Soft(cloth[i], .02f, .1f) : 0;
@@ -388,6 +388,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                                 : b.how == 'm' ? 1 - Soft(l, 80, 120)
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
+                if (b.how == 'b' && t < .98f) whose[y * W + x] = '#', w = t;  // blood: its pink edges are no skin
                 if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' ? t : t * (1 - skin);
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
@@ -472,10 +473,12 @@ static float g_wearAvg = 80;  // how light the cloth of this picture is on avera
 
 // Measured on the pictures of M06, M11 and M12: skin is redder than any cloth of the same lightness. A guard's beige shirt in M11
 // lies closest: red over green 0.15, green over blue 0.10; an arm 0.23 and 0.06, a hand 0.36 and 0.11.
-static float SkinTone(const u8* p) {
+// dark: the tone alone, however dark it is
+static float SkinTone(const u8* p, bool dark) {
     const float r = max((float)p[2], 1.0f), q = (r - p[1]) / r, d = (p[1] - p[0]) / r;
     return max(Soft(q - d, 0.08f, 0.14f), Soft(q, 0.24f, 0.29f)) * Soft(q, 0.15f, 0.19f) * (1 - Soft(q, 0.5f, 0.62f)) *
-           Soft(d, -0.07f, -0.03f) * (1 - Soft(d, 0.2f, 0.26f)) * Soft(.3f * r + .59f * p[1] + .11f * p[0], 45, 75);
+           Soft(d, -0.07f, -0.03f) * (1 - Soft(d, 0.2f, 0.26f)) *
+           Soft(.3f * r + .59f * p[1] + .11f * p[0], dark ? 8.0f : 45.0f, dark ? 16.0f : 75.0f);
 }
 
 static float Light(const u8* p) { return .3f * p[2] + .59f * p[1] + .11f * p[0]; }
@@ -914,7 +917,14 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
         const int all = d.Width * d.Height;
         std::vector<float> much(all), none(all);
         std::vector<char> where(all);
-        for (int i = 0; i < all; i++) much[i] = SkinTone((u8*)q.pBits + i / d.Width * q.Pitch + i % d.Width * 4);
+        // Dark skin: a lot of its tone, but hardly any of it light. Else it was cloth to us, in patches (issue 136)
+        int light = 0, dark = 0;
+        for (int i = 0; i < all; i++) {
+            const u8* p = (u8*)q.pBits + i / d.Width * q.Pitch + i % d.Width * 4;
+            if (SkinTone(p, true) > .5f) (Light(p) > 60 ? light : dark)++;
+        }
+        const bool deep = dark > all / 4 && light < all / 10;
+        for (int i = 0; i < all; i++) much[i] = SkinTone((u8*)q.pBits + i / d.Width * q.Pitch + i % d.Width * 4, deep);
         ClothBlur(much, d.Width, d.Height, max(2, (int)d.Height / 64));
         for (int i = 0; i < all; i++) where[i] = much[i] > .45f ? 'N' : 'K';
         bare = much;

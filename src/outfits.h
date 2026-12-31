@@ -16,6 +16,7 @@ struct OutBox {
 static const OutBox OUT_AFRIKANER[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 50, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'K', 82, 54, 100, 100, 0 } };
 static const OutBox OUT_ALLJ[] = { { 'J', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_ARM[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' } };
+static const OutBox OUT_BIKINI[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 100, 100, 'w' } };
 static const OutBox OUT_BOATBOSS[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 43, 50, 100, 0 }, { 'H', 23, 43, 50, 91, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_BOATLEGS[] = { { 'F', 78, 0, 100, 100, 0 }, { 'L', 0, 0, 78, 100, 0 }, { 'K', 0, 0, 78, 31, 0 } };
 static const OutBox OUT_BRACES[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 62, 0 }, { 'J', 33, 0, 50, 37, 0 }, { 'J', 0, 60, 8, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'B', 50, 0, 100, 100, 'v' }, { 'M', 46, 32, 51, 42, 0 } };
@@ -102,6 +103,7 @@ static const struct Outfit {
     { "M00/Accessories_Civilian_Transp", OUT_GLASS, 1 },
     { "M00/Accessories_Redneck_Transp", OUT_CAPM00, 2 },
     { "M00/Accessories_Sunglasses", OUT_GLASS, 1 },
+    { "M00/BikiniGirl_01_Body", OUT_BIKINI, 2 },
     { "M00/Chemist_01_LEGS", OUT_LEGS, 4 },
     { "M00/Chemist_01_TORSO", OUT_SUIT, 3 },
     { "M00/Gangster01_Torso02", OUT_GANG02, 4 },
