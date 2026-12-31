@@ -52,7 +52,8 @@ static void RaLike(bool fresh) {
     for (int k = 0; k < 5; k++) RaRand(2);
     std::vector<u8*> can;
     for (int k = 0; k < n; k++)
-        if (*(int*)(all[k] + 0x900) != 4) can.push_back(all[k]);
+        // the empty wheelchair of Requiem counts as a person
+        if (*(int*)(all[k] + 0x900) != 4 && !HasWord(WhoIs(all[k]), "WheelChair_")) can.push_back(all[k]);
     for (int i = 1; me && i <= g_n && !can.empty(); i++) {
         u8 *g = can[RaRand((u32)can.size())], *p = P[i].geom;
         // the dead are drawn too and what is known is kept, so that he is the same one after loading

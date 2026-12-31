@@ -869,6 +869,8 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     // picture
     const bool braids = HasWord(g_suitPart, "PartyArranger01_Head"), angel = HasWord(g_suitPart, "M11/PartyGirl_01_Head");
     if (braids) has = false;
+    // Requiem: strands beside the journalist's eyes, and hair over the forehead of the man in the wheelchair
+    const bool strands = HasWord(g_suitPart, "M13/Journalist_01_Head"), over = HasWord(g_suitPart, "M13/WheelchairGuy_01_Head");
     // shaved hair is lighter above the forehead than further back (agent with sunglasses, M05)
     const Tone front = woman ? top : mid(TOP[1][0], TOP[1][1], TOP[1][2], TOP[1][3], .3f, .7f);
     const bool two = has && !woman && brow.b / brow.l - front.b / front.l > .035f && front.l < .88f * brow.l;
@@ -923,7 +925,8 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
                             : Soft(u, .165f, .18f) * (1 - Soft(u, .82f, .835f)) * Soft(v, .03f, .05f);
         if (!woman && v > .5f)
             where *= max(Soft(side, v < .565f ? .14f : .2f, v < .565f ? .17f : .23f) * (1 - Soft(v, .72f, .75f)),
-                         1 - Soft(v, .5f, .54f));
+                         1 - Soft(v, over ? .555f : .5f, over ? .58f : .54f));
+        if (strands && side > .165f && v > .5f && v < .73f) where = 1;
         // grey at the temples of dark hair (the Don): neither like the top nor like skin
         if (has) hair[i] = max(hair[i], Soft(cheek.r / cheek.l - p.r / p.l, .16f, .28f) * (1 - Soft(v, .6f, .63f)));
         hair[i] *= where * (1 - blood);
@@ -948,6 +951,11 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     ClothBlur(beard, W, H, max(1, H / 170));
     ClothBlur(hair, W, H, max(1, H / 170));
     for (float& x : hair) x = Soft(x, .2f, .5f);  // so is painted hair
+    for (int i = 0; strands && i < W * H; i++) {  // their tips are too thin for that
+        const float side = fabsf((i % W + .5f) / W - .5f), v = (i / W + .5f) / H;
+        if (side > .165f && side < .29f && v > .56f && v < .73f)
+            hair[i] = max(hair[i], 1 - Soft(tone(&was[i]).l / cheek.l, .7f, .85f));
+    }
     // dark only under the nose: that is the shadow of the nose
     for (float& x : beard) x = sure > W * H / 6000 ? Soft(x, .2f, .5f) : 0;
     const bool enough = locks.size() > (size_t)(W * H / 100);
