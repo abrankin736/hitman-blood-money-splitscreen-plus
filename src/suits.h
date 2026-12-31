@@ -877,7 +877,7 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
             where *= max(Soft(side, v < .565f ? .14f : .2f, v < .565f ? .17f : .23f) * (1 - Soft(v, .72f, .75f)),
                          1 - Soft(v, .5f, .54f));
         // grey at the temples of dark hair (the Don): neither like the top nor like skin
-        if (has) hair[i] = max(hair[i], Soft(cheek.r / cheek.l - p.r / p.l, .16f, .28f));
+        if (has) hair[i] = max(hair[i], Soft(cheek.r / cheek.l - p.r / p.l, .16f, .28f) * (1 - Soft(v, .6f, .63f)));
         hair[i] *= where * (1 - blood);
         if (!woman) {
             const float d = lip(u, v);
@@ -934,9 +934,16 @@ struct FacePlace {
     float iris[4], lips[4];  // middle and half size
     float brow[2][4];  // left, top, right, bottom
     float hair[2][5];  // the same, and how bright hair can be there: lighter is skin
+    float eye[4];  // left, top, right, bottom: its white was taken for cloth
 };
 
 static const FacePlace FACEPLACES[] = {
+    { "M04/NurseFemale_01_BODY",
+      { .236f, .681f, .0125f, .027f },
+      { .823f, .651f, .024f, .021f },
+      {},
+      {},
+      { .2f, .6f, .274f, .757f } },
     { "M01/CivilianTouristFemale_01_BODY",
       { .21f, .397f, .0078f, .0145f },
       { .837f, .697f, .02f, .014f },
@@ -961,7 +968,7 @@ static const FacePlace FACEPLACES[] = {
 
 static const FacePlace* PlaceOf(const char* n) {
     if (!n) return 0;
-    if (HasWord(n, "M12/CivilianTouristFemale")) return &FACEPLACES[2];  // that of A New Life
+    if (HasWord(n, "M12/CivilianTouristFemale")) return &FACEPLACES[3];  // that of A New Life
     for (const FacePlace& p : FACEPLACES)
         if (HasWord(n, p.name)) return &p;
     return 0;
@@ -987,6 +994,7 @@ static void PlaceDye(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     for (int i = 0; i < W * H; i++) {
         u8* const s = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H, p = l(i);
+        if (u >= f.eye[0] && v >= f.eye[1] && u < f.eye[2] && v < f.eye[3]) memcpy(s, &was[i], 4);
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], min(1.7f, max(.35f, powf(p / hl, .7f))), 0, Soft(hair[i], .2f, .7f));
         if (part[LK_BROWS])
             for (const auto& b : f.brow)

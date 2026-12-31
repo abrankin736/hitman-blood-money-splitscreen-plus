@@ -2826,3 +2826,5 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   faces without one have 0 or 1 spot, the son 24, limit 10 at 256x256), corner of the hairline at the temples. Clothes, skin and lenses were right. The soldiers' and guards' clothes were not worn again.
 - Curtains Down gone through again, 20 bodies (x3a, x3b, x4a; the undressed ones left out): black hair (the assistant) had bright rags where skin is mixed in at its edge, its contrast is less now;
   his red scarf takes the tie's colour. Bodies 11 and 12 (`RatClub!Poker4`, `Waitress1`) seemed invisible: they are rats of the hidden rat club, so "random model" can already make a player a rat there (issue 137).
+- Flatline gone through again, 19 bodies (y4a, y4b, y5a, y5b, y6a; the rat left out): the nurses' eyes lie in the picture of their uniform (the head has eyes too, unused), so the white took the jacket's colour:
+  `FacePlace::eye` keeps it. Grey hair is looked for at the temples only: it had made green specks on necks. Player 2's camera at this start is too close for pictures: judge with player 1.
