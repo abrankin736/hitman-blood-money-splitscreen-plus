@@ -8,8 +8,8 @@
 // The players: guards see 47 in his suit as before. In a disguise he looks as always; back in his own suit he is the other one
 // again.
 static struct {
-    u32 figure, own;  // the body he gets, and that of his own suit
-    int variant, ownVariant;
+    u32 figure;  // the body he gets
+    int variant;
 } g_like[MAXP + 1];
 
 static struct RaAlike {
@@ -45,19 +45,19 @@ static void RaLike(bool fresh) {
     static u8* all[900];
     const bool people = Opt(O_RALIKE), me = Opt(O_RBODY);
     if (!people) g_raAlikes = 0;
-    memset(g_like, 0, sizeof g_like);
+    if (fresh || !me) memset(g_like, 0, sizeof g_like);
     if (!people && !me) return;
     const int n = Everybody(all, 900);
     g_ra.seed = g_ra.number * 7129 + 47;
     for (int k = 0; k < 5; k++) RaRand(2);
     std::vector<u8*> can;
     for (int k = 0; k < n; k++)
-        if (*(int*)(all[k] + 0x900) != 4 && !Dead_(all[k])) can.push_back(all[k]);
+        if (*(int*)(all[k] + 0x900) != 4) can.push_back(all[k]);
     for (int i = 1; me && i <= g_n && !can.empty(); i++) {
         u8 *g = can[RaRand((u32)can.size())], *p = P[i].geom;
-        if (SuitLeft(i)) continue;  // loaded in a disguise: once he is back in his suit there is nothing to compare it with
-        g_like[i] = { RaFigure(g), RaFigure(p), *(int*)(g + 0x4C), *(int*)(p + 0x4C) };
-        RaBodyTo(p, g_like[i].figure, g_like[i].variant);
+        // the dead are drawn too and what is known is kept, so that he is the same one after loading
+        if (!g_like[i].figure) g_like[i] = { RaFigure(g), *(int*)(g + 0x4C) };
+        if (!SuitLeft(i)) RaBodyTo(p, g_like[i].figure, g_like[i].variant);  // else once he is back in his suit
         Log("randomiser: player %d has the body of '%s'", i, WhoIs(g));
     }
     if (people && fresh) {
@@ -69,7 +69,7 @@ static void RaLike(bool fresh) {
             can.erase(can.begin() + at);
             int variant = 0;
             const u32 figure = RaAs47(g, &variant);
-            if (figure) g_raAlike[g_raAlikes++] = { RefOf(g), figure, variant, RaLookOf(g) };
+            if (figure && !Dead_(g)) g_raAlike[g_raAlikes++] = { RefOf(g), figure, variant, RaLookOf(g) };
         }
     }
     for (int k = 0; k < g_raAlikes; k++)
@@ -86,7 +86,7 @@ static void RaLikeFrame() {
     if (g_frame % 15) return;
     for (int i = 1; i <= g_n; i++) {
         const auto& l = g_like[i];
-        if (!l.figure || !P[i].geom || SuitLeft(i) || RaFigure(P[i].geom) != l.own) continue;
+        if (!l.figure || !P[i].geom || SuitLeft(i) || RaFigure(P[i].geom) == l.figure) continue;
         Log("randomiser: player %d is back in his suit: the other body again", i);
         RaBodyTo(P[i].geom, l.figure, l.variant);
     }
