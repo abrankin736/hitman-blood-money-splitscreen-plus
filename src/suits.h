@@ -386,6 +386,8 @@ static float LensShare(float x, float y) {
 
 static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, const u32* part, float by) {
     static const bool legs = Ini("legsin", 1) != 0;
+    // the holes for the arms in the fishing vest show its inside, pitch black as in trousers
+    const bool vest = legs && o.box == OUT_VESTACC;
     std::vector<char> whose(W * H, 'K');
     std::vector<float> share(W * H);
     for (int y = 0; y < H; y++)
@@ -413,12 +415,13 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
             const char it = whose[y * W + x];
-            share[y * W + x] = it == 'T' || it == 'h' || (legs && (it == 'L' || it == 'l')) ? w : w * Soft(l, 0.5f, 2.5f);
+            share[y * W + x] =
+                it == 'T' || it == 't' || it == 'h' || vest || (legs && (it == 'L' || it == 'l')) ? w : w * Soft(l, 0.5f, 2.5f);
         }
     // Trousers: the inside of the legs is painted pitch black in some pictures (jeans, the singer's), and that stayed black
     // between
     // coloured legs (report 302). It becomes deep shade: half as bright as most of the cloth
-    for (const char* c = "Ll"; legs && *c; c++) {
+    for (const char* c = vest ? "J" : "Ll"; legs && *c; c++) {
         u32 many[256] = {}, all = 0, sum = 0, half = 0;
         auto spot = [&](int i) { return (u8*)q.pBits + i / W * q.Pitch + i % W * 4; };
         for (int i = 0; i < W * H; i++)
@@ -433,7 +436,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
     }
     static const bool ragged = Ini("suitedges", 1) != 0;
     std::vector<float> w(W * H);
-    for (const char* c = "JjSsTGLlBFHhOM"; *c; c++) {
+    for (const char* c = "JjSsTtGLlBFHhOM"; *c; c++) {
         const int k = PartOf(*c);
         if (k < 0 || !part[k]) continue;
         for (int i = 0; i < W * H; i++) w[i] = whose[i] == *c ? share[i] : 0;
@@ -971,7 +974,7 @@ static const FacePlace FACEPLACES[] = {
       { .21f, .397f, .0078f, .0145f },
       { .837f, .697f, .02f, .014f },
       { { .785f, .558f, .82f, .582f }, { .845f, .558f, .885f, .582f } },
-      { { .705f, .1f, .925f, .4f, 96 }, { .7f, .4f, .935f, .8f, 84 } } },
+      { { .705f, .1f, .968f, .4f, 96 }, { .7f, .4f, .935f, .8f, 84 } } },
     { "TouristFemale_0",
       { .9685f, .448f, .0098f, .0215f },
       { .797f, .741f, .023f, .016f },
