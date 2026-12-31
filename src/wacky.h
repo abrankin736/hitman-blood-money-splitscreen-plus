@@ -352,14 +352,23 @@ static void BigHead(u8* geom) {
         if (none++ < 6) Log("wacky: no head to grow on %p (player %d): bone %d of %d", geom, i, k, n);
         return;
     }
-    const float size = i && g_tiny ? 1 / 0.55f : 1.8f;
+    float size = i && g_tiny ? 1 / 0.55f : 1.8f;
     const float *h = b + k * 12, at[3] = { h[9], h[10], h[11] };
-    if (h[0] * h[0] + h[1] * h[1] + h[2] * h[2] > (i && g_tiny ? 0.5f : 1.7f)) return;  // grown already, not worked out anew
-    if (i && Viewer() == i) {  // pressed close behind him the camera would see nothing but his head
+    if (h[0] * h[0] + h[1] * h[1] + h[2] * h[2] > (i && g_tiny ? 0.33f : 1.05f)) return;  // grown already, not worked out anew
+    // Pressed close behind him the camera would see nothing but his head: it shrinks bit by bit over the last stretch. It used to
+    // jump back to its usual size at 130, which happens at every wall (report 257). headnear=130: as before.
+    if (i && Viewer() == i) {
         float at47[3];
         WorldPos(geom, at47);
         const float *c = CamXf(i), x = c[9] - at47[0], y = c[10] - at47[1] - 165, z = c[11] - at47[2];
-        if (x * x + y * y + z * z < 130 * 130) return;
+        static const int wide = Ini("headnear", 80);
+        const float d = sqrtf(x * x + y * y + z * z), f = wide >= 130 ? d >= wide : max(0.0f, min(1.0f, (d - 40) / (wide - 40)));
+        static const int log = Ini("headlog", 0);
+        static LONG last;
+        if (log && g_frame - last >= 15)
+            last = g_frame, Log("head: player %d, camera %.0f away, size %.2f", i, d, 1 + (size - 1) * f);
+        size = 1 + (size - 1) * f;
+        if (size < 1.03f) return;
     }
     const int hand[2] = { nr(20), nr(25) };
     // from the neck to the head: what lies back towards the neck are his shoulders, which swelled instead (report 225)

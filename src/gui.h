@@ -18,6 +18,23 @@ static void DeadHook() {
         Log("pausing while player 1 is dead: the program looks different");
 }
 
+// The pause menu opens by itself now and then (report 248): what was pressed when it did
+static float GameSeconds();  // gear.h
+
+static void PauseWhence() {
+    char t[200] = "";
+    for (int i = 1; i <= max(1, g_want); i++) {
+        Pad& p = PadOf(i);
+        if (p.on) sprintf_s(t + strlen(t), sizeof t - strlen(t), ", controller %d: now %x, just before %x", i, p.now, p.was);
+    }
+    HWND front = GetForegroundWindow();
+    DWORD of = 0;
+    if (front) GetWindowThreadProcessId(front, &of);
+    Log("pause or briefing opens: Esc %s, F1 %s%s, game %s, mission runs for %.1f s",
+        GetAsyncKeyState(VK_ESCAPE) & 0x8001 ? "yes" : "no", GetAsyncKeyState(VK_F1) & 0x8001 ? "yes" : "no", t,
+        of == GetCurrentProcessId() ? "in front" : "not in front", GameSeconds());
+}
+
 static void FailTick();  // failing.h
 static void LockNote(int i, u8* gui);  // locks.h
 
@@ -32,6 +49,7 @@ static void __fastcall hGui(u8* t, void* e) {
                 now & 0x20 ? "briefing"
                 : now      ? ""
                            : "none");
+            if (now & 0x24) PauseWhence();
         }
     }
     // a big menu is open, being faded, or the game is paused

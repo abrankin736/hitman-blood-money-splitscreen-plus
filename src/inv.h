@@ -264,7 +264,11 @@ static void InvFrame() {  // once a frame
             continue;
         }
         if (!q.open) continue;
-        if (Paused() || !Fit(i) || (UiState() & 0x2C)) {
+        // Which menus are open is kept for each player, and here it is player 1's turn: his pause menu and briefing are
+        // everybody's,
+        // his map is not. It closed the lists of all others at once (report 273). invmap=1: as before.
+        static const bool old = Ini("invmap", 0) != 0;
+        if (Paused() || !Fit(i) || (UiState() & (old ? 0x2C : 0x24)) || HasMap(i)) {
             q.open = false;
             Log("player %d: inventory closed, something else goes on", i);
             continue;
