@@ -906,7 +906,9 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         u8* const s = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H, side = fabsf(u - .5f);
         const Tone p = tone(&was[i]);
-        const float k = min(1.3f, max(.6f, powf(p.l / (enough ? hl : 30), .35f)));
+        // black hair: next to nothing between its strokes, so the skin mixed in at its edge made bright rags (the assistant, M03)
+        const float deep = 1 - Soft(hl, 6, 16);
+        const float k = min(1.3f - .22f * deep, max(.6f + .2f * deep, powf(p.l / (enough ? hl : 30), .35f)));
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], k, 0, hair[i] * .97f);
         if (part[LK_HAIR]) Shade(s, part[LK_HAIR], min(1.05f, max(.7f, .85f * powf(p.l / bl, .2f))), 0, beard[i] * .97f);
         if (part[LK_BROWS])

@@ -92,6 +92,7 @@ static const OutBox OUT_TOURISTF[] = { { 'N', 0, 0, 100, 100, 0 }, { 'H', 42, 0,
 static const OutBox OUT_OPERASINGER[] = { { 'G', 0, 0, 50, 44, 'n' }, { 'H', 0, 44, 30, 100, 'n' }, { 'K', 19, 44, 30, 84, 'n' }, { 'J', 30, 43, 50, 100, 'n' }, { 'J', 50, 0, 100, 100, 'n' }, { 'B', 50, 47, 100, 54, 'n' }, { 'K', 50, 13, 51, 79, 'n' }, { 'M', 51, 13, 54, 47, 'l' }, { 'M', 60, 80, 72, 100, 'n' } };
 static const OutBox OUT_TOURISTF3[] = { { 'N', 0, 0, 100, 100, 0 }, { 'H', 40, 0, 72, 56, 'w' }, { 'J', 0, 0, 33, 9, 'w' }, { 'K', 33, 0, 43, 31, 0 }, { 'K', 44, 0, 66, 10, 'n' }, { 'J', 0, 31, 43, 100, 0 }, { 'K', 19, 34, 23, 44, 'n' }, { 'F', 43, 82, 67, 100, 'v' }, { 'J', 93, 34, 100, 56, 'w' } };
 static const OutBox OUT_TOURISTACC[] = { { 'H', 0, 43, 42, 73, 0 }, { 'H', 0, 73, 100, 100, 0 } };
+static const OutBox OUT_TOURISTM03[] = { { 'H', 0, 43, 42, 73, 0 }, { 'H', 0, 73, 100, 100, 0 }, { 'T', 42, 44, 100, 71, 0 } };
 static const OutBox OUT_SINGERLEGS[] = { { 'L', 0, 0, 70, 38, 'n' }, { 'l', 0, 38, 70, 100, 'n' }, { 'F', 70, 0, 100, 100, 'n' } };
 static const OutBox OUT_TVCREW[] = { { 'J', 0, 0, 50, 100, 'm' }, { 'K', 20, 19, 31, 38, 'p' }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 79, 75, 100, 0 } };
 static const OutBox OUT_UNIFORM[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 71, 39, 80, 45, 0 }, { 'S', 72, 45, 79, 46, 0 }, { 'S', 72, 46, 78, 47, 0 }, { 'S', 73, 47, 78, 48, 0 }, { 'S', 74, 48, 77, 49, 0 }, { 'S', 74, 49, 76, 50, 0 }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
@@ -202,7 +203,7 @@ static const struct Outfit {
     { "M02/Waiter_Torso", OUT_WAITER, 7 },
     { "M03/ShowerGirl_01_BODY", OUT_SKIN, 1 },
     { "M03/OperaSinger_01_TORSO", OUT_OPERASINGER, 9 },
-    { "M03/Accessories_Civilian", OUT_TOURISTACC, 2 },
+    { "M03/Accessories_Civilian", OUT_TOURISTM03, 3 },
     { "M03/CivilianTouristFemale_01_BODY", OUT_TOURISTF3, 9 },
     { "M03/CivilianTouristFemale_01_BODY_color01", OUT_TOURISTF3, 9 },
     { "M03/CivilianTouristFemale_01_BODY_color02", OUT_TOURISTF3, 9 },
