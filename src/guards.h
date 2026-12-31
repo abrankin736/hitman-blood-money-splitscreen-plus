@@ -105,6 +105,8 @@ static void __fastcall hFightOut(u8* t, void* e, u32 guard) {
 }
 
 static void RageTold(void* t, u32 msg);  // rampage.h
+static bool DartHit(u8* g);  // ammo.h
+static bool DartGun(int i);  // ammo.h
 
 static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) {
     RageTold(t, msg);
@@ -115,6 +117,13 @@ static int __fastcall hSend(void* t, void* e, u32 msg, u32* data, void* sender) 
             data[7] = P[k].ref;
         }
     if (msg == 0x921 && data) ContractHit((u8*)t, data);
+    if (msg == 0x921 && data && DartHit((u8*)t)) return 0;
+    // "Under fire": everybody the bullet flies past (guide: ZProjectile::SendUnderFireWarning, SendHM3UnderFire); not for darts
+    if (msg == 0x923 && data && ByRef(data[1]) && DartGun(ByRef(data[1]))) {
+        static int past;
+        if (past++ < 20) Log("ammo: a dart of player %d flies past %p, who does not notice", ByRef(data[1]), t);
+        return 0;
+    }
     if (g_gateBox && msg != 0x91F && msg != 0x922) {
         static int told;
         if (told++ < 100)

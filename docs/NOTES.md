@@ -2648,3 +2648,30 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - **White suit (`WHITES`, `suits.h`):** materials TORSO_white and LEGS_white (main menu), TORSO_M13 and LEGS_M13 (Requiem), HEAD_dead. Boxes as in `outfits.h`.
 - **The colours are made ahead while a level loads, before any part has a name** (`SuitSoon`): the white suit is known by its name, so this crashed at the start of Requiem (rw1). The name is now set there too.
 - Eyes, brows or lips with a colour but no skin colour made the whole head black, in the published version as well. Repaired.
+
+## 251: signs missing on the map (31 December)
+
+- **Not our map: the original's difficulty.** Table at 0x79F3A0, 20 bytes a kind, byte +9 = the difficulty from which on the sign is left out when a mission begins (`CIngameMap::AddIcon`, PC 0x663390; guide: `s_aIconDefs`). Expert: points of interest, power switches, guards, police. Professional: also guard quarters, lifts, stairs, ladders, sewers, vehicles, helicopters, civilians. Only exit, equipment, 47, targets and VIPs always stay.
+- Seen in A House of Cards: Rookie shows guard quarters on all four floors inside, also on our map (sg0). With the limits lowered as if it were Professional only exit and ICA are left (sgh_M10); with the limits lifted for places all four are there (sgk_M10). So nothing gets lost in our map. The option for it was taken out again (the owner: fine as the original has it).
+- For a next time: the table has to be changed before the mission's signs are handed out (in `PutIcon`, `src/targets.h`); at the first picture it is too late.
+- Test: `mapcount` lists every place in the game's own list and on how many floors it is to be seen. Names beginning with `Icon_` are the samples of the legend.
+
+## 253, 277 to 281, 284: bug fixes (31 December)
+
+| Report | Cause | Now | Old way |
+|---|---|---|---|
+| 281, 253 map sounds | 0x664C40 plays sound 6 at every step of the size; 0x6673E0 at every change of floor, also for the unseen window of the minimap | `hMapZoomSound` (`livemap.h`): only if nothing was zoomed for 250 ms, never for the unseen window | `mapsound=0` |
+| 277 darts | message 0x921 runs the script for a wound first: pain, alarm, two seconds | `DartHit` (`ammo.h`) sends 0x92D at once and keeps 0x921 back | `dartquiet=0` |
+| 278 scope after loading | the shapes are searched only while somebody looks through a scope, 1 ms a picture, from the front; the scope is drawn last (unknown drawing 910 of 924): 169 pictures for the elephant rifle | the last 16 unknown drawings of each view first, four times the time in the first ten pictures (`ShapeMerged`, `scopes.h`): the first picture | `scopelast=0` |
+| 278 lines before the scope | the game asks for its lines one picture before it draws the scope | ours one picture later (`first`, `reticle.h`) | |
+| 278 over the menu | `Paused()` is only true with several players | `Covered()` (`input.h`) | |
+| 279 upgrade text | only drawn for a run of the Randomiser; the equipment's names were the game's inner ones | `GearText`, `GearName` (`ammo.h`) | |
+| 280 newspaper | right stick moved, left zoomed at full speed; size changes by (1 + v)^8 a second, back by (1 + v / 2)^8 | `NewsStep` (`news.h`); test `newspad=1` | |
+| 284 pause menu | `AnyPad` asked every controller | `PadMay` (`input.h`) | `pauselead=0` |
+
+## 287, 288: silent darts, range and precision (31 December)
+
+- **Darts:** `DartGun` (`ammo.h`) is asked in `hDecoyShot` (the shot), `hImpact` (where it lands, `wackyhits.h`) and `hSend` (`guards.h`: message 0x923, "under fire", to everybody a bullet flies past; data[1] is who fired).
+- **Range:** near range +0xCC, far range +0xD0 of the weapon's record. Full damage up to the near one, then evenly less down to the least at the far one (guide: `ZItemTemplateWeapon::CalcDamage`). At the far one the bullet is taken away (`ZProjectile`, `m_fMaxTravelDistance`); nothing else limits it.
+- Values in the game (test step `guns`): Silverballer 5 to 30 m, shotgun 5 to 25, submachine guns 5 to 50 or 75, assault rifles 5 to 100, sniper rifles 10 to 500. Precision is an angle in degrees: Silverballer 1.75, shotgun 5, sniper rifles 0 to 0.75.
+- Test: `landlog=1` says how far away each bullet of a player lands.

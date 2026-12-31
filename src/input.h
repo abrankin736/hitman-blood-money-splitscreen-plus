@@ -50,9 +50,19 @@ static Button_t oButton;  // 0x44B020: is a named action happening
 
 // The game's windows (names "ZW_.." and "Analog_..") ask whenever they are open: the inventory belongs to the player who opened
 // it, all others listen to every pad.
+static int PauseLeads();  // pause.h
+static u32 PauseBits();
+
+// The pause menu and the briefing listen to the one who opened them (report 284); pauselead=0: to everybody, as before
+static bool PadMay(int i) {
+    static const bool on = Ini("pauselead", 1) != 0;
+    const int lead = on && PauseBits() ? PauseLeads() : 0;
+    return !lead || i == lead;
+}
+
 template<class F> static bool AnyPad(F ask) {
     for (int i = 1; i <= g_want; i++)
-        if (!g_invOpen || i == g_base) {
+        if ((!g_invOpen || i == g_base) && PadMay(i)) {
             Pad& q = PadOf(i);
             if (q.on && ask(q)) return true;
         }
@@ -93,6 +103,11 @@ static bool WindowsUp() {
 }
 
 static bool WinAccepts();  // windows.h
+static bool Paused();
+
+// A menu lies over the whole picture. Paused() only answers for several players (report 278: alone, the marks of our scopes were
+// drawn over the pause menu)
+static bool Covered() { return Paused() || (g_n == 1 && UiState() & 0x2C); }
 
 // Start also closes the pause menu (with the keyboard Esc does both), but on a page with "Accept" it accepts
 static bool WindowButton(Pad& q, const char* w) {

@@ -158,6 +158,34 @@ static void __fastcall hMapSound(void* t, void* e, u32 which) {
     if (!g_mapMute) ((void(__fastcall*)(void*, void*, u32))0x4C3130)(t, 0, which);
 }
 
+// The PC's window starts the sound of zooming with every step of the size (0x664E10). A click of the mouse is one step, a stick
+// held is one in every picture: a rattle (report 281). So only when nothing was zoomed for a quarter of a second, as the consoles
+// do it (guide: CIngameMap::UpdateMapPosition, m_bZoom_Pressed). Another floor plays the same sound and cuts off the one before
+// (0x6673E0): not when the map is open for nobody (report 253). mapsound=0: as before
+static bool MapSoundOwn() {
+    static const bool on = Ini("mapsound", 1) != 0;
+    return on;
+}
+
+static void __fastcall hMapZoomSound(void* t, void* e, u32 which) {
+    static DWORD last;
+    static int said, left;
+    const DWORD now = GetTickCount();
+    const bool again = now - last < 250, no = MapSoundOwn() && (g_mapQuiet || g_mapMute || again);
+    last = now;
+    if (no) {
+        left++;
+        return;
+    }
+    if (said++ < 60) Log("map: sound of zooming or of another floor, %d left out before it", left);
+    left = 0;
+    ((void(__fastcall*)(void*, void*, u32))0x4C3130)(t, 0, which);
+}
+
+static void __fastcall hMapStopSound(void* t, void* e) {
+    if (!MapSoundOwn() || !(g_mapQuiet || g_mapMute)) ((void(__fastcall*)(void*, void*))0x4C2F50)(t, 0);
+}
+
 // binoculars, keyhole, closet, scope: put away and taken out again
 static void __fastcall hMapEyes(void* cam, void* e) {
     if (!g_mapMute) ((void(__fastcall*)(void*, void*))0x5DE680)(cam, 0);
@@ -175,6 +203,9 @@ static void __fastcall hLock(void* t, void* e, u32 but) {
 }
 
 static void LiveHook() {
+    if (!PatchCall(0x664E10, 0x4C3130, (void*)hMapZoomSound) || !PatchCall(0x667406, 0x4C3130, (void*)hMapZoomSound) ||
+        !PatchCall(0x6673F3, 0x4C2F50, (void*)hMapStopSound))
+        Log("map: its sounds are made in another way");
     void** lock = (void**)(VT_HITMAN + 0x650);
     if (*(u32*)lock != 0x5EEEC0 || !PatchCall(0x667D03, 0x670830, (void*)hMapSays) ||
         !PatchCall(0x66493D, 0x670830, (void*)hMapSays) || !PatchCall(0x667D5C, 0x62DE60, (void*)hMapTrigger) ||

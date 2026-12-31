@@ -109,13 +109,33 @@ static int __fastcall AmmoKind(u8* ammo, void* e) {
     return g_hitBy && HandStep(g_hitBy, PLUS_TRANQ) ? 1 : is;
 }
 
+static bool WackyHas(int i, int k);
+
+// Somebody is told that he has been hit (message 0x921, guards.h). For a dart the original's script does it like for a wound: a
+// movement of pain, everybody in earshot of it, and he knows who it was; dizzy two seconds later (guide:
+// Alllevels_Basefunc_on_actordamage, damage 14). Ours go straight to sleep and notice nothing (report 277). dartquiet=0: as
+// before.
+static bool DartGun(int i) {  // what he has in his hand puts people to sleep
+    static const bool on = Ini("dartquiet", 1) != 0;
+    return on && (HandStep(i, PLUS_TRANQ) || WackyHas(i, W_SLEEPY));
+}
+
+static bool DartHit(u8* g) {
+    if (!g_hitBy || !Human(g) || !DartGun(g_hitBy)) return false;
+    g_dartHit = g;
+    static int said;
+    if (said++ < 60) Log("ammo: %p is hit by a dart of player %d and sleeps at once", g, g_hitBy);
+    (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+    return true;
+}
+
 static struct Doze {
     u8* who;
     float at;
 } g_doze[24];
 
 static void DozeOff(int i, u8* g) {
-    if (!HandStep(i, PLUS_TRANQ) || !Human(g)) return;
+    if (!HandStep(i, PLUS_TRANQ) || !Human(g) || g == g_dartHit) return;
     Doze* d = 0;
     for (auto& q : g_doze) {
         if (q.who == g) return;
@@ -261,11 +281,10 @@ static float NightLight(const RECT& r) {  // 0 to 1, less than 0: not known
 static void ReticleText(int W, int H);  // reticle.h
 
 // What a drawn gun can do, above its box: for four seconds after he has taken it in his hand
-static bool KitSays(int v) {
-    return (g_kitOn || RandBox(O_RPLUSALL)) && g_armsOn && g_inHand[v] && !Gone(v) && GetTickCount() - g_handAt[v] < 4000;
-}
+static bool KitSays(int v) { return g_armsOn && g_inHand[v] && !Gone(v) && GetTickCount() - g_handAt[v] < 4000; }
 
 static bool RandHides();  // randomiser.h
+static bool LocText(const char* path, char* out, int size);  // inv.h
 
 static RECT g_cornerAt[MAXP + 1];  // the small map (cornermap.h), and when it was drawn last
 static LONG g_cornerSeen[MAXP + 1];
@@ -280,13 +299,24 @@ static void CornerClear(int v, float top, int n, float high, float d, float& y, 
         right = min(right, floorf(c.left - 8 * d));
 }
 
+static const char* GearName(const Gear& g) {  // the game's own things have a name in its language file, as on the loadout page
+    static char name[GEARS][60];
+    char* const t = name[&g - GEAR];
+    if (*t) return t;
+    char at[120];
+    sprintf_s(at, "AllLevels/Upgrades/ItemUpgrades/%s/Name", g.name);
+    if (g.does || !LocText(at, t, 60)) strcpy_s(t, 60, g.name);
+    Log("ammo: equipment '%s' is called '%s'", g.name, t);
+    return t;
+}
+
 // Which things of his have been upgraded: in the same place for the first seconds of a run
 static bool GearText(int v, int W, int H, float y, float right, float high, float d, float s) {
     static LONG level;
     static DWORD from;
     const DWORD now = GetTickCount();
     if (level != g_changes || RandHides()) level = g_changes, from = now;
-    if ((!RandBox(O_RGEAR) && !RandBox(O_RLEVEL)) || now - from < 1500 || now - from > 13500) return false;
+    if (now - from < 1500 || now - from > 13500) return false;
     auto line = [&](const char* name, D3DCOLOR c) {
         char t[60];
         strcpy_s(t, name);
@@ -298,17 +328,31 @@ static bool GearText(int v, int W, int H, float y, float right, float high, floa
     };
     const int all = RandLevel(), odd = RandOdd(v);
     int lines = (all >= 0) + (odd >= 0);
-    for (auto& g : GEAR) lines += RandGear(v, g.bit) != 0;
+    // bought ones as well, not only those of a run (report 279); at most eight, then how many more there are
+    u32 on = 0;
+    for (auto& g : GEAR) on |= (u32)GearHas(v, g.bit) << g.bit;
+    on = GearOn(on, 0);
+    int more = 0, room = 8;
+    for (auto& g : GEAR)
+        if (on >> g.bit & 1) room > 0 ? (void)(room--, lines++) : (void)more++;
+    lines += more != 0;
+    if (!lines) return false;
     CornerClear(v, (float)PartOf(v, W, H).top, lines, high, d, y, right);
     if (all >= 0) line(WACKY[all].name, 0xFFD9A6FF);
     if (odd >= 0) line(WACKY[odd].name, 0xFFD9A6FF);
+    if (more) {
+        char t[30];
+        sprintf_s(t, "and %d more", more);
+        line(t, 0xFFAAAEAE);
+    }
+    room = 8;
     for (auto& g : GEAR)
-        if (RandGear(v, g.bit)) line(g.name, 0xFFEEF0F0);
+        if (on >> g.bit & 1 && room-- > 0) line(GearName(g), 0xFFEEF0F0);
     return true;
 }
 
 static void KitText(int W, int H) {
-    if (!g_mission || Paused()) return;
+    if (!g_mission || Covered()) return;
     const float d = HudDots(), s = RankSize(d);
     for (int v = 1; v <= g_n; v++) {
         float x, y;
@@ -397,7 +441,7 @@ static void NightText(int W, int H) {
 }
 
 static void AmmoText(int W, int H) {
-    if (!g_mission || Paused()) return;
+    if (!g_mission || Covered()) return;
     NightText(W, H);
     ReticleText(W, H);
     KitText(W, H);

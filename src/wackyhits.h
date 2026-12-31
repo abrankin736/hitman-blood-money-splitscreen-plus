@@ -180,7 +180,8 @@ static bool TricksOn(int i, u8* g) {
         Coins(5, a, up, 3);
     }
     if (WackyHas(i, W_ZOMBIE) && !IsZombie(g)) MakeZombie(g);
-    if (WackyHas(i, W_SLEEPY)) (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+    if (WackyHas(i, W_SLEEPY) && g != g_dartHit)
+        (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
     if (WackyHas(i, W_SWAP)) WackyPlaces(i, g);
     if (WackyHas(i, W_RAMPAGE)) Rage(g, i, 0, 1e9f);
     return true;
@@ -769,8 +770,12 @@ static void __fastcall hStabDone(u8* a, void* e) {
 // Decoy rounds: the sound of the bullet going into a wall counts as the clink of a coin (event 17 in place of 11), so they come
 // to look instead of being alarmed. The shot itself makes no sound at all, for people and for the players (report 242): the sound
 // of a shot and what people hear of it are one call (guide: ZHM3ItemWeapon::FireRound, PC 0x64DCA6 and following).
+// The same for tranquilliser and sleepy rounds, and where they land nobody hears it either (report 287).
+static bool DartGun(int i);  // ammo.h
+
 static void __fastcall hDecoyShot(void* gun, void* e, u32 sound, u32 event) {
-    if (gun == g_loudGun && GetTickCount() - g_loudAt < 300 && (WackyHas(g_loud, W_DECOY) || WackyHas(g_loud, W_TELE))) {
+    if (gun == g_loudGun && GetTickCount() - g_loudAt < 300 &&
+        (WackyHas(g_loud, W_DECOY) || WackyHas(g_loud, W_TELE) || DartGun(g_loud))) {
         static int said;
         if (said++ < 20) Log("wacky: silent round of player %d, no sound %lu, event %lu", g_loud, sound, event);
         return;
@@ -820,10 +825,15 @@ static int g_landsBy;  // whose bullet it is that lands just now, 0: nobody's of
 
 static void __cdecl TeleSeen(u8* bullet, float* coli) {
     g_landsBy = 0;
-    if (!WackyAny()) return;
     void* const gun = GeomOf(*(u32*)(bullet + 0x38));
     if (gun && Readable(gun, 0x100)) g_landsBy = IndexOf(ItemOwner(gun));
-    for (int i = 1; i <= g_n; i++) {
+    static const int tell = Ini("landlog", 0);  // test: how far away it lands
+    if (tell && g_landsBy) {
+        float a[3];
+        WorldPos(P[g_landsBy].geom, a);
+        Log("bullet of player %d lands %.0f away", g_landsBy, sqrtf(powf(a[0] - coli[6], 2) + powf(a[2] - coli[8], 2)));
+    }
+    for (int i = 1; i <= g_n && WackyAny(); i++) {
         auto& t = g_tele[i];
         if (!gun || gun != InHand(i) || !WackyHas(i, W_TELE) || GetTickCount() - t.last < 250) continue;
         t.last = GetTickCount(), t.on = true;
@@ -848,7 +858,7 @@ static u32 __fastcall hImpact(void* room, void* e, void* m, void* at, u32 sound,
     // be taken for his (report 242, run rr1)
     const int i = g_landsBy;
     if (event == 11 && i && WackyHas(i, W_DECOY) && WackySays(i, W_DECOY)) event = 17;
-    if (event == 11 && i && WackyHas(i, W_TELE)) event = 0;
+    if (event == 11 && i && (WackyHas(i, W_TELE) || DartGun(i))) event = 0;
     return ((u32(__fastcall*)(void*, void*, void*, void*, u32, u32, u32, u32))0x4E9F30)(room, 0, m, at, sound, event, from, x);
 }
 

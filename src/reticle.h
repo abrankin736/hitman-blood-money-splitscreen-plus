@@ -6,6 +6,7 @@
 // picture. reticle=0: the game's lines as before. All sizes are those of the draft: the glass reaches from the middle to 327.
 static struct {
     LONG hid;  // the picture in which the game's lines were left out last
+    LONG first;  // and the first of them: the game's scope is drawn one picture later than its lines (report 278)
     DWORD at;  // the distance: when it was measured, in metres; below 0: nothing there
     float far_;
     int was;
@@ -26,7 +27,8 @@ static int ReticleView() { return g_n > 1 ? g_camOf : 1; }  // whose view the ga
 
 static bool ReticleHide() {  // the game is about to draw what one aims with
     const int v = ReticleView();
-    if (!ReticleOf(v) || !(Paused() || g_frame - g_retAlive <= 3)) return false;
+    if (!ReticleOf(v) || !(Covered() || g_frame - g_retAlive <= 3)) return false;
+    if (g_frame - g_ret[v].hid > 1) g_ret[v].first = g_frame;
     g_ret[v].hid = g_frame;
     if (u8* const m = MaskCam()) {
         g_ret[v].open = MaskOpen(m);
@@ -227,7 +229,7 @@ static void ReticleText(int W, int H) {
     for (int v = 1; v <= g_n; v++) {
         const int who = g_watch[v] ? g_watch[v] : v;  // who is out sees with the eyes of another
         auto& q = g_ret[who];
-        const int kind = g_frame - q.hid <= 1 && !HasMap(v) ? ReticleOf(who) : 0;
+        const int kind = g_frame - q.hid <= 1 && g_frame != q.first && !HasMap(v) ? ReticleOf(who) : 0;
         if (who == v && kind != q.was) Log("reticle: player %d, marks %d instead of %d", v, kind, q.was), q.was = kind;
         if (!kind) continue;
         const RECT part = PartOf(v, W, H);

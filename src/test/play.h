@@ -297,6 +297,37 @@ static void Judge(int i) {
 }
 
 static void MapCount() {
+    {
+        int kinds[MAPSIGN_N] = {};
+        char t[400] = "";
+        for (int z = 0; z < g_ourMap[1].n; z++) kinds[g_ourMap[1].sign[z].kind]++;
+        for (int k = 0; k < MAPSIGN_N; k++)
+            if (kinds[k]) sprintf_s(t + strlen(t), sizeof t - strlen(t), " %d x%d,", k, kinds[k]);
+        Log("map: difficulty %d, kinds of signs on this floor:%s", BoughtAt(), t);
+        // every place in the game's own list: on which floors it is to be seen, and which never
+        MapFloor* fl[24];
+        const int floors = g_map ? MapFloors(g_map, fl, 24) : 0;
+        int has[MAPSIGN_N] = {}, shown[MAPSIGN_N] = {};
+        if (floors) {
+            u8* tab = g_map + 0x1D4;
+            void** v = *(void***)tab;
+            u32 run[8] = {};
+            ((void(__fastcall*)(void*, void*, u32*))v[0x50 / 4])(tab, 0, run);
+            for (Icon* q; (q = ((Icon * (__fastcall*)(void*, void*, u32*)) v[0x68 / 4])(tab, 0, run)) != 0;) {
+                u8* const g = GeomOf(q->ref);
+                if (q->kind >= (u32)MAPSIGN_N || !g || *(u32*)g == 0x795334) continue;
+                int on = 0;
+                for (int k = 0; k < floors; k++)
+                    on += ((bool(__fastcall*)(void*, void*, void*, void*))0x6667E0)(g_map, 0, q, fl[k]);
+                has[q->kind]++, shown[q->kind] += on > 0;
+                if (!on) Log("map: sign %lu of '%s' on no floor, its own mark %d", q->kind, GeomName(g), q->seen);
+            }
+        }
+        t[0] = 0;
+        for (int k = 0; k < MAPSIGN_N; k++)
+            if (has[k]) sprintf_s(t + strlen(t), sizeof t - strlen(t), " %d: %d of %d,", k, shown[k], has[k]);
+        Log("map: places shown on %d floors:%s", floors, t);
+    }
     static u8* all[900];
     const int many = Everybody(all, 900);
     const MapFloor* now = g_map ? *(MapFloor**)(g_map + 0x2AC) : 0;
@@ -1023,6 +1054,13 @@ static void Play() {
                 if (u8* t = PlusGun(k) >= 0 ? TemplateOf(k) : 0)
                     Log("play: gun %d '%s': like %d, hands %d, size %d", k, GeomName(t), PlusGun(k), *(int*)(t + 0x4C),
                         *(int*)(t + 0x50));
+            for (int k = 1; k < 37; k++) {
+                u8 *t = PlusGun(k) >= 0 ? TemplateOf(k) : 0, *am = t ? ArmAmmo(t) : 0;
+                if (am)
+                    Log("play: gun %d '%s': precision %.2f, range %.0f to %.0f, damage %.0f to %.0f", k, GeomName(t),
+                        *(float*)(t + 0xC8), *(float*)(t + 0xCC), *(float*)(t + 0xD0), *(float*)(am + 0x7C),
+                        *(float*)(am + 0x80));
+            }
             continue;
         }
         if (!strcmp(v, "hands")) {  // what he holds and how: 8 = the trigger is being held; how often his controls are locked

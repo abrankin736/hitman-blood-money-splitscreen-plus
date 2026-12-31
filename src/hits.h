@@ -83,6 +83,7 @@ static bool WackyBefore(int i, u8* g, void* info);  // wackyhits.h
 static void WackyHit(int i, u8* g, void* info);
 static bool GhostNow(int i), ZombieDart(u8* g, u32* v);
 static int g_hitBy;  // ammo.h
+static u8* g_dartHit;  // ammo.h: who has been put to sleep by the hit that is being worked on
 static void AmmoHit(int i, u8* g), RageHit(u8* g, u32 by);
 
 static void __fastcall hHit(u8* t, void* e, void* info) {
@@ -94,7 +95,7 @@ static void __fastcall hHit(u8* t, void* e, void* info) {
     if (i && WackyBefore(i, t, info)) return;
 
     struct By {
-        By(int i) { g_hitBy = i; }
+        By(int i) { g_hitBy = i, g_dartHit = 0; }
 
         ~By() { g_hitBy = 0; }
     } by(i);

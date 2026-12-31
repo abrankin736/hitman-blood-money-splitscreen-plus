@@ -150,7 +150,11 @@ static bool KitSays(int v);
 
 // Is there something of these to draw on the picture? (menu.h)
 static bool WackySeen() {
-    if (!g_mission || Paused()) return false;
+    if (!g_mission || Covered()) return false;
+    static LONG level;
+    static DWORD from;
+    if (level != g_changes) level = g_changes, from = GetTickCount();
+    if (GetTickCount() - from < 14000) return true;  // GearText (ammo.h)
     if (Opt(O_WSURPRISE) && GetTickCount() - g_botStart <= 10000) return true;
     for (int v = 1; v <= g_n; v++)
         if (KitSays(v)) return true;
@@ -161,7 +165,7 @@ static bool WackySeen() {
 }
 
 static void XrayText(int W, int H) {
-    if (!g_mission || Paused()) return;
+    if (!g_mission || Covered()) return;
     for (int v = 1; v <= g_n; v++) {
         if (!WackyHas(v, W_XRAY) || Gone(v) || Watching(v) || HasMap(v)) continue;
         const bool on = ThroughScope(v);

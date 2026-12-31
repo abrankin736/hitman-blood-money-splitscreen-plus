@@ -186,9 +186,10 @@ static bool ArmFit(u8* w, u8* t, bool effect, int who) {
         if (u8* am = ArmAmmo(t)) *(int*)(w + 0x94) = *(int*)(am + 0x74);
     for (int i = 1; i <= MAXP; i++) g_armWho[i][a - g_arm] = (short)i;
     u8* am = ArmAmmo(t);
-    Log("own weapon of player %d: '%s', parts %llx, effect %d: magazine %d, damage %.1f/%.1f, recoil %.2f, precision %.2f", who,
-        GeomName(w), s.mask, effect, am ? *(int*)(am + 0x74) : -1, am ? *(float*)(am + 0x7C) : 0, am ? *(float*)(am + 0x80) : 0,
-        *(float*)(t + 0x170), *(float*)(t + 0xC8));
+    Log("own weapon of player %d: '%s', parts %llx, effect %d: magazine %d, damage %.1f/%.1f, recoil %.2f, precision %.2f, range %.0f to %.0f m",
+        who, GeomName(w), s.mask, effect, am ? *(int*)(am + 0x74) : -1, am ? *(float*)(am + 0x7C) : 0,
+        am ? *(float*)(am + 0x80) : 0, *(float*)(t + 0x170), *(float*)(t + 0xC8), *(float*)(t + 0xCC) / 100,
+        *(float*)(t + 0xD0) / 100);
     return true;
 }
 
@@ -225,10 +226,10 @@ static void ArmPlain(u8* w, int who, bool found = false) {  // found: picked up,
     const ArmSet& o = a->set[0];
     if (am && !found) *(int*)(w + 0x94) = *(int*)(am + 0x74);
     Log("own weapon of player %d: '%s' (kind %d, found), steps %llx: magazine %d (%d), damage %.1f (%.1f), precision %.2f (%.2f), "
-        "recoil %.2f (%.2f), between shots %.3f (%.3f)",
+        "recoil %.2f (%.2f), between shots %.3f (%.3f), range %.0f to %.0f m",
         who, GeomName(w), type, want, am ? *(int*)(am + 0x74) : -1, *(int*)o.am, am ? *(float*)(am + 0x7C) : 0,
         *(float*)(o.am + 8), *(float*)(t + 0xC8), *(float*)(o.v + 8), *(float*)(t + 0x170), *(float*)(o.v + 4 + 0x1F + 4),
-        *(float*)(t + 0xDC), *(float*)(o.v + 4 + 0x18));
+        *(float*)(t + 0xDC), *(float*)(o.v + 4 + 0x18), *(float*)(t + 0xCC) / 100, *(float*)(t + 0xD0) / 100);
 }
 
 // Randomiser, "Upgrades on guns you find": whoever takes one in his hand for the first time draws steps for it

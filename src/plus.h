@@ -11,10 +11,16 @@ static const struct PlusKind {
     const char* says[3] = {};  // instead of "does" for this step
     // guns: guns: pistol 1, sniper rifle 2, submachine gun 4, assault rifle 8, shotgun 16; 32: not for weapons found in missions
 } PLUS[] = { { "Recoil spring", "%d %% less recoil", 357, { 20, 40, 60 } },
-             { "Match barrel", "%d %% more precise", 358, { 15, 30, 50 } },
+             { "Match barrel", "%d %% more precise", 358, { 40, 70, 90 } },
              { "Stronger rounds", "%d %% more damage", 359, { 10, 20, 35 } },
              { "Heavy rounds", "%d %% more impact", 360, { 25, 50, 100 } },
-             { "Long barrel", "%d %% more range", 361, { 15, 30, 50 } },
+             { "Long barrel",
+               "%d %% more range",
+               361,
+               { 100, 200, 400 },
+               3,
+               31,
+               { "Twice the range", "Three times the range", "Five times the range" } },
              { "Bigger magazine", "%d %% more rounds", 362, { 25, 50, 100 } },
              { "Faster trigger", "%d %% faster fire", 363, { 10, 20, 35 } },
              { "Quick hands", "%d %% faster reload", 364, { 50, 100, 200 } },
@@ -203,6 +209,9 @@ static void PlusApply(u8* t, u8* am, int type, u64 want) {
     }
     mul(t + 0xC8, (1 - by[PLUS_AIM]) * (1 - by[PLUS_CHOKE]));
     mul(t + 0xD8, 1 + by[PLUS_HEAVY]);
+    // full damage up to the first, the least from the second on, where the bullet is gone as well (guide: CalcDamage,
+    // ZProjectile::SetProjectileInfo). A Silverballer has 5 m and 30 m, a shotgun 5 and 25: steps of 15 to 50 % were not felt
+    // (report 288)
     mul(t + 0xCC, 1 + by[PLUS_FAR]), mul(t + 0xD0, 1 + by[PLUS_FAR]);
     mul(t + 0xDC, 1 / (1 + by[PLUS_FAST]));
     if (!am) return;

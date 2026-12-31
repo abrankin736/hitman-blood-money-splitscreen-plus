@@ -63,9 +63,12 @@ static void NewsStep(int, int) {
     for (int i = 1; i <= MAXP; i++) {
         const Pad& p = PadOf(i);
         if (!p.on) continue;
-        if (fabsf(p.rx) > .1f) v[0] += p.rx;
-        if (fabsf(p.ry) > .1f) v[1] -= p.ry;
-        if (fabsf(p.ly) > .1f) v[2] += p.ly;
+        // left moves, right zooms (report 280; the consoles have it the other way round). The size grows by (1 + v) to the power
+        // of 8 a second and shrinks by (1 + v / 2) (measured, run np3: 0.3 went from one end to the other in a quarter of a
+        // second); like this both ways take about one second
+        if (fabsf(p.lx) > .1f) v[0] += p.lx;
+        if (fabsf(p.ly) > .1f) v[1] -= p.ly;
+        if (fabsf(p.ry) > .15f) v[2] += p.ry * (p.ry > 0 ? .06f : .12f);
     }
     v[0] += NewsKey(VK_RIGHT, VK_RIGHT) - NewsKey(VK_LEFT, VK_LEFT);
     v[1] += NewsKey(VK_DOWN, VK_DOWN) - NewsKey(VK_UP, VK_UP);
@@ -81,6 +84,19 @@ static void NewsStep(int, int) {
     }
     was = down;
     if (g_newsClick) t[0x151] = 1;
+}
+
+// Test newspad=1: the left stick, then the right one, and what becomes of place and size
+static void NewsPad(Pad& p) {
+    static const bool on = Ini("newspad", 0) != 0;
+    if (!on || !NewsOn()) return;
+    const float at = (GetTickCount() - g_news.born) / 1000.0f, *now = (float*)(g_news.page + 0x160);
+    static float said;
+    if (at < said || at > said + .05f)
+        said = at, Log("newspaper: %.1f s, seen from %.0f %.0f, size %.3f", at, now[0], now[1], now[2]);
+    if (at > 3 && at < 3.4f) p.lx = 1;
+    if (at > .3f && at < 1.6f) p.ry = 1;
+    if (at > 1.7f && at < 3) p.ry = -1;
 }
 
 static void __fastcall hNewsInput(void* t, void* e, float* v) {
@@ -130,9 +146,9 @@ static void NewsText(int W, int H) {
     x += NewsWord(0, 44, 78.5f, x, mid + 5.75f * s, s, 0xFFECF0F0);
     n.sign[0] = left - 4 * u, n.sign[1] = mid - 8 * u, n.sign[2] = x + 4 * u, n.sign[3] = mid + 8 * u;
     x = left;
-    x += (make ? button(9, x, low, 12 * u) : key(2, 2, 31.5f, x, low)) + 4 * u;
+    x += (make ? button(8, x, low, 12 * u) : key(2, 2, 31.5f, x, low)) + 4 * u;
     x += NewsWord(1, 2, 33.9f, x, low + 5.75f * small_, small_, 0xFFAAAEAE) + 13 * u;
-    x += (make ? button(8, x, low, 12 * u) : key(2, 39, 39, x, low)) + 4 * u;
+    x += (make ? button(9, x, low, 12 * u) : key(2, 39, 39, x, low)) + 4 * u;
     NewsWord(1, 42, 33.9f, x, low + 5.75f * small_, small_, 0xFFAAAEAE);
 }
 

@@ -226,7 +226,7 @@ static bool WinAccepts() {
 static void AcceptFrame() {
     static bool was = true;  // still held since before the page came: not meant for it
     bool is = KeysHere() && (GetAsyncKeyState(VK_SPACE) & 0x8000);
-    for (int i = 1; i <= max(g_want, 1); i++) is = is || (PadOf(i).on && PadOf(i).now & XINPUT_GAMEPAD_START);
+    for (int i = 1; i <= max(g_want, 1); i++) is = is || (PadOf(i).on && PadMay(i) && PadOf(i).now & XINPUT_GAMEPAD_START);
     const bool press = is && !was;
     was = is;
     if (!press || !WinAccepts()) return;

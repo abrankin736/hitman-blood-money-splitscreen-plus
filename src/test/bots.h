@@ -1,3 +1,5 @@
+static void NewsPad(Pad& p);  // news.h
+
 // The simple test bots: pretend controllers, a list of button presses. Read by ReadPad (pads.h).
 
 // Test driver (bot=2): every player is driven through a pretend controller, all at the same time but each at a different step, so
@@ -272,6 +274,7 @@ static void BotPad(Pad& p, int player, u32& b) {
     // last mission: player 2 shakes player 1 awake
     if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;
     if (g_bot == 12) HuntPad(p, player, b);
+    if (player == 1) NewsPad(p);
     if (g_bot == 15) {
         FightPad(p, player, b);
         PlayPad(p, player, b);

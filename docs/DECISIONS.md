@@ -898,3 +898,14 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Chosen by me: in the main menu he stands upright, starts from the front and wears the white suit he has there. Turned by hand he waits 2.5 seconds before he turns on by himself.
 - Chosen by me: his white suit (main menu, Requiem) counts as his own suit, not as a disguise: it takes the player's colours with every setting of "Disguise colours", and stays white where nothing is chosen.
 - Chosen by me: themes by hand, since the lists on the web contradict each other.
+
+## Bug fixes and the map (31 December 2026, reports 251, 253, 277 to 281, 284; issues 89, 91, 115 to 119, 122)
+
+- The owner: "Yes go ahead" to the five faults as one release, then "Let's do the map ones".
+- Chosen by me: tranquilliser and sleepy rounds put a person to sleep at once instead of after two seconds.
+- Chosen by me: only the player who paused moves the pause menu. If that controller goes away everybody can; keyboard and mouse always work.
+- Chosen by me: newspaper as on the consoles: left stick moves, right stick zooms, about a second from one end to the other (it was a tenth of a second).
+- Chosen by me: the list of equipment at the start of a mission has at most eight lines, then "and N more".
+- Signs the original leaves off the map on the harder difficulties stay off. The owner: "It's fine not to enable them just wasn't sure professional did that". An option for it was tried and taken out again.
+- The owner: tranquilliser and sleepy rounds make no sound at all, "either" (report 287). Done like decoy rounds: silent for people and for the players. Whom a dart only flies past does not notice it.
+- The owner: "maybe increase the range upgrades range", "Same with precision", "figure out if we can make bullets go further" (report 288). Chosen by me: Long barrel 2, 3 and 5 times the range (was 15, 30, 50 % more), Match barrel 40, 70 and 90 % (was 15, 30, 50 %).

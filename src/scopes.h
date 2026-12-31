@@ -439,8 +439,27 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
     if (it == known.end() && known.size() > 5000) return false;
     static LONG of;
     static double spent;
-    if (of != g_frame) of = g_frame, spent = 0;
-    if (it == known.end() && spent > 1 && nt != SHAPE_PAIR) return false;
+    static const double most = Ini("scopems", 10) / 10.0;
+    static int left, all, now[MAXP + 1], was[MAXP + 1];  // of each view: drawings not known yet, in this picture and the last
+    static const bool tell = Ini("scopelog", 0) != 0;
+    static LONG began;  // the picture in which somebody began to look: more time in the first ones
+    if (of != g_frame) {
+        if (g_frame - of > 30) began = g_frame;
+        if (tell && all) Log("scope: %d drawings looked through in %.1f ms, %d left for later", all, spent, left);
+        of = g_frame, spent = 0, left = all = 0;
+        memcpy(was, now, sizeof was), memset(now, 0, sizeof now);
+    }
+    // A scope is drawn after everything else of its view, so the last drawings are looked through first: from the front it took
+    // 169 pictures until the scope of the elephant rifle was ours (report 278). scopelast=0: from the front as before.
+    static const int last = Ini("scopelast", 16);
+    const int view = max(0, min(MAXP, ReticleView()));
+    if (it == known.end()) {
+        const int nth = now[view]++;
+        if (nt != SHAPE_PAIR &&
+            (spent > (g_frame - began < 10 ? 4 * most : most) || (last && (!was[view] || nth < was[view] - last))))
+            return left++, false;
+        all++;
+    }
     if (FAILED(d->GetIndices(&i)) || !i) return false;
     i->Release();
     std::vector<int> t;
@@ -453,7 +472,8 @@ static bool ShapeMerged(IDirect3DDevice9* d, int base, u32 low, u32 nv, u32 star
         g_shapeReads.search += ShapeClock() - t1, spent += ShapeClock() - t0;
         static int say = Ini("scopelog", 0) * 40;
         if (!it->second.empty() && say > 0 && say--)
-            Log("scope: %d of our shapes in a drawing of %lu corners, %lu triangles", (int)it->second.size(), nv, nt);
+            Log("scope: %d of our shapes in a drawing of %lu corners, %lu triangles, unknown one number %d of about %d",
+                (int)it->second.size(), nv, nt, now[view], was[view]);
     }
     if (it->second.empty()) return false;
     for (auto& q : it->second)

@@ -351,7 +351,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Cannon rounds | whoever is hit is flung through the air like a rag doll |
 | Zombie rounds | whoever is hit becomes a zombie. The shot itself does no harm |
 | Swap rounds | you and whoever you hit swap places. The shot itself does no harm |
-| Sleepy rounds | whoever is hit falls asleep. The shot itself does no harm |
+| Sleepy rounds | whoever is hit falls asleep at once. The shot does no harm and makes no sound |
 | Magnet rounds | whoever is hit flies to you. The shot itself does no harm |
 | Ricochet rounds | every shot that hits goes on to the nearest person, up to 10 metres |
 | Vampire rounds | every hit gives you 10 health |
@@ -483,10 +483,10 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Upgrade | Step 1 | Step 2 | Step 3 |
   |---|---|---|---|
   | Recoil spring: less recoil | 20 % | 40 % | 60 % |
-  | Match barrel: more precise | 15 % | 30 % | 50 % |
+  | Match barrel: more precise | 40 % | 70 % | 90 % |
   | Stronger rounds: more damage | 10 % | 20 % | 35 % |
   | Heavy rounds: more impact | 25 % | 50 % | 100 % |
-  | Long barrel: more range | 15 % | 30 % | 50 % |
+  | Long barrel: bullets fly further and keep their full damage for longer | 2 times | 3 times | 5 times |
   | Bigger magazine: more rounds | 25 % | 50 % | 100 % |
   | Faster trigger: faster fire | 10 % | 20 % | 35 % |
   | Quick hands: faster reload | 50 % | 100 % | 200 % |
@@ -500,7 +500,7 @@ With Options > Split screen > Team rules > "Own loadout for each player" the pag
   | Tight choke: tighter spread | 20 % | 40 % | 60 % | shotguns |
   | Subsonic rounds: shots are heard less far | 20 % | 35 % | 50 % | all |
   | Marking rounds: a mark over whoever was hit, for all players | 30 s | 60 s | 120 s | all |
-  | Tranquilliser rounds: people fall asleep after 2 seconds, nobody dies | yes | | | all |
+  | Tranquilliser rounds: people fall asleep at once, nobody dies, the shot makes no sound | yes | | | all |
   | Folding stock: fits under the suit like a pistol | yes | | | rifles, shotguns; not sniper rifles |
   | Silencer: how far away shots are heard, 20 m without one | 7 m | 3 m | nobody hears them | all |
   | Scope: four zoom levels on any weapon; a weapon that has a scope keeps its tube. Each step has marks of its own, the third shows the distance to what you aim at | yes | zooms in 50 % further | 100 % further | all |
