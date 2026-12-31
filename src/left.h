@@ -23,7 +23,7 @@ static bool LocText(const char* path, char* out, int size);  // inv.h
 
 static bool SuitLeft(int i) {
     u8* p = P[i].geom;
-    return *(void**)(p + 0xFD0) != *(void**)(p + 0xFD4);
+    return p && *(void**)(p + 0xFD0) != *(void**)(p + 0xFD4);
 }
 
 // with each save; the game brings back its own table, but not who did what

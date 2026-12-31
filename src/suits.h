@@ -21,7 +21,9 @@ static const char* g_suitPart;
 // colour"), its stripes only just visible; with the black suit that of its owner's name; one player alone in the black suit keeps
 // the red one. It keeps that colour in the shade, where the original's turns black (tielight, lights.h). ties=0: red for
 // everybody.
-enum { CUT_NONE, CUT_OPEN, CUT_CLOSED, CUT_LEGS, CUT_TIE, CUT_HEAD, CUT_WEAR, CUT_WEARLEGS, CUT_DULL = 16 };
+enum {
+    CUT_NONE, CUT_OPEN, CUT_CLOSED, CUT_LEGS, CUT_TIE, CUT_HEAD, CUT_WEAR, CUT_WEARLEGS, CUT_WHITE, CUT_WHITELEGS, CUT_DULL = 16
+};
 
 // the copies: one for each picture and set of colours. Those not used for longest go when there are too many.
 static struct SuitCopy {
@@ -99,14 +101,42 @@ static const char* PartName(u8* r) {
     return n && Readable((void*)n, 8) ? n : "";
 }
 
+// His white suit (report 285): the one of Requiem and that of the main menu. Read off the pictures, in hundredths; the letters as
+// in outfits.h
+static const OutBox WHITE_TORSO[] = { { 'G', 0, 0, 50, 44, 0 },
+                                      { 'S', 0, 46, 50, 100, 0 },
+                                      { 'T', 18, 46, 26, 100, 'd' },
+                                      { 'T', 16, 83, 26, 100, 'd' },
+                                      { 'J', 50, 0, 100, 100, 0 } };
+static const OutBox WHITE_M13[] = { { 'G', 0, 0, 50, 43, 0 },      { 'S', 0, 44, 50, 100, 0 }, { 'T', 18, 44, 26, 82, 0 },
+                                    { 'T', 13, 82, 26, 100, 'd' }, { 'J', 26, 44, 50, 87, 0 }, { 'J', 50, 0, 100, 100, 0 } };
+static const OutBox WHITE_LEGS[] = {
+    { 'L', 0, 0, 79, 100, 0 }, { 'B', 0, 3, 79, 11, 0 }, { 'M', 34, 2, 41, 11, 'l' }, { 'F', 79, 0, 100, 51, 0 }
+};
+static const OutBox WHITE_LEGS13[] = {
+    { 'L', 0, 0, 79, 100, 0 }, { 'B', 28, 2, 50, 10, 0 }, { 'M', 34, 2, 40, 10, 'l' }, { 'F', 79, 0, 100, 51, 0 }
+};
+static const Outfit WHITES[] = { { "TORSO_white", WHITE_TORSO, 5 },
+                                 { "TORSO_M13", WHITE_M13, 6 },
+                                 { "LEGS_white", WHITE_LEGS, 4 },
+                                 { "LEGS_M13", WHITE_LEGS13, 4 } };
+
+static const Outfit* WhiteOf(const char* n) {
+    const char* p = n ? strstr(n, "/Hitman_01_") : 0;
+    for (auto& w : WHITES)
+        if (p && !strcmp(p + 11, w.name)) return &w;
+    return 0;
+}
+
 static int CutOf(const char* n) {
+    if (const Outfit* w = WhiteOf(n)) return *w->name == 'T' ? CUT_WHITE : CUT_WHITELEGS;
     const char* p = strstr(n, "/Hitman_01_");
     if (!p) return CUT_NONE;
     p += 11;
     return !strcmp(p, "TORSO_openjacket") ? CUT_OPEN
            : !strcmp(p, "TORSO")          ? CUT_CLOSED
            : !strcmp(p, "LEGS")           ? CUT_LEGS
-           : !strcmp(p, "HEAD")           ? CUT_HEAD
+           : !strncmp(p, "HEAD", 4)       ? CUT_HEAD  // and HEAD_dead
                                           : CUT_NONE;
 }
 
@@ -474,7 +504,7 @@ static void WearSpot(u8* p, const u32* part, float u, float v, bool legs, float*
 // is this the picture of that part of his at all?
 static bool HisPicture(const D3DLOCKED_RECT& q, u32 W, u32 H, int kind) {
     u32 good = 0, all = 0;
-    if (kind == CUT_WEAR || kind == CUT_WEARLEGS) return true;
+    if (kind >= CUT_WEAR && kind < CUT_DULL) return true;
     if (kind == CUT_HEAD) {
         // the barcode on the neck: a row of dark lines, on skin (seen in run tie2)
         u32 y = (u32)(H * 0.228f), turns = 0;
@@ -516,7 +546,7 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
     D3DSURFACE_DESC d;
     if (FAILED(from->GetLevelDesc(0, &d)) || (d.Usage & (D3DUSAGE_RENDERTARGET | D3DUSAGE_DEPTHSTENCIL)) ||
         d.Pool != D3DPOOL_MANAGED || d.Width < 32 || d.Height < 32 ||
-        (!wear && d.Width != d.Height * (kind == CUT_LEGS || kind == CUT_HEAD ? 1 : 2)))
+        (!wear && d.Width != d.Height * (kind == CUT_LEGS || kind == CUT_HEAD || kind == CUT_WHITELEGS ? 1 : 2)))
         return 0;
     IDirect3DDevice9* dev = 0;
     IDirect3DTexture9* to = 0;
@@ -538,7 +568,7 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
     }
     bool his = HisPicture(q, d.Width, d.Height, kind);
     if (map)
-        OutfitDye(q, d.Width, d.Height, *map, part, OptNum(O_WEAR) == 1 ? .4f : 1);
+        OutfitDye(q, d.Width, d.Height, *map, part, wear && OptNum(O_WEAR) == 1 ? .4f : 1);
     else if (wear) {
         double sum = 0, n = 1;
         for (u32 y = 0; y < d.Height; y += 2)
@@ -605,7 +635,9 @@ static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, cons
                                  { LK_SKIN, LK_EYES, LK_BROWS, LK_LIPS, LK_BARCODE },
                                  { LK_TIE, LK_N, LK_N, LK_N, LK_N } };
     const bool wear = kind == CUT_WEAR || kind == CUT_WEARLEGS;
-    const Outfit* map = wear && WearByCloth() ? OutfitOf(g_suitPart) : 0;
+    const bool white = kind == CUT_WHITE || kind == CUT_WHITELEGS;
+    const Outfit* map = white ? WhiteOf(g_suitPart) : wear && WearByCloth() ? OutfitOf(g_suitPart) : 0;
+    if (white && !map) return tex;
     u32 part[LK_N] = {};
     bool any = kind >= CUT_DULL;
     if (kind == CUT_WEAR || kind == CUT_WEARLEGS) {
@@ -626,10 +658,10 @@ static IDirect3DBaseTexture9* SuitTex(IDirect3DBaseTexture9* tex, int kind, cons
         }
         any |= part[LK_SKIN] || part[LK_TIE];
     } else if (!any)
-        for (int n : HAS[kind == CUT_LEGS ? 1 : kind == CUT_HEAD ? 2 : kind == CUT_TIE ? 3 : 0])
+        for (int n : HAS[kind == CUT_LEGS || kind == CUT_WHITELEGS ? 1 : kind == CUT_HEAD ? 2 : kind == CUT_TIE ? 3 : 0])
             if (n < LK_N) part[n] = l.part[n], any |= part[n] != 0;
     if (!any) return tex;
-    if (map && OptNum(O_WEAR) == 1) part[LK_BARCODE] = 1;  // lightly: another copy
+    if (wear && map && OptNum(O_WEAR) == 1) part[LK_BARCODE] = 1;  // lightly: another copy
     if (part[LK_TIE] > 2 && l.dull) part[LK_TIE] |= LOOK_SET << 1;  // another copy then
     if (kind == CUT_TIE) kind = CUT_OPEN;
     for (int k = 0; k < g_suitTexN; k++) {
@@ -847,7 +879,10 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
         return false;
     const Look& l = LookOf(g_suit);
     const u32 skin = g_suitKind == CUT_HEAD ? l.part[LK_SKIN] : 0;
-    if (!wear && !(skin ? skin : g_suitKind == CUT_LEGS ? l.part[LK_LEGS] : g_suitKind == CUT_HEAD ? 0 : l.part[LK_JACKET]))
+    if (!wear && !(skin                                                    ? skin
+                   : g_suitKind == CUT_LEGS || g_suitKind == CUT_WHITELEGS ? l.part[LK_LEGS]
+                   : g_suitKind == CUT_HEAD                                ? 0
+                                                                           : l.part[LK_JACKET]))
         return false;
     float own[32 * 4];
     memcpy(own, f, n * 16);
@@ -904,6 +939,13 @@ static void BrightEnd() {
 
 static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
     if (g_suitLog) ConstSay('c', at, f, n);
+    if (g_portCam && g_portPart && !at && n >= 7 && n <= 32 && f[12] == 1 && !f[13] && !f[14]) {  // lamps: only a little of them
+        float half[32 * 4];
+        memcpy(half, f, n * 16);
+        const bool glow = n > 7 && f[28] > .19f && f[28] < .21f && !f[29] && f[20] > .19f && f[20] < .21f;
+        for (int k = 0; k < 3; k++) half[(glow ? 24 : 16) + k] *= .2f;
+        return BrightPart(t, at, half, n) ? 0 : oSetPC(t, at, half, n);
+    }
     if (g_portCam && g_portPart && !at && n >= 7 && !f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14] && n <= 32) {
         // the picture on the page with the colours: the same light everywhere
         static const float light = Ini("portlight", 36) / 100.0f;
@@ -942,6 +984,29 @@ static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
 
 static int g_suitOf;  // suitpick.h
 
+// The main menu has a 47 of its own but no player: he is known by the names of his parts
+static u8* g_menu47;
+static LONG g_menu47At = -100;
+
+static void Menu47(u8** list, u32 n) {
+    static int said;
+    for (u32 k = 0; k < n; k++) {
+        u8* const b = *(u8**)(list[k] + 8);
+        if (!b || (b == g_menu47 && said > 40)) continue;
+        const char* name = PartName(list[k]);
+        if (!strstr(name, "/Hitman_01_")) continue;
+        if (said < 40) {
+            said++;
+            u8* g = Readable(b, 0x64) ? *(u8**)(b + 0x60) : 0;
+            float x[12] = {};
+            if (g && Readable(g, 8)) GetXf(g, x);
+            Log("menu's 47: %s, base %p, thing '%s' at %.0f %.0f %.0f, %.2f %.2f %.2f / %.2f %.2f %.2f", name, b,
+                g ? GeomName(g) : "", x[9], x[10], x[11], x[0], x[1], x[2], x[3], x[4], x[5]);
+        }
+        if (CutOf(name)) g_menu47 = b, g_menu47At = g_frame;
+    }
+}
+
 static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, void* ctx) {
     static bool ready;
     if (!ready) {
@@ -962,15 +1027,17 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
             u32 b = a + 1;
             while (b < n && kindOf(list[b]) == kind) b++;
             g_suitSoon = kind;
+            g_suitPart = PartName(list[a]);  // the white suit is known by its name (run rw1)
             ((SuitParts_t)0x473770)(t, e, list + a, b - a, c, ctx);
             g_suitSoon = 0;
             a = b;
         }
         return;
     }
+    if (!g_n && !g_mission && !g_portCam) Menu47(list, n);
     static u8* own[256];
     if (g_portCam) {  // the picture on the page with the colours: only what belongs to him
-        u8 *g = P[g_suitOf].geom, *body = g ? *(u8**)(g + 4) : 0, *tie = g ? TieOf(g_suitOf) : 0;
+        u8 *g = P[g_suitOf].geom, *body = !g_mission && !g_n ? g_menu47 : g ? *(u8**)(g + 4) : 0, *tie = g ? TieOf(g_suitOf) : 0;
         u32 m = 0;
         for (u32 k = 0; k < n && m < 256; k++)
             if (u8* b = *(u8**)(list[k] + 8))
@@ -986,7 +1053,8 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
     } part;
 
     // nobody has a colour: exactly as the game does it
-    if (!g_n || !oSetTex || (!g_suitLog && !SuitsOn())) {
+    const bool church = g_portCam && !g_n;  // the 47 of the main menu, on the page with the colours
+    if ((!g_n && !church) || !oSetTex || (!g_suitLog && !church && !SuitsOn())) {
         ((SuitParts_t)0x473770)(t, e, list, n, c, ctx);
         return;
     }
@@ -997,12 +1065,14 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
             if (g_suitLog || LookOf(i).part[LK_TIE])
                 if (u8* t = TieOf(i)) tie[i] = *(u8**)(t + 4);
         }
+    const int last = church ? g_suitOf : g_n;
+    if (church) body[g_suitOf] = g_menu47;
     auto mine = [&](u8* r, const char*& name, int& kind) {
         name = "";
         kind = 0;
         u8* b = *(u8**)(r + 8);
         if (b)
-            for (int i = 1; i <= g_n; i++)
+            for (int i = 1; i <= last; i++)
                 if (b == tie[i]) {
                     name = "tie";
                     kind = CUT_TIE;

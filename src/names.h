@@ -200,7 +200,10 @@ static void GridFoot(int k, float x0, float y0, float x1, float y1) {
 }
 
 // once a frame while a name is being changed; the menu gets no buttons meanwhile, and none before everything is let go of
+static void SuitTest();
+
 static void NameFrame() {
+    SuitTest();
     if (!g_naming && !OwnAgain() && !PauseAgain()) return;
     if (g_naming == -7) {
         PauseFrame();

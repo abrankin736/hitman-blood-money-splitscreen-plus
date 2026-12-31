@@ -891,3 +891,10 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - 47's model, agreed ("Yes that's fine"): two boxes, both off at first and not switched by "All boxes on or off". Guards see 47 in his suit as before; in a disguise he looks as always.
 - Chosen by me: people like 47 wear their own clothes (the game has a finished 47 for all clothes that can be taken), because 47's own suit left them without a tie. One person in eight, at least one, at most twelve. Women and people whose clothes cannot be taken are left out there; for "47's body" everybody but animals is drawn.
 - Roguelike (282): only logged; to be planned with the owner.
+
+## Page with the colours, second round (31 December 2026, reports 283 and 285, issues 121 and 123)
+
+- The owner: less empty room, a little higher, stronger themes, hex codes, 47 himself turning beside the lists. In the main menu "Just use what's in the menu": the 47 who lies in the church there. No pictures of him are shipped.
+- Chosen by me: in the main menu he stands upright, starts from the front and wears the white suit he has there. Turned by hand he waits 2.5 seconds before he turns on by himself.
+- Chosen by me: his white suit (main menu, Requiem) counts as his own suit, not as a disguise: it takes the player's colours with every setting of "Disguise colours", and stays white where nothing is chosen.
+- Chosen by me: themes by hand, since the lists on the web contradict each other.

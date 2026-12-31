@@ -2637,3 +2637,14 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Repaired (`saves.h`, `hByRef`): the function that turns numbers into things (0x4E5110) leads an old number to the same player. Off: `oldrefs=0`. Older numbers of several loads are kept too (6). Seen in run lotf.
 - Second guard (`any47.h`, `Gone`): both questions of the scripts about something that is gone are answered with no. Off: `seesgone=0`.
 - Repeat a certain run through the menus: `randnumber=51720` in splitscreen.ini.
+
+## 283, 285: the real 47 on the page with the colours, and the white suit (31 December)
+
+**State: seen in the game.** Page with 1, 2 and 4 players, 1280x720, 1280x800, 1280x960, 1920x1080, in a disguise (cq1 to cq4), main menu (mp9), Requiem with 2 players (rw2), typed codes, own looks and copying by mouse (cp5), controller (cp1), slider and 47 dragged by mouse (cq4, po11). **Not seen:** Ctrl+V, the right stick turning him, the page opened from first person.
+
+- **Portrait (`portrait.h`, `portrait=0`: the drawn figure).** The frame is drawn once more with the camera going round him and copied into a texture. Only while the page is open and there is one full view (paused, or a menu). During it: only his body and tie are drawn, the picture is emptied to one colour (`hClear`), no filters (`hFlush`), no display (`hSprites`), even light (`portlight`), lamps a fifth.
+- **Camera record:** +0x48 forward, up, up x forward, then the place; world y is up. The drawing takes the place from 0x4E5E70, not from the record. ZCAMERA +0x2C bit 0x10000 off **crashes** (47c2d0). Nearest and farthest (+0x4C, +0x50) also move the fog, so they stay. If a wall hides him from the drawing (`g_portDrew` 0) the camera comes nearer.
+- **Main menu:** the 47 lying in the church is found by his part names (`Menu47`); his long side is the world's z, so the camera's up is turned with him. The menu draws only the middle 75 % of the height (`PortHigh`).
+- **White suit (`WHITES`, `suits.h`):** materials TORSO_white and LEGS_white (main menu), TORSO_M13 and LEGS_M13 (Requiem), HEAD_dead. Boxes as in `outfits.h`.
+- **The colours are made ahead while a level loads, before any part has a name** (`SuitSoon`): the white suit is known by its name, so this crashed at the start of Requiem (rw1). The name is now set there too.
+- Eyes, brows or lips with a colour but no skin colour made the whole head black, in the published version as well. Repaired.

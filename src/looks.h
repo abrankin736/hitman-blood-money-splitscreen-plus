@@ -10,9 +10,8 @@ enum {
     LK_LIPS, LK_BARCODE, LK_N
 };
 
-static const char* const LOOKPART[LK_N] = { "Jacket",           "Trousers", "Shirt",    "Tie",  "Belt",
-                                            "Gloves",           "Shoes",    "Skin",     "Hat",  "Glasses",
-                                            "Watch and buckle", "Eyes",     "Eyebrows", "Lips", "Barcode" };
+static const char* const LOOKPART[LK_N] = { "Jacket", "Trousers", "Shirt",         "Tie",  "Belt",     "Gloves", "Shoes",  "Skin",
+                                            "Hat",    "Glasses",  "Watch, buckle", "Eyes", "Eyebrows", "Lips",   "Barcode" };
 
 // in the order of SUITWORDS: how the cloth looks where the original is at its usual darkness
 static const u8 SUITS[][3] = { { 0, 0, 0 },       { 48, 49, 53 },   { 84, 86, 92 },    { 144, 146, 152 }, { 205, 203, 196 },

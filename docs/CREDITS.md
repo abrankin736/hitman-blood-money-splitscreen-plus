@@ -65,6 +65,8 @@ All pictures in the mod except the one of 47 behind the profiles are our own dra
 
 The names of the themes belong to the owners of those games, films and series. The mod only uses colours, no pictures, logos or sounds, and has nothing to do with them.
 
+The colours were put together by hand. Looked at for comparison: [SchemeColor](https://www.schemecolor.com/) (Wario, Shrek), [Toontone](https://toontone.io/) (Luigi, Sonic, Shrek, Link), [Brand Palettes](https://brandpalettes.com/super-mario-logo-colors/) (Super Mario logo) and [Eggradients](https://www.eggradients.com/) (Tails, Shadow, the Turtles, Joker).
+
 ## Tools
 
 Visual Studio Build Tools, Git, Python with Pillow, NumPy, SciPy, OpenCV and Capstone, Ghidra, FFmpeg. Written with [Claude Code](https://claude.com/claude-code).

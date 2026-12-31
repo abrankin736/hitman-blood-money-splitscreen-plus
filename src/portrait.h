@@ -10,6 +10,12 @@ static struct {
 } g_port;
 
 static float g_portTurn;
+static DWORD g_portHeld;  // when somebody last turned him by hand
+
+static void PortTurn(float by) { g_portTurn += by, g_portHeld = GetTickCount(); }
+
+static float PortFront(const float* x) { return atan2f(-x[0], -x[2]); }
+
 static void FlagsBack(u8* draw, int view);  // draw.h
 
 static void PortDrop() {
@@ -22,6 +28,9 @@ static void PortDrop() {
 static bool PortFresh() { return g_port.tex && g_frame - g_port.drawn < 3; }
 
 static IDirect3DTexture9* PortTex() { return g_port.tex; }
+
+// the share of its height that shows: the main menu has black bars above and below
+static float PortHigh() { return !g_mission && !g_n ? .75f : 1; }
 
 static bool PortRoom(IDirect3DDevice9* d, const D3DSURFACE_DESC& s) {
     if (g_port.tex && g_port.w == (int)s.Width && g_port.h == (int)s.Height) return true;
@@ -42,22 +51,44 @@ static void PortDraw(u8* draw, void* e, void* rend, IDirect3DDevice9* d, IDirect
                      const Cam& cam) {
     static const int on = Ini("portrait", 1);
     static float away = 400;
+    static const float see = (float)Ini("portsee", 103);
     const int who = g_suitOf;
-    if (!on || g_naming != -4 || g_two || who < 1 || who > max(1, g_n) || !P[who].geom || !cam.geom || !CamerasReady(draw))
-        return;
-    u8* c = g_n == 1 ? SoloCam() ? *(u8**)(SoloCam() + 0x24) : 0 : g_cam ? CamGeom() : 0;
+    if (!on || g_naming != -4 || g_two || who < 1 || !cam.geom || !CamerasReady(draw)) return;
+    // in the main menu: the 47 who lies in the church, seen from above, so that he stands
+    const bool menu = !g_mission && !g_n;
+    u8* const he = menu ? g_menu47 && g_frame - g_menu47At < 5 ? *(u8**)(g_menu47 + 0x60) : 0 : who <= g_n ? P[who].geom : 0;
+    if (!he) return;
+    u8* c = menu ? (u8*)cam.geom : g_n == 1 ? SoloCam() ? *(u8**)(SoloCam() + 0x24) : 0 : g_cam ? CamGeom() : 0;
     if (!c || c != cam.geom || !PortRoom(d, s) || FAILED(d->StretchRect(rt, 0, g_port.keep, 0, D3DTEXF_NONE))) return;
     float at[3], keep[12];
-    WorldPos(P[who].geom, at);
+    WorldPos(he, at);
     static DWORD was;
     const DWORD now = GetTickCount();
-    g_portTurn += min(100UL, now - was) * .0007f;
+    static LONG last;
+    static int whose;
+    if (g_frame - last > 5 || whose != who) {  // the page has just been opened: from the front
+        float x[12];
+        GetXf(he, x);
+        g_portTurn = (menu ? 0 : PortFront(x)) - .5f, g_portHeld = 0;
+    }
+    last = g_frame, whose = who;
+    if (now - g_portHeld > 2500) g_portTurn += min(100UL, now - was) * .0007f;
+    static const int still = Ini("portstill", -1);
+    if (still >= 0) g_portTurn = still / 57.3f;
     was = now;
     const float a = g_portTurn, back[3] = { sinf(a), 0, cosf(a) };
     // measured: the rows are forward, up and up x forward
-    const float xf[12] = {
+    float xf[12] = {
         -back[0], 0, -back[2], 0, 1, 0, -back[2], 0, back[0], at[0] + back[0] * away, at[1] + 96, at[2] + back[2] * away
     };
+    if (menu) {
+        // measured in the church: his head points along x, his middle is there
+        const float b[3] = { 0, cosf(a), sinf(a) };
+        const float w[12] = {
+            0, -b[1], -b[2], 1, 0, 0, 0, b[2], -b[1], at[0] - 5, at[1] + 100 + b[1] * away, at[2] - 1 + b[2] * away
+        };
+        memcpy(xf, w, sizeof w);
+    }
     float* rec = (float*)(cam.entry + 0x48);
     memcpy(keep, rec, sizeof keep);
     memcpy(g_portXf, xf, sizeof xf);
@@ -67,7 +98,7 @@ static void PortDraw(u8* draw, void* e, void* rend, IDirect3DDevice9* d, IDirect
     if (g_n > 1) EnterView(who), P[who].geom[0x104C] = 0, P[who].geom[0x104B] = 1;
     float lens[6];
     memcpy(lens, c + 0x3C, sizeof lens);
-    *(float*)(c + 0x40) = 2 * atanf(103.0f / away * s.Width / s.Height);
+    *(float*)(c + 0x40) = 2 * atanf((menu ? see / .75f : see) / away * s.Width / s.Height);
     *(u32*)(c + 0x2C) |= 2;
     memcpy(rec, xf, sizeof xf);
     g_portCam = cam.geom;
@@ -97,12 +128,15 @@ static void PortDraw(u8* draw, void* e, void* rend, IDirect3DDevice9* d, IDirect
     IDirect3DSurface9* to = 0;
     HRESULT r = !seen ? 0 : g_port.tex->GetSurfaceLevel(0, &to);
     if (seen && SUCCEEDED(r)) r = d->StretchRect(rt, 0, to, 0, D3DTEXF_NONE), to->Release();
-    if (SUCCEEDED(r)) g_port.drawn = g_frame;
+    static LONG saw;
+    if (seen) saw = g_frame;
+    if (SUCCEEDED(r) && g_frame - saw < 100) g_port.drawn = g_frame;
+    if (g_shot && Ini("portsave", 0)) SaveSurf(rt, "portrait");
     d->StretchRect(g_port.keep, 0, rt, 0, D3DTEXF_NONE);
     static DWORD told;
-    if (g_logFrames && now - told > 700) {
+    if (Ini("portlog", 0) && now - told > 700) {
         float x[12];
-        GetXf(P[who].geom, x);
+        GetXf(he, x);
         told = now;
         Log("portrait: turn %.2f, away %.0f, parts %d; he %.2f %.2f %.2f / %.2f %.2f %.2f / %.2f %.2f %.2f", g_portTurn, away,
             g_portDrew, x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[8]);

@@ -273,6 +273,8 @@ static void SuitDo(int row, int way) {
 
 static bool PortFresh();  // portrait.h
 static IDirect3DTexture9* PortTex();
+static float PortHigh();
+static void PortTurn(float by);
 
 static bool SuitMixes() { return g_suitRowAt >= SP_COLOUR && g_suitRowAt < SP_LOT; }
 
@@ -362,6 +364,15 @@ static void SuitPaste() {
     for (const char* q = t; *q; q++) SuitTyped((char)toupper(*q));
 }
 
+static void SuitTest() {  // test: colourpage=8: opens in the main menu after so many seconds
+    static const int after = Ini("colourpage", 0);
+    static DWORD from;
+    static bool done;
+    if (!after || done) return;
+    if (!from) from = GetTickCount();
+    if (GetTickCount() - from > after * 1000u && !g_naming) done = true, SuitStart(1);
+}
+
 static void SuitFrame() {
     enum { UP = 1001, DOWN, LEFT, RIGHT, KEEP, LEAVE, CLICK, LESS, PASTE };
 
@@ -370,6 +381,7 @@ static void SuitFrame() {
     for (int i = 1; i <= MAXP && !key; i++) {
         Pad& q = PadOf(i);
         if (!q.on) continue;
+        if (fabsf(q.rx) > .25f) PortTurn(q.rx * .05f);
         if (q.now & XINPUT_GAMEPAD_A)
             key = KEEP;
         else if (q.now & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_START))
@@ -424,13 +436,18 @@ static void SuitFrame() {
             }
         }
         if (!g_windows[0x1DD]) g_suitDrag = 0;
+        static float heldAt;  // 47 himself is turned by dragging
+        if (g_windows[0x1DD] && (g_suitDrag == 600 || (under == 600 && !g_suitDrag && g_nameKey != CLICK))) {
+            if (g_suitDrag == 600) PortTurn((heldAt - m[0]) * .008f);
+            g_suitDrag = 600, heldAt = m[0];
+        }
         if (g_suitDrag) {
             g_nameKey = CLICK;
             return;
         }
         if (moved && !key && under >= 0 && under < 100 && !g_suitIn) g_suitRowAt = under;
         if (moved && !key && under >= 100 && under < 1000 && g_suitIn && under - 100 != g_suitAt &&
-            (under - 100 < SPA_HUE || under - 100 >= SPA_USED) && under - 100 < SPA_END) {
+            (under - 100 < SPA_HUE || under - 100 >= SPA_USED) && under - 100 < SPA_END && under < 400) {
             g_suitAt = under - 100;
             if (g_suitAt >= SPA_USED) SuitExact(g_suitUsed[g_suitAt - SPA_USED]);
             SuitTry();
@@ -458,6 +475,7 @@ static void SuitFrame() {
             g_suitRowAt = (under - 3000) / 2;
             return SuitDo(g_suitRowAt, under & 1 ? 1 : -1);
         }
+        if (under == 600) return;
         if (under >= 500 && under < 600) return g_suitCopy = under - 500, SuitDo(SP_COPY, 0);
         if (under >= 400 && under < 500) {  // a look of his own is put on
             const auto& q = g_lookKept[under - 400];
@@ -661,9 +679,11 @@ static void SuitAsk(int W, int H) {
     // behind
     const float xf = x0 + wide - 152 * s;
     if (PortFresh()) {
-        const float w = 160 * s, h_ = 500 * s, half = w / h_ * H / W / 2;
+        const float w = 160 * s, h_ = 500 * s, high = PortHigh(), half = w / h_ * H / W / 2 * high;
         OvTex(PortTex());
-        OvQuad(xf - 5 * s, y0 + 34 * s, xf - 5 * s + w, y0 + 34 * s + h_, .5f - half, 0, .5f + half, 1, 0xFFFFFFFF);
+        hit(xf - 5 * s, y0 + 34 * s, xf - 5 * s + w, y0 + 34 * s + h_, 600);
+        OvQuad(xf - 5 * s, y0 + 34 * s, xf - 5 * s + w, y0 + 34 * s + h_, .5f - half, .5f - high / 2, .5f + half, .5f + high / 2,
+               0xFFFFFFFF);
     } else {
         SuitFigure(xf, y0 + 40 * s, s * 1.5f, LookOf(g_suitOf));
         SuitHead(xf + 7.5f * s, y0 + 438 * s, s * 1.35f, LookOf(g_suitOf));
