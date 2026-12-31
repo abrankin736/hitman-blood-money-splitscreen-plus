@@ -2824,5 +2824,5 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - All 14 bodies seen (s7a, s7b, s6a, s8a).
 - A Vintage Year gone through again, all 16 bodies (v1a to v1c, v3a): pure black strokes in painted hair were left out, grey temples (the Don), thin moustache of his son (a beard is counted now:
   faces without one have 0 or 1 spot, the son 24, limit 10 at 256x256), corner of the hairline at the temples. Clothes, skin and lenses were right. The soldiers' and guards' clothes were not worn again.
-- Curtains Down gone through again, 21 bodies (x3a, x3b, x4a; the undressed ones left out): black hair (the assistant) had bright rags where skin is mixed in at its edge, its contrast is less now;
+- Curtains Down gone through again, 20 bodies (x3a, x3b, x4a; the undressed ones left out): black hair (the assistant) had bright rags where skin is mixed in at its edge, its contrast is less now;
   his red scarf takes the tie's colour. Bodies 11 and 12 (`RatClub!Poker4`, `Waitress1`) seemed invisible: they are rats of the hidden rat club, so "random model" can already make a player a rat there (issue 137).
