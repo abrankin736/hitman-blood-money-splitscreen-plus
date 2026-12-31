@@ -122,11 +122,35 @@ static float Soft(float x, float a, float b) {
     return t * t * (3 - 2 * t);
 }
 
-// this spot in the colour c, as light as it is compared with the average of its part, by the share w
+// How strong the colours are (issue 112), in percent: how far they are pulled away from grey, and how much more light the dyed
+// parts give back (BrightPart). 100 and 100: as before.
+static float Vivid() {
+    static const int v = Ini("suitvivid", 125);
+    return v / 100.0f;
+}
+
+static void Purer(const float* c, float* to) {
+    const float grey = .3f * c[2] + .59f * c[1] + .11f * c[0], v = Vivid();
+    for (int n = 0; n < 3; n++) to[n] = max(0.0f, grey + (c[n] - grey) * v);
+    const float top = max(to[0], max(to[1], to[2]));
+    if (top > 255)
+        for (int n = 0; n < 3; n++) to[n] *= 255 / top;
+}
+
+// this spot in the colour c, as light as it is compared with the average of its part, by the share w. What is too bright for a
+// picture goes towards white a little instead of losing its strongest part, which turned bright folds pale or gave them another
+// colour.
 static void Dye(u8* p, u32 c, float light, float avg, float power, float lo, float hi, float w) {
     if (w <= 0) return;
-    float k = max(lo, min(hi, powf(max(light, 1.0f) / avg, power)));
-    for (int n = 0; n < 3; n++) p[n] = (u8)(p[n] * (1 - w) + min(255.0f, (c >> n * 8 & 255) * k) * w + 0.5f);
+    const float k = max(lo, min(hi, powf(max(light, 1.0f) / avg, power)));
+    const float raw[3] = { (float)(c & 255), (float)(c >> 8 & 255), (float)(c >> 16 & 255) };
+    float q[3];
+    Purer(raw, q);
+    const float top = max(q[0], max(q[1], q[2])) * k, over = max(0.0f, top / 255 - 1), by = top > 255 ? 255 / top * k : k;
+    for (int n = 0; n < 3; n++) {
+        const float v = q[n] * by;
+        p[n] = (u8)(p[n] * (1 - w) + (v + (255 - v) * min(0.35f, over * 0.5f)) * w + 0.5f);
+    }
 }
 
 // Which spot belongs to which part, and what is the average there (seen in run tie2; tried out on the saved pictures first):
@@ -482,7 +506,8 @@ static void ConstSay(char what, UINT at, const float* f, UINT n) {
     } seen[600];
 
     static int k;
-    if (!g_suit || !strstr(g_suitPart, "_1st")) return;
+    if (!g_suit || !strstr(g_suitPart, g_suitLog == 2 ? "TORSO" : g_suitLog == 3 ? "HEAD" : g_suitLog == 4 ? "LEGS" : "_1st"))
+        return;
     for (UINT r = 0; r < n; r++) {
         bool old = false;
         int same = 0;
@@ -513,8 +538,28 @@ static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
 // suit. ..._1st, the cuff, has 1.0 there and stays.
 // In a disguise the sleeves (..._1st_yellow and so on, the same light grey picture) take the colour of "Disguise colours", as
 // much as the clothes (report 244).
+// A picture cannot be brighter than white, and most levels light 47 with little and bluish light: yellow became mustard. So the
+// dyed parts of his own suit give back more light. Two sets of numbers (run wo3): twelve for the light all round, where c7 is the
+// colour of the cloth (1 1 1 1), and nine for each lamp, where c4 is the lamp's colour. suitgain=100: as before.
+static bool BrightPart(UINT at, const float* f, UINT n, float* own) {
+    static const int gain = Ini("suitgain", 130);
+    if (gain == 100 || at || (n != 12 && n != 9) || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE || g_suitKind >= CUT_WEAR)
+        return false;
+    const Look& l = LookOf(g_suit);
+    if (!l.part[g_suitKind == CUT_HEAD ? LK_SKIN : g_suitKind == CUT_LEGS ? LK_LEGS : LK_JACKET]) return false;
+    const float* q = f + (n == 12 ? 7 : 4) * 4;
+    if (n == 12 ? q[0] != 1 || q[1] != 1 || q[2] != 1 || q[3] != 1 : f[12] != 1 || f[13] || f[14]) return false;
+    memcpy(own, f, n * 16);
+    for (int k = 0; k < 3; k++) own[(n == 12 ? 7 : 4) * 4 + k] *= gain / 100.0f;
+    return true;
+}
+
 static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
     if (g_suitLog) ConstSay('c', at, f, n);
+    if (g_suit && g_suitKind) {
+        float bright[12 * 4];
+        if (BrightPart(at, f, n, bright)) return oSetPC(t, at, bright, n);
+    }
     if (const int how = g_suit && strstr(g_suitPart, "/Hitman_01_1st_") && SuitLeft(g_suit) ? OptNum(O_WEAR) : 0)
         if (at <= 7 && at + n > 7 && n <= 32) {
             float own[32 * 4];
@@ -593,8 +638,11 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
                 } else if (b == body[i]) {
                     name = PartName(r);
                     kind = CutOf(name);
-                    if (!kind && *name && !strstr(name, "/Hitman_01_") && !strstr(name, "Eyes") &&
-                        (OptNum(O_WEAR) || LookOf(i).part[LK_SKIN]))
+                    // Bullet holes and wounds are parts of the body too ("Effects/Bullet_Holes/Bullet_Hole_Flesh_01", run wo2);
+                    // they were dyed like cloth (report 240). woundsdyed=1: as before.
+                    static const bool wounds = Ini("woundsdyed", 0) != 0;
+                    if (!kind && *name && (wounds || strncmp(name, "Effects/", 8)) && !strstr(name, "/Hitman_01_") &&
+                        !strstr(name, "Eyes") && (OptNum(O_WEAR) || LookOf(i).part[LK_SKIN]))
                         kind = strstr(name, "LEGS") ? CUT_WEARLEGS : CUT_WEAR;
                     if (*name && (g_suitLog || kind || strstr(name, "/Hitman_01_1st"))) return i;
                     name = "";
