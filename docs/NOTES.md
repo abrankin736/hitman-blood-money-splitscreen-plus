@@ -2829,6 +2829,8 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Flatline gone through again, 19 bodies (y4a, y4b, y5a, y5b, y6a; the rat left out): the nurses' eyes lie in the picture of their uniform (the head has eyes too, unused), so the white took the jacket's colour:
   `FacePlace::eye` keeps it. Grey hair is looked for at the temples only: it had made green specks on necks. Player 2's camera at this start is too close for pictures: judge with player 1.
 - A New Life gone through for the first time with all bodies (z5a to z7a, q5a, q5c): maps for the housewife, the neighbours' tracksuits, visor, headband, wrap, bow tie; shaved hair of two shades (`two` in FaceMore);
+- Murder of Crows gone through with all 29 bodies (m6a, m6b before; m7a, m7b, m8a front, m8b back after): maps for the bird costumes (beak and eyes stay), their legs and feet, the feathers (same picture as the sunglasses, right half),
+  tops and skirts of the party guests. Their bead necklaces stay as they are. Left: a few brown specks at the hairline of the Albino. Flatline looked at again after the changes for A New Life (m8c): twelve bodies, unchanged.
   hair as bright as the forehead needs a clear difference (the bald agent got spots); cloth of nearly one dark shade is smoothed (`few` in ClothDye), which also took the hard folds off the FBI's back.
   The dyed copy is kept per picture and colours, NOT per map: two materials with one picture need the same map. Left: `M02/Nude_01_Legs_*` against `_Nude/Nude_01_LEGS`. Spot check of M00, M01, M03 after it (q0a, q1a, q3a): fine.
 

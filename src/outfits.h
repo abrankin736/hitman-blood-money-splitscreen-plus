@@ -37,7 +37,7 @@ static const OutBox OUT_EMBASSY[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50
 static const OutBox OUT_GANG01[] = { { 'N', 0, 0, 50, 100, 0 }, { 'S', 0, 0, 20, 100, 'l' }, { 'M', 18, 0, 38, 30, 0 }, { 'h', 19, 75, 37, 100, 0 }, { 'J', 50, 0, 100, 100, 'm' } };
 static const OutBox OUT_GANG02[] = { { 'J', 0, 0, 50, 57, 'm' }, { 'S', 0, 57, 33, 100, 0 }, { 'j', 50, 0, 100, 100, 'm' }, { 'j', 33, 55, 100, 100, 'm' } };
 static const OutBox OUT_GLASS[] = { { 'O', 0, 58, 62, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
-static const OutBox OUT_GLASSM06[] = { { 'O', 0, 0, 50, 24, 0 }, { 'H', 0, 42, 50, 100, 0 }, { 'K', 7, 3, 43, 18, 'e' } };
+static const OutBox OUT_GLASSM06[] = { { 'O', 0, 0, 50, 24, 0 }, { 'H', 0, 42, 50, 100, 0 }, { 'K', 7, 3, 43, 18, 'e' }, { 'J', 50, 0, 100, 100, 'n' } };
 static const OutBox OUT_GLASSM10[] = { { 'O', 0, 0, 68, 40, 'n' }, { 'O', 0, 58, 62, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
 static const OutBox OUT_GLASSM12[] = { { 'O', 0, 0, 56, 50, 0 }, { 'O', 0, 58, 62, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
 static const OutBox OUT_GUARD[] = { { 'N', 0, 0, 50, 50, 0 }, { 'S', 0, 47, 50, 100, 0 }, { 'T', 17, 47, 25, 100, 0 }, { 'J', 50, 0, 100, 100, 'n' } };
@@ -101,6 +101,10 @@ static const OutBox OUT_GLASSM05SKIRT[] = { { 'L', 0, 0, 100, 50, 'n' }, { 'O', 
 static const OutBox OUT_HAUSFRAU[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 100, 100, 'v' }, { 'F', 0, 39, 13, 69, 0 }, { 'K', 37, 65, 53, 83, 'n' } };
 static const OutBox OUT_POOLM05[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' }, { 'h', 38, 0, 72, 12, 'n' }, { 'H', 37, 73, 100, 100, 'l' } };
 static const OutBox OUT_TRACKSUIT[] = { { 'N', 0, 0, 100, 100, 0 }, { 'L', 0, 0, 30, 50, 'n' }, { 'J', 0, 49, 53, 100, 'n' }, { 'F', 36, 35, 60, 55, 'v' }, { 'F', 29, 29, 36, 50, 'v' }, { 'H', 51, 67, 61, 100, 'l' }, { 'K', 44, 0, 56, 12, 'n' }, { 'K', 94, 37, 100, 51, 'n' } };
+static const OutBox OUT_PARTYBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 100, 100, 'v' }, { 'J', 54, 14, 100, 26, 'w' }, { 'F', 0, 39, 13, 69, 0 } };
+static const OutBox OUT_PARTYDRESS[] = { { 'J', 0, 0, 100, 51, 'n' }, { 'L', 0, 51, 100, 100, 'n' } };
+static const OutBox OUT_BIRD[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'K', 22, 1, 50, 30, 'n' }, { 'K', 50, 17, 58, 37, 'n' }, { 'K', 50, 45, 100, 69, 'n' }, { 'K', 55, 69, 100, 100, 'n' } };
+static const OutBox OUT_BIRDLEGS[] = { { 'L', 0, 0, 60, 100, 'n' }, { 'F', 60, 0, 100, 100, 'n' } };
 static const OutBox OUT_VESTACC[] = { { 'J', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_WAITER[] = { { 'G', 0, 0, 50, 44, 0 }, { 'H', 0, 44, 30, 91, 0 }, { 'K', 0, 91, 30, 100, 0 }, { 'M', 13, 91, 30, 100, 0 }, { 'J', 30, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 73, 100, 0 } };
 static const OutBox OUT_WAITERVIP[] = { { 'G', 0, 0, 50, 43, 0 }, { 'K', 0, 43, 30, 55, 0 }, { 'H', 0, 55, 17, 84, 0 }, { 'K', 0, 84, 17, 100, 0 }, { 'N', 17, 55, 30, 75, 0 }, { 'J', 17, 75, 30, 100, 0 }, { 'J', 30, 43, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
@@ -289,11 +293,26 @@ static const struct Outfit {
     { "M05/TouristFemale_03_Body", OUT_TRACKSUIT, 8 },
     { "M05/Witness_01_LEGS", OUT_SHORTS, 2 },
     { "M05/Witness_01_TORSO", OUT_SHIRT, 8 },
-    { "M06/Accessories_Civilian_Transp", OUT_GLASSM06, 3 },
-    { "M06/Accessories_Civilian_Transp_Blue", OUT_GLASSM06, 3 },
-    { "M06/Accessories_Civilian_Transp_black", OUT_GLASSM06, 3 },
-    { "M06/Accessories_Civilian_Transp_color01", OUT_GLASSM06, 3 },
-    { "M06/Accessories_Civilian_Transp_yellow", OUT_GLASSM06, 3 },
+    { "M06/CivilianPartyGuestFemale_01_Torso", OUT_PARTYBODY, 4 },
+    { "M06/AssassinCostumeFemale_01_TORSO", OUT_PARTYBODY, 4 },
+    { "M06/CivilianPartyGuestFemale_01_Dress", OUT_PARTYDRESS, 2 },
+    { "M06/CivilianPartyGuestFemale_01_Dress_color01", OUT_PARTYDRESS, 2 },
+    { "M06/CivilianPartyGuestFemale_01_Dress_color02", OUT_PARTYDRESS, 2 },
+    { "M06/CivilianPartyGuestFemale_01_Dress_color03", OUT_PARTYDRESS, 2 },
+    { "M06/CivilianPartyGuestFemale_01_Dress_color04", OUT_PARTYDRESS, 2 },
+    { "M06/AssassinCostumeMale_01_TORSO", OUT_BIRD, 5 },
+    { "M06/AssassinCostumeMale_01_TORSO_color", OUT_BIRD, 5 },
+    { "M06/AssassinCostumeMale_01_TORSO_orange", OUT_BIRD, 5 },
+    { "M06/AssassinCostumeMale_01_TORSO_color01", OUT_BIRD, 5 },
+    { "M06/AssassinLeader_01_TORSO", OUT_BIRD, 5 },
+    { "M06/AssassinCostumeMale_01_LEGS", OUT_BIRDLEGS, 2 },
+    { "M06/AssassinCostumeMale_01_LEGS_orange", OUT_BIRDLEGS, 2 },
+    { "M06/AssassinLeader_01_LEGS_color", OUT_BIRDLEGS, 2 },
+    { "M06/Accessories_Civilian_Transp", OUT_GLASSM06, 4 },
+    { "M06/Accessories_Civilian_Transp_Blue", OUT_GLASSM06, 4 },
+    { "M06/Accessories_Civilian_Transp_black", OUT_GLASSM06, 4 },
+    { "M06/Accessories_Civilian_Transp_color01", OUT_GLASSM06, 4 },
+    { "M06/Accessories_Civilian_Transp_yellow", OUT_GLASSM06, 4 },
     { "M06/Accessories_Masks", OUT_HATS2, 2 },
     { "M06/CivilianPartyGuestMale_01_LEGS", OUT_JEANS, 2 },
     { "M06/CivilianPartyGuestMale_01_TORSO", OUT_SHIRTPLAIN, 4 },
