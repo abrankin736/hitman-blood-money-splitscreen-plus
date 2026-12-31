@@ -251,7 +251,12 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
             half = min(ml, (float)k);
             break;
         }
-    const float fine = max(0.0f, min(1.0f, (half - 8) / 22)), power = .22f + .78f * fine, more = detail * (.2f + .8f * fine);
+    // Dark cloth of nearly one shade (the caterer's trousers, M05): the rest are patches of the packed picture, no folds
+    u32 most = 0;
+    for (int k = 1; k < 47; k++) most = max(most, dark[k - 1] + dark[k] + dark[k + 1]);
+    const float few = cloth ? Soft((float)most / cloth, .4f, .6f) * (1 - Soft(half, 32, 46)) : 0;
+    const float fine = max(0.0f, min(1.0f, (half - 8) / 22)) * (1 - .8f * few), power = .22f + .78f * fine,
+                more = detail * (.2f + .8f * fine);
     const int r = max(2, (int)(H * (1 / 64.0f + (1 - fine) / 20)));
     // The few shades there are have hard edges: they are made soft first, or they are patches (report 297, the FBI's jacket)
     static const float soft = Ini("suitsoft", 100) / 100.0f;
@@ -356,6 +361,8 @@ static void SkinDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vec
         // where it meets cloth the picture has a dark outline, not to be seen on dark skin but very much on the colour chosen
         const float near_ = here && ragged ? Soft(cloth[i], .02f, .1f) : 0;
         float skin = SkinTone(p);
+        // a box that is all skin ('n'): yellowish skin too, which looks like cloth elsewhere (the Hausfrau, M05)
+        if (here && ragged && share[i] > .9f) skin = max(skin, Soft((float)p[2] - p[0], 20, 45));
         if (here && ragged)
             skin = max(skin,
                        max(DarkSkin(p), max(Soft(around[i], .15f, .4f), near_ * Soft(around[i], .003f, .03f) * Soft(l, 3, 9))));
@@ -823,8 +830,12 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     bool has = false;
     for (int k = 0; k < (woman ? 1 : 3) && !has; k++) {
         top = woman ? mid(.2f, .45f, .28f, .4f, .3f, .7f) : mid(TOP[k][0], TOP[k][1], TOP[k][2], TOP[k][3], .3f, .7f);
-        has = apart(top, brow) > (woman ? .2f : .13f) || top.l < (woman ? .6f : .79f) * brow.l;
+        // as bright as the forehead: then only a clear difference is hair (bald dark-skinned agent, M05)
+        has = apart(top, brow) > (woman ? .2f : top.l > .92f * brow.l ? .25f : .13f) || top.l < (woman ? .6f : .79f) * brow.l;
     }
+    // shaved hair is lighter above the forehead than further back (agent with sunglasses, M05)
+    const Tone front = woman ? top : mid(TOP[1][0], TOP[1][1], TOP[1][2], TOP[1][3], .3f, .7f);
+    const bool two = has && !woman && brow.b / brow.l - front.b / front.l > .035f && front.l < .88f * brow.l;
     const bool redhead = has && top.r > 1.9f * max(1.0f, top.g);
     // Men's upper lip alone is painted darker, the lower one hangs from .8 to .83 and looks like skin in the picture
     auto lip = [&](float u, float v) {
@@ -843,8 +854,9 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         const float u = (i % W + .5f) / W, v = (i / W + .5f) / H;
         const Tone p = tone(&was[i]);
         if (has)
-            hair[i] = max(Soft(min(away(p, brow), away(p, cheek)) - away(p, top), -.06f, .14f),
-                          1 - Soft(p.l / min(brow.l, cheek.l), .32f, .5f));
+            hair[i] = max(
+                Soft(min(away(p, brow), away(p, cheek)) - (two ? min(away(p, top), away(p, front)) : away(p, top)), -.06f, .14f),
+                1 - Soft(p.l / min(brow.l, cheek.l), .32f, .5f));
         const float d = lip(u, v);
         if (d < .6f) lips.push_back(p.l);
         if ((u - .912f) * (u - .912f) + (v - ev) * (v - ev) < .03f * .03f && p.l > 30) iris.push_back(p.l);
@@ -888,7 +900,8 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
         if (beard[i] > .5f && side > .03f && side < .13f && v < .87f) sure++;  // below is the shadow of the chin
         // braids are a strip of their own in the same picture: women's beside the eye, the gangster boss's at the lower right.
         // Light women have a red one there, which no body was seen to use: it stays
-        const bool braid = woman ? u > .772f && u < .842f && v > .34f && v < .592f : u > .655f && v > .944f && p.l > 3;
+        const bool braid = woman ? u > .772f && u < .842f && v > .34f && v < .592f
+                                 : u > .655f && v > .944f && p.l > 3 && HasWord(g_suitPart, "GangsterBoss");
         if (braid && p.r < 1.9f * p.g + 12)
             hair[i] = max(hair[i], woman ? 1 - Soft(p.l / cheek.l, .5f, .72f) : Soft(v, .944f, .95f));
         if (hair[i] > .5f) locks.push_back(p.l);
@@ -925,7 +938,10 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     static int said;
     if (said++ < 40)
         Log("face: %s: %s, %s (%.2f, %.2f), beard %d of %d", g_suitPart, woman ? "woman's" : "man's",
-            has ? "painted hair" : "no painted hair", apart(top, brow), top.l / brow.l, sure, W * H / 6000);
+            two   ? "painted hair of two shades"
+            : has ? "painted hair"
+                  : "no painted hair",
+            apart(top, brow), top.l / brow.l, sure, W * H / 6000);
 }
 
 // Women whose face is in the same picture as their clothes: hair, brows, eyes and lips lie elsewhere in each (issue 141)

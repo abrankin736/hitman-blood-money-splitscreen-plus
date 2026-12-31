@@ -37,7 +37,6 @@ static const OutBox OUT_EMBASSY[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50
 static const OutBox OUT_GANG01[] = { { 'N', 0, 0, 50, 100, 0 }, { 'S', 0, 0, 20, 100, 'l' }, { 'M', 18, 0, 38, 30, 0 }, { 'h', 19, 75, 37, 100, 0 }, { 'J', 50, 0, 100, 100, 'm' } };
 static const OutBox OUT_GANG02[] = { { 'J', 0, 0, 50, 57, 'm' }, { 'S', 0, 57, 33, 100, 0 }, { 'j', 50, 0, 100, 100, 'm' }, { 'j', 33, 55, 100, 100, 'm' } };
 static const OutBox OUT_GLASS[] = { { 'O', 0, 58, 62, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
-static const OutBox OUT_GLASSM05[] = { { 'O', 0, 55, 100, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
 static const OutBox OUT_GLASSM06[] = { { 'O', 0, 0, 50, 24, 0 }, { 'H', 0, 42, 50, 100, 0 }, { 'K', 7, 3, 43, 18, 'e' } };
 static const OutBox OUT_GLASSM10[] = { { 'O', 0, 0, 68, 40, 'n' }, { 'O', 0, 58, 62, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
 static const OutBox OUT_GLASSM12[] = { { 'O', 0, 0, 56, 50, 0 }, { 'O', 0, 58, 62, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
@@ -63,7 +62,6 @@ static const OutBox OUT_PARTYM08[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 5
 static const OutBox OUT_PARTYGUARD[] = { { 'N', 0, 0, 50, 100, 0 }, { 'K', 0, 0, 50, 40, 0 }, { 'M', 0, 40, 26, 51, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 64, 100, 0 } };
 static const OutBox OUT_PATIENT[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 22, 100, 0 }, { 'L', 22, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_POLITIC[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 46, 50, 100, 0 }, { 'T', 17, 46, 25, 100, 0 }, { 'K', 37, 48, 49, 76, 0 }, { 'J', 50, 0, 100, 100, 0 } };
-static const OutBox OUT_POOL[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' }, { 'K', 38, 0, 72, 12, 0 }, { 'K', 36, 72, 100, 100, 0 } };
 static const OutBox OUT_PORNBOSS[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 0, 44, 14, 61, 0 }, { 'L', 22, 44, 50, 100, 'd' }, { 'J', 50, 0, 100, 100, 'n' } };
 static const OutBox OUT_PRIEST[] = { { 'N', 0, 0, 50, 46, 0 }, { 'H', 0, 44, 30, 91, 0 }, { 'K', 0, 91, 30, 100, 0 }, { 'M', 13, 91, 30, 100, 0 }, { 'J', 30, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 73, 100, 0 } };
 static const OutBox OUT_PRIESTLEGS[] = { { 'L', 0, 0, 100, 100, 0 } };
@@ -98,6 +96,11 @@ static const OutBox OUT_TVCREW[] = { { 'J', 0, 0, 50, 100, 'm' }, { 'K', 20, 19,
 static const OutBox OUT_UNIFORM[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 71, 39, 80, 45, 0 }, { 'S', 72, 45, 79, 46, 0 }, { 'S', 72, 46, 78, 47, 0 }, { 'S', 73, 47, 78, 48, 0 }, { 'S', 74, 48, 77, 49, 0 }, { 'S', 74, 49, 76, 50, 0 }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
 static const OutBox OUT_UNIFORMID[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 71, 39, 80, 45, 0 }, { 'S', 72, 45, 79, 46, 0 }, { 'S', 72, 46, 78, 47, 0 }, { 'S', 73, 47, 78, 48, 0 }, { 'S', 74, 48, 77, 49, 0 }, { 'S', 74, 49, 76, 50, 0 }, { 'K', 71, 39, 79, 44, 0 }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
 static const OutBox OUT_VEST[] = { { 'N', 0, 0, 50, 46, 0 }, { 's', 0, 44, 50, 100, 0 }, { 'T', 24, 44, 37, 57, 0 }, { 'T', 37, 44, 50, 90, 0 }, { 'T', 23, 71, 37, 90, 0 }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 0, 65, 15, 0 }, { 'J', 65, 0, 100, 100, 'd' } };
+static const OutBox OUT_VESTM05[] = { { 'N', 0, 0, 50, 46, 0 }, { 's', 0, 44, 50, 100, 0 }, { 'K', 24, 44, 37, 57, 0 }, { 'K', 37, 44, 50, 90, 0 }, { 'T', 23, 71, 37, 90, 0 }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 0, 65, 15, 0 }, { 'J', 65, 0, 100, 100, 'd' } };
+static const OutBox OUT_GLASSM05SKIRT[] = { { 'L', 0, 0, 100, 50, 'n' }, { 'O', 0, 55, 100, 100, 0 }, { 'K', 9, 64, 47, 88, 'e' } };
+static const OutBox OUT_HAUSFRAU[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 100, 100, 'v' }, { 'F', 0, 39, 13, 69, 0 }, { 'K', 37, 65, 53, 83, 'n' } };
+static const OutBox OUT_POOLM05[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' }, { 'h', 38, 0, 72, 12, 'n' }, { 'H', 37, 73, 100, 100, 'l' } };
+static const OutBox OUT_TRACKSUIT[] = { { 'N', 0, 0, 100, 100, 0 }, { 'L', 0, 0, 30, 50, 'n' }, { 'J', 0, 49, 53, 100, 'n' }, { 'F', 36, 35, 60, 55, 'v' }, { 'F', 29, 29, 36, 50, 'v' }, { 'H', 51, 67, 61, 100, 'l' }, { 'K', 44, 0, 56, 12, 'n' }, { 'K', 94, 37, 100, 51, 'n' } };
 static const OutBox OUT_VESTACC[] = { { 'J', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_WAITER[] = { { 'G', 0, 0, 50, 44, 0 }, { 'H', 0, 44, 30, 91, 0 }, { 'K', 0, 91, 30, 100, 0 }, { 'M', 13, 91, 30, 100, 0 }, { 'J', 30, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 73, 100, 0 } };
 static const OutBox OUT_WAITERVIP[] = { { 'G', 0, 0, 50, 43, 0 }, { 'K', 0, 43, 30, 55, 0 }, { 'H', 0, 55, 17, 84, 0 }, { 'K', 0, 84, 17, 100, 0 }, { 'N', 17, 55, 30, 75, 0 }, { 'J', 17, 75, 30, 100, 0 }, { 'J', 30, 43, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 } };
@@ -263,15 +266,15 @@ static const struct Outfit {
     { "M04/Therapist_01_LEGS", OUT_LEGS, 4 },
     { "M04/Therapist_01_LEGS_Color_01", OUT_LEGS, 4 },
     { "M04/Therapist_01_TORSO", OUT_THERAPIST, 6 },
-    { "M05/Accessories_Civilian_Transp", OUT_GLASSM05, 2 },
-    { "M05/BodyGuard_01_sunglasses", OUT_GLASSM05, 2 },
+    { "M05/Accessories_Civilian_Transp", OUT_GLASSM05SKIRT, 3 },
+    { "M05/BodyGuard_01_sunglasses", OUT_GLASSM05SKIRT, 3 },
     { "M05/BodyguardFBI_01_Legs", OUT_LEGS, 4 },
     { "M05/BodyguardFBI_01_Legs_color01", OUT_LEGS, 4 },
     { "M05/BodyguardFBI_01_Torso", OUT_GUARD, 4 },
     { "M05/BodyguardFBI_01_Torso_color01", OUT_GUARD, 4 },
     { "M05/BodyguardFBI_01_Torso_color02", OUT_GUARD, 4 },
     { "M05/CatererMale_01_Legs", OUT_LEGS, 4 },
-    { "M05/CatererMale_01_Torso", OUT_VEST, 8 },
+    { "M05/CatererMale_01_Torso", OUT_VESTM05, 8 },
     { "M05/Clown_01_Legs", OUT_CLOWNLEGS, 2 },
     { "M05/Clown_01_Torso", OUT_CLOWN, 5 },
     { "M05/GarbageMan_01_Accessories", OUT_CAP52, 1 },
@@ -279,7 +282,11 @@ static const struct Outfit {
     { "M05/GarbageMan_01_Torso", OUT_OVERALL, 13 },
     { "M05/Jogger_01_Legs", OUT_JOGGER, 2 },
     { "M05/PoolCleaner_01_Legs", OUT_SHORTS, 2 },
-    { "M05/PoolCleaner_01_Torso", OUT_POOL, 4 },
+    { "M05/PoolCleaner_01_Torso", OUT_POOLM05, 4 },
+    { "M05/Hausfrau_01_Body", OUT_HAUSFRAU, 4 },
+    { "M05/TouristFemale_01_Body", OUT_TRACKSUIT, 8 },
+    { "M05/TouristFemale_02_Body", OUT_TRACKSUIT, 8 },
+    { "M05/TouristFemale_03_Body", OUT_TRACKSUIT, 8 },
     { "M05/Witness_01_LEGS", OUT_SHORTS, 2 },
     { "M05/Witness_01_TORSO", OUT_SHIRT, 8 },
     { "M06/Accessories_Civilian_Transp", OUT_GLASSM06, 3 },

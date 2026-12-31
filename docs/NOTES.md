@@ -2828,3 +2828,6 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   his red scarf takes the tie's colour. Bodies 11 and 12 (`RatClub!Poker4`, `Waitress1`) seemed invisible: they are rats of the hidden rat club, so "random model" can already make a player a rat there (issue 137).
 - Flatline gone through again, 19 bodies (y4a, y4b, y5a, y5b, y6a; the rat left out): the nurses' eyes lie in the picture of their uniform (the head has eyes too, unused), so the white took the jacket's colour:
   `FacePlace::eye` keeps it. Grey hair is looked for at the temples only: it had made green specks on necks. Player 2's camera at this start is too close for pictures: judge with player 1.
+- A New Life gone through for the first time with all bodies (z5a to z7a, q5a, q5c): maps for the housewife, the neighbours' tracksuits, visor, headband, wrap, bow tie; shaved hair of two shades (`two` in FaceMore);
+  hair as bright as the forehead needs a clear difference (the bald agent got spots); cloth of nearly one dark shade is smoothed (`few` in ClothDye), which also took the hard folds off the FBI's back.
+  The dyed copy is kept per picture and colours, NOT per map: two materials with one picture need the same map. Left: `M02/Nude_01_Legs_*` against `_Nude/Nude_01_LEGS`. Spot check of M00, M01, M03 after it (q0a, q1a, q3a): fine.
