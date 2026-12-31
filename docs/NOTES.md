@@ -2596,3 +2596,16 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Real numbers of all guns found in six missions: every rifle, shotgun and sniper rifle 2; Custom_SubMachineGun, FAMAE and MP5 2; MP7, Ruger MP9, TMP and all pistols 1.
 - **Not seen:** a case in the left hand beside the rifle (the briefcases of M10 go into the right hand; the sniper case could not be given), ladders, doors, dragging. Derived from the guide only.
 - Test: `ammo1=1048576` gives it to player 1; bot steps `hands` and `guns` say the numbers.
+
+## 217: armed people fight with their own script (31 December)
+
+- Every person's script has the fighting states of `Alllevels_Human`. A civilian only lacks the "armed" mark (+0xEC bit 0x80) and runs away. The three functions needed stand in the table each script carries (`state->functions`): 110 `LoadWeaponSettings` (frame 0x20), 111 `HolsterWeapon` (0x18), 117 `MakeActorVisible` (0x1C: sets any person as target and goes over to attacking), 3 `EnterIdle`. Checked in all 14 dlls of the PC version: 385 kinds of people, all the same. States: 8 attack, 15 run away.
+- Called the way a script calls them from a message: the state's table is swapped for one whose message function is ours, then the engine gets message 0x86C (nobody answers it), the frame is put on top and run until its function is 0 (`RageTell`, `RageOrder`, `ScriptCall` in `src/rampage.h`).
+- **The value that decides:** the first one for `LoadWeaponSettings` sets flag 0x400. Without it `AttackTargetState` goes to `AimAndShootState`: stands still, one magazine, runs (run gf2). With it: cover, `EngageTarget`, `HuntTarget`, `SearchForTarget`, reloading (gf4: down the stairs from the balcony after player 2, magazine 0 to 25).
+- A fright (each shot, a body) leads out of the fight through `objectInteraction` (+0x20) and `respondToThreat` (+0x34). Both point to the attack state while it lasts, as the original's armed people have states of the fight there; put back afterwards. The range (+0x19C) is divided by the weapon's value each time it is loaded, so it is put back too.
+- A script that waits for a long movement has no turn for many seconds (gf6, the dancer): message 0x86C reaches it at once.
+- **Against others than 47** they take cover and aim but never fire (gr3, 30 s): the shot comes from us, when he holds the gun, sees his man and faces him (`RageShot`; gr4, gr5).
+- The trial gun of `give=1` in M06 is silenced: nobody beside a shot into the wall notices it (gfj). For the real trigger somebody has to be hit (gfl, gfm).
+- Switches: `armedown` (1 everybody armed, 2 rampage, default 3; 0 as before), `armedruns=0`, `armedlooks` seconds. Tests: `armedtest`, `ragelog`, `rageafter`, `armedlog`, `ragequiet`.
+- **Not seen:** saving and loading in the middle of such a fight; every mission (seen in M05, M06, M11).
+- 218: `leftwait=0` as before; `lefttest=5000` recreates the late weapon.

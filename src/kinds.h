@@ -6,13 +6,6 @@
 // data are read into it as before. Only people with the PLAIN script: the others have a part of their own to play.
 static const char KIND_CIVIL[] = "Alllevels_Civilian", KIND_GUARD[] = "Alllevels_Guard";
 
-struct Creator {  // guide: SCRIPTCREATOR
-    const char* name;
-    int size, stateSize;
-    void* state;
-    Creator* parent;
-};
-
 struct ScriptThread {  // guide: ScriptState, its first fields
     u8* vars;
     const Creator* kind;

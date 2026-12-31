@@ -118,6 +118,17 @@ static void BehindNow(int i, int* st) {
     }
     for (int at : { 0x2C4, 0x2C8 })
         if (void* crate = *(void**)(lc + at)) left -= ((int(__fastcall*)(void*, void*))0x656A60)(crate, 0);
+    // The Randomiser and own loadouts hand out weapons after the start: until all are there once, they look like left ones, and
+    // the rank began as "Professional" (report 218)
+    static LONG of;
+    static DWORD began;
+    static bool all;
+    if (of != g_changes) of = g_changes, began = GetTickCount(), all = false;
+    static const int late = Ini("lefttest", 0);  // test: one weapon is handed out so many ms after the start
+    if (GetTickCount() - began < (DWORD)late) left++;
+    if (left <= 0) all = true;
+    static const int wait = Ini("leftwait", 1);  // 0: as before
+    if (wait && !all && GetTickCount() - began < 15000) return;
     if (left > 0) st[0xF4 / 4] = i ? his : left;
 }
 

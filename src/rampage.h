@@ -12,6 +12,14 @@ static struct Rager {
     float from, until, next, look, seen;  // seen: when he last had somebody in sight
     int shots;
     float hurt;  // until then his script has its turn, to take the hit
+    // fights with the original's own script (report 217), and what his script is still to be told
+    bool own, drew, brave;
+    int order, rounds;  // order: 1 attack, 2 stop
+    float asked, held, woken, scared, on;  // on: when he last had his target in sight
+    int scares;
+    u32 fright[2];  // how he answered a fright before (guide: objectInteraction, respondToThreat)
+    float range;  // range: how far he engaged before he had a gun
+    u32 state;
 } g_rager[40];
 
 static bool RaSeen(u8* t), RaKeepGun(u8* t);  // randomiser.h
@@ -23,12 +31,243 @@ static Rager* RagerOf(void* t) {
     return 0;
 }
 
+// Fighting as the original does it (report 217, agreed 30 December): cover, moving, following, reloading. Every person's script
+// can do that, a civilian only has no gun and so runs away (guide: Alllevels_Human, AttackTargetState_run). When somebody picks
+// up
+// a gun the original does three things (GrabWeaponState_run): the weapon's values are loaded, which also marks him as armed, the
+// target is set, and he goes over to attacking. The functions for it stand in the table each person's script carries, in the same
+// place in all 14 files of the PC version (looked through: 385 kinds of people), and "attack this one" takes any person, not only
+// 47. We call them the way a script does when it gets a message, while the engine is handing one out (guide: ZScriptC::Command,
+// __ob_rt_call). armedown=0: as before, he stands still and shoots.
+struct Creator {  // guide: SCRIPTCREATOR
+    const char* name;
+    int size, stateSize;
+    void* state;
+    Creator* parent;
+};
+
+struct ScriptSlot {  // guide: FUNCTIONCONTROLLER
+    float(__cdecl* run)(void*);
+    WORD size, data;
+    void* strings;
+};
+
+struct ScriptFrame {  // guide: LocalVarEntry, then what the function is given
+    const ScriptSlot* of;
+    ScriptFrame *next, *before;
+    WORD at, exit, nextSize, pad;
+    u32 give[59];
+};
+
+enum { SCRIPT_IDLE = 3, SCRIPT_LOAD = 110, SCRIPT_HOLSTER = 111, SCRIPT_ATTACK = 117, STATE_ATTACK = 8, STATE_FLEE = 15 };
+
+static const ScriptSlot* const* ScriptTable(u32* st) {  // 0: not the script of a person
+    const Creator* const kind = (const Creator*)st[1];
+    bool person = false;
+    int deep = 0;
+    for (const Creator* k = kind; k && deep < 12 && !person; k = k->parent, deep++) person = !strcmp(k->name, "Alllevels_Human");
+    if (!person || !kind->state) return 0;
+    const ScriptSlot* const* const t = ((const ScriptSlot* const**)kind->state)[4];
+    return t[SCRIPT_LOAD]->size == 0x20 && t[SCRIPT_HOLSTER]->size == 0x18 && t[SCRIPT_ATTACK]->size == 0x1C ? t : 0;
+}
+
+static void ScriptCall(u32* st, const ScriptSlot* f, u32 a, u32 b, u32 c) {
+    ScriptFrame mine;
+    memset(&mine, 0, sizeof mine);
+    if (f->size > sizeof mine) return;
+    mine.of = f, mine.exit = 0x7FFF;
+    mine.give[0] = a, mine.give[1] = b, mine.give[2] = c;
+    const u32 top = st[3];
+    st[3] = (u32)&mine;
+    for (int k = 0; k < 1000 && st[3] && ((ScriptFrame*)st[3])->of; k++) ((ScriptFrame*)st[3])->of->run(st);
+    st[3] = top;
+}
+
+// Everything he got from us for the fight is taken back: an ordinary person again, who runs away the next time
+static void RageUndo(Rager& r, u8* vars) {
+    if (r.range <= 0) return;
+    *(u32*)(vars + 0xEC) &= ~0x80u;
+    *(float*)(vars + 0x19C) = r.range;
+    if (!r.brave) *(u32*)vars &= ~0x400u;
+    if (r.fright[0]) *(u32*)(vars + 0x20) = r.fright[0];
+    if (r.fright[1]) *(u32*)(vars + 0x34) = r.fright[1];
+    r.range = 0;
+}
+
+static struct {
+    u32* st;
+    u32 state;  // the one he is really in
+    Rager* r;
+} g_order;
+
+static void __cdecl RageOrder(u32* st, u32, void*) {  // stands in for his script's answer to one message
+    if (st != g_order.st || !g_order.r) return;
+    Rager& r = *g_order.r;
+    g_order.r = 0;
+    st[5] = g_order.state;
+    const ScriptSlot* const* const t = ScriptTable(st);
+    u8* const vars = (u8*)st[0];
+    const auto ask = [&](u32 slot) { return ((u32(__fastcall*)(void*, void*))(*(void***)r.who)[slot / 4])(r.who, 0); };
+    if (r.order == 1) {
+        const u32 gun = ask(0x66C);
+        if (!(*(u32*)(vars + 0xEC) & 0x80)) {  // a guard has all this from the level
+            u32 like = ask(0x674);
+            if (!like && GeomOf(gun))
+                like = RefOf((*(u8 * (__fastcall***)(void*, void*)) GeomOf(gun))[0x274 / 4](GeomOf(gun), 0));
+            r.range = *(float*)(vars + 0x19C);
+            // The first 1: he fights like a guard. With 0 he stands still, empties the magazine once and runs away, as the
+            // original's civilians do who pick up a gun (guide: AttackTargetState_run, flag 0x400; run gf2). The last 0: he aims
+            // as badly as those.
+            r.brave = (*(u32*)vars & 0x400) != 0;
+            ScriptCall(st, t[SCRIPT_LOAD], 1, like, 0);
+            // A fright, each shot is one, would throw him out of the fight, and a civilian's answer to it ends in running away
+            // (guide: Alllevels_Civilian_PerceptionReactionState_run; runs gr2, gfl). The original's armed people have a state of
+            // the fight in that place (Alllevels_Armed_SetThreatAndObjectResponseStates), so he has too, as long as it lasts.
+            const u32 fight = (*(u32**)(st[1] + 0x14))[STATE_ATTACK];
+            int k = 0;
+            for (int at : { 0x20, 0x34 }) {
+                u32& is = *(u32*)(vars + at);
+                r.fright[k++] = is;
+                if (is) is = fight;
+            }
+        }
+        *(u32*)(vars + 0x17C) |= 0x10000000;  // the gun is in his hand already
+        *(float*)(vars + 0x194) = GameSeconds();  // "last attack"
+        ScriptCall(st, t[SCRIPT_ATTACK], r.target, 0, 0);
+    } else {
+        ScriptCall(st, t[SCRIPT_HOLSTER], 0, 0, 0);
+        ScriptCall(st, t[SCRIPT_IDLE], 0, 0, 0);
+    }
+    Log("rampage: %p is told to %s; script '%s', armed %d, range %.0f, flags %x", r.who, r.order == 1 ? "attack" : "stop",
+        ((const Creator*)st[1])->name, *(u32*)(vars + 0xEC) >> 7 & 1, *(float*)(vars + 0x19C), HIWORD(st[8]));
+    if (r.order == 2) RageUndo(r, vars);
+}
+
+static u8* g_rageLast;  // test (rageafter=1)
+static u32* g_rageLastIs;
+
+static u32* ScriptOf(void* script) {
+    u32** const st = *(u32***)(*(u8**)((u8*)script + 0x28) + 0x10);
+    return st && *st ? *st : 0;
+}
+
+static bool RageTell(void* script, Rager& r) {  // true: his script has been told
+    u32* const st = ScriptOf(script);
+    // not while he is changing from one state to another, waits for somebody else's script or takes no messages
+    if (!st || !st[3] || !st[5] || (HIWORD(st[8]) & (0x10 | 0x20 | 0x100)) || !ScriptTable(st)) return false;
+    static u32 stand[8];
+    const int i = ByRef(r.target);
+    Guard* const g = i ? GuardOf(r.who) : 0;
+    if (g && r.order == 1 && g->who != i && g_n > 1) Turn2(g, i, 0);
+    memcpy(stand, (void*)st[5], sizeof stand);
+    stand[3] = (u32)RageOrder;
+    g_order.st = st, g_order.state = st[5], g_order.r = &r;
+    st[5] = (u32)stand;
+    {
+        About a(i);
+        Acting acting(r.who);
+        oScriptMsg(script, 0, 0x86C, 0);  // a message no person answers (a fuse box is mended)
+    }
+    if (g_order.r) {
+        st[5] = g_order.state, g_order.r = 0;
+        return false;
+    }
+    return true;
+}
+
+static void RageOwn(void* script, Rager& r) {  // his script is about to have its turn
+    u32* const st = ScriptOf(script);
+    if (!st || !ScriptTable(st)) return;
+    const float now = GameSeconds();
+    if (r.order) {
+        if (RageTell(script, r)) {
+            if (r.order == 2) g_rageLast = r.who, g_rageLastIs = st, r.who = 0;
+            r.order = 0, r.asked = now;
+        } else if (now - r.asked > 4) {
+            Log("rampage: %p could not be told, %s", r.who, r.order == 1 ? "he fights as before" : "he is left alone");
+            if (r.order == 2) r.who = 0;
+            r.order = 0, r.own = false;
+        }
+        return;
+    }
+    if (st[5] == r.state) return;
+    r.state = st[5];
+    const u32* const states = *(u32**)(st[1] + 0x14);
+    HMODULE m = 0;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)st[5], &m);
+    Log("rampage: %p goes over to state %lx%s", r.who, st[5] - (u32)m,
+        st[5] == states[STATE_ATTACK] ? " (attacks)"
+        : st[5] == states[STATE_FLEE] ? " (runs away)"
+                                      : "");
+    // something else makes him run away: as long as he is to fight he goes on fighting
+    if (st[5] != states[STATE_FLEE] && st[5] != r.fright[0] && st[5] != r.fright[1]) return;
+    if (now - r.scared < 1 && ++r.scares > 8) {
+        Log("rampage: %p cannot be kept from running away, he fights as before", r.who);
+        r.own = false;
+        return;
+    }
+    if (now - r.scared >= 1) r.scares = 0;
+    r.scared = now, r.order = 1, r.asked = r.from = now;
+    if (RageTell(script, r)) r.order = 0;
+}
+
+static bool RageAsked(void* script, u32 msg) {  // scripts.h: our own message, for somebody whose script is asleep
+    if (msg != 0x86C) return false;
+    u8* const o = *(u8**)((u8*)script + 0x24);
+    Rager* const r = o && Readable(o, 4) && *(u32*)o == 0x795334 ? RagerOf(o) : 0;
+    if (!r || !r->own || !r->order || (r->order == 1 && (!r->target || !r->drew))) return false;
+    RageOwn(script, *r);
+    return true;
+}
+
+// Everybody armed: "who would run from a player shoots at him instead". Who only heard the shot runs as well, but never counted
+// as
+// having seen anything (run gfi: three people beside the shot, none drew). armedruns=0: only who has seen it.
+static bool g_armedOn;
+
+static struct {
+    u8* who;
+    float at;
+} g_runs[32];
+
+static void RunNote(void* script, u8* o) {
+    static const int on = Ini("armedruns", 1);
+    u32* const st = on ? ScriptOf(script) : 0;
+    if (!st || !st[5] || !ScriptTable(st) || st[5] != (*(u32**)(st[1] + 0x14))[STATE_FLEE]) return;
+    int k = 0;
+    for (int n = 0; n < 32; n++) {
+        if (g_runs[n].who == o) {
+            k = n;
+            break;
+        }
+        if (g_runs[n].at < g_runs[k].at) k = n;
+    }
+    g_runs[k] = { o, GameSeconds() };
+}
+
+static bool Runs(u8* g) {
+    for (auto& r : g_runs)
+        if (r.who == g) return fabsf(GameSeconds() - r.at) < 1.5f;
+    return false;
+}
+
 static bool RageStops(void* script) {  // scripts.h: no turn for his script
+    if (g_armedOn) {
+        u8* const o = *(u8**)((u8*)script + 0x24);
+        if (o && Readable(o, 4) && *(u32*)o == 0x795334) RunNote(script, o);
+    }
     int any = 0;
     for (auto& r : g_rager) any += r.who != 0;
     if (!any) return false;
     u8* o = *(u8**)((u8*)script + 0x24);
     if (!o || !Readable(o, 4) || *(u32*)o != 0x795334) return false;
+    if (Rager* const own = RagerOf(o))
+        if (own->own) {
+            // first the gun has to be in his hand, and he needs somebody to shoot at
+            if (own->order == 1 && (!own->target || (!own->drew && GameSeconds() - own->from < 3))) return true;
+            RageOwn(script, *own);
+            if (own->own || !own->who) return false;
+        }
     Rager* const r = RagerOf(o);  // with nobody in sight he goes on as his script wants, until the next one comes along
     return r && GameSeconds() - r->seen < 2 && GameSeconds() >= r->hurt;
 }
@@ -46,6 +285,9 @@ static void RageTold(void* t, u32 msg) {  // guards.h: every message to a person
     if (!r) return;
     static int said;
     if (said++ < 100) Log("rampage: %p is told %lx", t, msg);
+    if (r->own && msg != 0x92D && msg != 0x92E && msg != 0x932) return;  // his script sees to it
+    if (Guard* const g = r->own && r->range > 0 ? GuardOf((u8*)t) : 0)  // he wakes up as an ordinary person
+        if (g->var) RageUndo(*r, (u8*)g->var);
     if (hit)
         r->hurt = GameSeconds() + 1.5f, r->next = max(r->next, r->hurt + 0.3f);
     else
@@ -149,6 +391,8 @@ static bool Rage(u8* g, int by, u32 target, float lasts) {
     const float now = GameSeconds();
     // civilians are slower and worse at it than guards (whose error is 4 to 7 of 100, guide: Alllevels_Human_GetAimDelay)
     *r = { g, by, target, now, now + lasts, now + (by ? 1.2f : 2.0f + KitRand(100) * 0.01f), 0, now };
+    static const int own = Ini("armedown", 3);  // 1: everybody armed, 2: rampage rounds
+    r->own = (own & (by ? 2 : 1)) != 0, r->order = r->own ? 1 : 0, r->asked = now;
     u8* const has = GeomOf(gun);
     Log("rampage: %p starts%s, with '%s'", g, by ? "" : ", he is armed like everybody", has ? GeomName(has) : "-");
     return true;
@@ -196,6 +440,12 @@ static u8* RageTarget(Rager& r) {
 
 static void RageEnd(Rager& r) {
     u8* const g = r.who;
+    if (Human(g) && (r.own || r.range > 0)) {  // his own script puts the gun away and goes back to what he did
+        if (r.order != 2) Log("rampage: %p ends his fight after %d shots", g, r.shots);
+        if (r.order != 2) r.asked = GameSeconds();
+        r.own = true, r.order = 2;
+        return;
+    }
     Log("rampage: %p ends after %d shots%s", g, r.shots, Human(g) ? "" : ", dead");
     r.who = 0;
     if (!Human(g)) return;
@@ -214,6 +464,7 @@ static void EverybodyArmed() {
     int who = 0;
     for (int i = 1; i <= g_n; i++)
         if (WackyHas(i, W_ARMED)) who = i;
+    g_armedOn = who != 0;
     if (!who || now - at < 700) return;
     at = now;
     for (int i = 1; i <= g_n; i++) {
@@ -226,7 +477,13 @@ static void EverybodyArmed() {
             for (auto& g : g_guard) {
                 if (!g.geom || !g.civil || !Human(g.geom) || RagerOf(g.geom) || NotHere(g.geom)) continue;
                 const float away = Away(&g, i);
-                if (away < best && (any || ((g.sees >> i & 1) && Bad(i, &g) >= 4))) best = away, is = g.geom;
+                static const int log = Ini("armedlog", 0);  // test: who could draw a gun and does not
+                static int said;
+                if (log && away < 1500 && said++ < 400)
+                    Log("armed: '%s' %.0f from player %d, sees %x, bad %d, deals with %d, runs %d", WhoIs(g.geom), away, i,
+                        g.sees, Bad(i, &g), g.who, Runs(g.geom));
+                if (away < best && (any || ((g.sees >> i & 1) && Bad(i, &g) >= 4) || (g.who == i && Runs(g.geom))))
+                    best = away, is = g.geom;
             }
             if (!is || !Rage(is, 0, P[i].ref, 12)) break;
             n++;
@@ -252,8 +509,113 @@ static void ShootBack(u8* at) {  // guards near him who are not busy with a play
     }
 }
 
+static void RagePass(Rager& r) {  // nobody left to shoot at
+    u8* const g = r.who;
+    RageEnd(r);
+    Log("rampage: %p finds nobody any more and passes out", g);
+    (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+}
+
+// Against anybody but 47 the original's fighters take cover, close in and aim, but never fire (run gr3: 30 seconds beside others
+// without a shot). So the shot comes from us, when he holds the gun, sees his man and faces him.
+static void RageShot(Rager& r, u8* item, u8* at, float now) {
+    if (now < r.next) return;
+    float a[3], b[3], m[9], root[3];
+    WorldPos(r.who, a), WorldPos(at, b);
+    RootOf(r.who, m, root);
+    const float fx = -m[0], fz = -m[2], tx = b[0] - a[0], tz = b[2] - a[2];
+    if (fx * tx + fz * tz < 0.9f * sqrtf((fx * fx + fz * fz) * (tx * tx + tz * tz))) return;
+    r.next = now + (r.by ? 0.35f + KitRand(40) * 0.01f : 1.2f + KitRand(120) * 0.01f);
+    Acting he(r.who);
+    ((void(__fastcall*)(void*, void*, u32, bool, float, bool))(*(void***)r.who)[0x678 / 4])(r.who, 0, RefOf(item), true,
+                                                                                            r.by ? 8.0f : 12.0f, true);
+}
+
+// Somebody who fights with his own script: only whom, and when it is over
+static void RageWatch(Rager& r, float now) {
+    // His script may sleep for a long time, in the middle of a dance for instance (run gf6): a message reaches him at once
+    if (r.order && now - r.asked > 0.5f && now >= r.woken) {
+        r.woken = now + 0.5f;
+        (*(int(__fastcall***)(void*, void*, u32, void*, void*))r.who)[0x120 / 4](r.who, 0, 0x86C, 0, 0);
+        if (!r.who) return;
+    }
+    if (r.order == 2) return;  // waits for his script's next turn
+    u8* const item = GeomOf(((u32(__fastcall*)(void*, void*))(*(void***)r.who)[0x66C / 4])(r.who, 0));
+    const bool held = item && (*(u8 * (__fastcall***)(void*, void*)) r.who)[0x4CC / 4](r.who, 0) == item;
+    if (held) r.drew = true, r.held = now;
+    if (r.order == 1 && !r.target) {
+        if (now < r.look) return;
+        r.look = now + 0.6f;
+        if (u8* const at = RageTarget(r))
+            r.target = RefOf(at), r.asked = r.from = r.seen = now;
+        else if (now - r.seen > 10)
+            RagePass(r);
+        return;
+    }
+    if (r.order == 1) {
+        if (now - r.from > 8) {
+            Log("rampage: %p has no script that can be told, he fights as before", r.who);
+            r.own = false, r.order = 0;
+        }
+        return;
+    }
+    if (held) {  // the rounds in the magazine: how often he really fired
+        const int left = *(int*)(item + 0x94);
+        if (left < r.rounds) r.shots += r.rounds - left;
+        r.rounds = left;
+    }
+    const int whom = ByRef(r.target);
+    if (held && !whom && now - r.on < 0.9f)
+        if (u8* const his = GeomOf(r.target))
+            if (Human(his)) RageShot(r, item, his, now);
+    if (now < r.look) return;
+    r.look = now + 0.6f;
+    static const int log = Ini("ragelog", 0);
+    static int at_;
+    if (log && (at_ = (at_ + 1) % (log * 8)) < 8) {
+        float a[3];
+        WorldPos(r.who, a);
+        const int i = ByRef(r.target);
+        Log("rampage: %p at %.0f %.0f %.0f, against %s %d, gun %s, %d rounds, in his hand %p", r.who, a[0], a[1], a[2],
+            i ? "player" : "somebody", i,
+            !item  ? "none"
+            : held ? "held"
+                   : "not held",
+            item ? *(int*)(item + 0x94) : 0, (*(void*(__fastcall***)(void*, void*))r.who)[0x4C4 / 4](r.who, 0));
+    }
+    // his script has put it away: the fight is over for it. Not at once, he may be loading it
+    if (!item || (now - r.held > 4 && now - r.asked > 4)) return RageEnd(r);
+    u8* const at = RageTarget(r);
+    if (at) r.seen = now;
+    if (at && RefOf(at) == r.target) r.on = now;
+    if (!r.by) {
+        static const int looks = Ini("armedlooks", 25);
+        r.until = r.seen + looks;  // so long he may look for him
+        return;
+    }
+    if (at) ShootBack(r.who);
+    u8* const his = r.target ? GeomOf(r.target) : 0;
+    const bool lives = his && (whom ? !Gone(whom) && !Dying(whom) : Human(his));
+    if (at && RefOf(at) != r.target && (!lives || now - max(r.on, r.asked) > 2)) {  // the next one
+        r.target = RefOf(at), r.order = 1, r.asked = r.from = now;
+    } else if (now - r.seen > 10) {
+        RagePass(r);
+    }
+}
+
 static void RageTurn() {  // once a frame
-    static const bool moves = Ini("ragemoves", 0) != 0;
+    static const bool moves = Ini("ragemoves", 0) != 0, after = Ini("rageafter", 0) != 0;
+    static float next;
+    if (after && fabsf(GameSeconds() - next) > 2) {  // test: what becomes of the last one who stopped
+        next = GameSeconds();
+        float a[3];
+        if (Human(g_rageLast) && !RagerOf(g_rageLast)) {
+            WorldPos(g_rageLast, a);
+            Log("rampage: %p afterwards at %.0f %.0f %.0f, in his hand %p, state %x, armed %d", g_rageLast, a[0], a[1], a[2],
+                (*(void*(__fastcall***)(void*, void*))g_rageLast)[0x4C4 / 4](g_rageLast, 0), g_rageLastIs ? g_rageLastIs[5] : 0,
+                g_rageLastIs ? *(u8*)(g_rageLastIs[0] + 0xEC) >> 7 : 0);
+        }
+    }
     if (moves) RageMoves();
     EverybodyArmed();
     const float now = GameSeconds();
@@ -262,7 +624,12 @@ static void RageTurn() {  // once a frame
         u8* const his = !r.by && !ByRef(r.target) ? GeomOf(r.target) : 0;
         const bool over = !r.by && !ByRef(r.target) && (!his || !Human(his));
         if (!Human(r.who) || over || now >= r.until || now < r.from) {
+            if (!Human(r.who)) r.own = false, r.range = 0;
             RageEnd(r);
+            continue;
+        }
+        if (r.own) {
+            RageWatch(r, now);
             continue;
         }
         if (now < r.hurt) continue;
@@ -280,10 +647,7 @@ static void RageTurn() {  // once a frame
             if (at && r.by) ShootBack(r.who);
         }
         if (none && r.by && now - r.seen > 10) {  // nobody left to shoot at
-            u8* const g = r.who;
-            RageEnd(r);
-            Log("rampage: %p finds nobody any more and passes out", g);
-            (*(int(__fastcall***)(void*, void*, u32, void*, void*))g)[0x120 / 4](g, 0, 0x92D, 0, 0);
+            RagePass(r);
             continue;
         }
         if (none) {
@@ -346,11 +710,12 @@ static void RageHook() {
     oHandFrame = (PutAway_t)PatchSlot(s + 2, (void*)hHandFrame);
 }
 
-static void RageForget() { memset(g_rager, 0, sizeof g_rager); }
+static void RageForget() { memset(g_rager, 0, sizeof g_rager), g_rageLast = 0, memset(g_runs, 0, sizeof g_runs); }
 
 static void RageHit(u8* g, u32 by) {  // hits.h: somebody's bullet, no player's
     u8* const from = GeomOf(by);
     Rager* const r = from ? RagerOf(from) : 0;
     static int said;
-    if (r && said++ < 80) Log("rampage: %p hits %p", from, g);
+    if (r && said++ < 80)
+        Log("rampage: %p hits %p ('%s', %d left before it)", from, g, WhoIs(g), ((int(__fastcall*)(void*, void*))0x501EC0)(g, 0));
 }

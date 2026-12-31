@@ -363,7 +363,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Gun roulette | every kill with a gun brings you another small gun |
 | Drill rounds | bullets go through walls, doors and people |
 | Teleport rounds | you go where your bullet lands, at the foot of a wall if it hits one. Neither shot nor impact can be heard |
-| Rampage rounds | whoever you hit gets a gun and shoots at everybody near, you too, until they are killed; with nobody in sight for 10 seconds they pass out |
+| Rampage rounds | whoever you hit gets a gun, moves from cover to cover and shoots at everybody near, you too, until they are killed; with nobody in sight for 10 seconds they pass out |
 | ***Mines*** | |
 | Black hole mine | with a mine in hand, Reload chooses it. After 3 seconds it pulls in everybody within 25 metres except the one who placed it, after 7 it explodes |
 | Bouncy mine | with a mine in hand, Reload chooses it. It hops about for 6 seconds, then explodes |
@@ -396,7 +396,7 @@ On a page of their own under *Cheats*. They are free, all off at first and never
 | Slow head shots | a hit in the head slows the game down for a moment, for everybody |
 | Low gravity | dead bodies and thrown things float down slowly |
 | X-ray scope | through a scope you see everybody's bones, behind walls too; armed people are orange |
-| Everybody armed | civilians who see you do something bad shoot at you instead of running away: up to three at a time against each player, worse shots than guards, each with any gun the mission has |
+| Everybody armed | civilians who would run from you fight instead: they take cover, follow you, close in and reload like the mission's guards, up to three at a time against each player, with worse aim than guards, each with any gun the mission has. When they have lost you they put the gun away and go back to what they did |
 
 ### Bug fixes
 

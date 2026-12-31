@@ -874,3 +874,10 @@ with player 1's; switched off again, everything anybody has bought is for everyb
 - Wording (263): "Weapon recovered" instead of "Weapon taken again".
 - Menus (199): "How they look now is fine. I think they just all need consolidated and fixed that's all": no new frames and no redesign, only the same sharpness, white and signs everywhere, single player first.
 - One-handed grip (216), chosen by me: the weapon is seen from as far away as before, because the original's sight goes by the same number and nobody agreed to a rifle that is harder to notice; reloading keeps the weapon's own movement with both hands; put away it goes into the left hand as before; not offered for the MP7, the Ruger MP9 and the TMP, which need one hand anyway; sign and price like the other upgrades with one step.
+
+## Armed people who fight like the original's (31 December 2026, report 217, issue 55)
+
+- Approved by the owner on 30 December ("Yes go ahead"): the original's own fighting for "Everybody armed"; for rampage rounds as far as it works against others; at most three at a time against each player.
+- Chosen by me: they fight like guards (the original also has civilians who stand still, empty the magazine once and run; that is not what was asked for), but aim as badly as its civilians. After 25 seconds without seeing the player they stop.
+- Chosen by me: whoever starts to run away because of a shot he only heard draws a gun as well. The option always said "who would run from a player"; before, only those counted who had seen it.
+- Left as it is, a question to the owner: in the original nine of ten hits by anybody but 47 do nothing to people (`ignoreDamageChance` 0.9). So a rampage kills few.

@@ -305,7 +305,10 @@ static void StateLog(void* script, void* man) {
         }
 }
 
+static bool RageAsked(void* script, u32 msg);  // rampage.h
+
 static int __fastcall hScriptMsg(void* t, void* e, u32 msg, void* data) {
+    if (RageAsked(t, msg)) return 0;
     Running now(t, true);
     if (g_n < 2 || !g_guardFix) {
         if (MsgLog(t)) Log("message %lx (%p), one player", msg, data);
