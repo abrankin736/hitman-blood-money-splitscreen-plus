@@ -2805,3 +2805,11 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   The other missions have not been listed; the rule is the same there.
 - The tie: `hTieState` hid it as long as `g_like` was filled in, and that was never emptied when the Randomiser was left. Now the body itself is asked (`RaOther`; `tieasks=0` only the knot is
   left, t30; with it the tie is there, t31).
+
+### 31 December: hair, eyebrows, eyes and lips of other bodies (report 303)
+- New part "Hair" (`LK_HAIR`, last in the list, so saved looks stay valid). A theme without a hair colour takes that of its eyebrows. 47 has none; the page says so.
+- Heads (`FaceMore`): two layouts, told apart by where the white of the eye is. Painted hair is there if the top of the head has another colour or is darker than the forehead. Tried out on the
+  saved pictures of 104 heads: hair found in 54. The final version with a third place on the head was not run over all of them again (Afrikaner M10, wheelchair man M13 to look at).
+- Hair as a part (`HairDye`): grey picture and a number; `Untinted` takes the number away. "Wheelchair" contains "hair": `HairPart`.
+- Women with the face in the picture of the clothes (`FACEPLACES`): tourists M01, M03 = M08 = M10, M05 = M12, First Lady. Seen: M03, M05, M12, nurse M04 (w4 to w7). Not seen: M01, M08, M10.
+- Still open: hair bun of the office worker in M12 stays black; clothes of M05 and M12 come with their levels.

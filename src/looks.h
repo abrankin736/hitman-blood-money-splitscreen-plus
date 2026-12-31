@@ -1,4 +1,4 @@
-// What each player looks like: fifteen parts, each with a colour of its own (wishes of the owner, 27 December). It is put
+// What each player looks like: sixteen parts, each with a colour of its own (wishes of the owner, 27 December). It is put
 // together
 // from three layers: the player's colour (page "Colours", as before), a theme that fills in all parts, and single parts chosen by
 // hand. A theme for the whole team goes over everything while it is on. Kept in options.ini as theme1=Sonic and
@@ -6,12 +6,28 @@
 // mixed by the player: LOOK_SET and its red, green and blue).
 // Themes are colours only. The names belong to their owners.
 enum {
-    LK_JACKET, LK_LEGS, LK_SHIRT, LK_TIE, LK_BELT, LK_GLOVES, LK_SHOES, LK_SKIN, LK_HAT, LK_GLASSES, LK_METAL, LK_EYES, LK_BROWS,
-    LK_LIPS, LK_BARCODE, LK_N
+    LK_JACKET,
+    LK_LEGS,
+    LK_SHIRT,
+    LK_TIE,
+    LK_BELT,
+    LK_GLOVES,
+    LK_SHOES,
+    LK_SKIN,
+    LK_HAT,
+    LK_GLASSES,
+    LK_METAL,
+    LK_EYES,
+    LK_BROWS,
+    LK_LIPS,
+    LK_BARCODE,
+    LK_HAIR,
+    LK_N  // new ones go to the end: options.ini keeps them in this order
 };
 
-static const char* const LOOKPART[LK_N] = { "Jacket", "Trousers", "Shirt",         "Tie",  "Belt",     "Gloves", "Shoes",  "Skin",
-                                            "Hat",    "Glasses",  "Watch, buckle", "Eyes", "Eyebrows", "Lips",   "Barcode" };
+static const char* const LOOKPART[LK_N] = { "Jacket",   "Trousers", "Shirt",   "Tie",     "Belt",          "Gloves",
+                                            "Shoes",    "Skin",     "Hat",     "Glasses", "Watch, buckle", "Eyes",
+                                            "Eyebrows", "Lips",     "Barcode", "Hair" };
 
 // in the order of SUITWORDS: how the cloth looks where the original is at its usual darkness
 static const u8 SUITS[][3] = { { 0, 0, 0 },       { 48, 49, 53 },   { 84, 86, 92 },    { 144, 146, 152 }, { 205, 203, 196 },
@@ -197,6 +213,7 @@ static Look LookFresh(int i) {
     int team = TeamTheme(i), t = team ? team : g_lookOwn[i].theme, c = SuitColour(i);
     if (t) {
         for (int k = 0; k < LK_N; k++) l.part[k] = THEMES[t].part[k] ? THEMES[t].part[k] | LOOK_SET : 0;
+        if (!l.part[LK_HAIR]) l.part[LK_HAIR] = l.part[LK_BROWS];  // 47 has none, but the body he wears may (issue 141)
         l.dull = true;
     } else {
         // The tie (owner, 26 December): the very colour of the suit; with the black suit that of the owner's name; one player

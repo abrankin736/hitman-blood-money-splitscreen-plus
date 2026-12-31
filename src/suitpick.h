@@ -36,7 +36,7 @@ static int g_suitUsedN;
 
 // how the original looks, for the figure and the small squares
 static const u32 LOOK_OLD[LK_N] = { 0x1B1B1E, 0x1B1B1E, 0xD8D8D4, 0x7A1210, 0x262628, 0x18181A, 0x18181A, 0xC48C74,
-                                    0x202024, 0x141416, 0xC8C8C0, 0x4868B0, 0x2A1C18, 0xA05C50, 0x4A3A34 };
+                                    0x202024, 0x141416, 0xC8C8C0, 0x4868B0, 0x2A1C18, 0xA05C50, 0x4A3A34, 0x3A2A1E };
 
 static D3DCOLOR LookShown(int i, int part) {
     u32 c = LookOf(i).part[part];
@@ -195,7 +195,7 @@ static int ThemeStep(int at, int dx, int dy) {
 static void SuitStart(int i) {
     if (g_naming) return;
     g_suitOf = i;
-    g_suitRowAt = 0;
+    g_suitRowAt = Ini("colourrow", 0);  // tests
     g_suitIn = false;
     g_naming = -4;
     g_suitDrag = 0;
@@ -583,6 +583,7 @@ static void SuitFigure(float x, float y, float s, const Look& l) {
     const int row = g_suitRowAt - SP_PART;
     if (row == LK_GLASSES)
         box(40, 11, 9, 5, c[LK_GLASSES]), box(51, 11, 9, 5, c[LK_GLASSES]), box(49, 12, 2, 1.5f, c[LK_GLASSES]);
+    if (row == LK_HAIR) box(37, -3, 26, 8, c[LK_HAIR]), box(37, 5, 3, 9, c[LK_HAIR]), box(60, 5, 3, 9, c[LK_HAIR]);
     if (row == LK_HAT) box(37, -7, 26, 9, c[LK_HAT]), box(34, 1, 32, 3, Darker(c[LK_HAT], 0.8f));
     box(43, 30, 14, 6, Darker(c[LK_SKIN], 0.85f));
     box(22, 36, 56, 84, c[LK_JACKET]);
@@ -625,7 +626,7 @@ static void SuitAsk(int W, int H) {
     auto hit = [](float x0_, float y0_, float x1_, float y1_, int what) {
         if (g_suitHits < (int)(sizeof g_suitHit / sizeof *g_suitHit)) g_suitHit[g_suitHits++] = { x0_, y0_, x1_, y1_, what };
     };
-    const float s = OvScale(H), wide = 780 * s, tall = 560 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 24 * s,
+    const float s = OvScale(H), wide = 780 * s, tall = 584 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 24 * s,
                 xr = x0 + 230 * s;
     const LookOwn& o = g_lookOwn[g_suitOf];
     const int team = TeamTheme(g_suitOf);
@@ -688,6 +689,8 @@ static void SuitAsk(int W, int H) {
         SuitFigure(xf, y0 + 40 * s, s * 1.5f, LookOf(g_suitOf));
         SuitHead(xf + 7.5f * s, y0 + 438 * s, s * 1.35f, LookOf(g_suitOf));
     }
+    if (g_suitRowAt == SP_PART + LK_HAIR)
+        OvLine(F_MENU, xr, y0 + 506 * s, s * 0.85f, "47 has none: seen when he has another person's body", DIM);
     if (team) {
         sprintf_s(t, "Team theme is on: %s", THEMES[team].name);
         OvLine(F_MENU, xr, y0 + 530 * s, s * 0.85f, t, LIT);
