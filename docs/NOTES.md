@@ -2618,7 +2618,7 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 
 ## 274, 276: exact colours by a map of the outfits, and other bodies (31 December, night)
 
-**State: built, not seen in the game yet.** The map was checked on pictures read from the level files only.
+**State: seen in the game.** Suits in M05 (cs1), disguises in M03, M04 and M12 (cwM03, cwM04, cwM12), the page (cs8, cs9), other bodies in M05 and M06 with 1 and 4 players (rq5 to rq10), saved and loaded in M03 (slb). The other missions: the map was only checked on pictures from the level files.
 
 - **Outfits (`outfits.h`, generated).** 301 materials of all missions, 76 layouts. A layout is a list of boxes on the picture with a letter for the part (J jacket, L legs, S shirt, T tie, B belt, G gloves, F shoes, N skin, H hat, O glasses, M metal; small letter: a second cloth of the same part). `OutfitOf(name)` finds it by the name of the material. Not in the map: the main cloth is the most frequent tone (`WearMain`).
 - **Dyeing (`ClothDye`, `suits.h`).** The middle tone of a cloth gets exactly the chosen colour; weave and seams are what differs from the smoothed picture. Switches: `suitcloth=0` old way, `suitdetail`, `suittones`, `suitvivid`, `suitplain` (takes the tint out of the lamps).
@@ -2626,3 +2626,7 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - **The first picture of a part in stage 0 is that of the part before; the last one counts.**
 - **Page (`suitpick.h`).** Mixed colours are kept as `LOOK_SET | rgb`; old lines with 8 numbers are still read. Own looks: `own1=` to `own8=` in options.ini. Test step `colours N` opens it.
 - **Other bodies (`likeness.h`).** For all clothes that can be taken a mission has a ZHM3HmAs (+0x904 of the person) with a child "Ground": the finished 47 in them. His own tie is an object of its own in M01, M04, M05, M06 and M09, hidden through `HandleTieState` (0x5F3270) while he has another body.
+- A figure is a file with many people in it, the variant (+0x4C) says which: odd numbers dressed, the next even one without clothes; 47 in the same clothes comes two after the wearer. So always compare both.
+- **Bleached yellow in M04** is the picture filter of the mission (with `fxcolour=2` the colour is right, cs7). Disguises therefore get less extra light (`weargain` 110, suit `suitgain` 130). The white shine of the lamps is not the reason (`suitshine`, cs5).
+- Two materials with the same picture (OperaWorker_01_TORSO and _TORSO_color): the game sets it only once, so `WearLearn` must also believe a single one (cs10).
+- Undressed people in M06 with "Looks of everybody": the mission has some, and their look is dealt out as well.

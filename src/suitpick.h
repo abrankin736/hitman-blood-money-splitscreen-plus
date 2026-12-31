@@ -340,6 +340,7 @@ static void SuitFrame() {
         g_nameNext = now + 130;
     } else
         g_nameKey = key, g_nameNext = now + 400;
+    if (!key) return;  // only let go
     if (key == CLICK) {  // on what is chosen, or on a sign
         if (under < 0 || (under < 1000 && (under >= 100) != g_suitIn)) return;
         if (under >= 3000) {  // an arrow beside a value

@@ -93,18 +93,18 @@ The mod adds three pages to the game's own Options menu, each with smaller pages
 
 **Names and colours**
 
-![Four players as Mario, Sonic, Shrek and Joker](docs/pictures/themes.jpg)
+![Four players as Pac-Man, Mario, Joker and Sonic](docs/pictures/themes.jpg)
 
 | Option | At first | What it does |
 |---|---|---|
 | Name of each player | Player 1 to 4 | shown over the head, on the map and on the results page. Both can be switched off |
-| Colours of each player | One colour | a page with a theme, one colour for everything, or each part by itself: jacket, trousers, shirt, tie, belt, gloves, shoes and skin, in 36 colours. The name takes the main colour |
+| Colours of each player | One colour | a page with a theme, one colour for everything, or each part by itself: jacket, trousers, shirt, tie, belt, gloves, shoes, skin, hat, glasses, watch and buckle, eyes, eyebrows, lips and barcode. 36 ready colours, or any other by three sliders. Also: a random look, the look of another player, eight places for your own looks, and undo. The name takes the main colour |
 | Team theme | off | gives all four players looks that belong together: Sonic, Mario, Shrek, Turtles, Ghosts, Neon or Noir. Their own colours come back when it is off |
 | Skin colours | on | off: everybody keeps the original skin, whatever the theme says |
-| Disguise colours | Original | or Tinted (the uniform takes on a little of the player's colour) or Full. Only on players, never on the people whose clothes they are |
+| Disguise colours | Original | or Tinted (the uniform takes on a little of the player's colour) or Full (each part of the uniform in the player's colours). Only on players, never on the people whose clothes they are |
 | Gloves and shoes in player colour | on | counts for "one colour" |
 
-There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films and series (Shrek, Batman, the Turtles) and plain ones (Black and gold, Ocean, Neon). They are colours only and change nothing about how guards see you.
+There are 44 themes, from games (Sonic, Mario, Pac-Man, Crash Bandicoot), films and series (Shrek, Batman, the Turtles) and plain ones (Black and gold, Ocean, Neon). They are colours only and change nothing about how guards see you. You get the colour you choose, with the folds and the weave of the cloth. Some missions tint the whole picture, which makes light colours paler (see "Colour correction").
 
 **Team rules**
 

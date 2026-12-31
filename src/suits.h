@@ -62,10 +62,12 @@ static bool WearIs(const char* part, IDirect3DBaseTexture9* tex) {
 }
 
 static void WearLearn(const char* part) {
-    if (g_wearSets < 2 || !g_wearLast) return;
+    if (!g_wearSets || !g_wearLast) return;
     for (int k = 0; k < g_wearN; k++)
         if (g_wear[k].part == part) {
-            g_wear[k].tex = g_wearLast;
+            // set only once: the part before has the same picture (OperaWorker_01_TORSO and .._TORSO_color, run cs10), or nothing
+            // new
+            if (g_wearSets > 1) g_wear[k].tex = g_wearLast;
             return;
         }
     if (g_wearN < 96) g_wear[g_wearN++] = { part, g_wearLast };
