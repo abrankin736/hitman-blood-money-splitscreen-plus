@@ -303,6 +303,14 @@ static int PartOf(char c) {
 }
 
 static float SkinTone(const u8* p);
+static float Light(const u8* p);
+static void Shade(u8* p, u32 c, float k, const float* tint, float w);
+
+// light skin needs deeper shades, or there is nothing left to see of them
+static float SkinDeep(u32 c) {
+    return 1.1f + .7f * powf(max(c & 255, max(c >> 8 & 255, c >> 16 & 255)) / 255.0f, 4) *
+                      min(c & 255, min(c >> 8 & 255, c >> 16 & 255)) / 255.0f;
+}
 
 // bare skin in deep shadow, inside a sleeve: too dark for SkinTone, but red over green over blue all the same
 static float DarkSkin(const u8* p) {
@@ -353,19 +361,36 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
         }
         ClothBlur(around, W, H, max(1, H / 100));
         // dark skin: measured by what there is in this picture, else the chosen colour comes out nearly black (issue 136)
-        double lit = 0, n = 0;
+        std::vector<std::pair<float, u32>> mid;
         for (int i = 0; i < W * H; i++) {
             const u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
-            const float l = .3f * p[2] + .59f * p[1] + .11f * p[0];
-            if (whose[i] == 'N' && l > 14 && max(SkinTone(p), DarkSkin(p)) > .5f) lit += l, n++;
+            if (whose[i] == 'N' && Light(p) > 14 && max(SkinTone(p), DarkSkin(p)) > .5f) mid.push_back({ Light(p), *(u32*)p });
         }
-        const float usual = n > 50 && lit / n < 100 && ragged ? max(35.0f, (float)(lit / n) * 1.1f) : 150;
+        // in the same way as the face (FaceDye), or head and body differ
+        const bool same = mid.size() > 50 && ragged;
+        float mean[3] = {}, ml = 1;
+        if (same) {
+            std::sort(mid.begin(), mid.end());
+            const size_t from = mid.size() * 4 / 10, to = mid.size() * 8 / 10;
+            for (size_t k = from; k < to; k++)
+                for (int n = 0; n < 3; n++) mean[n] += (mid[k].second >> n * 8 & 255) / (float)(to - from);
+            ml = max(1.0f, .3f * mean[2] + .59f * mean[1] + .11f * mean[0]);
+        }
+        const u32 c = part[LK_SKIN];
+        const float lum = .3f * (c >> 16 & 255) + .59f * (c >> 8 & 255) + .11f * (c & 255), deep = SkinDeep(c);
         for (int i = 0; i < W * H; i++) {
             u8* p = (u8*)q.pBits + i / W * q.Pitch + i % W * 4;
-            if (whose[i] == 'N' || share[i] < .5f)
-                if (const float skin =
-                        max(SkinTone(p), whose[i] == 'N' && ragged ? max(DarkSkin(p), Soft(around[i], .15f, .4f)) : 0.0f))
-                    Dye(p, part[LK_SKIN], .3f * p[2] + .59f * p[1] + .11f * p[0], usual, 0.95f, 0, 1.35f, skin);
+            if (whose[i] != 'N' && share[i] >= .5f) continue;
+            const float skin = max(SkinTone(p), whose[i] == 'N' && ragged ? max(DarkSkin(p), Soft(around[i], .15f, .4f)) : 0.0f),
+                        l = max(1.0f, Light(p));
+            if (skin <= 0) continue;
+            if (!same) {
+                Dye(p, c, l, 150, 0.95f, 0, 1.35f, skin);
+                continue;
+            }
+            float tint[3];
+            for (int n = 0; n < 3; n++) tint[n] = (p[n] / l - mean[n] / ml) * lum * .35f;
+            Shade(p, c, powf(min(1.7f, l / ml), deep), tint, skin);
         }
     }
 }
@@ -651,7 +676,7 @@ static void FaceDye(const D3DLOCKED_RECT& q, int W, int H, u32 c) {
     for (int n = 0; n < 3; n++) mean[n] = (float)(sum[n] / (to - from));
     const float ml = .3f * mean[2] + .59f * mean[1] + .11f * mean[0];
     if (ml < 12) return;
-    static const float facelight = Ini("facelight", 135) / 100.0f;  // else darker than neck and arms (run s8)
+    static const float facelight = Ini("facelight", 100) / 100.0f;
     // women's teeth reach further down
     int teeth = 0, all = 0;
     for (int y = H / 2; y < H * 575 / 1000; y++)
@@ -671,9 +696,7 @@ static void FaceDye(const D3DLOCKED_RECT& q, int W, int H, u32 c) {
             w[y * W + x] = (1 - Soft(off / (often * (sure ? 2 : 1)), .28f, .5f)) * (1 - Soft(l / ml, 1.45f, 1.9f));
         }
     ClothBlur(w, W, H, max(1, H / 100));
-    const float lum = .3f * (c >> 16 & 255) + .59f * (c >> 8 & 255) + .11f * (c & 255),
-                deep = 1.1f + .7f * powf(max(c & 255, max(c >> 8 & 255, c >> 16 & 255)) / 255.0f, 4) *
-                                  min(c & 255, min(c >> 8 & 255, c >> 16 & 255)) / 255.0f;
+    const float lum = .3f * (c >> 16 & 255) + .59f * (c >> 8 & 255) + .11f * (c & 255), deep = SkinDeep(c);
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
             u8* p = spot(x, y);
@@ -1141,8 +1164,12 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     static const float plain = Ini("suitplain", 100) / 100.0f;
     static const int shine = Ini("suitshine", 100);
     const bool wear = g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS;
+    // heads of other people too: without it they kept the yellow light of the level and did not go with neck and arms
+    static const Look none = {};
+    const Look& l0 = g_suit ? LookOf(g_suit) : none;
     if ((gain == 100 && !plain) || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE ||
-        (wear && (!WearByCloth() || OptNum(O_WEAR) != 2 || (!OutfitOf(g_suitPart) && WearBare(g_suitPart)))))
+        (wear && (!WearByCloth() || OptNum(O_WEAR) != 2 ||
+                  (!OutfitOf(g_suitPart) && WearBare(g_suitPart) && !(l0.part[LK_SKIN] && FaceOf(g_suitPart))))))
         return false;
     const Look& l = LookOf(g_suit);
     const u32 skin = g_suitKind == CUT_HEAD ? l.part[LK_SKIN] : 0;
