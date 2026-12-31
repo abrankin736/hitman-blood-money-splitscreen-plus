@@ -388,6 +388,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                                 : b.how == 'v' ? 1 - Soft(l, 40, 65)
                                 : b.how == 'b' ? 1 - Soft((p[2] - (float)max(p[0], p[1])) / max(1.0f, (float)p[2]), .3f, .5f)
                                 : b.how == 'm' ? 1 - Soft(l, 80, 120)
+                                : b.how == 'g' ? 1 - Soft(l, 150, 180)
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
                 if (b.how == 'b' && t < .98f) whose[y * W + x] = '#', w = t;  // blood: its pink edges are no skin
@@ -398,7 +399,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
         }
     static const bool ragged = Ini("suitedges", 1) != 0;
     std::vector<float> w(W * H);
-    for (const char* c = "JjSsTGLBFHhOM"; *c; c++) {
+    for (const char* c = "JjSsTGLlBFHhOM"; *c; c++) {
         const int k = PartOf(*c);
         if (k < 0 || !part[k]) continue;
         for (int i = 0; i < W * H; i++) w[i] = whose[i] == *c ? share[i] : 0;

@@ -2774,3 +2774,11 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - `SunCap`: a strong colour gets only as much sun as it can bear (`suncap` 28, chosen by eye: 55 was still cyan, 20 a little flat), without the orange; grey and white lose nothing.
 - Seen: Sonic and Joker in A New Life, sun and shade (sx1, sx2; without it sx0), own suit there (sy1), four bodies and 47 in A Vintage Year (sy2).
 - Heads are left out: they use v99 in another way and became white (sw20). In full sun a coloured head therefore still has lighter, whiter edges than the jacket (sy1).
+
+### 31 December: colours, Curtains Down (report 292)
+- All 27 bodies of the level (`bodyno` 0-26) in Joker or Sonic, runs c3a-c3d; 11, 12 and 25 are rats (the rat club), too small to be seen there.
+- New maps: the singer's uniform and trousers, the tourist woman and what she carries (the same picture in Death on the Mississippi and A House of Cards, not looked at there yet), the bare women
+  in the changing room. The small letter 'l' (second cloth of the trousers) was never dyed: it was missing in the list in `OutfitDye`.
+- Undershirt under a uniform or overall: its exact triangle instead of "what is light". The same cut in seven missions (`OUT_UNIFORM`, `OUT_UNIFORMID`, `OUT_OVERALL`); how 'g' = all but very light.
+- Underwear (`_Nude/..._LEGS`, all missions) was dyed by the map of trousers: half white, half coloured. It is the upper right of that picture (`OUT_SHORTS`).
+- Left: a faint speck on the chest of the singer's uniform (noise in the game's own dark picture that the colour brings out).
