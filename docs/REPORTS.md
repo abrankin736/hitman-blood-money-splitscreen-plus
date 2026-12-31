@@ -11,6 +11,7 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
+| 286 | 31 Dec | Owner, 31 December: "there's issues with the music playing e.g. can hear a second or just under a second or the original results music before ours starts". To do: the original's piece must not be heard at all when one of ours takes its place. Results first, then the same check for every other place where music is swapped (main menu, loadout, briefing, missions, alarm). | Logged, not started |
 | 285 | 31 Dec | "Requiem didn't change the colours previously": there 47 wears his white suit (materials Hitman_01_TORSO_white, LEGS_white, HEAD_dead), and only the pictures of the black one were dyed. The 47 of the main menu wears the same. | Done, seen with 2 players in Requiem (rw2). The owner looks at it |
 | 284 | 31 Dec | "if paused by player 1, player 2 can still move it": the pause menu says who paused, but the other players' controllers move its cursor as well. Only the one who paused should be able to use it (what happens if that player's controller goes away has to be looked at too). | Logged, not started |
 | 283 | 31 Dec | Owner, 31 December, after trying the new colours: "The colours look good. Maybe need a better UI again there's a lot of unused space. Maybe improve the themed colours that are there can hex codes work?" | Built: hex codes, higher page, stronger themes, 47 himself turning, also in the main menu. The owner looks at it |
