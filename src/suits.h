@@ -1972,7 +1972,8 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
                     static const bool wounds = Ini("woundsdyed", 0) != 0;
                     if (!kind && *name && (wounds || strncmp(name, "Effects/", 8)) && !strstr(name, "/Hitman_01_") &&
                         !strstr(name, "Eyes") && (OptNum(O_WEAR) || LookOf(i).part[LK_SKIN]))
-                        kind = HasWord(name, "LEGS") ? CUT_WEARLEGS : CUT_WEAR;
+                        // a dog keeps its coat: its belly turned purple (Till Death Do Us Part)
+                        kind = HasWord(name, "/Animals/") ? CUT_NONE : HasWord(name, "LEGS") ? CUT_WEARLEGS : CUT_WEAR;
                     if (*name && (g_suitLog || kind || strstr(name, "/Hitman_01_1st"))) return i;
                     name = "";
                     kind = 0;
