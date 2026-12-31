@@ -2787,3 +2787,15 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 ### 31 December: colours, Flatline (report 292)
 - All 20 bodies (`bodyno` 0-19; 0 is a rat) in Joker, runs d4a-d4d. Right from the start except two: the therapist's striped pullover was left brown (now jacket's colour, stripes kept), and
   the edge of Agent Smith's vest was ragged (how 'w' instead of 'l': softer; what is left is his small picture, 256x256).
+
+### 31 December: colours, arms in first person and the inside of the legs (reports 300 and 302)
+- The arms in first person are two parts with one light grey picture, coloured by numbers: c7 all round, v94 for each lamp. Before, only c7 was changed, to 88 %, so lamps kept the old colour. Now
+  both (`ArmColour`, `BrightArm`, `hSetVC`), for the own suit and for disguises with "Full"; "Tinted" still uses the old way. `armsnew=0`: as before.
+- **Sleeve or cuff is told by the shape, not by the name:** sleeve 126 faces, cuff 56 (h0, h5). Mostly the coloured part is the sleeve and `_1st` the cuff; with the chemist's white coat it is the
+  other way round (`_1st` the sleeve, `_1st_yellow` the cuff): the sleeve stayed white. The cuff takes the shirt's colour. `ArmLearn` in `hShape`.
+- The game lights the arms more strongly through his own eyes, so there the light is not raised (`OwnEyes`): white hands had lost their fingers (fe1, fh2).
+- Seen: chemist M00 with pistol and shotgun (h1), FBI and own suit M05 (h6), guard and patient M04 (h7), soldiers M01 (fh2). Not seen: Requiem's white suit, the other missions.
+- Inside of the trouser legs: painted pitch black in the pictures of jeans and of the singer, and black was left alone. It is half as bright as most of the cloth now (`legsin`; l1 against l2, jeans l3).
+- Soldier (M01): flaps of the back pockets and the holster took the colour of the shoes; flaps belong to the trousers now, the holster stays black.
+- Open: `wear Cloth 2` in M01 (soldier 04) shows no body at all, with our colours off too (fc1). Not looked into whether the clothes can be found in the level or only the test command brings it about.
+- For tests: `press rs 0.1` changes the camera (held longer it marks people); `give 12; hold 12` a pistol, 26 the shotgun in M00.
