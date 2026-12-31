@@ -2747,3 +2747,6 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Other people's heads (`FaceDye`, `facenew=0`, report 298): all 110 have one of two layouts; the middle of the face tells what skin is in this picture, what is like it is dyed, and painted hair,
   beards, paint and blood stay. Before: spot by spot by a fixed tone, so dark skin was not found at all and light skin had holes. Tried on 27 saved pictures, seen in s8 and s9 (8 people of M00).
 - Arms and hands of dark skin are measured by their own light (`usual` in `OutfitDye`), or the colour came out nearly black. The secretary has maps of her own (`OUT_SECBODY`, `OUT_SECDRESS`).
+- Head and body differed (owner, Joker's white): heads of other people did not get the brighter, untinted light (`WearBare` kept them out of `BrightPart`), and skin of the body was dyed by a fixed lightness.
+  Now both by the skin of their own picture (`SkinDye`, `FaceDye`, sa). "Make sure everything uses the new method when coloured": also his own shirt, gloves, belt and buckle (`OwnDye`) and
+  the bare skin in pictures without a map (212, most of them hair, women and animals; not seen yet). Where skin meets cloth the painted dark outline is softened (sd).
