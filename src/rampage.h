@@ -151,6 +151,11 @@ static u32* ScriptOf(void* script) {
     return st && *st ? *st : 0;
 }
 
+// This message (a fuse box is mended) carries four bytes. Sent without them the game only minded when the same one still waited
+// in
+// his queue: it compares the two and read from nowhere (crash in Death on the Mississippi, 31 December, report 308)
+static u32 g_rageData[1];
+
 static bool RageTell(void* script, Rager& r) {  // true: his script has been told
     u32* const st = ScriptOf(script);
     // not while he is changing from one state to another, waits for somebody else's script or takes no messages
@@ -166,7 +171,7 @@ static bool RageTell(void* script, Rager& r) {  // true: his script has been tol
     {
         About a(i);
         Acting acting(r.who);
-        oScriptMsg(script, 0, 0x86C, 0);  // a message no person answers (a fuse box is mended)
+        oScriptMsg(script, 0, 0x86C, g_rageData);  // a message no person answers (a fuse box is mended)
     }
     if (g_order.r) {
         st[5] = g_order.state, g_order.r = 0;
@@ -536,7 +541,7 @@ static void RageWatch(Rager& r, float now) {
     // His script may sleep for a long time, in the middle of a dance for instance (run gf6): a message reaches him at once
     if (r.order && now - r.asked > 0.5f && now >= r.woken) {
         r.woken = now + 0.5f;
-        (*(int(__fastcall***)(void*, void*, u32, void*, void*))r.who)[0x120 / 4](r.who, 0, 0x86C, 0, 0);
+        (*(int(__fastcall***)(void*, void*, u32, void*, void*))r.who)[0x120 / 4](r.who, 0, 0x86C, g_rageData, 0);
         if (!r.who) return;
     }
     if (r.order == 2) return;  // waits for his script's next turn

@@ -2835,3 +2835,5 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 ### 31 December: crash in Murder of Crows (report 306)
 - `WhoseScript` +0x6c in e519f18 (kept map in out/released): reading 0x43160000, which is 150.0f. A box at +0x24 of a message is no person, its number at +0x60 is only guessed to be one. `Readable` keeps a yes for 16 ms;
   another thread gave the page back. `WordAt` (engine.h) reads the first word under `__try`; used wherever `Readable(x) && *(u32*)x == table` stood (44 places). Dry test "memory given back" (crashes with the old line).
+- Death on the Mississippi, 0x549EE4 (report 308): the script's message function 0x549E50 queues a message while flag 0x20 (st[8], upper half) is set and first looks for the same one, comparing as many bytes as 0x43C2C0 says
+  (0x86C: 4). We sent 0x86C without data in `RageWatch` and `RageTell`: `g_rageData` now. Rule: a message of 0x800 and above needs its bytes. Shown by setting the flag and sending twice (rj1 crash with the same numbers, rj2 none). Flag 0x100 drops messages.
