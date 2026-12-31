@@ -225,6 +225,7 @@ static void ClothBlur(std::vector<float>& x, int W, int H, int r) {
 
 // Oil and soot on the clothes of the engine crew (M08): with the folds made stronger they were blotches (owner, 31 December)
 static float g_dirty = 1;
+static bool g_oneHue;  // a tie: nothing of its own colour is left, a red bow made it redder than the ties of the others
 
 static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::vector<float>& w, float by) {
     static const float detail = Ini("suitdetail", 180) / 100.0f, tones = Ini("suittones", 70) / 100.0f;
@@ -301,7 +302,7 @@ static void ClothDye(const D3DLOCKED_RECT& q, int W, int H, u32 c, const std::ve
             break;
         }
     const float want[3] = { (float)(c & 255), (float)(c >> 8 & 255), (float)(c >> 16 & 255) };
-    const float strong = tones * g_dirty * max(60.0f, .3f * want[2] + .59f * want[1] + .11f * want[0]);
+    const float strong = g_oneHue ? 0 : tones * g_dirty * max(60.0f, .3f * want[2] + .59f * want[1] + .11f * want[0]);
     for (int i = 0; i < W * H; i++) {
         if (w[i] <= 0) continue;
         u8* p = spot(i);
@@ -423,11 +424,14 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                                 : b.how == 'b' ? 1 - Soft((p[2] - (float)max(p[0], p[1])) / max(1.0f, (float)p[2]), .3f, .5f)
                                 : b.how == 'm' ? 1 - Soft(l, 80, 120)
                                 : b.how == 'g' ? 1 - Soft(l, 150, 180)
+                                : b.how == 'y' ? 1 - Soft((float)p[2] - p[0], 14, 26)
                                 : b.how == 'r' ? 1 - Soft((float)max(p[0], p[1]) / max(1.0f, (float)p[2]), .25f, .45f)
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
                 if (b.how == 'b' && t < .98f) whose[y * W + x] = '#', w = t;  // blood: its pink edges are no skin
-                if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' || b.how == 'b' || b.how == 'r' ? t : t * (1 - skin);
+                if (t > .5f)
+                    whose[y * W + x] = b.part,
+                                  w = b.how == 'n' || b.how == 'b' || b.how == 'r' || b.how == 'y' ? t : t * (1 - skin);
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
             const char it = whose[y * W + x];
@@ -457,7 +461,9 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
         if (k < 0 || !part[k]) continue;
         for (int i = 0; i < W * H; i++) w[i] = whose[i] == *c ? share[i] : 0;
         if (ragged) ClothBlur(w, W, H, 1);  // no steps where two parts meet
+        g_oneHue = k == LK_TIE;
         ClothDye(q, W, H, part[k], w, by);
+        g_oneHue = false;
     }
     if (part[LK_SKIN]) SkinDye(q, W, H, part[LK_SKIN], whose, share);
 }
@@ -844,8 +850,11 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
                 white[k] += min(p[0], min(p[1], p[2])) > 75 && p[2] - p[0] < 45;
             }
     const bool woman = white[1] > white[0];
-    const Tone cheek = mid(.68f, .78f, .38f, .62f, .4f, .8f),
-               brow = woman ? mid(.54f, .58f, .42f, .58f, .3f, .7f) : mid(.50f, .53f, .42f, .58f, .3f, .7f);
+    const Tone cheek = mid(.68f, .78f, .38f, .62f, .4f, .8f);
+    Tone brow = woman ? mid(.54f, .58f, .42f, .58f, .3f, .7f) : mid(.50f, .53f, .42f, .58f, .3f, .7f);
+    // blond hair falls over the forehead there (Afrikaner, M10): the cheek stands for it
+    const bool fringe = !woman && apart(brow, cheek) > .25f && brow.l > 1.12f * cheek.l;
+    if (fringe) brow = cheek;
     static const float TOP[3][4] = { { .23f, .33f, .34f, .46f }, { .36f, .44f, .34f, .46f }, { .30f, .38f, .55f, .66f } };
     Tone top = {};
     bool has = false;
@@ -959,9 +968,10 @@ static void FaceMore(const D3DLOCKED_RECT& q, int W, int H, const std::vector<u3
     static int said;
     if (said++ < 40)
         Log("face: %s: %s, %s (%.2f, %.2f), beard %d of %d", g_suitPart, woman ? "woman's" : "man's",
-            two   ? "painted hair of two shades"
-            : has ? "painted hair"
-                  : "no painted hair",
+            fringe && has ? "painted hair over the forehead"
+            : two         ? "painted hair of two shades"
+            : has         ? "painted hair"
+                          : "no painted hair",
             apart(top, brow), top.l / brow.l, sure, W * H / 6000);
 }
 
@@ -1210,7 +1220,10 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
     std::vector<u32> plain(place ? d.Width * d.Height : 0);
     for (u32 y = 0; place && y < d.Height; y++) memcpy(&plain[y * d.Width], (u8*)q.pBits + y * q.Pitch, d.Width * 4);
     if (map)
-        g_dirty = HasWord(g_suitPart, "M08/CrewEngine") ? Ini("suitcalm", 25) / 100.0f : 1,
+        g_dirty = HasWord(g_suitPart, "M08/CrewEngine") || HasWord(g_suitPart, "M10/Sheik_01_TORSO") ||
+                          HasWord(g_suitPart, "M10/Afrikaner_01_T")
+                      ? Ini("suitcalm", 25) / 100.0f
+                      : 1,
         OutfitDye(q, d.Width, d.Height, *map, part, wear && OptNum(O_WEAR) == 1 ? .4f : 1), g_dirty = 1;
     else if (wear) {
         double sum = 0, n = 1;

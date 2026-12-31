@@ -6,8 +6,8 @@
 // average. How: 0 all but skin, 'n' skin tones too, 'd' only what is dark, 'v' only what is very dark, 'g' all but what is very
 // light, 'l' only what is light,
 // 'm' all but what is light, 'b' all but
-// blood, 'e' an oval with full corners (lenses), 'w' only what is white, 'p' print on dark blue: what is light or green, 'r' only
-// what is strongly red
+// blood, 'e' an oval with full corners (lenses), 'w' only what is white, 'p' print on dark blue: what is light or green,
+// 'r' only what is strongly red, 'y' only what is grey or blue
 struct OutBox {
     char part;
     u8 left, top, right, bottom;
@@ -108,6 +108,8 @@ static const OutBox OUT_SWIM[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 10
 static const OutBox OUT_LEAVE[] = { { 'K', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_GOWNBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 54, 80, 93, 100, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
 static const OutBox OUT_BRIDEBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 54, 0, 100, 50, 'w' }, { 'J', 92, 50, 100, 100, 'w' }, { 'J', 54, 80, 100, 100, 'w' }, { 'F', 0, 39, 13, 69, 'v' } };
+static const OutBox OUT_DANCER[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'M', 0, 10, 56, 40, 'y' }, { 'M', 41, 39, 54, 100, 0 }, { 'M', 38, 73, 54, 100, 0 }, { 'M', 55, 0, 100, 12, 'y' }, { 'M', 92, 53, 100, 100, 0 }, { 'J', 0, 10, 56, 40, 'v' }, { 'J', 55, 0, 100, 12, 'v' }, { 'J', 54, 80, 93, 100, 'v' }, { 'J', 92, 53, 100, 100, 'v' }, { 'F', 0, 39, 13, 69, 'v' } };
+static const OutBox OUT_DANCERSKIRT[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'M', 0, 0, 100, 21, 0 }, { 'J', 0, 0, 100, 21, 'v' } };
 static const OutBox OUT_GOWN[] = { { 'J', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_BIRD[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'K', 22, 1, 50, 30, 'n' }, { 'K', 50, 17, 58, 37, 'n' }, { 'K', 50, 45, 100, 69, 'n' }, { 'K', 55, 69, 100, 100, 'n' } };
 static const OutBox OUT_BIRDLEGS[] = { { 'L', 0, 0, 60, 100, 'n' }, { 'F', 60, 0, 100, 100, 'n' } };
@@ -424,6 +426,8 @@ static const struct Outfit {
     { "M10/Sheik_01_Accessories", OUT_SHEIKACC, 4 },
     { "M10/Sheik_01_Glasses", OUT_SHEIKACC, 4 },
     { "M10/Sheik_01_TORSO", OUT_SHEIK, 5 },
+    { "M10/WaiterCasinoFemale_01_Dress", OUT_DANCERSKIRT, 3 },
+    { "M10/WaiterCasinoFemale_01_TORSO", OUT_DANCER, 11 },
     { "M11/Guestmale_01_Legs", OUT_LEGS, 4 },
     { "M11/Guestmale_01_Legs_Red", OUT_LEGS, 4 },
     { "M11/Guestmale_01_Legs_black", OUT_LEGS, 4 },
