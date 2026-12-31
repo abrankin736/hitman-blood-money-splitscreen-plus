@@ -2797,5 +2797,11 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Seen: chemist M00 with pistol and shotgun (h1), FBI and own suit M05 (h6), guard and patient M04 (h7), soldiers M01 (fh2). Not seen: Requiem's white suit, the other missions.
 - Inside of the trouser legs: painted pitch black in the pictures of jeans and of the singer, and black was left alone. It is half as bright as most of the cloth now (`legsin`; l1 against l2, jeans l3).
 - Soldier (M01): flaps of the back pockets and the holster took the colour of the shoes; flaps belong to the trousers now, the holster stays black.
-- Open: `wear Cloth 2` in M01 (soldier 04) shows no body at all, with our colours off too (fc1). Not looked into whether the clothes can be found in the level or only the test command brings it about.
 - For tests: `press rs 0.1` changes the camera (held longer it marks people); `give 12; hold 12` a pistol, 26 the shotgun in M00.
+
+### 31 December: invisible outfit, missing tie (reports 304 and 305)
+- A Vintage Year has an outfit nobody wears, `HMAS_SoldierChileanMilitia_04`: its body (figure ddd, variant 15) is not in the file, so 47 was invisible (fc1). `ClothesFor` handed out any outfit of the
+  mission to players who start in disguise. Now only those a person has (+0x904) or that lie as a bundle (`ClothesUsed`); M01: 12 of 13 left (t1). Test step `wear list` shows who has what.
+  The other missions have not been listed; the rule is the same there.
+- The tie: `hTieState` hid it as long as `g_like` was filled in, and that was never emptied when the Randomiser was left. Now the body itself is asked (`RaOther`; `tieasks=0` only the knot is
+  left, t30; with it the tie is there, t31).

@@ -110,10 +110,13 @@ static void RaLikeFrame() {
     }
 }
 
-// his tie belongs to his own body
+// his tie belongs to his own body. Asked of the body itself: what was drawn by lot stays known after the Randomiser is left, and
+// in
+// the next ordinary mission 47 had no tie (report 305). tieasks=0: as before
 static bool RaOther(void* p) {
+    static const bool asks = Ini("tieasks", 1) != 0;
     for (int i = 1; i <= g_n; i++)
-        if (P[i].geom == p) return g_like[i].figure && !SuitLeft(i);
+        if (P[i].geom == p) return g_like[i].figure && !SuitLeft(i) && (!asks || RaFigure((u8*)p) == g_like[i].figure);
     return false;
 }
 

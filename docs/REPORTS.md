@@ -11,7 +11,9 @@ Causes and test runs of each: `NOTES.md`. What to do next: `../HANDOVER.md`, sec
 
 | # | Reported | What | Where it stands |
 |---|---|---|---|
-| 303 | 31 Dec | Owner, 31 December: "Also maybe do other characters hair and eyes too?" | open: eyes have a colour in the page already, hair needs a new row |
+| 305 | 31 Dec | Owner, 31 December: "47 is also missing his tie in say a vintage year" | done, not published yet: "47's body" of the Randomiser hid the tie in later ordinary missions too |
+| 304 | 31 Dec | Owner, 31 December, on the soldier's outfit in A Vintage Year that makes 47 invisible: "Anyway to just not use that outfit in a vintage year? I noticed it in the randomiser." | done, not published yet: outfits nobody wears are no longer handed out |
+| 303 | 31 Dec | Owner, 31 December: "Also maybe do other characters hair and eyes too?", "Hair (hair, eyebrows), eyes and lips. Just like we do for 47. Not sure how hair works with 47 because he has none. Same with bald NPCs" | being built |
 | 302 | 31 Dec | Owner, 31 December: "The insides of trousers legs also don't seem to be coloured properly" | done, not published yet; the owner has not seen it in the game |
 | 301 | 31 Dec | Owner, 31 December: "And if you use a random model there is no first person arms which is fine because you'd have to make them for every model. Maybe just log it for in the future" | open, for later: accepted as it is |
 | 300 | 31 Dec | Owner, 31 December, on the coloured disguises: "Also should mention the first person arms for all these haven't been fixed.", "it was with different disguises where the colours didn't match e.g. the therapist on death of a showman" | done, not published yet; the owner has not seen it in the game |

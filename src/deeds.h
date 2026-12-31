@@ -222,6 +222,18 @@ static bool GoodFor(u8* suit, u32 zone) {
     return !zone || (suit && ((bool(__fastcall*)(void*, void*, u32))(*(void***)suit)[0x250 / 4])(suit, 0, zone));
 }
 
+// Does anybody have these clothes, or do they lie somewhere? Outfits left over from the making of the game have no body: in A
+// Vintage
+// Year 47 was invisible as "SoldierChileanMilitia_04" (report 304)
+static bool ClothesUsed(u8* suit) {
+    static u8* all[900];
+    const u32 ref = RefOf(suit);
+    bool yes = false;
+    for (int k = Everybody(all, 900) - 1; k >= 0 && !yes; k--) yes = *(u32*)(all[k] + 0x904) == ref;
+    EachOf(0x7876B4, [&](u8* b) { yes |= *(u32*)(b + 0x10) == ref; });
+    return yes;
+}
+
 // all clothes of the mission (guide: ZHM3HmAs) that nobody of us has on; one for that zone, drawn by lot, or none
 static u8* ClothesFor(u32 zone) {
     static std::vector<u8*> all;
@@ -237,8 +249,12 @@ static u8* ClothesFor(u32 zone) {
             u8* o = Readable(b, 0x70) ? *(u8**)(b + 0x60) : 0;
             if (!o || ((u32)o & 3) || !Readable(o, 8) || *(u8**)(o + 4) != b || *(u32*)o != *(u32*)own || o == own) continue;
             // the change of clothes needs the figure in them and does not ask whether there is one (0x5F62C5)
-            if (((void*(__fastcall*)(void*, void*, const char*, int))(*(void***)o)[0x1EC / 4])(o, 0, (const char*)0x78FABC, 0))
+            if (!((void*(__fastcall*)(void*, void*, const char*, int))(*(void***)o)[0x1EC / 4])(o, 0, (const char*)0x78FABC, 0))
+                continue;
+            if (ClothesUsed(o))
                 all.push_back(o);
+            else
+                Log("contract: nobody wears '%s' here and it lies nowhere: left out", GeomName(o));
         }
         Log("contract: %d kinds of clothes in this mission", (int)all.size());
     }

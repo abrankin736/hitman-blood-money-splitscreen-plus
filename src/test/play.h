@@ -1969,6 +1969,29 @@ static void Play() {
                     }
                 }
             }
+            if (c == 2 && !strcmp(a[1], "list")) {  // wear list: what 47 looks like in each of the clothes, and who has them
+                static u8* all[900];
+                const int n = Everybody(all, 900);
+                if (own) ClothesFor(0);  // says which are left out
+                const u32 top = own ? Entities() : 0;
+                for (u32 k = 0, at = 0; k < top; k++) {
+                    u8* b = EntityAt(k + 1);
+                    u8* o = Readable(b, 0x70) ? *(u8**)(b + 0x60) : 0;
+                    if (!o || ((u32)o & 3) || !Readable(o, 8) || *(u8**)(o + 4) != b || *(u32*)o != *(u32*)own) continue;
+                    u8* ground =
+                        ((u8 * (__fastcall*)(void*, void*, const char*, int))(*(void***)o)[0x1EC / 4])(o, 0, "Ground", 0);
+                    const bool ok = ground && Readable(ground, 0x50);
+                    int people = 0, look = 0;
+                    const char* first = "";
+                    for (int j = 0; j < n; j++)
+                        if (*(u32*)(all[j] + 0x904) == RefOf(o) && !people++)
+                            first = WhoIs(all[j]), look = *(int*)(all[j] + 0x4C);
+                    Log("play: clothes %u '%s': figure %x, variant %d, shown %d; %d people have them, first '%s' (variant %d)",
+                        at++, GeomName(o), ok ? RaFigure(ground) : 0, ok ? *(int*)(ground + 0x4C) : -1, ok, people, first, look);
+                }
+                next = now + 100;
+                return;
+            }
             if (!own || *(u32*)g != *(u32*)own) {
                 Log("play: '%s' is not something to wear", GeomName(g));
                 next = now + 200;
