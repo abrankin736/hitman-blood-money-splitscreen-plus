@@ -2609,3 +2609,9 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Switches: `armedown` (1 everybody armed, 2 rampage, default 3; 0 as before), `armedruns=0`, `armedlooks` seconds. Tests: `armedtest`, `ragelog`, `rageafter`, `armedlog`, `ragequiet`.
 - **Not seen:** saving and loading in the middle of such a fight; every mission (seen in M05, M06, M11).
 - 218: `leftwait=0` as before; `lefttest=5000` recreates the late weapon.
+
+### Bugs of 31 December (273, 257, 248)
+
+- **Own inventory while somebody else reads the map (273, `inv.h`; `invmap=1`: old).** ZGui +0x50 is kept for each player (`UiSwap`). `InvFrame` runs in player 1's turn and saw his map (bit 8). Now only pause and briefing (0x24) count for all, the map only for its reader (`HasMap`).
+- **Big heads (257, `wacky.h`).** Three ways a body is finished: a movement (0x475988), the physics (falls or lies: matrices copied at 0x475B1C, `hBodyFell` at 0x475B3B), a pose worked out before (`hBodyKept` at 0x475AED). Only the first was covered (`headfall=0`: old). 47's own head shrinks between 80 and 40 from the camera (`headnear=130`: old jump). Far bodies have 30 bones, head still number 6: it grows as well (seen, hd4). Tests: `headlog`, `headdump`.
+- **What opened the pause menu (248):** line "pause or briefing opens" (Esc, buttons of each controller, whether the game is in front, seconds of the mission).
