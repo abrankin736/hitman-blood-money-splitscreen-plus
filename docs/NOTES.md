@@ -2758,4 +2758,6 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - 24 bodies there (v1a, after the repairs 14 of them in v1b). Tourist women: whole body in one picture, map `OUT_TOURISTF`.
 - Clothes that the game darkens by a number (c7: the movie star's black suit, trousers, soldiers) stayed dark whenever c7 was sent on its own: now taken out in both cases, in all levels (`BrightPart`).
 - Hair is left out of the search for skin in pictures without a map. `bodyno` takes 47's own tie away as the Randomiser does.
-- Left: the green 8 on the TV crew's cap takes on a little of the colour.
+- The colour that the game lays over a part comes in three ways: c7 with the others, c7 alone afterwards, and v94 (vertex shader) for each lamp (v1c, `TORSO_pink`). All three are taken out
+  (`Untinted`), or shirts stayed pink and lit cloth darker. For faces and bare arms only if a colour for skin is chosen: the tan of the TV crew is such a number (v1g, v1h).
+- The TV crew's logo keeps its green 8 (how 'p': print on dark blue).

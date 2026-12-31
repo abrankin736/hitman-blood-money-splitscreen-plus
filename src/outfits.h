@@ -5,7 +5,7 @@
 // M metal (watch, chain, buckle, badge), N skin, K stays as it is. A small letter: the same part, but another cloth with its own
 // average. How: 0 all but skin, 'n' skin tones too, 'd' only what is dark, 'v' only what is very dark, 'l' only what is light,
 // 'm' all but what is light, 'b' all but
-// blood, 'w' only what is white
+// blood, 'w' only what is white, 'p' print on dark blue: what is light or green
 struct OutBox {
     char part;
     u8 left, top, right, bottom;
@@ -17,6 +17,7 @@ static const OutBox OUT_AFRIKANER[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 50, 
 static const OutBox OUT_ALLJ[] = { { 'J', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_ARM[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' } };
 static const OutBox OUT_BIKINI[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 100, 100, 'w' } };
+static const OutBox OUT_BARE[] = { { 'N', 0, 0, 100, 100, 0 } };
 static const OutBox OUT_BOATBOSS[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 43, 50, 100, 0 }, { 'H', 23, 43, 50, 91, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_BOATLEGS[] = { { 'F', 78, 0, 100, 100, 0 }, { 'L', 0, 0, 78, 100, 0 }, { 'K', 0, 0, 78, 31, 0 } };
 static const OutBox OUT_BRACES[] = { { 'N', 0, 0, 50, 100, 0 }, { 'J', 0, 0, 33, 62, 0 }, { 'J', 33, 0, 50, 37, 0 }, { 'J', 0, 60, 8, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'B', 50, 0, 100, 100, 'v' }, { 'M', 46, 32, 51, 42, 0 } };
@@ -24,7 +25,7 @@ static const OutBox OUT_CAP2[] = { { 'H', 0, 0, 100, 50, 0 }, { 'h', 0, 50, 100,
 static const OutBox OUT_CAP52[] = { { 'H', 0, 0, 100, 54, 0 } };
 static const OutBox OUT_CAPM00[] = { { 'H', 0, 0, 100, 54, 'm' }, { 'M', 0, 88, 100, 100, 0 } };
 static const OutBox OUT_CAPGLASS[] = { { 'H', 0, 0, 100, 53, 'd' }, { 'h', 0, 0, 100, 53, 'l' }, { 'O', 0, 58, 100, 100, 0 } };
-static const OutBox OUT_CAPGLASSM01[] = { { 'H', 0, 0, 100, 56, 'm' }, { 'O', 0, 58, 100, 100, 0 } };
+static const OutBox OUT_CAPGLASSM01[] = { { 'H', 0, 0, 100, 56, 'm' }, { 'K', 41, 18, 61, 31, 'p' }, { 'O', 0, 58, 100, 100, 0 } };
 static const OutBox OUT_CAPGLASSM08[] = { { 'H', 0, 0, 100, 53, 'd' }, { 'h', 0, 0, 100, 53, 'l' }, { 'O', 60, 58, 100, 100, 0 } };
 static const OutBox OUT_CLOWN[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'S', 33, 0, 50, 17, 0 }, { 'N', 7, 60, 28, 100, 0 }, { 'G', 25, 38, 50, 98, 'l' }, { 'H', 46, 35, 51, 45, 0 } };
 static const OutBox OUT_CLOWNLEGS[] = { { 'F', 78, 0, 100, 100, 0 }, { 'L', 0, 0, 78, 80, 0 } };
@@ -85,7 +86,7 @@ static const OutBox OUT_SUITBOW[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50
 static const OutBox OUT_TANK[] = { { 'N', 0, 0, 50, 100, 0 }, { 'S', 0, 0, 20, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' }, { 'J', 50, 0, 100, 100, 0 }, { 'K', 50, 79, 75, 100, 0 } };
 static const OutBox OUT_THERAPIST[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 23, 72, 38, 90, 0 }, { 'K', 37, 44, 50, 91, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'K', 81, 55, 100, 100, 0 } };
 static const OutBox OUT_TOURISTF[] = { { 'N', 0, 0, 100, 100, 0 }, { 'H', 42, 0, 71, 49, 0 }, { 'J', 42, 0, 70, 25, 'l' }, { 'K', 33, 0, 43, 31, 0 }, { 'J', 0, 31, 43, 70, 0 }, { 'L', 0, 70, 43, 100, 0 }, { 'J', 0, 70, 43, 76, 'l' }, { 'K', 19, 34, 23, 44, 'n' }, { 'F', 43, 82, 67, 100, 'v' } };
-static const OutBox OUT_TVCREW[] = { { 'J', 0, 0, 50, 100, 'm' }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 79, 75, 100, 0 } };
+static const OutBox OUT_TVCREW[] = { { 'J', 0, 0, 50, 100, 'm' }, { 'K', 20, 19, 31, 38, 'p' }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 79, 75, 100, 0 } };
 static const OutBox OUT_UNIFORM[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 72, 45, 79, 50, 'l' }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
 static const OutBox OUT_UNIFORMID[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 72, 45, 79, 50, 'l' }, { 'K', 71, 39, 79, 44, 0 }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
 static const OutBox OUT_VEST[] = { { 'N', 0, 0, 50, 46, 0 }, { 's', 0, 44, 50, 100, 0 }, { 'T', 24, 44, 37, 57, 0 }, { 'T', 37, 44, 50, 90, 0 }, { 'T', 23, 71, 37, 90, 0 }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 0, 65, 15, 0 }, { 'J', 65, 0, 100, 100, 'd' } };
@@ -130,8 +131,8 @@ static const struct Outfit {
     { "M01/CivilianTouristFemale_01_BODY_color03", OUT_TOURISTF, 9 },
     { "M01/CivilianTouristFemale_01_BODY_color04", OUT_TOURISTF, 9 },
     { "M01/Accessories_Civilian", OUT_HATS2, 2 },
-    { "M01/Accessories_Civilian_Transp", OUT_CAPGLASSM01, 2 },
-    { "M01/Accessories_Sunglasses", OUT_CAPGLASSM01, 2 },
+    { "M01/Accessories_Civilian_Transp", OUT_CAPGLASSM01, 3 },
+    { "M01/Accessories_Sunglasses", OUT_CAPGLASSM01, 3 },
     { "M01/ChileanGuard_01_LEGS", OUT_JEANS, 2 },
     { "M01/ChileanGuard_01_TORSO", OUT_SHIRTPLAIN, 4 },
     { "M01/ChileanGuard_01_TORSO_arms", OUT_SHIRTPLAIN, 4 },
@@ -165,8 +166,8 @@ static const struct Outfit {
     { "M01/Soldier_01_Torso_Khaki", OUT_SOLDIER, 4 },
     { "M01/Soldier_01_Torso_arms", OUT_SOLDIER, 4 },
     { "M01/TVCrewMale_01_LEGS", OUT_JEANS, 2 },
-    { "M01/TVCrewMale_01_TORSO", OUT_TVCREW, 3 },
-    { "M01/TVCrewMale_01_TORSO_Color01", OUT_TVCREW, 3 },
+    { "M01/TVCrewMale_01_TORSO", OUT_TVCREW, 4 },
+    { "M01/TVCrewMale_01_TORSO_Color01", OUT_TVCREW, 4 },
     { "M02/Accessories_Civilian_Transp", OUT_GLASS, 1 },
     { "M02/Accessories_SantaCap", OUT_SANTACAP, 3 },
     { "M02/BodyGuard_SunGlasses", OUT_GLASS, 1 },
@@ -405,6 +406,14 @@ static const struct Outfit {
     { "M13/Priest_01_LEGS", OUT_LEGS, 4 },
     { "M13/Priest_01_TORSO", OUT_PRIEST, 7 },
     { "M13/Scar_01_Legs", OUT_LEGS, 4 },
+    { "_Nude/Nude_01_TORSO", OUT_BARE, 1 },
+    { "_Nude/Nude_01_TORSO_Black", OUT_BARE, 1 },
+    { "_Nude/Nude_01_TORSO_Tan", OUT_BARE, 1 },
+    { "_Nude/Nude_01_TORSO_redneck", OUT_BARE, 1 },
+    { "_Nude/Nude_02_TORSO", OUT_BARE, 1 },
+    { "_Nude/Nude_02_TORSO_Black", OUT_BARE, 1 },
+    { "_Nude/Nude_02_TORSO_Tan", OUT_BARE, 1 },
+    { "_Nude/Nude_Albino_TORSO", OUT_BARE, 1 },
     { "_Nude/Nude_01_LEGS", OUT_LEGS, 4 },
     { "_Nude/Nude_01_LEGS_Asian", OUT_LEGS, 4 },
     { "_Nude/Nude_01_LEGS_Black", OUT_LEGS, 4 },

@@ -384,6 +384,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                 if (u < b.left || u >= b.right || v < b.top || v >= b.bottom) continue;
                 const float t = b.how == 'd'   ? 1 - Soft(l, 95, 135)
                                 : b.how == 'w' ? Soft((float)min(p[0], min(p[1], p[2])), 125, 165)
+                                : b.how == 'p' ? max(Soft(l, 50, 90), Soft((float)p[1] - p[0], 4, 24))
                                 : b.how == 'v' ? 1 - Soft(l, 40, 65)
                                 : b.how == 'b' ? 1 - Soft((p[2] - (float)max(p[0], p[1])) / max(1.0f, (float)p[2]), .3f, .5f)
                                 : b.how == 'm' ? 1 - Soft(l, 80, 120)
@@ -1199,8 +1200,29 @@ static void ConstSay(char what, UINT at, const float* f, UINT n) {
     }
 }
 
+// The colour that the game puts over a part by a number is in our picture already. Bare skin and faces only if a colour for skin
+// is
+// chosen: the tan of the TV crew is such a number too (run v1g)
+static bool Untinted() {
+    const bool face = FaceOf(g_suitPart);
+    if (face || !strncmp(g_suitPart, "Characters/_Nude/", 17))
+        return LookOf(g_suit).part[LK_SKIN] && (face || OutfitOf(g_suitPart));
+    return OutfitOf(g_suitPart) != 0;
+}
+
+static float g_tintWas[4];
+static bool g_tintSet;
+
 static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
-    if (n < 30) ConstSay('v', at, f, n);
+    if (g_suitLog && n < 30) ConstSay('v', at, f, n);
+    // The colour of the cloth again, for each lamp: it is in the picture now (the Don's shirt stayed pink, run v1c)
+    if (at == 94 && n == 1 && g_suit && (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) && WearByCloth() && SuitNew() &&
+        OptNum(O_WEAR) == 2 && Untinted() && f[3] == 1 && f[0] + f[1] + f[2] < 2.99f) {
+        static const float white[4] = { 1, 1, 1, 1 };
+        memcpy(g_tintWas, f, 16);
+        g_tintSet = true;
+        return oSetVC(t, at, white, n);
+    }
     return oSetVC(t, at, f, n);
 }
 
@@ -1224,6 +1246,15 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     static const int gainSuit = Ini("suitgain", 130), gainWear = Ini("weargain", 130);
     const int gain = g_suit && SuitLeft(g_suit) ? gainWear : gainSuit;
     if (at <= 7 && at + n > 7) memcpy(g_brightC7, f + (7 - at) * 4, 16), g_brightSet &= ~0x80u;
+    // The colour of the cloth sent alone, after all the others (the Don's shirt, "TORSO_pink", run v1c): it is in the picture now
+    if (at == 7 && n == 1 && g_suit && (g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS) && WearByCloth() && SuitNew() &&
+        OptNum(O_WEAR) == 2 && Untinted() && f[3] == 1 && f[0] + f[1] + f[2] < 2.99f) {
+        const float own[4] = { gain / 100.0f, gain / 100.0f, gain / 100.0f, 1 };
+        memcpy(g_brightWas[7], f, 16);
+        g_brightSet |= 0x80;
+        oSetPC(t, 7, own, 1);
+        return true;
+    }
     static const float plain = Ini("suitplain", 100) / 100.0f;
     static const int shine = Ini("suitshine", 100);
     const bool wear = g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS;
@@ -1270,8 +1301,7 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     } else if (!f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14]) {
         const float* c = n < 8 ? g_brightC7 : f + 28;
         // the colour is in the picture now, not in this number any more
-        const bool grey =
-            wear && (WearGrey(g_suitPart) || (OutfitOf(g_suitPart) && (n > 7 || SuitNew()) && c[0] + c[1] + c[2] < 2.99f));
+        const bool grey = wear && (WearGrey(g_suitPart) || (Untinted() && (n > 7 || SuitNew()) && c[0] + c[1] + c[2] < 2.99f));
         if (!grey && (c[0] != 1 || c[1] != 1 || c[2] != 1)) return false;
         change(6);
         change(7);
@@ -1289,6 +1319,8 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
 }
 
 static void BrightEnd() {
+    if (g_tintSet && oSetVC && *(void**)0x909F0C) oSetVC(*(void**)0x909F0C, 94, g_tintWas, 1);
+    g_tintSet = false;
     void* sm = g_brightSet && oSetPC ? *(void**)0x909F0C : 0;
     for (int r = 0; sm && r < 8; r++)
         if (g_brightSet >> r & 1) oSetPC(sm, r, g_brightWas[r], 1);
@@ -1383,7 +1415,7 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
         void** sm = *(void***)0x909F0C;
         if (sm) oSetTex = (SetTex_t)PatchSlot(*(void***)sm + 8, hSetTex);
         if (sm) oSetPC = (SetConst_t)PatchSlot(*(void***)sm + 18, hSetPC);
-        if (sm && g_suitLog) oSetVC = (SetConst_t)PatchSlot(*(void***)sm + 14, hSetVC);
+        if (sm) oSetVC = (SetConst_t)PatchSlot(*(void***)sm + 14, hSetVC);
     }
     static const bool soon = Ini("suitsoon", 1) != 0;
     if (soon && !g_n && g_spawnAt && g_alive > 0 && g_want > 1 && oSetTex) {
