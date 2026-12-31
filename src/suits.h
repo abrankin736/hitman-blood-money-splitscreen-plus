@@ -832,9 +832,13 @@ static float g_brightWas[8][4], g_brightC7[4];
 static u32 g_brightSet;
 
 static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
-    static const int gain = Ini("suitgain", 130);
+    // The picture filter of a mission bleaches what is bright (M04, runs cs4 to cs7), and the pictures of disguises are bright by
+    // themselves: they get less on top
+    static const int gainSuit = Ini("suitgain", 130), gainWear = Ini("weargain", 110);
+    const int gain = g_suit && SuitLeft(g_suit) ? gainWear : gainSuit;
     if (at <= 7 && at + n > 7) memcpy(g_brightC7, f + (7 - at) * 4, 16), g_brightSet &= ~0x80u;
     static const float plain = Ini("suitplain", 100) / 100.0f;
+    static const int shine = Ini("suitshine", 100);
     const bool wear = g_suitKind == CUT_WEAR || g_suitKind == CUT_WEARLEGS;
     if ((gain == 100 && !plain) || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE ||
         (wear && (!WearByCloth() || OptNum(O_WEAR) != 2 || (!OutfitOf(g_suitPart) && WearBare(g_suitPart)))))
@@ -858,6 +862,11 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     if (lamp) {
         const bool glow = n > 7 && f[28] > .19f && f[28] < .21f && !f[29] && f[20] > .19f && f[20] < .21f;
         change(glow ? 6 : 4);
+        if (!glow && shine != 100) {  // c1: the white shine of this lamp
+            memcpy(g_brightWas[1], f + 4, 16);
+            g_brightSet |= 2;
+            for (int k = 0; k < 3; k++) own[4 + k] *= shine / 100.0f;
+        }
         if (glow) {
             memcpy(g_brightWas[4], f + 16, 16);
             g_brightSet |= 0x10;

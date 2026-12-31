@@ -6,7 +6,7 @@
 // Enter
 // opens and keeps, B or Esc goes back; the mouse points, clicks and draws the sliders. The game gets no buttons meanwhile
 // (g_naming = -4).
-static const int SUIT_ALL = sizeof SUITS / 3, SUIT_WIDE = 9, LOOKS_KEPT = 8;
+static const int SUIT_ALL = sizeof SUITS / 3, SUIT_WIDE = 10, LOOKS_KEPT = 8;
 static_assert(SUIT_ALL == 36, "four rows of nine");
 
 enum { SP_THEME, SP_COLOUR, SP_PART, SP_LOT = SP_PART + LK_N, SP_COPY, SP_KEEP, SP_UNDO, SP_ROWS };
@@ -455,7 +455,7 @@ static void SuitAsk(int W, int H) {
     auto hit = [](float x0_, float y0_, float x1_, float y1_, int what) {
         if (g_suitHits < (int)(sizeof g_suitHit / sizeof *g_suitHit)) g_suitHit[g_suitHits++] = { x0_, y0_, x1_, y1_, what };
     };
-    const float s = OvScale(H), wide = 740 * s, tall = 450 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 19.5f * s,
+    const float s = OvScale(H), wide = 740 * s, tall = 450 * s, x0 = (W - wide) / 2, y0 = (H - tall) / 2, row = 18.5f * s,
                 xr = x0 + 230 * s;
     const LookOwn& o = g_lookOwn[g_suitOf];
     const int team = TeamTheme(g_suitOf);
@@ -560,7 +560,7 @@ static void SuitAsk(int W, int H) {
                 strcpy_s(w, g_suitAt ? "Original" : "Same as theme or colour");
             else
                 OptWord(g_opt[O_SUIT], part ? g_suitAt - 1 : g_suitAt, w, 40);
-            const float under_ = y0 + 48 * s + (SUIT_ALL / SUIT_WIDE + part) * (q + gap);
+            const float under_ = y0 + 48 * s + ((SUIT_ALL + part + SUIT_WIDE - 1) / SUIT_WIDE) * (q + gap);
             OvLine(F_MENU, xr, under_, s, w, LIT);
             static const char* const BAR[] = { "Colour", "Strength", "Brightness" };
             for (int k = 0; k < 3; k++) {

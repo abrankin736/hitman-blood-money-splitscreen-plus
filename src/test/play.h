@@ -1889,6 +1889,7 @@ static void Play() {
         }
         if (!strcmp(v, "wear")) {
             u8* own = *(u8**)(P[who].geom + 0xFD0);
+            if (c == 2 && !strcmp(a[1], "suit")) g = *(u8**)(P[who].geom + 0xFD4);  // wear suit: back into his own
             if (own && c > 2) {  // wear x 3: the fourth of all clothes of the level
                 int at = atoi(a[2]);
                 const u32 top = Entities();
