@@ -25,6 +25,8 @@ static Flush_t oFlush;
 static u8* g_fxBare;  // a filter that works without its pictures (FxFrame)
 
 static void __fastcall hFlush(u8* f, void* e, void* view) {
+    if (g_portCam) return;  // the picture of 47 on the page with the colours: none of them
+
     static const struct {
         int opt, at;
     } PART[] = { { O_FXFAR, 0x10 },  { O_FXLAST, 0x18 },  { O_FXSOFT, 0x30 },  { O_FXEDGE, 0x3C },

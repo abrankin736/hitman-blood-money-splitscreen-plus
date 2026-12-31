@@ -233,6 +233,10 @@ static u8* RainCopy(u8* list) {  // stays until the picture is drawn
 static void* __fastcall hSprites(void* t, void* e, u32 prim, void* arr, const float* m, const float* p, u32 prio, u32 local,
                                  u32 mask) {
     if (g_rain) arr = RainCopy((u8*)arr);
+    if (g_portCam && m && (local & 0xFF)) {  // no display and no windows in that picture
+        static const float none[9] = {};
+        return oSprites(t, e, prim, arr, none, p, prio, local, mask);
+    }
     // a piece of a menu's window (guide: ZWINOBJ::Draw): around the middle of the screen, the mouse pointer too, so it still
     // points at what it stands on
     if (!g_zoom && (local & 0xFF) && m && p && MenuUp()) {

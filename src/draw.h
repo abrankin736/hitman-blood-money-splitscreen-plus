@@ -237,6 +237,7 @@ static void __fastcall hDrawFrame(void* t, void* e, void* rend) {
                 cam.geom ? "yes" : "no");
         }
         if (g_n == 1) CornerSolo(d, rt, s, soloShot);
+        PortDraw(draw, e, rend, d, rt, s, cam);
         if (g_two && MakeViews(d, s, g_views)) {
             HRESULT hr = d->StretchRect(rt, 0, g_view[0], 0, D3DTEXF_NONE);
             float keep[12];

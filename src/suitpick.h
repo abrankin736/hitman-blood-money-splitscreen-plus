@@ -14,7 +14,7 @@ enum { SP_THEME, SP_COLOUR, SP_PART, SP_LOT = SP_PART + LK_N, SP_COPY, SP_KEEP, 
 // places in the list of colours after the squares
 enum { SPA_HUE = 100, SPA_STRONG, SPA_BRIGHT, SPA_HEX, SPA_USED = 110, SPA_END = 120 };
 
-static int g_suitOf, g_suitRowAt, g_suitAt;
+static int g_suitRowAt, g_suitAt;
 static bool g_suitIn;  // in the list of colours or themes
 static LookOwn g_suitWas;
 
@@ -270,6 +270,9 @@ static void SuitDo(int row, int way) {
     if (row == SP_LOT) SuitSet(0, SuitLot());
     if (row == SP_COPY) SuitSet(SuitColour(g_suitCopy + 1), g_lookOwn[g_suitCopy + 1]);
 }
+
+static bool PortFresh();  // portrait.h
+static IDirect3DTexture9* PortTex();
 
 static bool SuitMixes() { return g_suitRowAt >= SP_COLOUR && g_suitRowAt < SP_LOT; }
 
@@ -657,8 +660,14 @@ static void SuitAsk(int W, int H) {
     // always there: what the row under the cursor offers in the middle, and 47 on the right, from the front and his head from
     // behind
     const float xf = x0 + wide - 152 * s;
-    SuitFigure(xf, y0 + 40 * s, s * 1.5f, LookOf(g_suitOf));
-    SuitHead(xf + 7.5f * s, y0 + 438 * s, s * 1.35f, LookOf(g_suitOf));
+    if (PortFresh()) {
+        const float w = 160 * s, h_ = 500 * s, half = w / h_ * H / W / 2;
+        OvTex(PortTex());
+        OvQuad(xf - 5 * s, y0 + 34 * s, xf - 5 * s + w, y0 + 34 * s + h_, .5f - half, 0, .5f + half, 1, 0xFFFFFFFF);
+    } else {
+        SuitFigure(xf, y0 + 40 * s, s * 1.5f, LookOf(g_suitOf));
+        SuitHead(xf + 7.5f * s, y0 + 438 * s, s * 1.35f, LookOf(g_suitOf));
+    }
     if (team) {
         sprintf_s(t, "Team theme is on: %s", THEMES[team].name);
         OvLine(F_MENU, xr, y0 + 530 * s, s * 0.85f, t, LIT);

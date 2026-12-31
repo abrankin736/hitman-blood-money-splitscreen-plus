@@ -65,13 +65,14 @@ static HRESULT STDMETHODCALLTYPE hScPresent(IDirect3DSwapChain9* c, const RECT* 
     return oScPresent(c, a, b, w, r, f);
 }
 
-static void OvDrop(), NightDrop(), CornerDrop(), SideDrop(), PictureDrop();
+static void OvDrop(), NightDrop(), CornerDrop(), SideDrop(), PictureDrop(), PortDrop();
 
 static void DeviceDrop() {  // all that belongs to the device, before it is reset or when there is another
     DropViews();
     OvDrop();
     NightDrop();
     CornerDrop();
+    PortDrop();
     SideDrop();
     PictureDrop();
 }
@@ -95,6 +96,18 @@ static LRESULT CALLBACK hWnd(HWND w, UINT m, WPARAM a, LPARAM b) {
     return CallWindowProcA(oWnd, w, m, a, b);
 }
 
+// portrait.h: 47 alone on the page with the colours. Set while that picture is drawn: everything is emptied to this colour, and
+// only what comes from hSuitParts is drawn
+static void* g_portCam;
+static bool g_portPart;
+static int g_portDrew;  // parts of him
+typedef HRESULT(__stdcall* Clear_t)(IDirect3DDevice9*, DWORD, const D3DRECT*, DWORD, D3DCOLOR, float, DWORD);
+static Clear_t oClear;
+
+static HRESULT __stdcall hClear(IDirect3DDevice9* d, DWORD n, const D3DRECT* r, DWORD what, D3DCOLOR c, float z, DWORD st) {
+    return oClear(d, n, r, what, g_portCam ? 0xFF242322 : c, z, st);
+}
+
 static void HookDevice(IDirect3DDevice9* d) {
     void** vt = *(void***)d;
     if (vt[17] == hPresent) return;
@@ -107,6 +120,7 @@ static void HookDevice(IDirect3DDevice9* d) {
     oPresent = (Present_t)PatchSlot(&vt[17], hPresent);
     oReset = (Reset_t)PatchSlot(&vt[16], hReset);
     if (vt[82] != hShape) oShape = (Shape_t)PatchSlot(&vt[82], hShape);  // DrawIndexedPrimitive
+    if (vt[43] != hClear) oClear = (Clear_t)PatchSlot(&vt[43], hClear);
     if (Blind()) BlindHook(vt);
     Log("hooked device %p", d);
     static IDirect3DDevice9* last;

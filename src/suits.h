@@ -904,6 +904,14 @@ static void BrightEnd() {
 
 static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
     if (g_suitLog) ConstSay('c', at, f, n);
+    if (g_portCam && g_portPart && !at && n >= 7 && !f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14] && n <= 32) {
+        // the picture on the page with the colours: the same light everywhere
+        static const float light = Ini("portlight", 36) / 100.0f;
+        float even[32 * 4];
+        memcpy(even, f, n * 16);
+        even[24] = even[25] = even[26] = g_suitKind == CUT_TIE ? .95f : g_suitKind == CUT_HEAD ? .48f : light;
+        return BrightPart(t, at, even, n) ? 0 : oSetPC(t, at, even, n);
+    }
     if (BrightPart(t, at, f, n)) return 0;
     if (const int how = g_suit && strstr(g_suitPart, "/Hitman_01_1st_") && SuitLeft(g_suit) ? OptNum(O_WEAR) : 0)
         if (at <= 7 && at + n > 7 && n <= 32) {
@@ -932,6 +940,8 @@ static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
     return oSetPC(t, at, f, n);
 }
 
+static int g_suitOf;  // suitpick.h
+
 static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, void* ctx) {
     static bool ready;
     if (!ready) {
@@ -958,6 +968,23 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
         }
         return;
     }
+    static u8* own[256];
+    if (g_portCam) {  // the picture on the page with the colours: only what belongs to him
+        u8 *g = P[g_suitOf].geom, *body = g ? *(u8**)(g + 4) : 0, *tie = g ? TieOf(g_suitOf) : 0;
+        u32 m = 0;
+        for (u32 k = 0; k < n && m < 256; k++)
+            if (u8* b = *(u8**)(list[k] + 8))
+                if (b == body || (tie && b == *(u8**)(tie + 4))) own[m++] = list[k];
+        list = own, n = m, g_portDrew += m;
+        if (!n) return;
+    }
+
+    struct Part {
+        Part() { g_portPart = true; }
+
+        ~Part() { g_portPart = false; }
+    } part;
+
     // nobody has a colour: exactly as the game does it
     if (!g_n || !oSetTex || (!g_suitLog && !SuitsOn())) {
         ((SuitParts_t)0x473770)(t, e, list, n, c, ctx);

@@ -5,6 +5,7 @@
 static int g_ab;
 static float g_yaw;
 static void* g_turn;
+static float g_portXf[12];  // portrait.h: where the camera of that picture stands
 
 // about world Y (up)
 static void Turn(float* m) {
@@ -193,6 +194,17 @@ static bool CamerasReady(u8* draw) {
 
 static void __fastcall hGetXf(void* geom, void* e, float* m, float* pos) {
     GetXf(geom, m, pos);
+    if (g_portCam && geom == g_portCam) {
+        const u32 by = (u32)_ReturnAddress();
+        static u32 seen[16];
+        static int n;
+        static const u32 only = Ini("portby", 0);
+        bool old = false;
+        for (int k = 0; k < n; k++) old |= seen[k] == by;
+        if (!old && n < 16) seen[n++] = by, Log("portrait: camera asked by %lx", by);
+        if (!only || only == by) memcpy(m, g_portXf, 36), memcpy(pos, g_portXf + 9, 12);
+        return;
+    }
     if (geom == g_turn) {
         if (P[g_side].own) {
             memcpy(m, P[g_side].xf, 36);

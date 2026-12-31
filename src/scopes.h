@@ -575,6 +575,7 @@ static bool ShapesOn() {
 
 static HRESULT STDMETHODCALLTYPE hShape(IDirect3DDevice9* d, D3DPRIMITIVETYPE type, INT base, UINT low, UINT nv, UINT start,
                                         UINT nt) {
+    if (g_portCam && !g_portPart) return 0;  // portrait.h: 47 alone
     static bool many[512];
     static const bool on = [] {
         for (auto& s : SHAPES) many[s.nv] |= s.own != 3;

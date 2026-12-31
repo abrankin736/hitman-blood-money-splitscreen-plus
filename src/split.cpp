@@ -204,6 +204,7 @@
 #include "aim.h"              // aiming
 #include "first_person.h"     // arms, bending, "is he in first person?"
 #include "animate.h"          // every 47 is animated
+#include "portrait.h"         // the real 47 on the page with the colours
 #include "draw.h"             // one frame, several views
 
 // Start and end
