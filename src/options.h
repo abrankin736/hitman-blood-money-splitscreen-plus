@@ -36,12 +36,13 @@ enum {
     O_FIXBEST, O_FIXTIME, O_UPDATE, O_NAME, O_NAMELAST = O_NAME + 3, O_SUIT, O_SUITLAST = O_SUIT + 3, O_GLOVES, O_TAGS,
     O_MAPNAMES, O_RECORDS, O_BPLAYER, O_BTN, O_BTNLAST = O_BTN + 10, O_CMONEY, O_CGUNS, O_CUPGRADES, O_CAMMO, O_CGOD, O_CQUIET,
     O_CMISSIONS, O_KIT, O_FIXMUSIC, O_TEAMTHEME, O_SKIN, O_WEAR, O_KITALL, O_ZOMBIES, O_RANKWHY, O_SPECIAL, O_SP, O_SPLAST = O_SP
-    + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST = O_W + 46,
-    O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP, O_UNHEARD,
-    O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL, O_RLOOKS,
-    O_RBODY, O_RALIKE, O_RKINDS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES, O_RLINES, O_RNOISE,
-    O_RSALL, O_RSGUNS, O_RSSPEECH, O_RSSTEPS, O_RSHITS, O_RSTHINGS, O_RSBEASTS, O_RSPLACES, O_RSMENUS, O_RSSAME, O_RCHOSEN,
-    O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT, O_FXEDGE, O_N
+    + 8, O_QUICK, O_WIDEBRIEF, O_RESULTS, O_MUSIC, O_MUSICLOUD, O_MUSICEND, O_OWNLOAD, O_VEST, O_WALL, O_WSURPRISE, O_W, O_WLAST =
+    O_W + 46, O_NEWHUD, O_SIGNS, O_STARTUP, O_CORNER, O_LEAN, O_DISARM, O_MOREUP, O_BUMP, O_OWNMONEY, O_OWNPAY, O_OWNUP, O_ALLUP,
+    O_UNHEARD, O_LISTEN, O_RAND, O_RALLBOX, O_RTARGETS, O_RPLACE, O_RKIT, O_RPLUS, O_RPLUSALL, O_RGEAR, O_RWACKY, O_RLEVEL,
+    O_RLOOKS, O_RBODY, O_RALIKE, O_RKINDS, O_RMOVES, O_RARMS, O_RLYING, O_RMELEE, O_RMUSIC, O_RSHOTS, O_RVOICES, O_RLINES,
+    O_RNOISE, O_RSALL, O_RSGUNS, O_RSSPEECH, O_RSSTEPS, O_RSHITS, O_RSTHINGS, O_RSBEASTS, O_RSPLACES, O_RSMENUS, O_RSSAME,
+    O_RCHOSEN, O_RSTORY, O_RDEATH, O_RAGAIN, O_RNEXT, O_RNUMBER, O_FXCOLOUR, O_FXGLOW, O_FXGRAIN, O_FXFAR, O_FXLAST, O_FXSOFT,
+    O_FXEDGE, O_N
 };
 
 #define TURNWORDS "50 %|75 %|100 %|125 %|150 %|200 %"
@@ -136,6 +137,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_SIZES, "newresults", "New results pages", 1, "" },      // results.h; wish of the owner, 27 December
     { PG_MUSIC, "mymusic", "Music", 0, "Game only|Mixed|Mine only" },      // mine.h
     { PG_MUSIC, "mymusicloud", "Volume of my music", 100, "25 %|50 %|75 %|100 %|125 %|150 %|200 %" },
+    { PG_MUSIC, "mymusicend", "Play songs to the end", 0, "" },      // mine.h; wish of the owner, 31 December
     { PG_RULES, "ownload", "Own loadout for each player", 0, "" },      // packs.h; wish of the owner, 27 December
     { PG_ARMS, "vests", "Vests work under disguises", 1, "" },      // felt.h; wish of the owner, 27 December
     { PG_WACKY, "wackyall", "All of them", 0, "" }, { PG_WACKY, "wackydraw", "Surprise me", 0, "" },      // wacky.h, in the order of W_

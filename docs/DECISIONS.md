@@ -915,3 +915,4 @@ with player 1's; switched off again, everything anybody has bought is for everyb
   (proposed, owner: "Yes to those trick rounds"). Replaces the choice of 27 December that they do no harm.
 - Cannon rounds throw further (owner: "maybe make the cannon rounds throw even further").
 - Next, agreed: rounds to buy that throw people back (#127), an upgrade for throwing things further (#128), before the menus.
+- 31 December, "Play songs to the end": "That's fine. Play them to the end." Alarm songs too; the option is off at first; an alarm still begins at once.

@@ -128,6 +128,21 @@ static bool OnTable() {
     return now && Readable(now, 4) && *(u32*)now == VT_HITMAN && State(now) == 24;
 }
 
+// What counts is a jump by more than half from one frame to the next (guide: ZHM3LevelControlM13::FrameUpdate). A key does that,
+// a stick at 60 frames a second never does (report 296): so here it is either still or pushed all the way.
+static float Shaken(float v) {
+    static const bool tell = Ini("tablelog", 0) != 0;
+    static LONG said;
+    if (tell && OnTable() && g_frame - said >= 5) {
+        const u8* p = (u8*)Current().ptr;
+        said = g_frame;
+        Log("table: stick %.2f, he goes %.2f %.2f %.2f, life %.1f of %.1f", v, *(float*)(p + 0x79C), *(float*)(p + 0x7A0),
+            *(float*)(p + 0x7A4), *(float*)(p + 0xFA4), *(float*)(p + 0xFA8));
+    }
+    static const bool on = Ini("tablestick", 1) != 0;
+    return !on || !OnTable() ? v : v > 0.5f ? 1.0f : v < -0.5f ? -1.0f : 0.0f;
+}
+
 static DWORD g_acted[MAXP + 1];  // when each player last pressed the action button (dying.h)
 static bool InvKey(const char*, bool);
 
@@ -195,7 +210,7 @@ static float __fastcall hAxis(void* h, void* e) {
         if ((g_want > 1 || g_bot > 1) && Readable((void*)w, 8) && !strncmp(w, "Move", 4) && OnTable())
             for (int i = 1; i <= g_want; i++) {
                 Pad& q = PadOf(i);
-                if (q.on && PadAxis(q, w, &a) && fabsf(a) > fabsf(v)) v = a;
+                if (q.on && PadAxis(q, w, &a) && fabsf(a = Shaken(a)) > fabsf(v)) v = a;
             }
         return v;
     }
@@ -208,6 +223,7 @@ static float __fastcall hAxis(void* h, void* e) {
         if (!strncmp(n, "Stick", 5) || AnyPadsMap(n)) v = 0;
     }
     float q;
+    if (!strncmp(n, "Move", 4) && p.on && PadAxis(p, n, &q) && OnTable()) return fabsf(q = Shaken(q)) > fabsf(v) ? q : v;
     return p.on && PadAxis(p, n, &q) && (q = Straight(p, n, q, from)) != 0 ? q : v;
 }
 

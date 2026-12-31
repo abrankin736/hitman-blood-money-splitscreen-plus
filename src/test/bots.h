@@ -272,7 +272,7 @@ static void BotPad(Pad& p, int player, u32& b) {
         b = t * 2 - k < 0.2f ? k & 1 ? XINPUT_GAMEPAD_B : XINPUT_GAMEPAD_A : 0;
     }
     // last mission: player 2 shakes player 1 awake
-    if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = GetTickCount() / 80 & 1 ? 1.0f : -1.0f;
+    if (player == (g_want > 1 ? 2 : 1) && OnTable()) p.lx = sinf(GetTickCount() * 0.0251f);  // like a thumb, four times a second
     if (g_bot == 12) HuntPad(p, player, b);
     if (player == 1) NewsPad(p);
     if (g_bot == 15) {

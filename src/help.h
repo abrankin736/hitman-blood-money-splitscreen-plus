@@ -152,6 +152,7 @@ static const struct {
     { "randagain", "Drawn anew: the mission stays; targets, looks, weapons and places are others after each restart" },
     { "randnext", "What follows when a run is done" },
     { "randnumber", "Counts for the next run. The same number and settings give the same run" },
+    { "mymusicend", "Your alarm music plays to its end when the alarm is over, and only then calm music follows" },
     { "mymusicloud", "On top of the game's own music volume" },
     { "clock", "Time in the mission. Pauses do not count" },
     { "uiscale", "Size of all menus" },

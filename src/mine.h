@@ -105,6 +105,7 @@ static struct Mine {
     u32 last;  // the one whose volume was set
     u32 hush;  // the one that is silent; it stays so while it fades out after its time
     bool alarm;
+    bool tail;  // the alarm is over, its song still plays to its end
     float gain;  // of the game's own piece
     DWORD seen, at;  // the last frame with a mission's music; the last look
     DWORD from;  // when the level began
@@ -123,6 +124,17 @@ static int MineCount(int mood) {
     int n = 0;
     for (int i = 0; i < g_tunes; i++) n += g_tune[i].mood == mood && !g_tune[i].piece && !g_tune[i].off;
     return n;
+}
+
+// "Play songs to the end": the part that follows this one in the same file, with the same mood (parts.txt), or -1
+static int MineFollows(int tune) {
+    const Tune& a = g_tune[tune];
+    for (int i = 0; a.to > 0 && !a.raw && i < g_tunes; i++) {
+        const Tune& b = g_tune[i];
+        if (b.mood == a.mood && !b.piece && !b.off && !b.raw && fabsf(b.from - a.to) < 0.5f && !_wcsicmp(b.file, a.file))
+            return i;
+    }
+    return -1;
 }
 
 // Shuffle: every track once before one comes again, and never the same twice in a row.
@@ -156,14 +168,14 @@ static bool MineCoin(int mood) {  // Mixed: even chances, but never three times 
 }
 
 // Something of this mood begins: ours or the game's?
-static void MineChoose(int mood, int piece) {
+static void MineChoose(int mood, int piece, int after = -1) {
     auto& g = g_mine;
-    int how = OptNum(O_MUSIC), t = TuneFor(piece);
+    int how = OptNum(O_MUSIC), t = after >= 0 ? after : TuneFor(piece);
     if (t < 0 && !MineCount(mood)) {
         g.on[mood] = false;
         return;
     }
-    g.on[mood] = how == 2 || MineCoin(mood);
+    g.on[mood] = how == 2 || after >= 0 || MineCoin(mood);
     if (g.on[mood]) DeckPlay(mood, g.tune[mood] = t >= 0 ? t : MineNext(mood));
     if (g.said++ < 300)
         Log("own music: %s, %s%s%s, instead of piece %d %s", MOOD[mood], g.on[mood] ? "'" : "the game's",
@@ -318,12 +330,13 @@ static void MineMission(u8* c) {
         g.level = g_changes;
         MineLetGo(1.5f);
         g.sound = g.hush = g.last = 0;
-        g.alarm = false;
+        g.alarm = g.tail = false;
         g.gain = 1;
         g.from = GetTickCount();
     }
     if (!how) {
         MineLetGo(1);
+        g.tail = false;
         g.sound = g.hush = 0;
         MineGain(s, 1, 1);
         return;
@@ -331,27 +344,41 @@ static void MineMission(u8* c) {
     const bool place = plays && ((flags & 0x2000) || OfThePlace(piece));
     const int mood = MoodOf(flags, piece);
     if (s && !place) MineLike(mood, s);
-    const bool alarm = mode == 1;
+    // test: alarmfrom=6 alarmto=10: an alarm for the music between these seconds of the level
+    static const u32 from = Ini("alarmfrom", 0) * 1000, to = Ini("alarmto", 0) * 1000;
+    const bool alarm = mode == 1 || (to && g.seen - g.from >= from && g.seen - g.from < to);
     if (alarm != g.alarm) {
         g.alarm = alarm;
-        if (alarm)
-            MineChoose(T_ALARM, 0);
-        else
+        if (alarm) {
+            if (!g.tail || !g.on[T_ALARM] || DeckOver(T_ALARM)) MineChoose(T_ALARM, 0);  // else the song just goes on
+            g.tail = false;
+        } else if (Opt(O_MUSICEND) && g.on[T_ALARM] && !DeckOver(T_ALARM)) {
+            g.tail = true;
+            Log("own music: the alarm is over, '%s' plays to its end", TuneName(g.tune[T_ALARM]));
+        } else {
             g.on[T_ALARM] = false;
+        }
     }
-    if (plays && ref != g.sound) {  // a piece of the game begins
+    // to its end, unless music of the place (a bar, the opera) takes over
+    if (g.tail && (DeckOver(T_ALARM) || place || !Opt(O_MUSICEND) || g_tune[g.tune[T_ALARM]].off)) {
+        Log("own music: the song of the alarm %s", DeckOver(T_ALARM) ? "is at its end" : "makes room");
+        g.tail = g.on[T_ALARM] = false;
+        g.sound = g.hush = 0;  // whatever the game plays by now is decided about anew
+    }
+    if (plays && ref != g.sound && !g.tail) {  // a piece of the game begins
         g.sound = ref;
         bool again = mood == T_EVENT || (mood == T_CALM && (!g.on[T_CALM] || DeckOver(T_CALM)));
         if (!place && (again || TuneFor(piece) >= 0)) MineChoose(mood, piece);
     }
-    const bool event = plays && !place && mood == T_EVENT && !alarm;
+    const bool event = plays && !place && mood == T_EVENT && !alarm && !g.tail;
     if (!event) g.on[T_EVENT] = false;
     // the end of one of ours: the next one, or in "Mixed" the game's piece comes back if it still runs
-    const int now = alarm ? T_ALARM : event ? T_EVENT : T_CALM;
+    const int now = alarm || g.tail ? T_ALARM : event ? T_EVENT : T_CALM;
     if (g.on[now] && (DeckOver(now) || g_tune[g.tune[now]].off)) {
         g.on[now] = false;
         g.hush = 0;
-        if (how == 2 || now == T_ALARM) MineChoose(now, 0);
+        const int next = Opt(O_MUSICEND) ? MineFollows(g.tune[now]) : -1;
+        if (how == 2 || now == T_ALARM || next >= 0) MineChoose(now, 0, next);
     }
     if (how == 2 && now == T_CALM && !place && !g.on[T_CALM] && (plays || (!c[0x215] && g.seen - g.from > 8000)))
         MineChoose(T_CALM, 0);
@@ -359,7 +386,7 @@ static void MineMission(u8* c) {
     DeckTo(T_ALARM, g.on[T_ALARM] ? 1.0f : 0.0f, alarm ? 0.3f : 3.0f);
     DeckTo(T_EVENT, g.on[T_EVENT] ? 1.0f : 0.0f, 1.0f);
     DeckTo(T_MENU, 0, 1);
-    if (plays && !place && g.on[mood]) g.hush = ref;
+    if (plays && !place && (g.on[mood] || g.tail)) g.hush = ref;
     bool ours = plays && g.hush == ref;
     if (s && ref != g.last) g.last = ref, g.gain = ours ? 0.0f : 1.0f;  // a new piece starts right away the way it goes on
     MineGain(s, ours ? 0.0f : 1.0f, alarm ? 0.3f : 1.5f);

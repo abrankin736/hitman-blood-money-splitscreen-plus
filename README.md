@@ -323,6 +323,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 |---|---|---|
 | Music | Game only | Mixed: whenever music begins, chance decides between the game's and yours. Mine only: yours wherever you have some |
 | Volume of my music | 100 % | from 25 to 200 %, on top of the game's own music volume |
+| Play songs to the end | off | your alarm music is not cut off when the alarm is over: the song plays to its end, then calm music follows. An alarm still begins at once. Parts of one file with the same mood play one after the other |
 | Unused music | off | music that lies in the game's files and is never played: a calm piece in most missions, a faster sniper loop in Death of a Showman, and two other openings of the main theme. The main menu then takes turns between Ave Maria, the theme and these two |
 | Listen to music | | a list of your own tracks and the unused pieces: choose one to hear it right there, with every setting of "Music". Every track can be switched on or off, or all at once; one that is off is never picked, its file stays |
 

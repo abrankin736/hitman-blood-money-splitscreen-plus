@@ -2713,3 +2713,14 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - `dry.exe` checks the row behind the table (Resample with broken numbers put there). **After any change of the music: all songs of the owner through the whole player** with
   `DRYSONGS=<list, one path per line> dry.exe x <folder>` (built with optimising, four at once: about a minute). 53 songs: 0 broken, 149 dB.
 - Cannon 5000 / 1200 (f4: 6.6 m in 0.2 s, then a wall), magnet to 0.6 m (f2: 3.7 m in 0.4 s), party 1250 up (f3: 2.1 m in 0.2 s). All rounds are on the page of the rounds.
+
+### 31 December: Requiem alone with a controller (report 296), songs to their end (report 294)
+
+- While 47 lies on the table no player had been set up (frame.h waited until he is up), so with one player the mod's own reading of the controller and the colours of the suit
+  were not used (rqo: white and stuck). `LayAlone`: alone he is set up at once (`layalone=0`: as before). With several the others still wait (rq5: two get up together).
+- The bar: +5 life whenever the movement changes by more than 0.5 from one frame to the next, and x 0.995 in every frame (PC 0x6C960F). A stick never jumps that far at 60 frames,
+  so `Shaken` makes it still or full while he lies (`tablestick=0`); and the drain now goes by time, as at 30 frames (`TableDrain`, `tabledrain=0`). Four shakes a second:
+  130 of 190 before (rq2), up after about 9 s now (rq3). The test's stick used to jump from side to side in one frame, which is why this was not seen before.
+- "Play songs to the end" (`mymusicend`, mine.h): `g.tail` = the alarm is over, its song goes on; a new alarm keeps it, music of a place ends it. Next part of the same file
+  and mood: `MineFollows`. me1: 12 s of 12 played, then calm; me0: faded after the alarm. Tests `alarmfrom=6 alarmto=10`. Not run: bar or opera during the rest of a song, parts
+  that follow each other.

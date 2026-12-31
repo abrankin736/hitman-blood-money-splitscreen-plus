@@ -32,8 +32,45 @@ static void PoolLine(const char* when);
 
 static void PeopleFine();  // lod.h
 
+// Requiem: on the table 47 loses half a hundredth of his life in every frame (guide: ZHM3LevelControlM13::FrameUpdate; PC
+// 0x6C960F,
+// "fmul [0x7AF714]"), so at 60 frames a second twice as much as at the 30 of the consoles, and with 144 no hand is fast enough
+// (run rq2: four shakes a second end at 130 of 190). Now it is as much as with 30, however many there are. tabledrain=0: as
+// before
+static void TableDrain() {
+    static float keeps = 0.995f;
+    static int state;
+    static LARGE_INTEGER last;
+    LARGE_INTEGER q, f;
+    QueryPerformanceCounter(&q), QueryPerformanceFrequency(&f);
+    const float dt = min(0.1f, (float)((double)(q.QuadPart - last.QuadPart) / f.QuadPart));
+    last = q;
+    if (!state) {
+        state = -1;
+        u32* at = (u32*)0x6C9611;
+        DWORD old;
+        if (Ini("tabledrain", 1) && *(unsigned short*)0x6C960F == 0x0DD8 && *at == 0x7AF714 &&
+            VirtualProtect(at, 4, PAGE_EXECUTE_READWRITE, &old)) {
+            *at = (u32)&keeps;
+            VirtualProtect(at, 4, old, &old);
+            FlushInstructionCache(GetCurrentProcess(), at, 4);
+            state = 1;
+        }
+        Log("requiem: life drains by time %s", state > 0 ? "ready" : "not possible or switched off");
+    }
+    if (state > 0) keeps = powf(0.995f, dt * 30);
+}
+
+// Requiem: who plays alone is set up while he still lies. Without that his controller and the colours of his suit did nothing
+// (report 296)
+static bool LayAlone() {
+    static const bool on = Ini("layalone", 1) != 0;
+    return on && g_want == 1;
+}
+
 static void __fastcall hRenderFrame(void* t, void* e) {
     PeopleFine();
+    TableDrain();
     // Counted in frames alone, a PC with 144 frames a second would make the others after 0.4 s instead of 1 s; everything was
     // tested with 1 s. So the time has to have passed as well.
     if (g_spawnAt && g_alive >= g_spawnAt && GetTickCount() - g_aliveAt >= (DWORD)g_spawnAt * 1000 / 60) {
@@ -45,7 +82,7 @@ static void __fastcall hRenderFrame(void* t, void* e) {
             lay = lies;
             Log(lies ? "player 1 lies on the table, the others wait" : "player 1 is up");
         }
-        if ((!lies || Waking(now)) && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
+        if ((!lies || Waking(now) || LayAlone()) && now && Readable(now, 4) && *(u32*)now == VT_HITMAN) {
             g_spawnAt = 0;
             P[1].geom = now;
             // also when he plays alone: whose gun it is, who fired, are asked by that number (report 158)
