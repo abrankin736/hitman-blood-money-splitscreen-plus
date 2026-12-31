@@ -391,7 +391,7 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
                 if (b.how == 'b' && t < .98f) whose[y * W + x] = '#', w = t;  // blood: its pink edges are no skin
-                if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' ? t : t * (1 - skin);
+                if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' || b.how == 'b' ? t : t * (1 - skin);
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
             share[y * W + x] = whose[y * W + x] == 'T' ? w : w * Soft(l, 0.5f, 2.5f);
