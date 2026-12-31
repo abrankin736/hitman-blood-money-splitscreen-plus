@@ -84,6 +84,7 @@ static const OutBox OUT_SUIT[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 46, 50, 1
 static const OutBox OUT_SUITBOW[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 22, 72, 37, 90, 0 }, { 'J', 50, 0, 100, 100, 0 } };
 static const OutBox OUT_TANK[] = { { 'N', 0, 0, 50, 100, 0 }, { 'S', 0, 0, 20, 100, 0 }, { 'S', 0, 0, 40, 100, 'l' }, { 'J', 50, 0, 100, 100, 0 }, { 'K', 50, 79, 75, 100, 0 } };
 static const OutBox OUT_THERAPIST[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'T', 23, 72, 38, 90, 0 }, { 'K', 37, 44, 50, 91, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'K', 81, 55, 100, 100, 0 } };
+static const OutBox OUT_TOURISTF[] = { { 'N', 0, 0, 100, 100, 0 }, { 'H', 42, 0, 71, 49, 0 }, { 'J', 42, 0, 70, 25, 'l' }, { 'K', 33, 0, 43, 31, 0 }, { 'J', 0, 31, 43, 70, 0 }, { 'L', 0, 70, 43, 100, 0 }, { 'J', 0, 70, 43, 76, 'l' }, { 'K', 19, 34, 23, 44, 'n' }, { 'F', 43, 82, 67, 100, 'v' } };
 static const OutBox OUT_TVCREW[] = { { 'J', 0, 0, 50, 100, 'm' }, { 'S', 50, 0, 100, 100, 0 }, { 'K', 50, 79, 75, 100, 0 } };
 static const OutBox OUT_UNIFORM[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 72, 45, 79, 50, 'l' }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
 static const OutBox OUT_UNIFORMID[] = { { 'L', 0, 0, 51, 59, 0 }, { 'B', 0, 2, 51, 7, 0 }, { 'J', 28, 58, 100, 100, 0 }, { 'J', 51, 0, 100, 82, 0 }, { 'S', 72, 45, 79, 50, 'l' }, { 'K', 71, 39, 79, 44, 0 }, { 'J', 0, 59, 29, 100, 0 }, { 'F', 29, 58, 51, 74, 'v' }, { 'F', 28, 72, 44, 100, 'v' }, { 'F', 42, 81, 100, 100, 'v' } };
@@ -123,6 +124,11 @@ static const struct Outfit {
     { "M00/MrSwingKing_01_TORSO_color04", OUT_LAWYER, 4 },
     { "M00/Secretary_01_BODY", OUT_SECBODY, 2 },
     { "M00/Secretary_01_Dress", OUT_SECDRESS, 2 },
+    { "M01/CivilianTouristFemale_01_BODY", OUT_TOURISTF, 9 },
+    { "M01/CivilianTouristFemale_01_BODY_color01", OUT_TOURISTF, 9 },
+    { "M01/CivilianTouristFemale_01_BODY_color02", OUT_TOURISTF, 9 },
+    { "M01/CivilianTouristFemale_01_BODY_color03", OUT_TOURISTF, 9 },
+    { "M01/CivilianTouristFemale_01_BODY_color04", OUT_TOURISTF, 9 },
     { "M01/Accessories_Civilian", OUT_HATS2, 2 },
     { "M01/Accessories_Civilian_Transp", OUT_CAPGLASSM01, 2 },
     { "M01/Accessories_Sunglasses", OUT_CAPGLASSM01, 2 },

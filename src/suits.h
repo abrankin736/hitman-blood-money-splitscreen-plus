@@ -305,6 +305,7 @@ static int PartOf(char c) {
 static float SkinTone(const u8* p, bool dark = false);
 static float Light(const u8* p);
 static bool SuitNew();
+static bool HasWord(const char* n, const char* word);
 static void Shade(u8* p, u32 c, float k, const float* tint, float w);
 
 // light skin needs deeper shades, or there is nothing left to see of them
@@ -913,7 +914,8 @@ static IDirect3DTexture9* SuitDye(IDirect3DTexture9* from, int kind, const u32* 
         }
         OwnDye(q, d.Width, d.Height, kind, rest, was);
     }
-    if (wear && !map && !head && part[LK_SKIN] && SuitNew()) {  // a picture without a map: skin is where most is skin
+    // a picture without a map: skin is where most is skin
+    if (wear && !map && !head && part[LK_SKIN] && SuitNew() && !HasWord(g_suitPart, "hair")) {
         const int all = d.Width * d.Height;
         std::vector<float> much(all), none(all);
         std::vector<char> where(all);
@@ -1268,7 +1270,8 @@ static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     } else if (!f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14]) {
         const float* c = n < 8 ? g_brightC7 : f + 28;
         // the colour is in the picture now, not in this number any more
-        const bool grey = wear && (WearGrey(g_suitPart) || (OutfitOf(g_suitPart) && n > 7 && c[0] + c[1] + c[2] < 2.99f));
+        const bool grey =
+            wear && (WearGrey(g_suitPart) || (OutfitOf(g_suitPart) && (n > 7 || SuitNew()) && c[0] + c[1] + c[2] < 2.99f));
         if (!grey && (c[0] != 1 || c[1] != 1 || c[2] != 1)) return false;
         change(6);
         change(7);

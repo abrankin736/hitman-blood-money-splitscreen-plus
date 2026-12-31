@@ -112,7 +112,6 @@ static void RaLikeFrame() {
 
 // his tie belongs to his own body
 static bool RaOther(void* p) {
-    if (!RandOn()) return false;
     for (int i = 1; i <= g_n; i++)
         if (P[i].geom == p) return g_like[i].figure && !SuitLeft(i);
     return false;

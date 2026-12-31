@@ -2752,3 +2752,10 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
   the bare skin in pictures without a map (212, most of them hair, women and animals; not seen yet). Where skin meets cloth the painted dark outline is softened (sd).
 - Dark skin in a picture without a map was taken for cloth, in patches (se): a picture with much of the tone of skin and hardly any of it light is judged by the tone alone now; seen only with a map
   so far (`OUT_BIKINI`, sf). Blood on the lawyer's shirt: its pink edges no longer get the colour of skin. Death of a Showman is complete: 14 bodies and the chemist's disguise.
+
+### 31 December: colours, A Vintage Year (report 292)
+
+- 24 bodies there (v1a, after the repairs 14 of them in v1b). Tourist women: whole body in one picture, map `OUT_TOURISTF`.
+- Clothes that the game darkens by a number (c7: the movie star's black suit, trousers, soldiers) stayed dark whenever c7 was sent on its own: now taken out in both cases, in all levels (`BrightPart`).
+- Hair is left out of the search for skin in pictures without a map. `bodyno` takes 47's own tie away as the Randomiser does.
+- Left: the green 8 on the TV crew's cap takes on a little of the colour.

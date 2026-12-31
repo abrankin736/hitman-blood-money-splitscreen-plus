@@ -1851,6 +1851,7 @@ static void Play() {
                 if (old) continue;
                 seen.push_back(key);
                 if ((int)seen.size() - 1 != atoi(a[1])) continue;
+                g_like[who] = { figure, variant };  // his tie goes, as with the Randomiser
                 RaBodyTo(P[who].geom, figure, variant);
                 Log("play: p%d has body %s of '%s' (figure %x, variant %d)", who, a[1], WhoIs(all[k]), figure, variant);
                 next = now + 300;
