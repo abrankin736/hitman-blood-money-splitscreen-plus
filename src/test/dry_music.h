@@ -182,7 +182,77 @@ static void Hiss() {
     }
     d = {};
     g_mineFine = true;
+    // report 293: nothing is read behind the last row of the table (it is made of nothing but broken numbers here)
+    Resample r;
+    r.Begin(44100);
+    r.w.resize(r.w.size() + 200, sqrtf(-1.0f));
+    std::vector<float> in(4096 * 2, 0.5f), to;
+    int broken = 0;
+    for (int b = 0; b < 1500; b++) {
+        to.clear(), r.Run(in, to);
+        for (float x : to) broken += !(fabsf(x) < 1);
+    }
+    Check(!broken, "the change of rate makes %d broken sounds", broken);
     printf("own music: noise %.0f dB under a quiet piece, %.0f dB where Windows only takes 16 bits\n", under[1], under[0]);
     Check(under[1] > 110, "noise in the music: %.0f dB", under[1]);
     Check(under[0] > 45, "noise in the music at 16 bits: %.0f dB", under[0]);
+}
+
+// Report 293, beeps in some songs: every file named in the list DRYSONGS (one path in a line) through the whole player as fast as
+// it goes, against the file as the decoder gives it. What comes out must be the song, only quieter.
+static void Songs() {
+    const char* list = getenv("DRYSONGS");
+    FILE* f = 0;
+    if (!list || fopen_s(&f, list, "rb") || !f) return;
+    static bool made;
+    if (!made) InitializeCriticalSection(&g_deckLock), made = true;
+    char line[600];
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        wchar_t w[MAX_PATH];
+        MultiByteToWideChar(CP_UTF8, 0, line, -1, w, MAX_PATH);
+        for (int fine = 1; fine >= (getenv("DRY16") ? 0 : 1); fine--) {
+            Deck& d = g_deck[T_CALM];
+            free(d.ring), DeckLetGo(d), d = {};
+            Tune& t = g_tune[0];
+            t = {};
+            wcscpy_s(t.file, w);
+            t.mood = T_CALM, t.gain = 1;
+            d.tune = 1, d.ask = 1, d.goal = 1, d.secs = 0.05f, d.like = 0.08f;
+            g_mineLoud = 1, g_mineDuck = 1, g_mineRate = 1, g_mineHold = false, g_mineFine = fine != 0;
+            Piece* p = PieceOpen(w, 0);
+            std::vector<float> is;
+            size_t at = 0;
+            static float out[BLOCK * 2];
+            double noise = 0, tone = 0, worst = 0;
+            long long n = 0, bad = 0;
+            for (int b = 0; p && b < 50 * 600; b++) {
+                g_mineBeat = GetTickCount();
+                while (d.in - d.out < BLOCK * 2 && !d.eof) DeckFetch(d);
+                if (d.over) break;
+                MixBlock(out);
+                while (is.size() - at < BLOCK * 2 && p->Read()) is.insert(is.end(), p->got.begin(), p->got.end());
+                for (int i = 0; i < BLOCK * 2 && at < is.size(); i++, at++) {
+                    if (b < 25) continue;  // it fades in
+                    const double x = is[at] * 0.08, y = fine ? out[i] : ((short*)out)[i] / 32767.0;
+                    if (!(fabs(y) < 1) || !(fabs(x) < 1)) {
+                        static int said;
+                        if (said++ < 12)
+                            printf("song: second %.4f, side %d: from the file %g, out %g\n", n / 2.0 / HZ, i & 1, is[at], y);
+                        bad++;
+                        continue;
+                    }
+                    noise += (x - y) * (x - y), tone += x * x, worst = max(worst, fabs(x - y)), n++;
+                }
+                if (at > 1 << 20) is.erase(is.begin(), is.begin() + at), at = 0;
+            }
+            delete p;
+            const char* name = strrchr(line, '\\');
+            printf("song %-44.44s %s: difference %.0f dB under it, worst %.6f, %.0f s, %lld broken\n", name ? name + 1 : line,
+                   fine ? "floats" : "16 bits", 10 * log10((tone + 1e-30) / (noise + 1e-30)), worst, n / 2.0 / HZ, bad);
+            Check(!bad, "a broken sound in %s", line);
+        }
+    }
+    fclose(f);
+    g_mineFine = true;
 }

@@ -2704,3 +2704,12 @@ Observed: width of the edges of letters in dots of the screen (step / steepest p
 - Whoever lives after 2.5 s gets up where he lies (ltm). People the mission protects too.
 - lcf: cannon 6.5 m in the first 0.2 s, stopped by something at 7 m. lcw: with a wall 0.5 m behind him he stays in front of it. ltp: party 1.5 m up. lts: both change places
   after the shot has counted. Not run: several players, a target the mission protects.
+
+### 31 December: beeps in some songs (report 293)
+
+- `Resample::Run`: the place between two frames, a float times STEPS, can be rounded up to STEPS itself. Then it read the row behind the last one of the table: whatever lies
+  there in memory, for "2-05. The Penthouse" no numbers at all, 300 times a second. The old 16 bits hid it, the float output of 12:09 did not. Now the last row is the last.
+  `MixBlock` also turns anything that is not a number into silence.
+- `dry.exe` checks the row behind the table (Resample with broken numbers put there). **After any change of the music: all songs of the owner through the whole player** with
+  `DRYSONGS=<list, one path per line> dry.exe x <folder>` (built with optimising, four at once: about a minute). 53 songs: 0 broken, 149 dB.
+- Cannon 5000 / 1200 (f4: 6.6 m in 0.2 s, then a wall), magnet to 0.6 m (f2: 3.7 m in 0.4 s), party 1250 up (f3: 2.1 m in 0.2 s). All rounds are on the page of the rounds.

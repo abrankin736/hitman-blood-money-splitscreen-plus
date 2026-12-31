@@ -270,6 +270,7 @@ int main(int argc, char** argv) {
     } ALL[] = { { "names", Names, false },       { "option pages", Options, false }, { "special rounds", Specials, false },
                 { "random loadout", Kit_, false }, { "ranks", Ranks, true }, { "own money", Purses, false }, { "own upgrades", Lists, false },
                 { "scopes", Scopes, false }, { "unused music", Unheard, false }, { "noise", Hiss, false } };
+    if (getenv("DRYSONGS")) return Songs(), 0;  // nothing but that
     for (auto& a : ALL) {
         int bad = g_bad, good = g_good;
         if (a.game && !game) {

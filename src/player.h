@@ -458,6 +458,7 @@ static void MixBlock(float* to) {
         loud += max(-8.0f / HZ, min(8.0f / HZ, g_mineLoud - loud));
         for (int c = 0; c < 2; c++) {
             float x = sum[i * 2 + c] * duck * loud, a = fabsf(x);
+            if (!(a < 100)) x = a = 0;  // never anything broken to the loudspeakers
             if (a > 0.8f) x = (x < 0 ? -1 : 1) * (0.8f + 0.2f * tanhf((a - 0.8f) / 0.2f));  // never harsh when it gets too loud
             if (g_mineFine)
                 to[i * 2 + c] = x;

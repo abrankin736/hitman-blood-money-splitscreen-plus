@@ -57,7 +57,9 @@ struct Resample {
         for (; (int)at + SIDE < n; at += each) {
             const int i = (int)at;
             const float f = (float)(at - i) * STEPS;
-            const float *a = &w[(int)f * SIDE * 2], *b = a + SIDE * 2, part = f - (int)f;
+            // f can be rounded up to STEPS: the row after the last one does not exist (report 293: a beep of 300 Hz)
+            const int s = min((int)f, STEPS - 1);
+            const float *a = &w[s * SIDE * 2], *b = a + SIDE * 2, part = f - s;
             float l = 0, r = 0;
             const float* p = &had[(i - (SIDE - 1)) * 2];
             for (int k = 0; k < SIDE * 2; k++) {

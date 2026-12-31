@@ -140,7 +140,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_ARMS, "vests", "Vests work under disguises", 1, "" },      // felt.h; wish of the owner, 27 December
     { PG_WACKY, "wackyall", "All of them", 0, "" }, { PG_WACKY, "wackydraw", "Surprise me", 0, "" },      // wacky.h, in the order of W_
     { PG_WBODY, "wackypush", "Big push", 0, "" },
-    { PG_WGUNS, "wackyluck", "Lucky bullets", 0, "" },
+    { PG_WSHOTS, "wackyluck", "Lucky bullets", 0, "" },
     { PG_WMINES, "wackyhole", "Black hole mine", 0, "" },
     { PG_WTHINGS, "wackycoins", "Coin rain", 0, "" },
     { PG_WREST, "wackyheads", "Big heads", 0, "" },
@@ -153,7 +153,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WSHOTS, "wackyricochet", "Ricochet rounds", 0, "" },
     { PG_WSHOTS, "wackyvampire", "Vampire rounds", 0, "" },
     { PG_WREST, "wackyshared", "Shared pain", 0, "" },
-    { PG_WGUNS, "wackyparty", "Party rounds", 0, "" },
+    { PG_WSHOTS, "wackyparty", "Party rounds", 0, "" },
     { PG_WGUNS, "wackygolden", "Golden gun", 0, "" },
     { PG_WGUNS, "wackyendless", "Endless magazine", 0, "" },
     { PG_WGUNS, "wackyhair", "Hair trigger", 0, "" },
@@ -165,7 +165,7 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WTHINGS, "wackyblastcoin", "Exploding coin", 0, "" },
     { PG_WBODY, "wackysecond", "Second life", 0, "" },
     { PG_WBODY, "wackyrubber", "Rubber vest", 0, "" },
-    { PG_WGUNS, "wackydecoy", "Decoy rounds", 0, "" },
+    { PG_WSHOTS, "wackydecoy", "Decoy rounds", 0, "" },
     { PG_WGUNS, "wackyroulette", "Gun roulette", 0, "" },
     { PG_WBODY, "wackyghost", "Ghost suit", 0, "" },
     { PG_WREST, "wackytiny", "Tiny 47s", 0, "" },
@@ -181,11 +181,11 @@ static struct Option { int page; const char *key, *text; int on; const char* ste
     { PG_WBODY, "wackyhide", "Hide anything", 0, "" },
     { PG_WTHINGS, "wackyclothes", "Quick change", 0, "" },
     { PG_WREST, "wackygravity", "Low gravity", 0, "" },
-    { PG_WGUNS, "wackyrampage", "Rampage rounds", 0, "" },
+    { PG_WSHOTS, "wackyrampage", "Rampage rounds", 0, "" },
     { PG_WREST, "wackyarmed", "Everybody armed", 0, "" },
     { PG_WREST, "wackyxray", "X-ray scope", 0, "" },
-    { PG_WGUNS, "wackydrill", "Drill rounds", 0, "" },
-    { PG_WGUNS, "wackytele", "Teleport rounds", 0, "" },
+    { PG_WSHOTS, "wackydrill", "Drill rounds", 0, "" },
+    { PG_WSHOTS, "wackytele", "Teleport rounds", 0, "" },
     { PG_SIZES, "newhud", "New display and menus", 1, "" },      // hud.h, inv.h, pausepage.h; wish of the owner, 28 December
     { PG_SIZES, "signs", "Button signs", 0, "By controller|Xbox|PlayStation|Nintendo|Steam Deck" },      // MakeOf, hud.h; wish of the owner, 30 December
     { PG_PLAY, "skipstart", "Skip start-up videos", 0, "" },      // movie.h, mainmenu.h; wish of the owner, 28 December

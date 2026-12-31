@@ -169,11 +169,11 @@ static void ThrowNow(int i, u8* g) {
         WorldPos(P[i].geom, a), WorldPos(g, b);
         // the air and the floor hold him back
         const float x = b[0] - a[0], z = b[2] - a[2], l = max(1.0f, sqrtf(x * x + z * z)),
-                    way = min(3000.0f, max(0.0f, l - 120)) * 1.45f;
+                    way = min(3000.0f, max(0.0f, l - 60)) * 1.7f;
         const float t = 0.5f + way / 2500, v[3] = { -x / l * way / t, (a[1] - b[1]) / t + LIMP_G * t / 2, -z / l * way / t };
         if (!LimpThrow(i, g, v)) WackyPush(g, i, max(0.0f, l - 120), 160, true);
     } else if (WackyHas(i, W_PARTY)) {
-        const float v[3] = { 0, 850, 0 };
+        const float v[3] = { 0, 1250, 0 };
         if (!LimpThrow(i, g, v)) WackyPush(g, i, 30, 260, false);
     }
     if (WackyHas(i, W_PARTY)) {
@@ -417,7 +417,7 @@ static bool Flung(int i, u8* g, void* info) {
     float a[3];
     WorldPos(P[i].geom, a);
     const float x = f->from[0] - a[0], z = f->from[2] - a[2], l = max(1.0f, sqrtf(x * x + z * z));
-    const float v[3] = { x / l * 3200, 900, z / l * 3200 };  // "maybe make the cannon rounds throw even further"
+    const float v[3] = { x / l * 5000, 1200, z / l * 5000 };  // "maybe make the cannon rounds throw even further"
     f->thrown = LimpThrow(i, g, v);
     return true;
 }
