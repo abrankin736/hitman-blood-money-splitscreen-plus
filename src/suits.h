@@ -129,6 +129,12 @@ static float Vivid() {
     return v / 100.0f;
 }
 
+// how much of the folds is seen: the suit's own picture is nearly black (21 of 255), its shades lie close together
+static float Folds() {
+    static const int v = Ini("suitfolds", 120);
+    return v / 100.0f;
+}
+
 static void Purer(const float* c, float* to) {
     const float grey = .3f * c[2] + .59f * c[1] + .11f * c[0], v = Vivid();
     for (int n = 0; n < 3; n++) to[n] = max(0.0f, grey + (c[n] - grey) * v);
@@ -174,7 +180,7 @@ static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dul
         } else if (v < 0.11f && u > 0.27f && u < 0.49f) {
             if (part[LK_BELT]) Dye(p, part[LK_BELT], top, 24, 0.8f, 0.35f, 1.6f, (1 - Soft(top, 55, 80)) * Soft(top, 2, 8));
         } else if (u < 0.785f && part[LK_LEGS])
-            Dye(p, part[LK_LEGS], top, 21, 0.85f, 0.35f, 1.45f, 1 - Soft(top, 40, 60));
+            Dye(p, part[LK_LEGS], top, 21, Folds(), 0.2f, 1.7f, 1 - Soft(top, 40, 60));
     } else {
         const bool open = kind == CUT_OPEN;
         if (u < 0.5f && v < 0.44f) {
@@ -188,7 +194,7 @@ static void DyeSpot(u8* p, float u, float v, int kind, const u32* part, bool dul
         }
         if (u < 0.5f && part[LK_SHIRT] && low > 40) Dye(p, part[LK_SHIRT], low, 205, 1, 0.1f, 1.2f, Soft(low, 40, 90));
         if ((u >= 0.5f || (!open && low <= 40)) && part[LK_JACKET])
-            Dye(p, part[LK_JACKET], top, 21, 0.85f, 0.35f, 1.45f, 1 - Soft(top, 40, 60));
+            Dye(p, part[LK_JACKET], top, 21, Folds(), 0.2f, 1.7f, 1 - Soft(top, 40, 60));
     }
 }
 
@@ -539,27 +545,65 @@ static HRESULT __stdcall hSetVC(void* t, UINT at, const float* f, UINT n) {
 // In a disguise the sleeves (..._1st_yellow and so on, the same light grey picture) take the colour of "Disguise colours", as
 // much as the clothes (report 244).
 // A picture cannot be brighter than white, and most levels light 47 with little and bluish light: yellow became mustard. So the
-// dyed parts of his own suit give back more light. Two sets of numbers (run wo3): twelve for the light all round, where c7 is the
-// colour of the cloth (1 1 1 1), and nine for each lamp, where c4 is the lamp's colour. suitgain=100: as before.
-static bool BrightPart(UINT at, const float* f, UINT n, float* own) {
+// dyed parts of his own suit give back more light. The numbers come in two sets (runs wo3, st1): for the light all round (c2 is
+// 0 1 0, c3 nothing), where c7 is the colour of the cloth, and for each lamp (c3 is 1 0 0), where c4 is the lamp's colour. On the
+// head c4 is a red glow of the skin (0.99 0.29 0.29) and the lamp comes in c6; with dyed skin the glow takes its colour. Often
+// only c0 to c6 are sent and c7 stays from the part before: so what was changed is put back after each part (BrightEnd).
+// suitgain=100: as before.
+static float g_brightWas[8][4], g_brightC7[4];
+static u32 g_brightSet;
+
+static bool BrightPart(void* t, UINT at, const float* f, UINT n) {
     static const int gain = Ini("suitgain", 130);
-    if (gain == 100 || at || (n != 12 && n != 9) || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE || g_suitKind >= CUT_WEAR)
+    if (at <= 7 && at + n > 7) memcpy(g_brightC7, f + (7 - at) * 4, 16), g_brightSet &= ~0x80u;
+    if (gain == 100 || at || n < 7 || n > 32 || !g_suit || g_suitKind < CUT_OPEN || g_suitKind == CUT_TIE ||
+        g_suitKind >= CUT_WEAR)
         return false;
     const Look& l = LookOf(g_suit);
-    if (!l.part[g_suitKind == CUT_HEAD ? LK_SKIN : g_suitKind == CUT_LEGS ? LK_LEGS : LK_JACKET]) return false;
-    const float* q = f + (n == 12 ? 7 : 4) * 4;
-    if (n == 12 ? q[0] != 1 || q[1] != 1 || q[2] != 1 || q[3] != 1 : f[12] != 1 || f[13] || f[14]) return false;
+    const u32 skin = g_suitKind == CUT_HEAD ? l.part[LK_SKIN] : 0;
+    if (!(skin ? skin : g_suitKind == CUT_LEGS ? l.part[LK_LEGS] : g_suitKind == CUT_HEAD ? 0 : l.part[LK_JACKET])) return false;
+    float own[32 * 4];
     memcpy(own, f, n * 16);
-    for (int k = 0; k < 3; k++) own[(n == 12 ? 7 : 4) * 4 + k] *= gain / 100.0f;
+    auto change = [&](int r) {
+        memcpy(g_brightWas[r], r == 7 && n < 8 ? g_brightC7 : f + r * 4, 16);
+        g_brightSet |= 1u << r;
+        for (int k = 0; k < 3; k++) own[r * 4 + k] = g_brightWas[r][k] * gain / 100.0f;
+        if (r == 7) own[31] = g_brightWas[7][3];
+    };
+    if (f[12] == 1 && !f[13] && !f[14]) {
+        const bool glow = n > 7 && f[28] > .19f && f[28] < .21f && !f[29] && f[20] > .19f && f[20] < .21f;
+        change(glow ? 6 : 4);
+        if (glow) {
+            memcpy(g_brightWas[4], f + 16, 16);
+            g_brightSet |= 0x10;
+            const float top = (float)max(1u, max(skin & 255, max(skin >> 8 & 255, skin >> 16 & 255)));
+            for (int k = 0; k < 3; k++) own[16 + k] = (skin >> (16 - k * 8) & 255) / top * 0.6f;
+        }
+    } else if (!f[8] && f[9] == 1 && !f[10] && !f[12] && !f[13] && !f[14]) {
+        const float* c = n < 8 ? g_brightC7 : f + 28;
+        if (c[0] != 1 || c[1] != 1 || c[2] != 1) return false;
+        change(7);
+        if (n < 8) {
+            oSetPC(t, at, f, n);
+            oSetPC(t, 7, own + 28, 1);
+            return true;
+        }
+    } else
+        return false;
+    oSetPC(t, at, own, n);
     return true;
+}
+
+static void BrightEnd() {
+    void* sm = g_brightSet && oSetPC ? *(void**)0x909F0C : 0;
+    for (int r = 0; sm && r < 8; r++)
+        if (g_brightSet >> r & 1) oSetPC(sm, r, g_brightWas[r], 1);
+    g_brightSet = 0;
 }
 
 static HRESULT __stdcall hSetPC(void* t, UINT at, const float* f, UINT n) {
     if (g_suitLog) ConstSay('c', at, f, n);
-    if (g_suit && g_suitKind) {
-        float bright[12 * 4];
-        if (BrightPart(at, f, n, bright)) return oSetPC(t, at, bright, n);
-    }
+    if (BrightPart(t, at, f, n)) return 0;
     if (const int how = g_suit && strstr(g_suitPart, "/Hitman_01_1st_") && SuitLeft(g_suit) ? OptNum(O_WEAR) : 0)
         if (at <= 7 && at + n > 7 && n <= 32) {
             float own[32 * 4];
@@ -661,6 +705,7 @@ static void __fastcall hSuitParts(void* t, void* e, u8** list, u32 n, u32 c, voi
         g_suitKind = kind;
         g_wearSets = 0;
         ((SuitParts_t)0x473770)(t, e, list + a, b - a, c, ctx);
+        BrightEnd();
         if (kind >= CUT_WEAR) WearLearn(name);
         g_suit = g_suitKind = 0;
         a = b;
