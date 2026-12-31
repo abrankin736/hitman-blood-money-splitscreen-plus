@@ -405,10 +405,11 @@ static void OutfitDye(const D3DLOCKED_RECT& q, int W, int H, const Outfit& o, co
                                 : b.how == 'b' ? 1 - Soft((p[2] - (float)max(p[0], p[1])) / max(1.0f, (float)p[2]), .3f, .5f)
                                 : b.how == 'm' ? 1 - Soft(l, 80, 120)
                                 : b.how == 'g' ? 1 - Soft(l, 150, 180)
+                                : b.how == 'r' ? 1 - Soft((float)max(p[0], p[1]) / max(1.0f, (float)p[2]), .25f, .45f)
                                 : b.how == 'l' ? Soft(l, 95, 135) * (1 - skin)
                                                : 1;
                 if (b.how == 'b' && t < .98f) whose[y * W + x] = '#', w = t;  // blood: its pink edges are no skin
-                if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' || b.how == 'b' ? t : t * (1 - skin);
+                if (t > .5f) whose[y * W + x] = b.part, w = b.how == 'n' || b.how == 'b' || b.how == 'r' ? t : t * (1 - skin);
             }
             // black: nothing there. The darkest folds are at 4 (report 297)
             const char it = whose[y * W + x];
@@ -761,7 +762,8 @@ static void FaceDye(const D3DLOCKED_RECT& q, int W, int H, u32 c) {
 static bool HasWord(const char* n, const char* word);
 
 // a part of its own for the hair; not "Wheelchair"
-static bool HairPart(const char* n) { return n && HasWord(n, "hair") && !HasWord(n, "chair"); }
+// "M02/fur" is hair too: the picture of the women's hair in light red
+static bool HairPart(const char* n) { return n && ((HasWord(n, "hair") && !HasWord(n, "chair")) || HasWord(n, "M02/fur")); }
 
 // a body that is not his, or a disguise, with hair he has a colour for
 static bool Hairy() {

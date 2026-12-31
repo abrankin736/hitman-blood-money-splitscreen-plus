@@ -6,7 +6,8 @@
 // average. How: 0 all but skin, 'n' skin tones too, 'd' only what is dark, 'v' only what is very dark, 'g' all but what is very
 // light, 'l' only what is light,
 // 'm' all but what is light, 'b' all but
-// blood, 'e' an oval with full corners (lenses), 'w' only what is white, 'p' print on dark blue: what is light or green
+// blood, 'e' an oval with full corners (lenses), 'w' only what is white, 'p' print on dark blue: what is light or green, 'r' only
+// what is strongly red
 struct OutBox {
     char part;
     u8 left, top, right, bottom;
@@ -66,7 +67,7 @@ static const OutBox OUT_PORNBOSS[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 5
 static const OutBox OUT_PRIEST[] = { { 'N', 0, 0, 50, 46, 0 }, { 'H', 0, 44, 30, 91, 0 }, { 'K', 0, 91, 30, 100, 0 }, { 'M', 13, 91, 30, 100, 0 }, { 'J', 30, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'M', 50, 80, 73, 100, 0 } };
 static const OutBox OUT_PRIESTLEGS[] = { { 'L', 0, 0, 100, 100, 0 } };
 static const OutBox OUT_SAILOR[] = { { 'H', 0, 0, 100, 100, 0 } };
-static const OutBox OUT_SANTA[] = { { 'N', 0, 0, 50, 43, 0 }, { 'J', 0, 43, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 0 }, { 'K', 50, 0, 61, 11, 0 }, { 'F', 81, 0, 100, 50, 0 }, { 'S', 50, 46, 100, 61, 'l' }, { 'S', 50, 60, 61, 100, 'l' } };
+static const OutBox OUT_SANTA[] = { { 'N', 0, 0, 50, 43, 0 }, { 'J', 0, 43, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 'n' }, { 'K', 50, 0, 59, 8, 0 }, { 'K', 50, 7, 55, 12, 0 }, { 'F', 80, 0, 100, 50, 0 }, { 'F', 76, 1, 81, 8, 'd' }, { 'B', 0, 93, 50, 100, 0 }, { 'S', 50, 46, 100, 61, 'l' }, { 'S', 50, 60, 61, 100, 'l' } };
 static const OutBox OUT_SANTACAP[] = { { 'H', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 100, 22, 'l' }, { 'S', 0, 74, 100, 100, 'l' } };
 static const OutBox OUT_SCIENTIST[] = { { 'N', 0, 0, 50, 46, 0 }, { 'S', 0, 44, 50, 100, 0 }, { 'J', 50, 0, 100, 100, 'n' } };
 static const OutBox OUT_SECURITY[] = { { 'B', 0, 0, 100, 47, 0 }, { 'M', 0, 47, 100, 62, 0 }, { 'H', 0, 60, 33, 90, 0 }, { 'K', 33, 60, 100, 90, 0 }, { 'H', 0, 90, 100, 100, 0 } };
@@ -103,6 +104,8 @@ static const OutBox OUT_POOLM05[] = { { 'N', 0, 0, 100, 100, 0 }, { 'S', 0, 0, 4
 static const OutBox OUT_TRACKSUIT[] = { { 'N', 0, 0, 100, 100, 0 }, { 'L', 0, 0, 30, 50, 'n' }, { 'J', 0, 49, 53, 100, 'n' }, { 'F', 36, 35, 60, 55, 'v' }, { 'F', 29, 29, 36, 50, 'v' }, { 'H', 51, 67, 61, 100, 'l' }, { 'K', 44, 0, 56, 12, 'n' }, { 'K', 94, 37, 100, 51, 'n' } };
 static const OutBox OUT_PARTYBODY[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 100, 100, 'v' }, { 'J', 54, 14, 100, 26, 'w' }, { 'F', 0, 39, 13, 69, 0 } };
 static const OutBox OUT_PARTYDRESS[] = { { 'J', 0, 0, 100, 51, 'n' }, { 'L', 0, 51, 100, 100, 'n' } };
+static const OutBox OUT_SWIM[] = { { 'N', 0, 0, 100, 100, 'n' }, { 'J', 0, 0, 100, 100, 'r' }, { 'F', 0, 40, 13, 69, 'v' } };
+static const OutBox OUT_LEAVE[] = { { 'K', 0, 0, 100, 100, 'n' } };
 static const OutBox OUT_BIRD[] = { { 'J', 0, 0, 100, 100, 'n' }, { 'K', 22, 1, 50, 30, 'n' }, { 'K', 50, 17, 58, 37, 'n' }, { 'K', 50, 45, 100, 69, 'n' }, { 'K', 55, 69, 100, 100, 'n' } };
 static const OutBox OUT_BIRDLEGS[] = { { 'L', 0, 0, 60, 100, 'n' }, { 'F', 60, 0, 100, 100, 'n' } };
 static const OutBox OUT_VESTACC[] = { { 'J', 0, 0, 100, 100, 'n' } };
@@ -205,7 +208,11 @@ static const struct Outfit {
     { "M02/Photographer_01_Torso", OUT_SHIRTPLAIN, 4 },
     { "M02/Photographer_01_Torso_color01", OUT_SHIRTPLAIN, 4 },
     { "M02/PornBoss_01_TORSO", OUT_PORNBOSS, 5 },
-    { "M02/Santa_01_BODY", OUT_SANTA, 7 },
+    { "M02/Santa_01_BODY", OUT_SANTA, 10 },
+    { "M02/Sweetheart_01_Body", OUT_SWIM, 3 },
+    { "M02/Sweetheart_Swimsuit_01_Body", OUT_SWIM, 3 },
+    { "M02/Sweetheart_Swimsuit_02_Body", OUT_SWIM, 3 },
+    { "M02/Vip_Sign", OUT_LEAVE, 1 },
     { "M02/Waiter_Legs", OUT_LEGS, 4 },
     { "M02/Waiter_Torso", OUT_WAITER, 7 },
     { "M03/ShowerGirl_01_BODY", OUT_SKIN, 1 },
