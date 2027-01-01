@@ -67,7 +67,7 @@ static void SmithTalk(u8* t) {  // from the conversation's turn
     g_inMove[i] = GetTickCount();
     if (EndPress(i, t)) asked = g_talkAt;
     if (!asked || asked != g_talkAt) return;
-    // the Swing King is handed his briefcase 5 s into the talk, by the loop that waits for its end
+    // the Swing King is handed the photo of the boy 5 s into the talk, by the loop that waits for its end
     if (!open && SceneIs("\\M00_") && GetTickCount() - g_talkAt < 6500) return;
     asked = 0;
     Log("player %d skips the talk%s", i, open ? "" : " (locked in the original)");
