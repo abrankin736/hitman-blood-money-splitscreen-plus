@@ -2512,7 +2512,7 @@ A list was made of every function of the guide that asks for "Hitman", the first
 - Targets (230): a person made a target keeps what he was in g_wasRole; the mission's own become civilians when they are not drawn.
 - Falling (237): CRagdoll2::Hit 0x570550; people fall only when their script gets its turn, never in the same call.
 - Where a bullet lands: the place given to the sound (0x53F599) belongs to the room; the one in the world is at 0x53F4BC (edi +0x18).
-- Rows of the upgrades page are cut at a fixed window while they slide (224), also with everything of ours off.
+- Rows of the upgrades page are cut at a fixed window while they slide (224), also with everything of ours off. Cause and cure (1 January 2027): `LoadoutHoles` in `src/brief.h`, one long opening for numbers and stages; `slidecut=1` the original's five. Runs us3 before, us4 after, M01, one player, 1280x720. With our pictures off the original's page still cuts.
 
 ### 197: a civilian becomes a guard (trial, 30 December)
 - 0x54CCE0 (loading of ZScriptC) calls 0x548ED0 with the script the level names (SCRIPTCREATOR: name, size of the data, size of the state, state, parent). The scripts of a level are in Scriptcs/_gamerelease/Mxx.dll, exported table "Scripts" (from entry 1 on). Every level has Alllevels_Civilian (0x290 bytes) and Alllevels_Guard (0x2DC, the same beginning).

@@ -75,7 +75,9 @@ static int BriefShape(int w, int h) {
 }
 
 // The icons of the upgrades, their numbers and stages lie behind their page, which is open there with a soft shadow at the edges
-// (measured: how much of the page is left, one number for each unit from the edge)
+// (measured: how much of the page is left, one number for each unit from the edge). The original has five small openings each for
+// numbers and stages, so while the row slides they went out between them and came back in slices (report 224): ours has one long
+// opening for each, as for the icons. slidecut=1: the original's
 static void LoadoutHoles(Pixels& d, float side) {
     static const float NEAR_[] = { 143, 128, 112, 93, 74, 56, 41, 28, 18, 10, 5, 2, 0 }, FAR_[] = { 33, 23, 13, 7, 2, 0 };
     auto at = [](const float* v, int n, float d) {
@@ -85,11 +87,16 @@ static void LoadoutHoles(Pixels& d, float side) {
     };
     const int w = d.w, h = d.h;
     const float unit = 480.0f / h;
-    for (int i = 0; i < 11; i++) {
-        int row = (i - 1) / 5, k = (i - 1) % 5;
+    const bool cut = Ini("slidecut", 0) != 0;
+    for (int i = 0; i < (cut ? 11 : 3); i++) {
+        int row = cut ? (i - 1) / 5 : i - 1, k = (i - 1) % 5;
         float x0 = 87, x1 = 554, y0 = 135, y1 = 200, least = 0, part = 1;
-        if (i && !row) x0 = 122.0f + 92 * k, x1 = x0 + 26, y0 = 117, y1 = 131;
-        if (i && row) x0 = 110.0f + 92 * k, x1 = x0 + 50, y0 = 204, y1 = 214, least = 37, part = 0.55f;
+        if (i && !cut)
+            y0 = row ? 204 : 117, y1 = row ? 214 : 131, least = row ? 37 : 0, part = row ? 0.55f : 1;
+        else if (i && !row)
+            x0 = 122.0f + 92 * k, x1 = x0 + 26, y0 = 117, y1 = 131;
+        else if (i)
+            x0 = 110.0f + 92 * k, x1 = x0 + 50, y0 = 204, y1 = 214, least = 37, part = 0.55f;
         for (int py = max(0, (int)(y0 / unit)); py < h && (py + 0.5f) * unit < y1; py++)
             for (int px = max(0, (int)((x0 + side) / unit)); px < w && (px + 0.5f) * unit - side < x1; px++) {
                 float x = (px + 0.5f) * unit - side, y = (py + 0.5f) * unit;
