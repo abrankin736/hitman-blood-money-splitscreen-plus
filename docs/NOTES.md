@@ -1436,6 +1436,18 @@ drawn in the little scene with the turning things, in units of its own (0.0013 f
 of the piece's matrix. Runs inv0 (original size), inv1 (4K), inv3 (1920x1080, largest). The ring of items in the inventory is a camera
 of its own whose picture goes with the width of the screen and that looks up by (height - 448) / 30 - 5 (PC 0x680AD3): already right, left alone.
 
+### Skipping scenes and conversations (report 252; `src/film.h`, `src/smith.h`, `src/talk.h`)
+
+| What | The original | Ours | Off |
+|---|---|---|---|
+| scene, one player with a controller | A, Start, Esc | `hButton` only passed `DropCutSequence` on while a menu was up (`WindowsUp`), so never during a scene (sk2); now `FilmButton` answers for one player too (sk1) | `soloskip=0` |
+| conversation | "Back" only (+0x29 of the GUI, 0x6457D0): Esc, Y | A, Start, Esc and the option "Skip cutscenes" call StopDialog 0x6450F0; remarks of one line (bit 2 of +0x54) stay | `skiptalks=0` |
+| talk locked by its script (+0x54 bit 0x20 clear) | Swing King M00, Agent Smith M04, the albino M12 | the same; the Swing King's at least 6.5 s, he takes the case 5 s into it | `skiptalks=0`, `skipsmith=0` |
+| scene locked by its level ("must finish": performers +0x82, camera +0xB0) | M00 the gate, M02 two and M11 one in which 47 is killed; all 13 missions looked through | time runs ten times as fast until it is over (0x4432F0), since the gate opens and 47 walks through it during the scene. Several players: only in M00 | `rush=1` |
+
+- The gate (gt2 button, gt3 option): 47 stands at -1472 0 -25 both times, 1.0 s and 1.1 s after the skip, and walks on through the open gate.
+- Curtains Down: the guard "WardropeGuard" has a scene (he takes the ticket) and three talks; they begin in area `TalkBoxHM` in 47's own suit.
+
 ### Agent Smith can be skipped (`src/smith.h`, off: `skipsmith=0`)
 
 - The original: his script locks the talk (`Dialog__Setdialogskipable(0)`, PC flag +0x54 bit 0x20 of the conversation), and the injection, the

@@ -309,7 +309,7 @@ The results page comes as usual, but money, bribes, notoriety and the story's pr
 | Option | At first | What it does |
 |---|---|---|
 | Inventory without pausing | on | with two or more players: a list in your own part of the screen; the others play on |
-| Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin, and so do the talk with Agent Smith in Flatline, his injection, the call to Diana and waking him up |
+| Skip cutscenes | off | videos do not start at all, from the logos to the end of a mission. Scenes played by the game itself end as soon as they begin, and so do conversations of 47 and, in Flatline, the injection, the call to Diana and waking Agent Smith up. Without this option A, Start or Esc ends each of them |
 | Skip start-up videos | off | the game goes straight to the profiles: no logos, no intro, no copyright page |
 | Lean around corners | off | cut from the original, whose level files still have both movements: 47 bends out to one side and the camera goes along, in first person too. Guards look at his head, as always, so they can see him as soon as it is out. Not while he sneaks, walks or drags somebody |
 | The albino disarms bombs | off | never worked in the original, though its script, the pick-up and the message "Remote bomb disarmed" are all there: in the last fight of Amendment XXV the albino runs to a remote bomb he can see and takes it, so it can no longer be set off. The words are on the briefing's page of infos, as with all the game's messages |

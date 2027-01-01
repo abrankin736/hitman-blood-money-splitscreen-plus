@@ -32,7 +32,7 @@ static const struct {
     { "way", "Can be asked for in a contract" },
     { "owninv", "A list in your own view. The others play on" },
     { "skipstart", "Straight to the profiles, without logos, intro and copyright page" },
-    { "skip", "Videos do not start at all; scenes in a mission end as soon as they begin" },
+    { "skip", "Videos do not start at all; scenes and conversations in a mission end as soon as they begin" },
     { "lean", "Cut from the original. Hold Z or C, or hold LB and push the left stick to that side" },
     { "moreupgrades", "Upgrades of our own on the game's pages for weapons; several players share them" },
     { "disarm", "Never worked in the original. Last fight of Amendment XXV: he runs to a bomb he sees and takes it" },

@@ -67,6 +67,7 @@ static int TalkerOf(u8* t, u8* one, u8* two) {
 static Guard* g_talkGuard;
 static u8* g_talkNow;  // the conversation that runs (cut.h)
 static DWORD g_talkSeen;  // and when it last did
+static DWORD g_talkAt;  // and when it began (smith.h)
 static int g_talkLast;  // whose it was
 
 static void TalkWith(u8* actor, const char* s) {
@@ -112,6 +113,8 @@ static void __fastcall hTalk(u8* t, void*, u8* one, u8* two, const char* s, cons
         Log("conversation '%.40s': player %d (it was the turn of %d, named %d/%d)", s ? s : "-", g_talker, now, a, b);
     }
     AsPlayer(g_talker, [&] { ((Talk_t)0x644E00)(t, 0, one, two, s, s1, s2, from, b1, b2, b3, b4); });
+    g_talkAt = GetTickCount();
+    if (g_n == 1) Log("conversation '%.40s', %s", s ? s : "-", t[0x54] & 0x20 ? "can be skipped" : "locked");
     g_talkNow = t;
 }
 

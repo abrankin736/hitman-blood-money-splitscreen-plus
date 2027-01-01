@@ -449,6 +449,8 @@ static u32 __cdecl hOwner(u32 item) {
     return r;
 }
 
+static void SeqHook();
+
 static void FilmHook() {
     if (*(u32*)0x7F26AC == 0x59D420)
         oOwner = (Owner_t)PatchSlot((void**)0x7F26AC, hOwner);
@@ -472,6 +474,37 @@ static void FilmHook() {
     if (!PatchCall(0x5328AE, 0x5300E0, (void*)hFilmBody) || !PatchCall(0x532E4E, 0x5300E0, (void*)hFilmBody) ||
         !PatchCall(0x5327A7, 0x52FB10, (void*)hFilmHide))
         Log("cut scene bodies: code differs");
+    SeqHook();
+}
+
+// Scenes the level locks against skipping ("must finish", guide: CCutSequenceList and ZCutSequenceCamera::FrameUpdate).
+static Void1_t oSeqFrame, oSeqCam;
+
+static void SeqNote(u8* t, int lock, const char* what) {
+    static u8* seen[64];
+    static int n, level;
+    if (level != g_changes) level = g_changes, n = 0;
+    for (int i = 0; i < n; i++)
+        if (seen[i] == t) return;
+    if (n < 64) seen[n++] = t, Log("%s '%s': %s", what, GeomName(*(u8**)(t + 0x24)), t[lock] ? "LOCKED" : "can be skipped");
+}
+
+static void SeqRush(u8* t);  // smith.h
+
+static void __fastcall hSeqFrame(u8* t, void* e) {
+    SeqNote(t, 0x82, "performers");
+    oSeqFrame(t, e);
+    SeqRush(t);
+}
+
+static void __fastcall hSeqCam(u8* t, void* e) {
+    SeqNote(t, 0xB0, "scene camera");
+    oSeqCam(t, e);
+}
+
+static void SeqHook() {
+    if (*(u32*)0x777618 == 0x5335F0) oSeqFrame = (Void1_t)PatchSlot((void**)0x777618, hSeqFrame);
+    if (*(u32*)0x77A170 == 0x5434D0) oSeqCam = (Void1_t)PatchSlot((void**)0x77A170, hSeqCam);
 }
 
 static int FilmOf() { return g_film.cam ? g_film.who : 0; }
@@ -483,12 +516,16 @@ static bool Watching(int v) { return g_film.cam && g_film.who == v; }
 // "end this scene": the button of the one who watches it, not of the others, who play on and use it for something else
 static bool FilmButton(void* h, void* e, bool& down) {
     const char* w = *(const char**)h;
-    if (g_n < 2 || !Readable((void*)w, 16) || strncmp(w, "DropCutSequence", 15)) return false;
+    // one player with a controller of ours as well (report 252): hButton only let it through while a menu was up. Off:
+    // soloskip=0.
+    static int solo = Ini("soloskip", 1);
+    if ((g_n < 2 && !(solo && g_n == 1 && OnePad())) || !Readable((void*)w, 16) || strncmp(w, "DropCutSequence", 15))
+        return false;
     if (OptNum(O_FILMS)) {
         down = GetTickCount() / 200 & 1;
         return true;
     }
-    int who = g_film.cam ? g_film.who : g_filmWho;
+    int who = g_n == 1 ? 1 : g_film.cam ? g_film.who : g_filmWho;
     if (!who) return false;
     // a new press: the one that started the talk is the same button
     static u8* of;

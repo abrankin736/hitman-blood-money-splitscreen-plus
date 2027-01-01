@@ -27,7 +27,7 @@ static bool EndPress(int i, void* of) {  // a new press: the one that started it
 }
 
 // Escape and Start would open the pause menu as well
-static bool InMove(int i) { return g_inMove[i] && GetTickCount() - g_inMove[i] < 300; }
+static bool InMove(int i) { return g_inMove[i] && GetTickCount() - g_inMove[i] < 600; }
 
 typedef bool(__fastcall* Move_t)(u8*, void*);
 static Move_t oMove[3];
@@ -52,13 +52,27 @@ template<int K> static bool __fastcall hMove(u8* t, void* e) {
 }
 
 static void SmithTalk(u8* t) {  // from the conversation's turn
-    static int on = Ini("skipsmith", 1);
-    if (!on || !(t[0x54] & 1) || (t[0x55] & 4) || (t[0x54] & 0x20) || !SceneIs("\\M04_")) return;
+    // All other conversations too (report 252). The original ends them with "Back" alone (guide: ZHM3DialogControl::FrameUpdate),
+    // which is Y on a controller, while its scenes end with A or Start; and the option "Skip cutscenes" never reached them. Two
+    // more are locked by their scripts: the Swing King's and the last one in Amendment XXV. Remarks of one line (bit 2) take
+    // neither camera nor controls and stay. Off: skiptalks=0.
+    static int on = Ini("skipsmith", 1), all = Ini("skiptalks", 1);
+    static DWORD asked;
+    bool smith = SceneIs("\\M04_"), open = (t[0x54] & 0x20) != 0;
+    if (!(t[0x54] & 1) || (t[0x55] & 4) || (t[0x54] & 2)) return;
+    if (!(smith && !open ? on : all)) return;
+    if (!IndexOf(*(u8**)(t + 0x30)) && !IndexOf(*(u8**)(t + 0x34))) return;
     int i = g_n > 1 ? g_talker : 1;
-    if (i < 1 || i > g_n || !EndPress(i, t)) return;
-    Log("Agent Smith: player %d skips the talk", i);
+    if (i < 1 || i > g_n) return;
+    g_inMove[i] = GetTickCount();
+    if (EndPress(i, t)) asked = g_talkAt;
+    if (!asked || asked != g_talkAt) return;
+    // the Swing King is handed his briefcase 5 s into the talk, by the loop that waits for its end
+    if (!open && SceneIs("\\M00_") && GetTickCount() - g_talkAt < 6500) return;
+    asked = 0;
+    Log("player %d skips the talk%s", i, open ? "" : " (locked in the original)");
     AsPlayer(i, [&] { ((Void1_t)0x6450F0)(t, 0); });
-    g_photoAt = GetTickCount() + 8000, g_photoFor = i;
+    if (smith && !open) g_photoAt = GetTickCount() + 8000, g_photoFor = i;
 }
 
 // In the talk he hands over the photo of the target 13 s after his first word. If it was over before that, the photo is given
@@ -81,6 +95,29 @@ static void SmithFrame() {
         ((void(__fastcall*)(void*, void*, u32))0x617D20)(P[i].geom + 0xB40, 0, ref);
         ((void(__fastcall*)(void*, void*, int, int))(*(void***)item)[0x25C / 4])(item, 0, 2, 0);
     });
+}
+
+// Four scenes are locked by their levels: the gate in Death of a Showman and three in which 47 is killed (You Better Watch Out,
+// A Dance with the Devil). Cutting the first one off would break the mission: in it the guard goes down, the gate opens, 47 walks
+// through it and the level is told. So time runs faster until it is over (guide: Set_TimeMultiplier), everything still happens.
+// With several players only at the gate: elsewhere the others are in the middle of something. Off: rush=1.
+static void SeqRush(u8* t) {
+    static int times = Ini("rush", 10), level;
+    static u8* on;
+    static DWORD at;
+    auto speed = [](float x) { ((float(__fastcall*)(void*, void*, float))0x4432F0)(Sys(), 0, x); };
+    if (level != g_changes) level = g_changes, on = 0;  // the game sets time right itself when a level starts
+    if (on == t && !t[0x8E]) {
+        on = 0, speed(1);
+        Log("locked scene over, %.1f s after the button", (GetTickCount() - at) / 1000.0f);
+    }
+    if (times < 2 || on || !t[0x82] || !t[0x8E] || (g_n > 1 && !SceneIs("\\M00_"))) return;
+    int i = g_n == 1 ? 1 : g_film.cam ? g_film.who : g_filmWho;
+    if (i < 1 || i > g_n) return;
+    g_inMove[i] = GetTickCount();
+    if (!EndPress(i, t)) return;
+    on = t, at = GetTickCount(), speed((float)times);
+    Log("player %d hurries a locked scene along", i);
 }
 
 static void SmithHook() {
